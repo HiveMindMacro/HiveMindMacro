@@ -1,0 +1,389 @@
+"""Discord: webhook notifications and a ?command bot (stdlib only). The bot polls the command channel over
+Discord's REST API every few seconds, so it needs no gateway/websocket library, and it only obeys the user ID
+set in the GUI."""
+import json
+import queue
+import re
+import threading
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+API = "https://discord.com/api/v10"
+COLOURS = {"info": 0xFFB627, "ok": 0x8FCF7A, "warn": 0xF2C14E, "err": 0xE8664F, "convert": 0xB8860B}
+UA = "DiscordBot (https://github.com/hivemind-macro, 0.1)"  # Discord wants this form for bot requests
+
+
+def _request(url, payload, png=None, headers=None, method="POST"):
+    """JSON (or multipart with one PNG) request. Returns the parsed reply ({} if empty), or raises."""
+    h = {"User-Agent": UA, **(headers or {})}
+    if png:
+        b = uuid.uuid4().hex
+        body = (f"--{b}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n"
+                f"{json.dumps(payload)}\r\n--{b}\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"screen.png\"\r\n"
+                f"Content-Type: image/png\r\n\r\n").encode() + png + f"\r\n--{b}--\r\n".encode()
+        h["Content-Type"] = f"multipart/form-data; boundary={b}"
+    elif payload is not None:
+        body, h["Content-Type"] = json.dumps(payload).encode(), "application/json"
+    else:
+        body = None
+    with urllib.request.urlopen(urllib.request.Request(url, body, h, method=method), timeout=10) as r:
+        data = r.read()
+        return json.loads(data) if data else {}
+
+
+def _embed(title, text, kind, png):
+    e = {"title": title, "description": text[:4000], "color": COLOURS.get(kind, COLOURS["info"])}
+    if png:
+        e["image"] = {"url": "attachment://screen.png"}
+    return e
+
+
+def send(url, title, text="", kind="info", png=None, ping_user=None):
+    """Post an embed (and optional PNG screenshot) to a webhook. Returns True on success."""
+    if not url or not url.startswith(("https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/")):
+        return False
+    payload = {"username": "Hive Mind", "embeds": [_embed(title, text, kind, png)]}
+    if ping_user:
+        payload["content"] = f"<@{ping_user}>"
+    try:
+        _request(url, payload, png)
+        return True
+    except Exception:
+        return False
+
+
+def send_async(*a, **k):
+    threading.Thread(target=send, args=a, kwargs=k, daemon=True).start()
+
+
+HELP = [("?ss", "Screenshot of the game"), ("?start", "Start the macro"), ("?stop", "Stop the macro"),
+        ("?pause", "Pause or resume"), ("?rejoin", "Rejoin the server (macro stopped)"),
+        ("?status", "Current task and stats"), ("?field <name>", "Switch gather slot 1's field"),
+        ("?set <key> <value>", "Change a setting, e.g. ?set gather.slot1.maxMinutes 15"),
+        ("?players", "Player list, hive slots + a picture of each hive"), ("?kick", "Kick a player (pick from a list)"),
+        ("?ban", "Ban a player from the server (pick from a list)"), ("?timers", "Planter and collect timers"), ("?report", "Report for the last 60 minutes, right now"), ("?help", "List commands")]
+
+
+def _dur(s):
+    s = int(max(0, s))
+    return f"{s // 3600}h {s % 3600 // 60:02d}m" if s >= 3600 else f"{s // 60}m {s % 60:02d}s"
+
+
+class Bot:
+    """Polls settings.discord.channelId for messages from settings.discord.userId that start with "?"."""
+
+    def __init__(self, app):
+        self.app = app
+        self.last = None   # newest message id seen; None = skip whatever was sent before we started
+        self.state = "off"  # off / online / error (shown in the footer)
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def post(self, chan, title, text="", kind="info", png=None, ping_user=None):
+        """Post an embed to a channel as the bot. Returns True on success."""
+        token = self._cfg()[0]
+        if not (token and str(chan).isdigit()):
+            return False
+        payload = {"embeds": [_embed(title, text, kind, png)]}
+        if ping_user:
+            payload["content"] = f"<@{ping_user}>"
+        try:
+            _request(f"{API}/channels/{chan}/messages", payload, png, {"Authorization": f"Bot {token}"})
+            return True
+        except Exception:
+            return False
+
+    def post_async(self, *a, **k):
+        threading.Thread(target=self.post, args=a, kwargs=k, daemon=True).start()
+
+    def feed(self, chan, text, kind="info", png=None):
+        """Queue a card for the #main feed. One sender thread keeps under Discord's rate limit: cards that
+        pile up go out together (up to 10 per message), a card with a picture goes in its own message."""
+        if not hasattr(self, "_q"):
+            self._q = queue.Queue(maxsize=200)
+            threading.Thread(target=self._feeder, daemon=True).start()
+        try:
+            self._q.put_nowait((chan, time.strftime("[%H:%M:%S] ") + text, kind, png))
+        except queue.Full:
+            pass
+
+    def _feeder(self):
+        while True:
+            items = [self._q.get()]
+            time.sleep(1.2)  # let a burst collect
+            while not items[-1][3] and not self._q.empty() and len(items) < 10:
+                items.append(self._q.get())
+            png = items[-1][3]
+            embeds = [{"description": t[:4000], "color": COLOURS.get(k, COLOURS["info"])} for _, t, k, _ in items]
+            if png:
+                embeds[-1]["image"] = {"url": "attachment://screen.png"}
+            try:
+                _request(f"{API}/channels/{items[0][0]}/messages", {"embeds": embeds}, png,
+                         {"Authorization": f"Bot {self._cfg()[0]}"})
+            except Exception:
+                time.sleep(5)
+
+    def _cfg(self):
+        d = self.app.settings.get("discord", {})
+        return d.get("botToken", "").strip(), str(d.get("channelId", "")).strip(), str(d.get("userId", "")).strip()
+
+    def _loop(self):
+        while True:
+            token, chan, user = self._cfg()
+            if not (token and chan.isdigit() and user.isdigit()):
+                self.state, self.last = "off", None
+                time.sleep(3)
+                continue
+            try:
+                self._poll(token, chan, user)
+                self.state = "online"
+                time.sleep(3)
+            except urllib.error.HTTPError as e:
+                self.state = "error"
+                wait = 10
+                if e.code == 429:
+                    try:
+                        wait = float(json.loads(e.read()).get("retry_after", 10)) + 0.5
+                    except Exception:
+                        pass
+                time.sleep(wait)
+            except Exception:
+                self.state = "error"
+                time.sleep(10)
+
+    def _poll(self, token, chan, user):
+        auth = {"Authorization": f"Bot {token}"}
+        url = f"{API}/channels/{chan}/messages?limit=" + (f"20&after={self.last}" if self.last else "1")
+        msgs = _request(url, None, headers=auth, method="GET")
+        if self.last is None:  # first poll: remember where the channel is, don't run old commands
+            self.last = msgs[0]["id"] if msgs else "0"
+            return
+        for m in sorted(msgs, key=lambda m: int(m["id"])):
+            self.last = m["id"]
+            text = (m.get("content") or "").strip()
+            pending = getattr(self, "pending", None)
+            if (text.isdigit() or re.fullmatch(r"[sS]\d", text)) and pending and time.time() - pending[2] < 300:
+                text = f"?{pending[0]} {text}"
+            if m.get("author", {}).get("id") != user or not text.startswith("?"):
+                continue
+            try:
+                title, body, kind, png = self.handle(text)
+            except Exception as e:
+                title, body, kind, png = "Command failed", str(e), "err", None
+            payload = {"embeds": [_embed(title, body, kind, png)], "message_reference": {"message_id": m["id"]},
+                       "allowed_mentions": {"parse": []}}
+            _request(f"{API}/channels/{chan}/messages", payload, png, auth)
+
+    # ---- commands: each returns (title, text, kind, png or None)
+    def handle(self, text):
+        from . import vision as V
+        from .game import TO_FIELD, Game
+        mac = self.app.macro
+        cmd, _, arg = text[1:].partition(" ")
+        cmd, arg = cmd.lower(), arg.strip()
+        if cmd in ("help", "h", "commands"):
+            return "Commands", "\n".join(f"`{c}` {d}" for c, d in HELP), "info", None
+        if cmd in ("ss", "screenshot"):
+            g = Game(mac).refresh()
+            return "Screenshot", "", "info", V.to_png(g.shot(0, 0, g.w, g.h))
+        if cmd == "start":
+            if mac.state in ("running", "paused"):
+                return "Already running", "", "info", None
+            mac.start()
+            return "Started", "The macro is running.", "ok", None
+        if cmd == "stop":
+            mac.stop()
+            return "Stopping", "The macro stops at its next step.", "warn", None
+        if cmd == "pause":
+            if mac.state not in ("running", "paused"):
+                return "Not running", "Start it with `?start`.", "info", None
+            mac.pause()
+            return ("Paused" if mac.state == "paused" else "Resumed"), "", "ok", None
+        if cmd == "status":
+            lines = [f"State: **{mac.state}**", f"Last: {getattr(mac, 'last_log', '-')}"]
+            if mac.started and mac.state in ("running", "paused"):
+                lines.append(f"Runtime: {_dur(time.time() - mac.started)} · {mac.conversions} conversions")
+                session, rate = mac.honey_stats()
+                if session is not None:
+                    lines.append(f"Honey: {session:,} this session" + (f" · {rate:,.0f}/hr" if rate else ""))
+            return "Status", "\n".join(lines), "info", None
+        if cmd == "field":
+            hit = [f for f in TO_FIELD if f.lower() == arg.lower()] or [f for f in TO_FIELD if f.lower().startswith(arg.lower())]
+            if not arg or len(hit) != 1:
+                return "Which field?", "Pick one of: " + ", ".join(hit if len(hit) > 1 else TO_FIELD), "warn", None
+            mac.set_setting("gather.slot1.field", hit[0])
+            return "Field changed", f"Gather slot 1 is now **{hit[0]}** (from its next round).", "ok", None
+        if cmd == "set":
+            key, _, raw = arg.partition(" ")
+            if not raw or mac.cfg(key) is None or isinstance(mac.cfg(key), dict) or key.startswith("discord."):
+                return "Can't set that", "Use `?set <existing key> <value>`, e.g. `?set gather.slot1.maxMinutes 15`.", "warn", None
+            old = mac.cfg(key)
+            val = {"on": True, "off": False, "true": True, "false": False}.get(raw.lower(), raw)
+            if isinstance(val, str):
+                try:
+                    val = json.loads(val)
+                except ValueError:
+                    pass
+            if isinstance(old, (int, float)) and not isinstance(old, bool) and not isinstance(val, (int, float)):
+                return "Needs a number", f"`{key}` is {old}.", "warn", None
+            mac.set_setting(key, val)
+            return "Setting changed", f"`{key}`: {old} → {val}", "ok", None
+        if cmd == "report":
+            now = time.time()
+            span = time.strftime("%H:%M", time.localtime(now - 3600)) + "-" + time.strftime("%H:%M", time.localtime(now))
+            return f"Report {span}", "The last 60 minutes.", "info", mac.report_png(now)
+        if cmd == "timers":
+            from . import planters, tasks
+            now = time.time()
+            lines = [f"🌱 {e['type']} in {e['field']}: " + ("ready" if e["harvest_at"] <= now else _dur(e["harvest_at"] - now))
+                     for e in planters.status()]
+            lines += [f"{'⏱' if t['type'] == 'collect' else '⚔'} {t['name']}: " + ("ready" if t["eta"] <= 0 else _dur(t["eta"]))
+                      for t in tasks.upcoming(mac)[:12]]
+            return "Timers", "\n".join(lines) or "Nothing enabled.", "info", None
+        if cmd == "players":
+            threading.Thread(target=self._players, daemon=True).start()
+            return "Checking players", "Reading the player list, then walking the hives for slots and pictures. Back in a minute.", \
+                "info", None
+        if cmd in ("kick", "ban"):
+            return self._kick(cmd, arg)
+        if cmd == "rejoin":
+            if mac.state in ("running", "paused"):
+                return "Stop first", "`?stop`, then `?rejoin` (or let auto reconnect handle it).", "warn", None
+            threading.Thread(target=self._rejoin, daemon=True).start()
+            return "Rejoining", "I'll post here when it's done.", "info", None
+        return "Unknown command", "Try `?help`.", "warn", None
+
+    def _game(self):
+        """A Game for bot commands. Its own controller: the macro's sleep() blocks while it's paused."""
+        from .game import Game
+        mac = self.app.macro
+        ctl = type("BotCtl", (), {"cfg": staticmethod(mac.cfg), "log": staticmethod(mac.log),
+                                  "sleep": staticmethod(time.sleep), "status": staticmethod(lambda *a, **k: None),
+                                  "set_setting": staticmethod(mac.set_setting)})()
+        return Game(ctl), ctl
+
+    def _paused(self, fn):
+        """Run fn with the macro paused (keys let go), then resume it if it was running."""
+        mac = self.app.macro
+        was = mac.state == "running"
+        if was:
+            mac.pause()
+            time.sleep(0.6)
+        try:
+            return fn()
+        finally:
+            if was:
+                mac.pause()  # toggles back to running
+
+    def _say(self, title, text="", kind="info", png=None):
+        token, chan, _ = self._cfg()
+        _request(f"{API}/channels/{chan}/messages", {"embeds": [_embed(title, text, kind, png)]}, png,
+                 {"Authorization": f"Bot {token}"})
+
+    def _players(self):
+        """?players: the Roblox menu's People list, then the hive row. Walking to the hives needs the macro
+        stopped; it's started again afterwards if it was running."""
+        from . import players
+        mac = self.app.macro
+        was = mac.state in ("running", "paused")
+        try:
+            if was:
+                mac.stop()
+                if mac.thread:
+                    mac.thread.join(30)
+            g, ctl = self._game()
+            pngs, names = players.player_list(g, ctl)
+            self.players = names
+            self._remember_me(names)
+            for i, png in enumerate(pngs):
+                self._say(f"Players ({len(names)})" if not i else "Players (more)", "", "info", png)
+            # Roblox lists you first in the People list; your own pad says Make Honey
+            shots = {}
+            self.slots = players.hive_owners(g, ctl, [u for u, _ in names], own=names[0][0] if names else None,
+                                             shots=shots)
+            known = {u for u, _ in names}
+            self.players = names + [(u, "") for u in self.slots.values() if u not in known]  # read off a hive only
+            self._say("Hive slots", self._listing(), "info", players.slot_diagram(self.slots))
+            for slot in sorted(shots):
+                self._say(f"Slot {slot}: {self.slots.get(slot, '?')}", "", "info", shots[slot])
+        except Exception as e:
+            self._say("?players failed", str(e), "err")
+        finally:
+            if was:
+                mac.start()
+
+    def _remember_me(self, names):
+        """Roblox lists you first in the People list: keep your username (in settings, so it survives a
+        restart) so ?kick / ?ban never target you."""
+        if names and names[0][0] != self.app.macro.cfg("settings.robloxUsername", ""):
+            self.app.macro.set_setting("settings.robloxUsername", names[0][0])
+
+    def _listing(self):
+        """The players for picking. Once a ?players walk has read the hive slots, each is numbered by its hive
+        slot (6 = left ... 1 = by the red cannon), in slot order; players with no hive found are listed last
+        with a dash. Before that, they're numbered 1, 2, 3 in People-list order."""
+        people = getattr(self, "players", [])
+        slots = getattr(self, "slots", {})
+        if not slots:
+            return "\n".join(f"{i}. **{u}**" + (f" ({d})" if d else "") for i, (u, d) in enumerate(people, 1))
+        shown = dict(people)
+        lines = [f"{n}. **{u}**" + (f" ({shown[u]})" if shown.get(u) else "") for n, u in sorted(slots.items())]
+        lines += [f"– **{u}**" + (f" ({d})" if d else "") + " · no hive found" for u, d in people if u not in slots.values()]
+        return "\n".join(lines)
+
+    def _kick(self, cmd, arg):
+        """?kick / ?ban: with no name, list the players as numbers to pick from (answer with just the number);
+        with a number or a username, type /kick or /ban in the game chat."""
+        from . import players
+        if not arg:
+            g, ctl = self._game()
+            _, names = self._paused(lambda: players.player_list(g, ctl))
+            self.players = names
+            self._remember_me(names)
+            self.pending = (cmd, names, time.time())
+            if not names:
+                return "No players found", "Couldn't read the player list.", "warn", None
+            return (f"Who should I {cmd}?", self._listing() + "\n\nReply with the number" + (
+                " (their hive slot)" if getattr(self, "slots", None) else "") + ", or `?" + cmd + " username`." + (
+                "" if getattr(self, "slots", None) else " (Send `?players` first to number them by hive slot.)"),
+                "warn", None)
+        names = getattr(self, "players", [])
+        if re.fullmatch(r"[sS]\d", arg):
+            user = getattr(self, "slots", {}).get(int(arg[1]))
+            if not user:
+                return "Nobody known in that slot", "Send `?players` to read the hive slots.", "warn", None
+        elif arg.isdigit() and getattr(self, "slots", None):  # numbers are hive slots once they're known
+            user = self.slots.get(int(arg))
+            if not user:
+                return "Nobody in that slot", f"Pick one of: {', '.join(map(str, sorted(self.slots)))}.", "warn", None
+        elif arg.isdigit():
+            if not 1 <= int(arg) <= len(names):
+                return "Which one?", f"Pick 1-{len(names)}, or send `?{cmd}` for a fresh list.", "warn", None
+            user = names[int(arg) - 1][0]
+        else:
+            user = arg.lstrip("@").split()[0]
+        me = self.app.macro.cfg("settings.robloxUsername", "")
+        if me and user.lower() == me.lower():
+            return "That's you", f"**{user}** is your own account, so I won't {cmd} it.", "warn", None
+        self.pending = None
+        g, ctl = self._game()
+        self._paused(lambda: players.kick(g, ctl, user, ban=cmd == "ban"))
+        return (f"{'Banned' if cmd == 'ban' else 'Kicked'} {user}",
+                f"Typed `/{cmd} {user}` in the game chat." + (" `/unban` lifts it." if cmd == "ban" else ""),
+                "ok", None)
+
+    def _rejoin(self):
+        from . import reconnect
+        mac = self.app.macro
+        mac.stop_ev.clear()
+        g = mac.game
+        try:
+            ok = reconnect.rejoin(g, mac) and reconnect.claim_hive(g, mac)
+        except Exception as e:
+            ok = False
+            mac.log(f"Rejoin failed: {e}", "err")
+        token, chan, _ = self._cfg()
+        _request(f"{API}/channels/{chan}/messages",
+                 {"embeds": [_embed("Rejoined" if ok else "Rejoin failed", "Hive claimed." if ok else "See the log.",
+                                    "ok" if ok else "err", None)]}, None, {"Authorization": f"Bot {token}"})

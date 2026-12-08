@@ -1,0 +1,460 @@
+"""Screen reading: capture, colour checks and template search. No OCR, no exact-text matching."""
+import io
+import base64
+import threading
+from pathlib import Path
+
+import mss
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent
+BUILTIN = ROOT / "templates"
+USER = ROOT.parent / "settings" / "templates"  # recaptured templates override the built-in ones
+_tls = threading.local()
+
+
+def grab(x, y, w, h):
+    """RGB int16 array of a screen region (int16 so colour differences can go negative)."""
+    s = getattr(_tls, "sct", None)
+    if s is None:
+        s = _tls.sct = (mss.MSS if hasattr(mss, "MSS") else mss.mss)()  # mss 10 renamed mss() to MSS()
+    a = np.asarray(s.grab({"left": int(x), "top": int(y), "width": int(w), "height": int(h)}))
+    return a[:, :, 2::-1].astype(np.int16)
+
+
+def to_jpeg_b64(img, width=640, quality=70):
+    im = Image.fromarray(img.astype(np.uint8))
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=quality)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def to_png(img):
+    buf = io.BytesIO()
+    Image.fromarray(img.astype(np.uint8)).save(buf, "PNG")
+    return buf.getvalue()
+
+
+class Template:
+    """Opaque pixels must match; transparent pixels are ignored (same idea as Natro's 1-bit needles)."""
+
+    def __init__(self, path):
+        a = np.asarray(Image.open(path).convert("RGBA")).astype(np.int16)
+        self.h, self.w = a.shape[:2]
+        ys, xs = np.nonzero(a[:, :, 3] > 0)
+        self.points = [(int(y), int(x), a[y, x, :3]) for y, x in zip(ys, xs)]
+
+
+_cache = {}
+
+
+def save_user_template(name, crop, trim=False):
+    """Save crop as settings/templates/<name>.png, which overrides the built-in one from then on. Only the
+    bright (white lettering) pixels must match; the rest is see-through. With trim, the picture is cut down
+    to those pixels (fine for lettering scored by match_score; not for templates whose top-left is used as
+    a position, like e_button). Returns the path, or None if there's nothing bright enough to keep."""
+    crop = np.asarray(crop)
+    bright = (crop >= 200).all(2)
+    if trim:
+        if bright.sum() < 30:
+            return None
+        ys, xs = np.nonzero(bright)
+        crop, bright = (a[ys.min():ys.max() + 1, xs.min():xs.max() + 1] for a in (crop, bright))
+    alpha = np.where(bright, 255, 0) if bright.sum() >= 10 else np.full(bright.shape, 255)
+    if crop.size == 0:
+        return None
+    out = USER / f"{name}.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(np.dstack([crop.astype(np.uint8), alpha.astype(np.uint8)]), "RGBA").save(out)
+    return out
+
+
+def template(name):
+    path = USER / f"{name}.png"
+    if not path.exists():
+        path = BUILTIN / f"{name}.png"
+    key = (str(path), path.stat().st_mtime)
+    if key not in _cache:
+        _cache[key] = Template(path)
+    return _cache[key]
+
+
+def _colour_masks(img, points, tol):
+    """Whole-image 'within tol of this colour' masks, one per distinct template colour. Template
+    pixels mostly share a few colours, so this is far cheaper than comparing per pixel."""
+    masks = {}
+    for _, _, c in points:
+        k = tuple(int(v) for v in c)
+        if k not in masks:
+            masks[k] = (np.abs(img - c) <= tol).all(2)
+    return masks
+
+
+def find(img, name, tol):
+    """Top-left (x, y) of the first match of template `name` in img, or None."""
+    t = template(name)
+    H, Wd = img.shape[:2]
+    h, w = H - t.h + 1, Wd - t.w + 1
+    if h <= 0 or w <= 0:
+        return None
+    masks = _colour_masks(img, t.points, tol)
+    m = np.ones((h, w), bool)
+    for y, x, c in t.points:
+        m &= masks[tuple(int(v) for v in c)][y:y + h, x:x + w]
+        if not m.any():
+            return None
+    ys, xs = np.nonzero(m)
+    return int(xs[0]), int(ys[0])
+
+
+def match_score(img, name, tol, step=3):
+    """Best fraction (0..1) of a template's opaque pixels that match anywhere in img. Unlike find(),
+    a few off pixels (anti-aliasing, a bee in front) don't fail the whole match."""
+    t = template(name)
+    H, Wd = img.shape[:2]
+    h, w = H - t.h + 1, Wd - t.w + 1
+    if h <= 0 or w <= 0:
+        return 0.0
+    pts = t.points[::step]
+    masks = _colour_masks(img, pts, tol)
+    acc = np.zeros((h, w), np.int32)
+    for y, x, c in pts:
+        acc += masks[tuple(int(v) for v in c)][y:y + h, x:x + w]
+    return float(acc.max()) / len(pts)
+
+
+def is_cream(px):
+    """The see-through frame of the Honey/Pollen boxes (2026 UI). It's always very light but takes on
+    the colour behind it: (232,227,209) normally, (255,252,215) by a glowing hive, (235,255,255) over cyan."""
+    return px.min(-1) >= 195
+
+
+def is_banner_blue(px):
+    """The see-through blue of in-game info banners, e.g. (85,131,192) to (101,162,255)."""
+    r, g, b = px[..., 0], px[..., 1], px[..., 2]
+    return (r >= 40) & (r <= 115) & (g >= 95) & (g <= 175) & (b >= 185) & (b - r >= 80)
+
+
+def pollen_fill(row):
+    """(filled pixels, box width) of the Pollen box from one pixel row through it, or None.
+    The row should start left of the box's grey value area."""
+    cream = is_cream(row)
+    xs = np.nonzero(cream)[0]
+    if len(xs) == 0:
+        return None
+    start = xs[0] + np.argmax(~cream[xs[0]:])          # first non-cream pixel after the left frame
+    rest = np.nonzero(cream[start + 20:])[0]
+    if not len(rest):
+        return None
+    end = start + 20 + rest[0]                          # right frame
+    box = row[start:end]
+    colourful = (box.max(1) - box.min(1)) > 60          # the fill is colourful; the empty part is grey
+    # The fill grows from the left, so measure that run and ignore stray colour further along.
+    # A gap of 4+ grey pixels ends it (shorter gaps are anti-aliasing).
+    grey_run = np.convolve(~colourful, np.ones(4, int), "valid") == 4
+    filled = int(np.argmax(grey_run)) if grey_run.any() else len(box)
+    return filled, int(end - start)
+
+
+def first_word(mask, gap=6):
+    """Keep only the first group of text in a white-text mask; anything after a gap of `gap`+ empty
+    columns is blanked. In the Pollen box that keeps "pollen/capacity" and drops the "(+N/sec)" rate,
+    which keeps ticking down even while standing still."""
+    cols = mask.any(0)
+    xs = np.nonzero(cols)[0]
+    if not len(xs):
+        return mask
+    run, end = 0, len(cols)
+    for x in range(xs[0], len(cols)):
+        run = run + 1 if not cols[x] else 0
+        if run >= gap:
+            end = x - gap + 1
+            break
+    out = mask.copy()
+    out[:, end:] = False
+    return out
+
+
+def pollen_percent(row):
+    """Backpack % from one pixel row through the Pollen box, or None if the box isn't there."""
+    f = pollen_fill(row)
+    return None if f is None else int(round(100 * f[0] / max(1, f[1])))
+
+
+def is_info_banner(img):
+    """A blue banner with white text centred under the top bar: blue in the middle, not at the 500px
+    region's edges, with white lettering on it. Sky, blue flowers and plain blue objects don't count."""
+    blue = is_banner_blue(img)
+    w = blue.shape[1]
+    mid = blue[:, w // 2 - 60:w // 2 + 60].mean(1)
+    edges = np.maximum(blue[:, :40].mean(1), blue[:, -40:].mean(1))
+    rows = (mid >= 0.6) & (edges <= 0.1)
+    if rows.sum() < 15:
+        return False
+    white_text = (img[rows].min(-1) >= 235).sum()
+    return int(white_text) >= 150
+
+
+def prompt_colour(img):
+    """Looks for the E-key prompt in img. Returns 'blue' (e.g. Make Honey), 'red' (Stop Making Honey),
+    'other', 'info' for a blue banner with no E key (on your hive with an empty backpack: "To Make Honey,
+    Collect Pollen From Flower Fields"), or None. Uses only colours, never the text."""
+    hit = find(img, "e_button", 2)
+    if not hit:
+        return "info" if is_info_banner(img) else None
+    y = min(img.shape[0] - 1, hit[1] + 15)
+    seg = img[y, hit[0]:hit[0] + 160]
+    sat = seg.max(1) - seg.min(1)
+    if not (sat > 60).any():
+        return "other"
+    r, g, b = (int(v) for v in seg[np.argmax(sat > 60)])
+    return "blue" if b > r + 60 else "red" if r > b + 100 else "other"
+
+
+# ---------------------------------------------------------------- shops (2026 UI)
+SHOP_PANEL = (50, 131, 255)  # the solid blue Buy/Equip box with the arrows, bottom centre of any shop
+
+
+def shop_panel(img):
+    """True if the bottom-centre strip (screen centre +-200px, 76-88% down) shows the shop's blue
+    Buy/Equip panel. It's interface, not world, so lighting doesn't change it."""
+    return int((np.abs(img - np.array(SHOP_PANEL)) <= 25).all(-1).sum()) >= 6000
+
+
+# ---------------------------------------------------------------- game menu tabs (2026 UI)
+MENU_TABS = ["Inventory", "Quests", "Bees", "Badges", "Settings", "Shop"]
+MENU_TAB_X = [28, 83, 138, 193, 248, 303]  # icon centres, 55px apart from the left edge
+MENU_TAB_Y = 109                            # icon centre, below the bar top
+
+
+# Each menu panel has a solid strip of its own colour down its right side (x=306). It doesn't scroll,
+# isn't see-through and isn't player-specific, so it says which menu is open more reliably than the icons.
+MENU_STRIP_X = 306
+MENU_STRIP_Y = (180, 830)  # below the bar top
+MENU_COLOURS = [(150, 149, 156), (73, 111, 134), (154, 153, 125), (156, 106, 31), (100, 107, 118), (45, 137, 62)]
+
+
+def open_menu(strip):
+    """Which menu is open, from the strip at MENU_STRIP_X (rows MENU_STRIP_Y). Returns a tab index,
+    -1 for "a menu is open but its colour is unknown", or None for no menu."""
+    med = np.median(strip, 0)
+    if (np.abs(strip - med).max(1) <= 12).mean() < 0.9:  # not a solid strip: no panel there
+        return None
+    dists = [float(np.abs(med - np.array(c)).sum()) for c in MENU_COLOURS]
+    best = min(range(len(dists)), key=dists.__getitem__)
+    return best if dists[best] <= 45 else -1
+
+
+def menu_vote(strip, row):
+    """Which menu is open, or None. Two signals must agree before the macro acts on it:
+    - The panel's colour strip (opaque, unaffected by what's behind the panel) must be one solid colour
+      that matches a menu's colour by proportion (how red/green/blue, so a darkened/faded screen still
+      matches): distance <= 20.
+    - That tab's icon must be brighter than the median of the six (as a ratio, so lighting that shifts all
+      six together cancels out), unless the colour match is near-exact (<= 5).
+    A tinted frame (damage flash) or a plain object behind the panel spot fails one of these, and the
+    macro does nothing: clicking a tab when no menu is open would OPEN one. The next check catches it."""
+    med = np.median(strip, 0)
+    if (np.abs(strip - med).max(1) <= 12).mean() < 0.9:
+        return None
+    chroma = lambda c: np.asarray(c, float) / max(1.0, float(np.sum(c)))
+    d = np.array([np.abs(chroma(med) - chroma(c)).sum() * 1000 for c in MENU_COLOURS])
+    t = int(np.argmin(d))
+    bright = np.array([np.percentile(row[:, max(0, cx - 22):cx + 22].min(-1), 95) for cx in MENU_TAB_X], float)
+    lift = bright / max(1.0, float(np.median(bright))) - 1
+    return t if d[t] <= 5 or (d[t] <= 20 and lift[t] >= 0.05) else None
+
+
+def open_menu_tab(row):
+    """Index of the open menu tab, or None. `row` is a 44px-tall strip centred on the tab icons, from x=0.
+    Closed tab icons are cream (~240,232,210); the open one turns pure white. The icons are slightly
+    see-through, so a white object behind one can add some white: the whitest tab wins."""
+    counts = [int((row[:, max(0, cx - 22):cx + 22].min(-1) >= 250).sum()) for cx in MENU_TAB_X]
+    best = max(range(len(counts)), key=counts.__getitem__)
+    return best if counts[best] >= 300 else None
+
+
+# ---------------------------------------------------------------- buff icons (2026 UI)
+ICON = 38          # buff icons are 38px squares in a row, starting at x=0, 37px below the bar top
+ICON_ROW = 37
+
+
+def is_haste(cell):
+    """Haste icon: light-grey background with a mid-grey running figure and (unlike Melody's notes)
+    no black. Checked in the lower-left, which is the last part to darken as the buff runs out."""
+    reg = cell[14:38, 1:15]
+    mn, mx = reg.min(2), reg.max(2)
+    light = ((mn >= 220) & (mx - mn < 14)).sum()
+    mid = ((mn >= 90) & (mx <= 205) & (mx - mn < 16)).sum()
+    dark = (mx < 70).sum()
+    return light >= 180 and mid >= 60 and dark <= 12
+
+
+def digit_mask(cell):
+    """Dark outline of the right-most stack-count digit in an icon's bottom-right corner."""
+    return cell[22:38, 24:38].max(2) < 100  # dark in every channel (bright green isn't "dark")
+
+
+def read_stack_digit(cell):
+    """Last digit of an icon's stack count ('x6' -> 6, 'x10' -> 0), or None if there's no number."""
+    m = digit_mask(cell)
+    if m.sum() < 12:
+        return None
+    best, score = None, 0.0
+    for d in range(10):
+        p = BUILTIN / f"digit_{d}.png"
+        if not p.exists():
+            continue
+        t = np.asarray(Image.open(p)) > 0
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                s = np.roll(np.roll(m, dy, 0), dx, 1)
+                iou = (s & t).sum() / max(1, (s | t).sum())
+                if iou > score:
+                    best, score = d, iou
+    return best if score >= 0.45 else None
+
+
+BEARS = ["bearbrown", "bearblack", "bearpanda", "bearpolar", "beargummy", "bearscience", "bearmother"]
+
+
+def bear_morph(row):
+    """Name of the Bear Morph active, or None. Natro's 1-pixel colour strips across each bear's buff icon
+    still match the 2026 icons (checked on Brown and Black). They sit on the icons' bottom rows."""
+    low = row[-6:]  # bottom rows of the 38px icon row
+    for name in BEARS:
+        if find(low, name, 8) is not None:
+            return name[4:].capitalize()
+    return None
+
+
+# Speed buffs recognised from the Bee Swarm wiki's icons (templates/buffs/*.png), with their effect.
+SPEED_BUFFS = {"haste_plus": ("x", 2.0), "super_smoothie": ("x", 1.25), "oil": ("x", 1.2),
+               "gummy_bear_morph": ("+", 24.0), "mechsquito_toxin": ("x", 0.9)}
+_ICON_N = 20
+_icon_feats = None
+
+
+def _icon_feat(img):
+    """Shape (zero-mean grey of the top-left 3/4, where stack digits and timer shading matter less) and
+    overall colour mix of an icon, at 20x20."""
+    a = np.asarray(img.convert("RGB").resize((_ICON_N, _ICON_N), Image.BILINEAR)).astype(float)
+    g = a.mean(-1)[:15, :15]
+    g = (g - g.mean()) / (g.std() + 1e-6)
+    c = a.reshape(-1, 3).sum(0)
+    return g, c / max(1.0, c.sum())
+
+
+def icon_score(cell, name):
+    """0..1-ish similarity between an in-game buff icon cell and a wiki buff icon."""
+    global _icon_feats
+    if _icon_feats is None:
+        _icon_feats = {}
+        for p in (BUILTIN / "buffs").glob("*.png"):
+            im = Image.open(p).convert("RGBA")
+            _icon_feats[p.stem] = _icon_feat(Image.alpha_composite(Image.new("RGBA", im.size, (0, 0, 0, 255)), im))
+    if name not in _icon_feats or cell.std() < 12:
+        return 0.0
+    g, c = _icon_feat(Image.fromarray(cell.astype("uint8")))
+    ig, ic = _icon_feats[name]
+    return float((g * ig).mean()) * 0.6 + (1 - float(np.abs(c - ic).sum()) * 3) * 0.4
+
+
+def is_icon(cell):
+    """Real buff icons are full of sharp edges; the empty sky/background after the last icon is smooth."""
+    g = cell.mean(-1)
+    return float(np.abs(np.diff(g, axis=0)).mean() + np.abs(np.diff(g, axis=1)).mean()) >= 6.0
+
+
+def has_buff(row, name, threshold=0.75):
+    """True if the buff with wiki icon templates/buffs/<name>.png is in the buff row (e.g. "baby_love")."""
+    for i in range(row.shape[1] // ICON):
+        cell = row[:, i * ICON:(i + 1) * ICON]
+        if not is_icon(cell):
+            return False
+        if icon_score(cell, name) >= threshold:
+            return True
+    return False
+
+
+def speed_buffs(row, threshold=0.75):
+    """Names of the wiki-recognised speed buffs showing in the buff row (icons run left to right from x=0;
+    the first empty cell ends the row)."""
+    found = set()
+    for i in range(row.shape[1] // ICON):
+        cell = row[:, i * ICON:(i + 1) * ICON]
+        if not is_icon(cell):
+            break
+        for name in SPEED_BUFFS:
+            if name not in found and icon_score(cell, name) >= threshold:
+                found.add(name)
+    return found
+
+
+def haste_stacks(row):
+    """Haste stacks from the buff row image (height ICON). 0 if there's no Haste icon."""
+    for i in range(row.shape[1] // ICON):
+        cell = row[:, i * ICON:(i + 1) * ICON]
+        if is_haste(cell):
+            d = read_stack_digit(cell)
+            return 1 if d is None else 10 if d == 0 else d
+    return 0
+
+
+def bar_top(column):
+    """y of the bar's top edge in one vertical strip: the first 5 light pixels in a row. Right on most
+    screens, but a light sky or wall directly above the see-through bar blends into it, so callers take a
+    vote over several different views (see Game.offset)."""
+    ok = is_cream(column)
+    for y in range(len(ok) - 5):
+        if ok[y:y + 5].all():
+            return y
+    return None
+
+
+HP_GREEN, HP_RED = (31, 231, 68), (107, 19, 26)  # mob health bar: health left / damage taken (Natro)
+
+
+def health_bars(img, tol=3):  # near-exact like Natro: looser tolerances matched green/red scenery
+    """Number of mob health bars on screen (Natro's nm_HealthDetection colours). A bar is a run of
+    health-green or damage-red pixels at least 4 rows tall and 6 wide; nearby hits count as one bar."""
+    img = img.astype(np.int16)
+    hit = np.zeros(img.shape[:2], bool)
+    for c in (HP_GREEN, HP_RED):
+        hit |= (np.abs(img - np.array(c)).max(-1) <= tol)
+    tall = hit[:-3] & hit[1:-2] & hit[2:-1] & hit[3:]  # 4 rows in a row
+    wide = tall[:, :-5] & tall[:, 1:-4] & tall[:, 2:-3] & tall[:, 3:-2] & tall[:, 4:-1] & tall[:, 5:]
+    ys, xs = np.nonzero(wide)
+    return len({(y // 40, x // 80) for y, x in zip(ys, xs)})
+
+
+def yellow_share(img):
+    """Share of pixels that are hive-wall yellow/gold, e.g. (195,161,38), (141,117,26), (218,181,43).
+    Judged by colour proportions (green ~0.7-0.95 of red, little blue), not brightness, so the dimmer
+    walls at night still count. Green grass, sky and grey paths don't."""
+    r, g, b = img[..., 0], img[..., 1], img[..., 2]
+    return float(((r >= 45) & (g >= 0.68 * r) & (g <= 0.95 * r) & (b <= 0.45 * g)).mean())
+
+
+if __name__ == "__main__":
+    # Self-check: template search, pollen fill, prompt colour, hive yellow.
+    img = np.zeros((40, 60, 3), np.int16)
+    t = template("e_button")
+    img[10:10 + t.h, 5:5 + t.w] = t.points[0][2]
+    assert find(img, "e_button", 2) == (5, 10), find(img, "e_button", 2)
+    assert yellow_share(np.full((4, 4, 3), (195, 161, 38), np.int16)) == 1.0      # hive wall
+    assert yellow_share(np.full((4, 4, 3), (83, 229, 123), np.int16)) == 0.0      # grass
+    cream, green, grey = (232, 227, 209), (83, 229, 123), (109, 107, 99)
+    row = np.array([cream] * 10 + [green] * 30 + [grey] * 70 + [cream] * 10, np.int16)
+    assert pollen_percent(row) == 30, pollen_percent(row)
+    assert pollen_percent(np.array([grey] * 50, np.int16)) is None
+    pimg = np.full((60, 260, 3), (200, 160, 40), np.int16)
+    pimg[10:40, 20:80] = (238, 238, 242)   # E key
+    pimg[10:40, 80:240] = (85, 131, 195)   # blue banner
+    assert prompt_colour(pimg) == "blue", prompt_colour(pimg)
+    pimg[10:40, 80:240] = (199, 62, 25)
+    assert prompt_colour(pimg) == "red"
+    print("vision self-check ok")

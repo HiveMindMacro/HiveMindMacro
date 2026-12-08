@@ -1,0 +1,25 @@
+{
+ "source": "BSS wiki tool pages (read 2026-12-06)",
+ "tools": {
+  "Scooper": {"flowers": 2, "shape": "line", "secs": 0.8, "base": 2, "colour": null, "rate": 5},
+  "Rake": {"flowers": 3, "shape": "line", "secs": 0.7, "base": 2, "colour": null, "rate": 8.57},
+  "Clippers": {"flowers": 1, "shape": "single", "secs": 0.6, "base": 9, "colour": null, "rate": 15},
+  "Magnet": {"flowers": 9, "shape": "surround", "secs": 0.8, "base": 2, "colour": null, "rate": 22.5},
+  "Vacuum": {"flowers": 13, "shape": "surround", "secs": 0.8, "base": 2, "colour": null, "rate": 32.5},
+  "Super-Scooper": {"flowers": 5, "shape": "line", "secs": 0.5, "base": 4, "colour": null, "rate": 40},
+  "Pulsar": {"flowers": 29, "shape": "surround", "secs": 1.0, "base": 2, "colour": null, "rate": 58},
+  "Electro-Magnet": {"flowers": 9, "shape": "surround", "secs": 0.5, "base": 4, "colour": null, "rate": 72},
+  "Scissors": {"flowers": 1, "shape": "single", "secs": 0.5, "base": 30, "colour": null, "rate": 60},
+  "Honey Dipper": {"flowers": 49, "shape": "surround", "secs": 0.9, "base": 2, "colour": null, "rate": 108.89},
+  "Bubble Wand": {"flowers": 16, "shape": "ring", "secs": 0.8, "base": 6, "colour": "blue", "mult": 2.0, "rate": 160},
+  "Scythe": {"flowers": 7, "shape": "line", "secs": 0.47, "base": 7, "colour": "red", "mult": 2.0, "rate": 139},
+  "Sticker-Seeker": {"flowers": 13, "shape": "diamond", "secs": 1.0, "base": 10, "colour": null, "rate": 130},
+  "Golden Rake": {"flowers": 26, "shape": "lines", "secs": 0.75, "base": 7, "colour": null, "rate": 149.3},
+  "Spark Staff": {"flowers": 81, "shape": "fullest3", "secs": 0.5, "base": 30, "colour": null, "rate": 216},
+  "Porcelain Dipper": {"flowers": 49, "shape": "surround", "secs": 0.7, "base": 3, "colour": "white", "mult": 1.5, "rate": 245},
+  "Petal Wand": {"flowers": 37, "shape": "flower", "secs": 0.7, "base": 6, "colour": null, "mult": 2.0, "rate": 634},
+  "Tide Popper": {"flowers": 22, "shape": "spike", "secs": 1.0, "base": 5, "colour": "blue", "mult": 1.25, "rate": null},
+  "Dark Scythe": {"flowers": 33, "shape": "crescent", "secs": 0.5, "base": 13, "colour": "red", "rate": 871},
+  "Gummyballer": {"flowers": 29, "shape": "ball", "secs": 1.0, "base": 9, "colour": "white", "goo": true, "rate": null}
+ }
+}

@@ -1,0 +1,264 @@
+"""Quests: read the quest log with OCR, work out what each active quest needs (gather in a field, gather a
+pollen colour, kill mobs), and walk to the quest giver to turn it in once every objective is done.
+
+Quest giver paths are Natro Macro's gtq paths (GPL-3.0, see NOTICE.md), walking versions."""
+import re
+import time
+
+from . import ocr, tasks, vision as V, win
+
+GIVERS = {  # GUI key: (name as the game writes it, Natro walking path to stand at the giver)
+    "polarBear": ("Polar Bear",
+                  "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 3.375 a\nw 36 w\n"
+                  "w 60 d\nw 60 s\nw 9 a\nw 9 w\nw 5 s\nw 2 d"),
+    "blackBear": ("Black Bear", "ramp\nw 10 s\nw 13.5 d\nw 6 w\nw 6 s"),
+    "brownBear": ("Brown Bear",
+                  "ramp\nw 44.75 s a\nw 42.5 a\nw 8.5 s\nw 22.5 a\nrot l 2\nw 40 w\nw 1.2 s\nw 15 d"),
+    "bucko": ("Bucko Bee",
+              "ramp\nw 88.875 s a\nw 27 a\nwait 0.05\nrot l 2\nwait 0.05\nw 50 w\njump 0.1\nw 6 w\nw 5 d\n"
+              "w 9 d s\nw 4 d\nw 2 a\nw 28 s\nw 1.75 w\nw 9.5 a\nw 6.5 w\nwait 0.1\njump 0.3\nw 5 w"),
+    "riley": ("Riley Bee",
+              "ramp\njump 0.1\nw 2 d\nw 1.8 w d\nw 32 d\njump 0.3\nw 2 d\nw 6 d w\nw 3 d\nrot r 2\nwait 0.1\n"
+              "down w space\nwait 0.3\nup w space\nw 2 w\nwait 1\ndown space d\nwait 0.1\nup space\nwait 0.1\n"
+              "jump 0.1\nwait 0.1\ntap space\nup d\nwait 1.1\nw 20 d\nw 2 w\nw 12 w d\nw 10 w\nw 6 s\nrot r 2\n"
+              "wait 0.1\nw 5 w\nwait 0.1\njump 0.3\nw 6 w\nwait 0.3"),
+    "honeyBee": ("Honey Bee",
+                 "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 2.25 s a\nw 36 a\n"
+                 "rot l 2\ndown w space\nwait 0.3\nup space\nwait 0.5\nrot r 2\nwait 1\ndown space\nwait 0.3\n"
+                 "up space\ngo 6\nup w\nw 6 d\nw 7 w\nw 6 a\nw 3 d\nw 32 w\nw 8.5 s"),
+}
+# Natro dev's cannon branches of its gtq paths (used with move method Cannon and a glider, as collect does).
+# Black Bear and Riley have no cannon version. Polar's and Bucko's walking paths share their last part with these.
+_POLAR_END = "\nw 5 s\nw 2 d"
+_BUCKO_END = ("\njump 0.1\nw 6 w\nw 5 d\nw 9 d s\nw 4 d\nw 2 a\nw 28 s\nw 1.75 w\nw 9.5 a\nw 6.5 w\nwait 0.1\n"
+              "jump 0.3\nw 5 w")
+GIVERS_CANNON = {
+    "polarBear": "cannon\nrot l 4\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 0.8\nup w\nglide\nwait 2.1\n"
+                 "tap space\nwait 1\nw 7 s a\nw 9 a w\nw 5 w" + _POLAR_END,
+    "brownBear": "cannon\ndown e\nwait 0.1\nup e\ndown w a\nwait 1.5\nglide\nwait 8\nup w a\nw 20 d\nw 8 a\n"
+                 "w 3 d s\nw 2 s",
+    "bucko": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\n"
+             "rot l 2\nw 4 s a\nw 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w" + _BUCKO_END,
+    "honeyBee": "cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 1.15\nglide\nwait 4.05\nup s\nwait 1\nup d\n"
+                "wait 2.2\nrot r 4\nw 14 a\nw 4 w\nw 3 s\nseek 13 d talk"  # Natro: w 11 d (walked past her, 2026-12-08),
+}
+
+
+def giver_path(ctl, key):
+    """The route to a quest giver: Natro's cannon version when moving by cannon with a glider, else walking."""
+    if (key in GIVERS_CANNON and ctl.cfg("settings.moveMethod", "Walk") == "Cannon"
+            and ctl.cfg("settings.glider", "Parachute") != "None"):
+        return GIVERS_CANNON[key]
+    return GIVERS[key][1]
+
+
+FIELDS = ("Sunflower", "Dandelion", "Mushroom", "Blue Flower", "Clover", "Strawberry", "Spider", "Bamboo",
+          "Pineapple", "Stump", "Cactus", "Pumpkin", "Pine Tree", "Rose", "Mountain Top", "Coconut", "Pepper")
+# a field for each pollen colour, used for "Collect N White/Red/Blue Pollen" (GUI can override)
+COLOUR_FIELD = {"white": "Pineapple", "red": "Rose", "blue": "Pine Tree"}
+MOBS = {"ladybug": "ladybug", "rhino": "rhino", "spider": "spider", "mantis": "mantis", "scorpion": "scorpion",
+        "werewolf": "werewolf"}
+_PROGRESS = re.compile(r"([\d,\.]+)\s*/\s*([\d,\.]+)")
+
+
+def _num(s):
+    s = re.sub(r"[^\d]", "", s)
+    return int(s) if s else 0
+
+
+def objective(line):
+    """What an objective line asks for: {"field"|"colour"|"mob": ..., "done": bool, "text": line}."""
+    t = line.lower()
+    # Done only when the box says so: OCR'd progress numbers ("200.OOO.OOO") are too unreliable to compare.
+    o = {"text": line, "done": "complete" in t}
+    for f in FIELDS:
+        if f.lower() in t:
+            o["field"] = f
+            break
+    else:
+        for c in COLOUR_FIELD:
+            if f"{c} pollen" in t:
+                o["colour"] = c
+                break
+    for word, key in MOBS.items():
+        if word in t and ("defeat" in t or "kill" in t or "slay" in t):
+            o["mob"] = key
+            o.pop("field", None)  # "Defeat 1 Spider" is a mob, not the Spider field
+    if "pollen" not in t:
+        o.pop("field", None)  # "Pop a Puffshroom in the Bamboo Field" etc. aren't gathering
+    return o
+
+
+_VERB = re.compile(r"^\W*(c?ollect|catch|defeat|kill|use|pop|give|find|feed|craft|claim|talk|make|earn|"
+                   r"gather|plant|harvest|hatch|open|buy|travel|visit|donate|score|reach)\b", re.I)
+
+
+def parse(lines):
+    """Quest log lines -> {giver key: [objectives]}. Lines are (text, kind) with kind "h" for a quest header
+    (light background) or "o" for an objective box (green/red); plain strings are guessed. A header naming a
+    giver starts its block; any other header ends it. Objectives wrap over lines: a line that doesn't start
+    with a verb continues the one above."""
+    out, cur = {}, None
+    for item in lines:
+        line, kind = item if isinstance(item, tuple) else (item, None)
+        giver = next((k for k, (name, _) in GIVERS.items()
+                      if ocr.similar(line.split(":")[0], name, 0.85)), None)
+        if kind == "h" or (kind is None and giver and not _VERB.match(line)):
+            cur = giver
+            if cur:
+                out.setdefault(cur, [])
+            continue
+        if not cur:
+            continue
+        objs = out[cur]
+        if objs and not _VERB.match(line):
+            objs[-1] = objective(objs[-1]["text"] + " " + line)  # continuation of the line above
+        else:
+            objs.append(objective(line))
+    return out
+
+
+def read_log(g, ctl):
+    """Open the Quests menu, OCR it (scrolling down a few times), close it. Returns the text lines."""
+    oy = g.offset()
+    g.open_menu("Quests")
+    lines = []
+    panel = (0, oy + 140, 306, g.h - 120 - (oy + 140))  # the log panel only (below it the game doesn't scroll)
+    from .scan import scroll as scan_scroll, to_top
+    to_top(g, ctl, panel[1], panel[1] + panel[3])  # the log remembers where it was scrolled to
+    prev, new_from = None, 0
+    for _ in range(12):
+        img = g.shot(*panel)
+        if prev is not None:
+            dy = _shift(prev, img)
+            if dy == 0:
+                break  # didn't move: the end of the log
+            new_from = img.shape[0] - dy - 4  # only rows that scrolled into view are new
+        for t, (x, y, w, h) in ocr.read(img, scale=1.5):
+            if y + h // 2 >= new_from:
+                lines.append((t, _kind(img, y + h // 2)))
+        prev = img
+        # same scroll as every other menu: the mouse stays parked on the panel (moving it off after each scroll
+        # made every next scroll slide back onto the menu first, owner 2026-12-08)
+        scan_scroll(g, -6, panel[1], panel[1] + panel[3])  # ~600 of the ~730 px panel
+        ctl.sleep(0.4)
+    g.close_menus()
+    return lines
+
+
+def _shift(a, b):
+    """How many pixels the list moved up between screenshots a and b (0 = didn't move)."""
+    import numpy as np
+    a, b = a[:, ::4].astype(np.int16).mean(-1), b[:, ::4].astype(np.int16).mean(-1)  # every 4th column: as good, 4x faster
+    h = a.shape[0]
+    best, best_dy = None, 0
+    for dy in range(0, h - 60, 2):
+        d = np.abs(a[dy:] - b[:h - dy]).mean()
+        if best is None or d < best:
+            best, best_dy = d, dy
+    return best_dy
+
+
+def _kind(img, y):
+    """"h" if the quest log line at row y sits on a header's light background, "o" on an objective's
+    green/red box (sampled just inside the box's left edge, clear of the text)."""
+    r, gg, b = (int(v) for v in img[min(y, img.shape[0] - 1), 8])
+    if min(r, gg, b) >= 190 and max(r, gg, b) - min(r, gg, b) < 40:
+        return "h"
+    return "o"
+
+
+def talk(g, ctl):
+    """At a giver: press E on its "Talk to ..." prompt, then click through the dialogue (Natro clicks the
+    dialogue until it's gone). A yes/no prompt is answered No, so nothing gets bought or traded."""
+    pressed = g.e_key() and "talk" in g.prompt_text().lower()
+    if pressed:
+        g.tap("e")
+        ctl.sleep(1)
+    said = []
+    for _ in range(40):
+        x0, y0 = g.w // 2 - 500, int(g.h * 0.4)
+        lines = ocr.read(g.shot(x0, y0, 1000, g.h - y0 - 40), scale=1.2)
+        # The dialogue box (speaker name, text, "Click to continue" in its corner); click on it to go on.
+        cont = next(((x, y, w, h) for t, (x, y, w, h) in lines if ocr.similar(t, "Click to continue", 0.75)), None)
+        if cont is None:
+            no = next(((x, y, w, h) for t, (x, y, w, h) in lines if t.strip().lower() in ("no", "no!")), None)
+            if no is not None:  # a yes/no question: answer No so nothing is bought or traded
+                x, y, w, h = no
+                g.click_at(x0 + x + w // 2, y0 + y + h // 2)
+                ctl.sleep(0.5)
+                continue
+            break
+        said += [t for t, _ in lines if len(t) > 12 and not ocr.similar(t, "Click to continue", 0.75)]
+        x, y, w, h = cont
+        g.click_at(x0 + x + w // 2, y0 + y + h // 2)
+        ctl.sleep(0.6)
+    if said:
+        ctl.log("Dialogue: " + " / ".join(dict.fromkeys(said))[:300], "info")
+    return bool(pressed or said)
+
+
+def turn_in(g, ctl, key):
+    name = GIVERS[key][0]
+    ctl.status(f"Quest · going to {name}")
+    g.reset()
+    g.run_path(giver_path(ctl, key))
+    for attempt in range(2):
+        if attempt:  # not there: look around nearby for the "Talk to ..." prompt (jumping ledges)
+            tasks._search(g, ctl, ("talk",))
+        for _ in range(3):
+            if talk(g, ctl):
+                ctl.log(f"Talked to {name}", "ok")
+                return True
+            ctl.sleep(0.4)
+    ctl.log(f"Couldn't find {name}'s prompt", "warn")
+    return False
+
+
+def state(g, ctl, max_age=300):
+    """The parsed quest log, re-read at most every `max_age` seconds (opening menus costs a few seconds)."""
+    cached = getattr(g, "_quests", None)
+    if cached and time.time() - cached[0] < max_age:
+        return cached[1]
+    q = parse(read_log(g, ctl))
+    g._quests = (time.time(), q)
+    app = getattr(ctl, "app", None)
+    if app:  # Quests tab: each objective, ticked when complete
+        app.js("setObjectives", [{"giver": GIVERS[k][0], "giverKey": k, "text": o["text"],
+                                  "current": int(o["done"]), "required": 1} for k, objs in q.items() for o in objs])
+    return q
+
+
+def enabled(ctl):
+    return [k for k in GIVERS if ctl.cfg(f"quests.{k}.enabled", False)]
+
+
+def gather_field(g, ctl):
+    """The field an unfinished quest wants pollen from, or None. Higher-priority givers first."""
+    rank = {"High": 0, "Normal": 1, "Low": 2}
+    for k in sorted(enabled(ctl), key=lambda k: rank.get(ctl.cfg(f"quests.{k}.priority", "Normal"), 1)):
+        for o in state(g, ctl).get(k, []):
+            if o["done"]:
+                continue
+            if "field" in o:
+                return o["field"]
+            if "colour" in o:
+                return ctl.cfg(f"quests.colourField.{o['colour']}", COLOUR_FIELD[o["colour"]])
+    return None
+
+
+def run_due(g, ctl):
+    """Turn in finished quests; make the bug run hunt mobs that quests need."""
+    keys = enabled(ctl)
+    if not keys:
+        return
+    q = state(g, ctl)
+    for k in keys:
+        objs = q.get(k)
+        if objs and all(o["done"] for o in objs):
+            turn_in(g, ctl, k)
+            g._quests = None  # re-read after talking
+        elif objs:
+            for o in objs:
+                if not o["done"] and "mob" in o:
+                    tasks.mark(f"bug_{o['mob']}", 0)  # due now

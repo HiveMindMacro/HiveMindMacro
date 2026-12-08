@@ -1,0 +1,15 @@
+{
+ "source": "BSS wiki amulet pages (base, non-supreme ranges; read 2026-12-06). Supreme/Diamond versions roll higher; the scorer also uses the values it sees.",
+ "ranges": {
+  "Star Amulet": {"Capacity x": 1.25, "Convert Rate x": 1.15, "Pollen": 15, "White Pollen": 50, "Red Pollen": 50, "Blue Pollen": 50, "Bee Ability Rate": 5, "Critical Chance": 5, "Bee Gather Pollen": 50, "Instant Conversion": 10},
+  "Shell Amulet": {"Goo": 2, "Honey From Tokens": 15, "Bond From Battle": 5, "Convert Amount": 6, "Defense": 3, "Pollen From Tools": 3, "Pollen": 1, "White Pollen": 14, "Goo Conversion": 3, "Stump Field Pollen": 25, "Cactus Field Pollen": 10, "Pineapple Patch Pollen": 10, "Pumpkin Patch Pollen": 10, "Dandelion Field Pollen": 10, "Clover Field Pollen": 10, "Spider Field Pollen": 10, "Sunflower Field Pollen": 10},
+  "Ant Amulet": {"Convert Rate": 35, "White Pollen": 5, "Red Pollen": 5, "Blue Pollen": 5},
+  "Moon Amulet": {"Capacity": 250000, "Ticket Chance": 5, "Movement Collection": 3, "Bond From Treats": 10, "White Pollen": 50, "Pollen": 5, "Honey Per Pollen": 8, "Instant Conversion": 5, "Bond From Battle": 12, "Pollen From Tools": 20, "Bee Gather Pollen": 25, "Pineapple Patch Pollen": 150},
+  "Cog Amulet": {"Capacity": 27500, "Bee Attack": 6, "White Pollen": 10, "Red Pollen": 10, "Blue Pollen": 10, "Bubble Pollen": 8, "Flame Pollen": 8, "Bee Gather Pollen": 8, "Event Bee Pollen": 5, "Instant White Conversion": 2, "Instant Red Conversion": 2, "Instant Blue Conversion": 2},
+  "Stick Bug Amulet": {"Capacity": 100000, "Convert Rate x": 1.1, "Pollen From Tools": 4, "Red Bee Attack": 1, "Blue Bee Attack": 1, "White Pollen": 15, "Red Pollen": 15, "Blue Pollen": 15, "Pollen": 3, "Honey From Tokens": 40, "Bee Attack": 5, "Blue Bomb Pollen": 15, "Red Bomb Pollen": 15, "Buzz Bomb Pollen": 15, "Bomb Pollen": 8, "Monster Respawn Time": 3, "Bond From Battle": 3},
+  "King Beetle Amulet": {"Convert Rate": 100, "Red Bee Attack": 1, "Blue Bee Attack": 1, "Bee Attack": 1, "Mushroom Field Pollen": 100, "Blue Flower Field Pollen": 100, "Clover Field Pollen": 100, "Strawberry Field Pollen": 100, "Bamboo Field Pollen": 100}
+ },
+ "notes": {
+  "guides": "Ant: CC > CP > Pollen > PMS > Attack, colour Blue > White > Red (blue hive). Moon: max capacity to 250k first; aim Honey Per Pollen, BFT, IC. Stick Bug: Pollen + Bomb Pollen or Blue Pollen + Bomb Pollen (blue); WP > Pollen (white). King Beetle: CR + Bee Attack; keep if Blue Flower + Bamboo total 65%+ (tad alt). See reference/guides_notes.md."
+ }
+}

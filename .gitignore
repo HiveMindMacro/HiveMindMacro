@@ -1,0 +1,18 @@
+# Only the shareable Hive Mind files go online. Everything else (settings, tests, tools, reference, notes) stays local.
+/*
+!/hivemind/
+!/gui/
+!/main.py
+!/HiveMind.bat
+!/Update.bat
+!/update.py
+!/requirements.txt
+!/NOTICE.md
+!/LICENSE.md
+!/README.md
+!/Uninstall.bat
+!/WHAT_GETS_INSTALLED.txt
+!/.gitignore
+__pycache__/
+hivemind/data/gifted.json
+hivemind/data/bees/faces/gifted.json

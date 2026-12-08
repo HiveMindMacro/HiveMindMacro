@@ -1,0 +1,46 @@
+What HiveMind.bat installs, and why
+===================================
+
+The first time you run HiveMind.bat it makes a folder called ".venv" inside the Hive Mind folder and
+installs a few Python packages into it. Nothing is installed anywhere else on your PC: delete the
+Hive Mind folder (or run Uninstall.bat) and it's all gone. Later starts skip this step.
+
+What you need first (not downloaded by Hive Mind)
+-------------------------------------------------
+Python 3.12 or newer, from python.org. Hive Mind is written in Python.
+
+What goes into .venv (from requirements.txt, downloaded from pypi.org, the official Python package site)
+--------------------------------------------------------------------------------------------------------
+pywebview
+    Opens Hive Mind's window. The buttons, tabs and settings are a web page (gui/index.html) shown in a
+    normal Windows window using Microsoft Edge WebView2, which Windows 10/11 already has.
+
+mss
+    Takes screenshots of the Roblox window, very fast. Hive Mind "sees" the game only through these
+    screenshots: pollen bar, prompts like "Make Honey", buff icons, menus.
+
+numpy
+    Fast maths on pictures. Used to compare screenshot pixels: colours, finding small pictures
+    (like the E key) on screen, the backpack bar, the hive picture.
+
+pillow
+    Opens and saves pictures (PNG/JPEG): the templates Hive Mind matches against, the hive picture,
+    screenshots sent to Discord.
+
+winrt-Windows.Media.Ocr (and the other winrt-Windows.* packages)
+    Windows' own built-in text reader (OCR). Hive Mind uses it to read text in the game: menus,
+    quest log, item names, numbers, prompts. Nothing is sent online; it runs on your PC.
+    The other winrt packages (Graphics.Imaging, Storage.Streams, Globalization, Foundation,
+    Foundation.Collections) are small parts that OCR needs to work.
+
+pip may also add a few helper packages these need (for example "typing_extensions", "proxy_tools",
+"bottle"). They come with the packages above.
+
+What Hive Mind does NOT do
+--------------------------
+- No exploits, injectors or executors. It only presses keys, moves/clicks the mouse and reads
+  screenshots, like a person would.
+- Nothing runs in the background after you close it.
+- It only goes online for: checking for updates (Update.bat / the update popup, from GitHub),
+  Discord messages if YOU set up a webhook or bot, and opening Roblox to reconnect.
+- Your settings stay in the "settings" folder on your PC.

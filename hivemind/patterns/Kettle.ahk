@@ -1,0 +1,75 @@
+; Kettle - a Pine Tree pattern by Dully176 (v0.1.0, 9/6/2025), rewritten step for step in plain statements so
+; Hive Mind's pattern runner can read it (the original is one long AHK v2 expression). digiStops = false, so ds()
+; does nothing; the camera tilt (cam up/down) only changes the view and is left out.
+; Natro settings it was made for: Pine Tree, size M, reps 1, shift-lock on, camera Right 4, sprinkler Upper Left 7,
+; 10 minutes / 95%, no invert, no drift check.
+cornerFDC := 0.3
+diaMaskOffset := 1.5
+diaMaskDriftComp := 2
+honeyBeeOffset := 1.5
+honeyBeeDriftComp := 2
+l := 6.25
+s := l/4
+h := l/2
+loop 2 {
+	dy_Walk(h, LeftKey)
+	dy_Walk(s, FwdKey)
+	dy_Walk(l, RightKey)
+	dy_Walk(s, FwdKey)
+	dy_Walk(l, LeftKey)
+	nm_cameraRotation("left", 1)
+	Sleep(35)
+	dy_Walk(l, BackKey, LeftKey)
+	dy_Walk(diaMaskOffset+diaMaskDriftComp, BackKey, LeftKey)
+	dy_Walk(diaMaskOffset, FwdKey, RightKey)
+	dy_Walk(s, BackKey, RightKey)
+	dy_Walk(l, FwdKey, RightKey)
+	dy_Walk(s, BackKey, RightKey)
+	dy_Walk(h, BackKey, LeftKey)
+	nm_cameraRotation("right", 1)
+	Sleep(35)
+	dy_Walk(h, BackKey)
+	dy_Walk(s, RightKey)
+	dy_Walk(l, FwdKey)
+	dy_Walk(s, RightKey)
+	dy_Walk(honeyBeeOffset+honeyBeeDriftComp, RightKey)
+	dy_Walk(honeyBeeOffset, LeftKey)
+	dy_Walk(l, BackKey)
+	nm_cameraRotation("left", 2)
+	Sleep(35)
+	dy_Walk(l, FwdKey)
+	dy_Walk(s, RightKey)
+	dy_Walk(l, BackKey)
+	dy_Walk(s, RightKey)
+	dy_Walk(h, FwdKey)
+	nm_cameraRotation("right", 2)
+	Sleep(35)
+	dy_Walk(h, FwdKey, LeftKey)
+	dy_Walk(s, FwdKey, RightKey)
+	dy_Walk(l, BackKey, RightKey)
+	dy_Walk(s, FwdKey, RightKey)
+	dy_Walk(l, FwdKey, LeftKey)
+	nm_cameraRotation("left", 1)
+	Sleep(35)
+	dy_Walk(l, LeftKey)
+	dy_Walk(s+cornerFDC, BackKey)
+	dy_Walk(l, RightKey)
+	dy_Walk(s+cornerFDC, BackKey)
+	dy_Walk(h, LeftKey)
+	nm_cameraRotation("right", 1)
+	Sleep(35)
+	dy_Walk(h, BackKey, LeftKey)
+	dy_Walk(s, BackKey, RightKey)
+	dy_Walk(l, FwdKey, RightKey)
+	dy_Walk(s, BackKey, RightKey)
+	dy_Walk(l, BackKey, LeftKey)
+	nm_cameraRotation("left", 2)
+	Sleep(35)
+	dy_Walk(l, FwdKey, RightKey)
+	dy_Walk(s, BackKey, RightKey)
+	dy_Walk(l, BackKey, LeftKey)
+	dy_Walk(s, BackKey, RightKey)
+	dy_Walk(h, FwdKey, RightKey)
+	nm_cameraRotation("right", 2)
+	Sleep(35)
+}
