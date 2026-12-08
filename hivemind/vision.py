@@ -100,10 +100,16 @@ def find(img, name, tol):
     h, w = H - t.h + 1, Wd - t.w + 1
     if h <= 0 or w <= 0:
         return None
-    masks = _colour_masks(img, t.points, tol)
+    # masks made only when a point needs them: with no match the search usually ends within a few points, and
+    # making all of a big template's colour masks up front cost ~0.6 s (the bee card X has 68 colours), which
+    # froze the character for that long every 5 s while gathering (owner, 2026-12-08)
+    masks = {}
     m = np.ones((h, w), bool)
     for y, x, c in t.points:
-        m &= masks[tuple(int(v) for v in c)][y:y + h, x:x + w]
+        k = tuple(int(v) for v in c)
+        if k not in masks:
+            masks[k] = (np.abs(img - c) <= tol).all(2)
+        m &= masks[k][y:y + h, x:x + w]
         if not m.any():
             return None
     ys, xs = np.nonzero(m)

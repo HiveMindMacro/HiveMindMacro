@@ -195,6 +195,11 @@ def read_list(g, ctl, tab, pages=60):
                     new += 1
             stale = stale + 1 if new == 0 else 0
             if stale >= 3:  # three pages with nothing new: the end of the list
+                # In a small window the panel runs further down than `bottom`, so at the end of the list its last
+                # rows sit below what was read (5 jellies missed at 960x540, 2026-12-08): read down to the edge.
+                for title, count in _page(g.shot(0, top, PANEL_W, g.h - 10 - top)):
+                    if title and title not in items:
+                        items[title] = count
                 break
             scroll(g, -5, top, bottom)
             ctl.sleep(0.45)
@@ -260,22 +265,65 @@ def find_item(g, ctl, name, pages=40, from_bottom=False):
     return None
 
 
+FULL_PANEL = 720  # menu panel height (px) at 1920x1009, where every step size here was tuned
+
+
 def scroll(g, notches, top, bottom):
     # Park in the middle of the menu panel and stay there (user: the thin scroll bar at its edge was often
     # missed, and moving away and back can miss too). The row under the cursor turns blue; reads don't mind.
-    win.wheel_at(g.x + PANEL_W // 2, g.y + (top + bottom) // 2, notches)
+    # A notch moves a fixed ~100 px whatever the window size, so in a smaller window the panel is shorter and
+    # the tuned steps jumped past whole rows (owner, 2026-12-08): shrink the steps with the panel.
+    # A step is "notches" of 100 px (one notch at 1920x1009 here), shrunk with the panel; how many wheel units
+    # that takes on this PC comes from the scroll-speed check (_PX_PER_UNIT, measured in to_top).
+    k = min(1.0, (bottom - top) / FULL_PANEL)
+    px = notches * 100 * k
+    win.wheel_at(g.x + PANEL_W // 2, g.y + (top + bottom) // 2, 0, units=px / _PX_PER_UNIT.get((g.w, g.h), 100 / 120))
+
+
+_PX_PER_UNIT = {}  # (window w, h) -> menu pixels moved per wheel unit (120 units = 1 notch), measured once
+
+
+def _text_mask(g, top, bottom):
+    # only the white text: the panels are see-through, so the game moving behind them changes everything else
+    return g.shot(0, top, PANEL_W, bottom - top).min(-1) >= 200
+
+
+def _shift(a, b):
+    """How many px the list moved up between masks a and b (and how well it matched: share of differing px)."""
+    H = a.shape[0]
+    d = min(range(0, H - 30), key=lambda d: (a[d:] != b[:H - d]).mean())
+    return d, float((a[d:] != b[:H - d]).mean())
+
+
+def measure_scroll(g, ctl, top, bottom):
+    """Scroll-speed check (owner's idea, 2026-12-08): on the owner's laptop one notch moved a whole page, so rows
+    were skipped and Movespeed was missed. With the list at the top, scroll down a quarter notch, see how far it
+    moved, scroll back. Once per window size."""
+    if (g.w, g.h) in _PX_PER_UNIT:
+        return
+    x, y = g.x + PANEL_W // 2, g.y + (top + bottom) // 2
+    a = _text_mask(g, top, bottom)
+    win.wheel_at(x, y, 0, units=-30)
+    ctl.sleep(0.4)
+    d, diff = _shift(a, _text_mask(g, top, bottom))
+    win.wheel_at(x, y, 0, units=60)  # back to the top (extra is harmless there)
+    ctl.sleep(0.3)
+    if d >= 4 and diff < 0.03:  # a clean match; a list too short to scroll moves 0: keep the default
+        _PX_PER_UNIT[(g.w, g.h)] = d / 30
+        ctl.log(f"Menu scroll speed: {d / 30 * 120:.0f} px per wheel notch", "info")
 
 
 def to_top(g, ctl, top, bottom, down=False):
     """Scroll a menu list up (or down, to the bottom) until it stops moving."""
     prev = None
     for _ in range(15):
-        scroll(g, -25 if down else 25, top, bottom)
+        win.wheel_at(g.x + PANEL_W // 2, g.y + (top + bottom) // 2, -25 if down else 25)  # whole notches: far
         ctl.sleep(0.3)
-        # only the white text: the panels are see-through, so the game moving behind them kept the whole picture
-        # "changing" and this ran all 15 rounds (10 s in the Quests menu, 2026-12-08)
-        img = g.shot(0, top, PANEL_W, bottom - top).min(-1) >= 200
+        # (10 s in the Quests menu when the whole picture was compared, 2026-12-08)
+        img = _text_mask(g, top, bottom)
         if prev is not None and (img != prev).mean() < 0.002:
+            if not down:
+                measure_scroll(g, ctl, top, bottom)
             return
         prev = img
 
@@ -653,7 +701,16 @@ def read_icicles(g, ctl):
     _close_case(g, ctl)  # left open earlier: clicking Inventory over it closes everything
     g.open_menu("Inventory")
     oy = g.offset()
-    btn = next((b for t, b in ocr.read(g.shot(0, oy + 60, PANEL_W, 140), scale=1.5) if "beequip" in t.lower()), None)
+    btn = None
+    for _ in range(3):
+        # the button scrolls with the list, and the snapshot just read the whole Inventory (left at the bottom:
+        # menus remember their scroll), so it was never on screen in real snapshots (2026-12-08)
+        to_top(g, ctl, oy + 140, g.h - 120)
+        btn = next((b for t, b in ocr.read(g.shot(0, oy + 60, PANEL_W, 200), scale=1.5) if "beequip" in t.lower()),
+                   None)
+        if btn:
+            break
+        ctl.sleep(0.4)
     if not btn:
         g.close_menus()
         raise RuntimeError("didn't find the Beequip Case button in the Inventory")
@@ -699,7 +756,7 @@ def read_icicles(g, ctl):
                 ctl.sleep(0.8)
             if stale >= 2:
                 break
-            win.wheel_at(g.x + 160, g.y + 600, -3)
+            scroll(g, -3, 250, g.h - 130)
             ctl.sleep(0.5)
     finally:
         _close_case(g, ctl)
@@ -716,7 +773,7 @@ def _close_case(g, ctl):
     if "equipped" not in text and "beequip case" not in text:
         return
     for _ in range(3):
-        win.wheel_at(g.x + 160, g.y + 600, 10)
+        scroll(g, 25, 250, g.h - 130)
         ctl.sleep(0.2)
     if "beequip case" in _case_title(g).lower():
         g.click_at(*CASE_X)

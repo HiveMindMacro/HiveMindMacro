@@ -118,7 +118,7 @@ def _sweep(g, key, tiles, pos=0.0, on_step=None):
     stopping early when pressed against the end of the row (the ground stops moving). Returns where it ended,
     in tiles, + = toward slot 1. on_step(position) is called on every check."""
     sign = 1 if key == "d" else -1
-    done, last, still, prev = 0.0, time.time(), 0, None
+    done, last, still, prev, stopped_at = 0.0, time.time(), 0, None, 0.0
     win.key_down(key)
     try:
         while done < tiles * 4:
@@ -133,8 +133,13 @@ def _sweep(g, key, tiles, pos=0.0, on_step=None):
             # walking changes it by ~13-25, pressed against the end ~3-7 (bees flying past keep it above 2,
             # which used to let the walk run on to its limit, 2026-12-08)
             if prev is not None and ground.shape == prev.shape and float(abs(ground - prev).mean()) < 8.0:
+                if still == 0:
+                    stopped_at = done  # where it stopped moving: the 6 checks to be sure aren't walking
                 still += 1
                 if still >= 6 and done > 20:  # not while still getting going (a false stop at 4 tiles)
+                    # counting the confirm time as distance made the walk depend on how fast the PC takes
+                    # screenshots (alt's 83-tile walk vs 74, 2026-12-08)
+                    done = stopped_at
                     break
             else:
                 still = 0
@@ -144,28 +149,34 @@ def _sweep(g, key, tiles, pos=0.0, on_step=None):
     return pos + sign * done / 4
 
 
-# Measured from slot 1 (2026-12-08, 2 runs): its pad is 8.3 tiles from the slot-1 end of a 74.3-tile walk.
+# Measured from slot 1 (2026-12-08, 3 runs, counting only up to where the walk stops moving): its pad is 4.1
+# tiles from the slot-1 end of a 70.5-tile walk (3.4-4.7 / 69.0-71.5).
 # As shares of the walk, so a wrong move speed (every walk long or short by the same factor) cancels out.
-SLOT1_SHARE = 8.3 / 74.3
-SLOT_SHARE = SLOT_GAP / 74.3
+SLOT1_SHARE = 4.1 / 70.5
+SLOT_SHARE = SLOT_GAP / 70.5
 
 
 def detect_hive_slot(g, ctl):
     """Your hive slot (1-6), found by walking: after a reset you stand on your own pad; walk right to the end of
     the row (slot 1's side), then left to the other end. Where your pad sits between the two ends gives the slot;
     as a share of the whole walk, so a wrong move speed (walks run long or short) doesn't matter.
-    Returns (slot, detail) or (None, why)."""
-    g.reset()
-    right = _sweep(g, "d", 6 * SLOT_GAP + 10)
-    left = _sweep(g, "a", 12 * SLOT_GAP, right)
-    total = right - left
-    if total < 6 * SLOT_GAP:
-        return None, f"the walk along the hives was too short ({total:.0f} tiles): something was in the way"
-    pos = 1 + (right / total - SLOT1_SHARE) / SLOT_SHARE
-    slot = max(1, min(6, round(pos)))
-    if abs(pos - slot) > 0.35:
-        return None, f"the pad landed between slots ({pos:.1f}); walk {right:.1f} of {total:.1f} tiles"
-    return slot, f"slot {pos:.2f}: pad {right:.1f} tiles from the slot-1 end of a {total:.1f}-tile walk"
+    Returns (slot, detail) or (None, why). Tries twice: a player or bees in the way cut a walk short."""
+    why = None
+    for attempt in range(2):
+        g.reset()
+        right = _sweep(g, "d", 6 * SLOT_GAP + 10)
+        left = _sweep(g, "a", 12 * SLOT_GAP, right)
+        total = right - left
+        if total < 6 * SLOT_GAP:
+            why = f"the walk along the hives was too short ({total:.0f} tiles): something was in the way"
+            continue
+        pos = 1 + (right / total - SLOT1_SHARE) / SLOT_SHARE
+        slot = max(1, min(6, round(pos)))
+        if abs(pos - slot) > 0.35:
+            why = f"the pad landed between slots ({pos:.1f}); walk {right:.1f} of {total:.1f} tiles"
+            continue
+        return slot, f"slot {pos:.2f}: pad {right:.1f} tiles from the slot-1 end of a {total:.1f}-tile walk"
+    return None, why
 
 
 def hive_owners(g, ctl, usernames, own=None, shots=None):

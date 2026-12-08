@@ -194,22 +194,33 @@ def mouse_wheel(notches):
         time.sleep(0.012)
 
 
-def wheel_at(x, y, notches):
+def wheel_units(units):
+    """Scroll by `units` wheel units (120 = one notch; Roblox also takes parts of a notch and scrolls in
+    proportion: 30 units moved a menu 25 px where 120 moved 100, 2026-12-08). Sent in pieces of at most 120."""
+    while abs(units) >= 1:
+        d = max(-120, min(120, int(units)))
+        _send(INPUT(0, _U(mi=MOUSEINPUT(0, 0, d & 0xFFFFFFFF, 0x0800, 0, 0))))
+        units -= d
+        time.sleep(0.012)
+
+
+def wheel_at(x, y, notches, units=None):
     """Scroll at screen (x, y): jump next to it, slide onto it and wiggle a little first, so Roblox knows the
     pointer is really over that menu (a cursor that just appears there sometimes doesn't get the scroll).
     Only once at the start: when the pointer is still there from the last scroll, it just scrolls."""
     p = W.POINT()
     user32.GetCursorPos(ctypes.byref(p))
-    if abs(p.x - x) <= 3 and abs(p.y - y) <= 3:
+    if not (abs(p.x - x) <= 3 and abs(p.y - y) <= 3):
+        mouse_move(x - 9, y - 6)
+        time.sleep(0.03)
+        mouse_glide(x, y)
+        mouse_glide(x + 2, y + 1, steps=3, secs=0.04)
+        mouse_glide(x, y, steps=3, secs=0.04)
+        time.sleep(0.05)
+    if units is None:
         mouse_wheel(notches)
-        return
-    mouse_move(x - 9, y - 6)
-    time.sleep(0.03)
-    mouse_glide(x, y)
-    mouse_glide(x + 2, y + 1, steps=3, secs=0.04)
-    mouse_glide(x, y, steps=3, secs=0.04)
-    time.sleep(0.05)
-    mouse_wheel(notches)
+    else:
+        wheel_units(units)
 
 
 def click(hold=0.08):
