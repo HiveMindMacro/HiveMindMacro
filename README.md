@@ -1,6 +1,6 @@
 ﻿# Hive Mind
 
-A Bee Swarm Simulator macro for Roblox. Download HiveMind.zip from the newest Release.
+A Bee Swarm Simulator macro for Roblox, made using Claude. Download HiveMind.zip from the newest Release.
 Setup
 1. Install Python 3.12 or newer from python.org (tick "Add python.exe to PATH").
 2. Unzip this folder anywhere, then double-click HiveMind.bat.
