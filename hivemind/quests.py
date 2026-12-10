@@ -46,8 +46,8 @@ GIVERS_CANNON = {
 
 def giver_path(ctl, key):
     """The route to a quest giver: Natro's cannon version when moving by cannon with a glider, else walking."""
-    if (key in GIVERS_CANNON and ctl.cfg("settings.moveMethod", "Walk") == "Cannon"
-            and ctl.cfg("settings.glider", "Parachute") != "None"):
+    if (key in GIVERS_CANNON and ctl.cfg("settings.moveMethod", "Cannon") == "Cannon"
+            and ctl.cfg("settings.glider", "Glider") != "None"):
         return GIVERS_CANNON[key]
     return GIVERS[key][1]
 
@@ -93,20 +93,32 @@ _VERB = re.compile(r"^\W*(c?ollect|catch|defeat|kill|use|pop|give|find|feed|craf
                    r"gather|plant|harvest|hatch|open|buy|travel|visit|donate|score|reach)\b", re.I)
 
 
-def parse(lines):
+# Givers Hive Mind doesn't run quests for, recognised only when a Player Snapshot reads the log (What Next?
+# says which quest of each line you're on)
+OTHER_GIVERS = {"motherBear": "Mother Bear", "pandaBear": "Panda Bear", "scienceBear": "Science Bear",
+                "spiritBear": "Spirit Bear", "dapperBear": "Dapper Bear", "onett": "Onett", "stickBug": "Stick Bug",
+                "roboBear": "Robo Bear", "gummyBear": "Gummy Bear", "beeBear": "Bee Bear"}
+
+
+def parse(lines, all_givers=False, titles=None):
     """Quest log lines -> {giver key: [objectives]}. Lines are (text, kind) with kind "h" for a quest header
     (light background) or "o" for an objective box (green/red); plain strings are guessed. A header naming a
     giver starts its block; any other header ends it. Objectives wrap over lines: a line that doesn't start
-    with a verb continues the one above."""
+    with a verb continues the one above. all_givers: every giver, not only the ones Hive Mind runs quests
+    for. titles: a dict filled with each giver's quest title (the header after "Giver:")."""
+    names = {k: n for k, (n, _) in GIVERS.items()}
+    if all_givers:
+        names.update(OTHER_GIVERS)
     out, cur = {}, None
     for item in lines:
         line, kind = item if isinstance(item, tuple) else (item, None)
-        giver = next((k for k, (name, _) in GIVERS.items()
-                      if ocr.similar(line.split(":")[0], name, 0.85)), None)
+        giver = next((k for k, name in names.items() if ocr.similar(line.split(":")[0], name, 0.85)), None)
         if kind == "h" or (kind is None and giver and not _VERB.match(line)):
             cur = giver
             if cur:
                 out.setdefault(cur, [])
+                if titles is not None and ":" in line:
+                    titles[cur] = line.split(":", 1)[1].strip()
             continue
         if not cur:
             continue
@@ -223,10 +235,32 @@ def state(g, ctl, max_age=300):
     q = parse(read_log(g, ctl))
     g._quests = (time.time(), q)
     app = getattr(ctl, "app", None)
-    if app:  # Quests tab: each objective, ticked when complete
-        app.js("setObjectives", [{"giver": GIVERS[k][0], "giverKey": k, "text": o["text"],
-                                  "current": int(o["done"]), "required": 1} for k, objs in q.items() for o in objs])
+    if app:  # Quests tab: each objective with its progress
+        app.js("setObjectives", for_gui(q))
     return q
+
+
+def for_gui(q):
+    """The Quests tab's objectives from a parsed quest log (a live read or the Player Snapshot's): giver, the
+    objective's words, and its progress from the "164/292" at the end (done = full)."""
+    import re
+    out = []
+    for k, objs in (q or {}).items():
+        if k not in GIVERS:
+            continue
+        for o in objs:
+            text = o.get("text", "")
+            words = re.split(r"\s*(?:Complete!|[\d.,O]+\s*/\s*[\d.,O?]+)", text)[0].strip().rstrip(".")
+            m = re.search(r"([\d.,O]+)\s*/\s*([\d.,O?]+)\s*$", text.split("Complete!")[0])
+            said = re.search(r"\d[\d.,O]*", words)  # "Collect 292 Rage Tokens": the amount the words ask for
+            said = _num(said.group(0).replace("O", "0")) if said else 0
+            need = _num(m.group(2)) if m and "?" not in m.group(2) else said or 1  # "164/29?": a misread total
+            have = _num(m.group(1)) if m else 0
+            if o.get("done") or not need:
+                have = need = said or need or 1
+            out.append({"giver": GIVERS[k][0], "giverKey": k, "text": words or text, "current": min(have, need),
+                        "required": need})
+    return out
 
 
 def enabled(ctl):

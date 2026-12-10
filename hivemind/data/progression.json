@@ -1,0 +1,3853 @@
+{
+ "sources": "Owner's 7 BSS Google Doc guides (Early Game Hive Guide, Early-game Guide 101, ALL Early Colour Guide, Planter & Nectar Guide, White Hive Guide 3.0, Red Hive Guide v5.0, Blue Hive Guide v1.1.1), 33 YouTube guides (progression, hive colours, alts; 2024-2026) and the BSS Fandom wiki, researched 2026-12-08. Notes in research/notes (local only).",
+ "stages": [
+  {
+   "id": "start",
+   "name": "Starting out",
+   "until": {
+    "bees": 25
+   },
+   "why": "Under 25 bees: bees come before gear; reach the 25 Bee Zone and the Mountain Top shop",
+   "weights": {
+    "slots": 1.25,
+    "gear": 0.9,
+    "amulets": 0.5,
+    "gifting": 0.8
+   }
+  },
+  {
+   "id": "early",
+   "name": "Early game",
+   "until": {
+    "bees": 35
+   },
+   "why": "25-34 bees: Mondo trio, Glider, slots, Porcelain gear",
+   "weights": {
+    "slots": 1.15,
+    "gear": 1.1,
+    "amulets": 0.6
+   }
+  },
+  {
+   "id": "mid",
+   "name": "Mid game",
+   "until": {
+    "gear": [
+     "Supreme Star Amulet"
+    ]
+   },
+   "why": "35+ bees without a Supreme Star Amulet: masks, guards, petals, and 40 gifted types for the SSA",
+   "weights": {
+    "gear": 1.1,
+    "gifting": 1.1
+   }
+  },
+  {
+   "id": "late",
+   "name": "Late game",
+   "until": {
+    "bees": 50
+   },
+   "why": "You have the SSA: buy the last hive slots and fill them with blue mythics (don't level yet)",
+   "weights": {
+    "slots": 1.2,
+    "hive": 1.15
+   }
+  },
+  {
+   "id": "end",
+   "name": "Endgame",
+   "why": "50 bees and an SSA: gifting, levels, amulets, endgame planters and tools",
+   "weights": {
+    "gifting": 1.05,
+    "amulets": 1.05
+   }
+  }
+ ],
+ "slot_prio": {
+  "Tool": 72,
+  "Bag": 76,
+  "Belt": 72,
+  "Boots": 62,
+  "Mask": 78,
+  "Guard": 62,
+  "Glider": 70,
+  "Planter": 60
+ },
+ "gear_ladders": {
+  "Blue": {
+   "Tool": [
+    "Rake",
+    "Clippers",
+    "Magnet",
+    "Vacuum",
+    "Super-Scooper",
+    "Pulsar",
+    "Electro-Magnet",
+    "Bubble Wand",
+    "Porcelain Dipper",
+    "Tide Popper"
+   ],
+   "Bag": [
+    "Jar",
+    "Backpack",
+    "Canister",
+    "Mega-Jug",
+    "Compressor",
+    "Elite Barrel",
+    "Blue Port-O-Hive",
+    "Porcelain Port-O-Hive",
+    "Coconut Canister"
+   ],
+   "Belt": [
+    "Belt Pocket",
+    "Belt Bag",
+    "Mondo Belt Bag",
+    "Petal Belt",
+    "Coconut Belt"
+   ],
+   "Boots": [
+    "Basic Boots",
+    "Hiking Boots",
+    "Beekeeper's Boots",
+    "Coconut Clogs",
+    "Gummy Boots"
+   ],
+   "Mask": [
+    "Helmet",
+    "Propeller Hat",
+    "Beekeeper's Mask",
+    "Bubble Mask",
+    "Diamond Mask"
+   ],
+   "Guard": [
+    "Cobalt Guard",
+    "Crimson Guard"
+   ],
+   "Glider": [
+    "Parachute",
+    "Glider"
+   ],
+   "Planter": [
+    "Hydroponic Planter",
+    "Petal Planter",
+    "Heat-Treated Planter",
+    "Planter of Plenty"
+   ]
+  },
+  "Red": {
+   "Tool": [
+    "Rake",
+    "Clippers",
+    "Magnet",
+    "Vacuum",
+    "Super-Scooper",
+    "Pulsar",
+    "Electro-Magnet",
+    "Scythe",
+    "Porcelain Dipper",
+    "Dark Scythe"
+   ],
+   "Bag": [
+    "Jar",
+    "Backpack",
+    "Canister",
+    "Mega-Jug",
+    "Compressor",
+    "Elite Barrel",
+    "Red Port-O-Hive",
+    "Porcelain Port-O-Hive",
+    "Coconut Canister"
+   ],
+   "Belt": [
+    "Belt Pocket",
+    "Belt Bag",
+    "Mondo Belt Bag",
+    "Petal Belt",
+    "Coconut Belt"
+   ],
+   "Boots": [
+    "Basic Boots",
+    "Hiking Boots",
+    "Beekeeper's Boots",
+    "Coconut Clogs",
+    "Gummy Boots"
+   ],
+   "Mask": [
+    "Helmet",
+    "Propeller Hat",
+    "Beekeeper's Mask",
+    "Bubble Mask",
+    "Diamond Mask",
+    "Demon Mask"
+   ],
+   "Guard": [
+    "Cobalt Guard",
+    "Crimson Guard"
+   ],
+   "Glider": [
+    "Parachute",
+    "Glider"
+   ],
+   "Planter": [
+    "Heat-Treated Planter",
+    "Petal Planter",
+    "Hydroponic Planter",
+    "Planter of Plenty"
+   ]
+  },
+  "White": {
+   "Tool": [
+    "Rake",
+    "Clippers",
+    "Magnet",
+    "Vacuum",
+    "Super-Scooper",
+    "Pulsar",
+    "Electro-Magnet",
+    "Bubble Wand",
+    "Porcelain Dipper",
+    "Gummyballer"
+   ],
+   "Bag": [
+    "Jar",
+    "Backpack",
+    "Canister",
+    "Mega-Jug",
+    "Compressor",
+    "Elite Barrel",
+    "Blue Port-O-Hive",
+    "Porcelain Port-O-Hive",
+    "Coconut Canister"
+   ],
+   "Belt": [
+    "Belt Pocket",
+    "Belt Bag",
+    "Mondo Belt Bag",
+    "Petal Belt",
+    "Coconut Belt"
+   ],
+   "Boots": [
+    "Basic Boots",
+    "Hiking Boots",
+    "Beekeeper's Boots",
+    "Coconut Clogs",
+    "Gummy Boots"
+   ],
+   "Mask": [
+    "Helmet",
+    "Propeller Hat",
+    "Beekeeper's Mask",
+    "Bubble Mask",
+    "Diamond Mask",
+    "Gummy Mask"
+   ],
+   "Guard": [
+    "Cobalt Guard",
+    "Crimson Guard"
+   ],
+   "Glider": [
+    "Parachute",
+    "Glider"
+   ],
+   "Planter": [
+    "Petal Planter",
+    "Hydroponic Planter",
+    "Heat-Treated Planter",
+    "Planter of Plenty"
+   ]
+  },
+  "Mixed": {
+   "Tool": [
+    "Rake",
+    "Clippers",
+    "Magnet",
+    "Vacuum",
+    "Super-Scooper",
+    "Pulsar",
+    "Electro-Magnet",
+    "Bubble Wand",
+    "Porcelain Dipper",
+    "Petal Wand"
+   ],
+   "Bag": [
+    "Jar",
+    "Backpack",
+    "Canister",
+    "Mega-Jug",
+    "Compressor",
+    "Elite Barrel",
+    "Blue Port-O-Hive",
+    "Porcelain Port-O-Hive",
+    "Coconut Canister"
+   ],
+   "Belt": [
+    "Belt Pocket",
+    "Belt Bag",
+    "Mondo Belt Bag",
+    "Petal Belt",
+    "Coconut Belt"
+   ],
+   "Boots": [
+    "Basic Boots",
+    "Hiking Boots",
+    "Beekeeper's Boots",
+    "Coconut Clogs",
+    "Gummy Boots"
+   ],
+   "Mask": [
+    "Helmet",
+    "Propeller Hat",
+    "Beekeeper's Mask",
+    "Bubble Mask",
+    "Diamond Mask"
+   ],
+   "Guard": [
+    "Cobalt Guard",
+    "Crimson Guard"
+   ],
+   "Glider": [
+    "Parachute",
+    "Glider"
+   ],
+   "Planter": [
+    "Pesticide Planter",
+    "Tacky Planter",
+    "Hydroponic Planter",
+    "Petal Planter"
+   ]
+  }
+ },
+ "unseen_slots": [
+  "Tool",
+  "Bag",
+  "Glider"
+ ],
+ "gear_prio": {
+  "Beekeeper's Boots": 90,
+  "Beekeeper's Mask": 90,
+  "Mondo Belt Bag": 90,
+  "Glider": 86,
+  "Porcelain Dipper": 82,
+  "Porcelain Port-O-Hive": 80,
+  "Bubble Mask": 82,
+  "Cobalt Guard": 78,
+  "Crimson Guard": 64,
+  "Diamond Mask": 86,
+  "Petal Belt": 84,
+  "Coconut Canister": 76,
+  "Coconut Clogs": 55,
+  "Coconut Belt": 86,
+  "Hydroponic Planter": 80,
+  "Tide Popper": 76,
+  "Petal Planter": 72,
+  "Heat-Treated Planter": 52,
+  "Gummy Boots": 42,
+  "Planter of Plenty": 30,
+  "Dark Scythe": 85,
+  "Demon Mask": 70,
+  "Gummyballer": 85,
+  "Gummy Mask": 75,
+  "Petal Wand": 35,
+  "Pesticide Planter": 70,
+  "Tacky Planter": 66
+ },
+ "gear_why": {
+  "Beekeeper's Boots": "First Mountain Top buy at 25 bees (with the mask and Mondo Belt Bag); all guides agree",
+  "Beekeeper's Mask": "One of the three 25-bee Mountain Top buys",
+  "Mondo Belt Bag": "One of the three 25-bee Mountain Top buys",
+  "Glider": "Cheap and every guide says buy it: much faster travel",
+  "Porcelain Dipper": "Buy once hive slots cost about 150M",
+  "Porcelain Port-O-Hive": "Buy once hive slots cost about 250M",
+  "Bubble Mask": "Best mask at 35 slots for blue/macro (skip the Fire Mask)",
+  "Cobalt Guard": "Stingers: Cobalt Guard, then Vicious Bee, then Crimson Guard",
+  "Crimson Guard": "After the Cobalt Guard and the Vicious Bee",
+  "Diamond Mask": "Highest capacity mask; needs 5 Diamond Eggs (save them!)",
+  "Petal Belt": "Your 1st Spirit Petal goes here (Spirit Bear quests 1-10)",
+  "Coconut Canister": "Canister before Clogs: capacity + convert rate",
+  "Coconut Clogs": "After the Coconut Canister",
+  "Coconut Belt": "Very strong: buy whenever you can (+25% capacity over Petal Belt, convert amount, gifted pollen). Save Tropical Drinks",
+  "Hydroponic Planter": "Get whenever you can (needs 150 Bucko quests): nectar upkeep and loot",
+  "Tide Popper": "Blue endgame tool (needs 250 Bucko quests): get it first if you stay blue past level 20",
+  "Petal Planter": "Strong planter (Swirled Wax); first endgame item if you won't stay blue long",
+  "Heat-Treated Planter": "Last of the three endgame planters",
+  "Gummy Boots": "Skippable for blue until level 20 (only +5% pollen over Clogs)",
+  "Planter of Plenty": "Low priority",
+  "Dark Scythe": "The core of a red hive",
+  "Gummyballer": "Needed for white (1,500 Glue)",
+  "Gummy Mask": "White endgame mask"
+ },
+ "gear": [
+  {
+   "name": "Beekeeper's Mask",
+   "slot": "mask",
+   "shop": "Mountain Top Shop",
+   "cost": {
+    "Honey": 20000000,
+    "Enzymes": 5,
+    "Glue": 3,
+    "Glitter": 1
+   },
+   "requires": [],
+   "bees": 25,
+   "unlock": "",
+   "stats": [
+    "+20% Pollen",
+    "+20% Bee Gather Pollen",
+    "+10% Bee Ability Rate",
+    "+25% Defense"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Bubble Mask",
+   "slot": "mask",
+   "shop": "Blue HQ",
+   "cost": {
+    "Honey": 100000000,
+    "Blue Extract": 50,
+    "Blueberry": 500,
+    "Oil": 25,
+    "Glitter": 15
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "discover 4 blue bee types",
+   "stats": [
+    "x1.5 Blue Pollen",
+    "x1.5 Capacity",
+    "x1.25 Blue Field Capacity",
+    "x1.25 Bubble Pollen",
+    "+30% Defense",
+    "+15% Bee Ability Rate",
+    "+Passive: Bubble Bombs"
+   ],
+   "color": "blue"
+  },
+  {
+   "name": "Demon Mask",
+   "slot": "mask",
+   "shop": "Lava Obby (Demon Mask stand)",
+   "cost": {
+    "Honey": 5000000000,
+    "Stinger": 500,
+    "Red Extract": 250,
+    "Enzymes": 150,
+    "Glue": 100,
+    "Invigorating Vial": 1
+   },
+   "requires": [
+    "Fire Mask (for passive)"
+   ],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "x1.5 Red Pollen",
+    "+25% Pollen",
+    "x1.5 Capacity",
+    "x1.5 Red Field Capacity",
+    "+20% Instant Red Conversion",
+    "+50% Instant Flame Conversion",
+    "x1.25 Flame Pollen",
+    "+25% Bee Attack",
+    "+35% Defense",
+    "+20% Bee Ability Rate",
+    "+Passive: Ignite (Needs Fire Mask)",
+    "+Passive: X-Flame"
+   ],
+   "color": "red"
+  },
+  {
+   "name": "Diamond Mask",
+   "slot": "mask",
+   "shop": "Diamond Room (end of Cloud Obby)",
+   "cost": {
+    "Honey": 5000000000,
+    "Blue Extract": 250,
+    "Oil": 150,
+    "Glitter": 100,
+    "Diamond Egg": 5,
+    "Comforting Vial": 1
+   },
+   "requires": [
+    "Bubble Mask (for passive)"
+   ],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "x1.5 Blue Pollen",
+    "+15% Instant Blue Conversion",
+    "+25% Pollen",
+    "x3 Capacity",
+    "x1.5 Bubble Pollen",
+    "+35% Defense",
+    "+20% Bee Ability Rate",
+    "+Passive: Bubble Bombs (Needs Bubble Mask)",
+    "+Passive: Diamond Drain"
+   ],
+   "color": "blue"
+  },
+  {
+   "name": "Fire Mask",
+   "slot": "mask",
+   "shop": "Red HQ",
+   "cost": {
+    "Honey": 100000000,
+    "Strawberry": 500,
+    "Red Extract": 50,
+    "Enzymes": 25,
+    "Glue": 15
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "discover 4 red bee types",
+   "stats": [
+    "x1.5 Red Pollen",
+    "+15% Instant Red Conversion",
+    "x1.5 Capacity",
+    "+50% Instant Flame Conversion",
+    "+15% Bee Attack",
+    "+35% Defense",
+    "+15% Bee Ability Rate",
+    "+Passive: Ignite"
+   ],
+   "color": "red"
+  },
+  {
+   "name": "Gummy Mask",
+   "slot": "mask",
+   "shop": "Gummy Bear's Lair",
+   "cost": {
+    "Honey": 5000000000,
+    "Glue": 250,
+    "Enzymes": 100,
+    "Oil": 100,
+    "Glitter": 100,
+    "Satisfying Vial": 1
+   },
+   "requires": [
+    "Honey Mask (for passive)"
+   ],
+   "bees": 15,
+   "unlock": "Goo Hotshot Badge",
+   "stats": [
+    "+75% Goo",
+    "+10% Goo Conversion",
+    "x1.25 White Pollen",
+    "+25% Pollen",
+    "x1.5 Capacity",
+    "x1.5 White Field Capacity",
+    "+30% Defense",
+    "+20% Bee Ability Rate",
+    "+Passive: Coin Scatter (Needs Honey Mask)",
+    "+Passive: Gummy Morph"
+   ],
+   "color": "white"
+  },
+  {
+   "name": "Helmet",
+   "slot": "mask",
+   "shop": "Noob Shop",
+   "cost": {
+    "Honey": 30000,
+    "Pineapple": 5,
+    "Moon Charm": 1
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "+10% Pollen",
+    "+25% Defense"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Honey Mask",
+   "slot": "mask",
+   "shop": "Badge Bearer's Guild",
+   "cost": {
+    "Honey": 100000000,
+    "Treat": 9999,
+    "Oil": 50,
+    "Enzymes": 25,
+    "Gold Egg": 5
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "Ace Shop items need 1 Ace badge",
+   "stats": [
+    "+25% Pollen",
+    "+25% Bee Gather Pollen",
+    "x1.25 Capacity",
+    "+50% Honey From Tokens",
+    "+80 Convert Amount",
+    "+30% Defense",
+    "+15% Bee Ability Rate",
+    "+Passive: Coin Scatter"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Propeller Hat",
+   "slot": "mask",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 2500000,
+    "Gumdrops": 25,
+    "Pineapple": 100,
+    "Moon Charm": 5
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+15% Pollen",
+    "+5% Bee Ability Rate",
+    "+10% Defense",
+    "+10 Jump Power"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Backpack",
+   "slot": "bag",
+   "shop": "Noob Shop",
+   "cost": {
+    "Honey": 5500
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "+3,500 Capacity"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Blue Port-O-Hive",
+   "slot": "bag",
+   "shop": "Blue HQ",
+   "cost": {
+    "Honey": 12500000,
+    "Blue Extract": 2,
+    "Soft Wax": 2
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "discover 4 blue bee types",
+   "stats": [
+    "+400,000 Capacity",
+    "+150% Convert Rate",
+    "+10% Blue Bee Convert Rate",
+    "+10% Instant Blue Conversion",
+    "+10% Blue Pollen"
+   ],
+   "color": "blue"
+  },
+  {
+   "name": "Canister",
+   "slot": "bag",
+   "shop": "Noob Shop",
+   "cost": {
+    "Honey": 22000
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "+10,000 Capacity",
+    "+30% Convert Rate"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Coconut Canister",
+   "slot": "bag",
+   "shop": "Coconut Cave",
+   "cost": {
+    "Honey": 25000000000,
+    "Tropical Drink": 150,
+    "Coconut": 250,
+    "Red Extract": 150,
+    "Blue Extract": 150,
+    "Refreshing Vial": 2
+   },
+   "requires": [],
+   "bees": 35,
+   "unlock": "",
+   "stats": [
+    "+1,000,000 Capacity",
+    "+400% Convert Rate",
+    "x1.5 Convert Rate At Hive",
+    "+10% Instant Conversion",
+    "+10% Instant White Conversion",
+    "+100% White Pollen",
+    "+Passive: Inspire Coconuts",
+    "+Passive: Emergency Coconut Shield"
+   ],
+   "color": "white"
+  },
+  {
+   "name": "Compressor",
+   "slot": "bag",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 160000
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+50,000 Capacity",
+    "+55% Convert Rate"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Elite Barrel",
+   "slot": "bag",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 650000
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+125,000 Capacity",
+    "+70% Convert Rate"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Jar",
+   "slot": "bag",
+   "shop": "Noob Shop",
+   "cost": {
+    "Honey": 650
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "+750 Capacity"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Mega-Jug",
+   "slot": "bag",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 50000
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+25,000 Capacity",
+    "+40% Convert Rate"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Porcelain Port-O-Hive",
+   "slot": "bag",
+   "shop": "Mountain Top Shop",
+   "cost": {
+    "Honey": 250000000,
+    "Glitter": 3,
+    "Soft Wax": 3,
+    "Moon Charm": 10
+   },
+   "requires": [],
+   "bees": 25,
+   "unlock": "",
+   "stats": [
+    "+600,000 Capacity",
+    "+250% Convert Rate",
+    "x1.25 Convert Rate at Hive",
+    "+10% Instant Conversion",
+    "+50% White Pollen"
+   ],
+   "color": "white"
+  },
+  {
+   "name": "Port-O-Hive",
+   "slot": "bag",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 1250000
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+250,000 Capacity",
+    "+100% Convert Rate",
+    "+5% Instant Conversion"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Pouch",
+   "slot": "bag",
+   "shop": "Noob Shop",
+   "cost": {},
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "+200 Capacity"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Red Port-O-Hive",
+   "slot": "bag",
+   "shop": "Red HQ",
+   "cost": {
+    "Honey": 12500000,
+    "Red Extract": 2,
+    "Soft Wax": 2
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "discover 4 red bee types",
+   "stats": [
+    "+400,000 Capacity",
+    "+150% Convert Rate",
+    "+10% Red Bee Convert Rate",
+    "+10% Instant Red Conversion",
+    "+10% Red Pollen"
+   ],
+   "color": "red"
+  },
+  {
+   "name": "Belt Bag",
+   "slot": "belt",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 440000,
+    "Pineapple": 50,
+    "Sunflower Seed": 50,
+    "Stinger": 3
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+25,000 Capacity",
+    "+20 Convert Amount",
+    "+50% Loot Luck"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Belt Pocket",
+   "slot": "belt",
+   "shop": "Noob Shop",
+   "cost": {
+    "Honey": 14000,
+    "Sunflower Seed": 10
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "+5,000 Capacity",
+    "+10 Convert Amount",
+    "+25% Loot Luck"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Coconut Belt",
+   "slot": "belt",
+   "shop": "Coconut Cave",
+   "cost": {
+    "Honey": 7500000000000,
+    "Coconut": 500,
+    "Tropical Drink": 1500,
+    "Purple Potion": 200,
+    "Hard Wax": 200,
+    "Turpentine": 3,
+    "Refreshing Vial": 3,
+    "Hydroponic Planter": 4
+   },
+   "requires": [
+    "Petal Belt (for passive)"
+   ],
+   "bees": 35,
+   "unlock": "",
+   "stats": [
+    "+350,000 Capacity",
+    "+75% Capacity",
+    "+120 Convert Amount",
+    "+102% Loot Luck",
+    "+100% Honey From Tokens",
+    "x1.1 Coconut Field Pollen",
+    "+10% Gifted Bee Pollen",
+    "+1 Bee Attack",
+    "+Passive: Petal Storm (Needs Petal Belt)",
+    "+Passive: Combo Coconuts"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Honeycomb Belt",
+   "slot": "belt",
+   "shop": "Badge Bearer's Guild",
+   "cost": {
+    "Honey": 75000000,
+    "Enzymes": 50,
+    "Glue": 50,
+    "Oil": 25
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "Ace Shop items need 1 Ace badge",
+   "stats": [
+    "+150,000 Capacity",
+    "+25% Capacity",
+    "+75 Convert Amount",
+    "+100% Loot Luck",
+    "+20% Buzz Bomb Pollen",
+    "+50% Honey From Tokens",
+    "+1 Colorless Bee Attack"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Mondo Belt Bag",
+   "slot": "belt",
+   "shop": "Mountain Top Shop",
+   "cost": {
+    "Honey": 12400000,
+    "Pineapple": 150,
+    "Sunflower Seed": 150,
+    "Stinger": 10,
+    "Soft Wax": 1
+   },
+   "requires": [],
+   "bees": 25,
+   "unlock": "",
+   "stats": [
+    "+100,000 Capacity",
+    "+50 Convert Amount",
+    "+75% Loot Luck"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Petal Belt",
+   "slot": "belt",
+   "shop": "Petal Shop",
+   "cost": {
+    "Honey": 15000000000,
+    "Star Jelly": 25,
+    "Glitter": 50,
+    "Glue": 100,
+    "Spirit Petal": 1
+   },
+   "requires": [],
+   "bees": 35,
+   "unlock": "",
+   "stats": [
+    "+250,000 Capacity",
+    "+50% Capacity",
+    "+100 Convert Amount",
+    "+101% Loot Luck",
+    "+75% Honey From Tokens",
+    "+30% Buzz Bomb Pollen",
+    "+1 Colorless Bee Attack",
+    "+Passive: Petal Storm"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Basic Boots",
+   "slot": "boots",
+   "shop": "Noob Shop",
+   "cost": {
+    "Honey": 4400,
+    "Sunflower Seed": 3,
+    "Blueberry": 3
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "+4 Player Movespeed",
+    "+2 Movement Collection"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Beekeeper's Boots",
+   "slot": "boots",
+   "shop": "Mountain Top Shop",
+   "cost": {
+    "Honey": 15000000,
+    "Oil": 5,
+    "Blue Extract": 3,
+    "Red Extract": 3
+   },
+   "requires": [],
+   "bees": 25,
+   "unlock": "",
+   "stats": [
+    "+25% Bee Gather Pollen",
+    "+6 Player Movespeed",
+    "+20 Jump Power",
+    "+10 Movement Collection",
+    "+1 Bee Attack"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Coconut Clogs",
+   "slot": "boots",
+   "shop": "Coconut Cave",
+   "cost": {
+    "Honey": 10000000000,
+    "Coconut": 150,
+    "Tropical Drink": 50,
+    "Glue": 100,
+    "Oil": 100,
+    "Refreshing Vial": 1
+   },
+   "requires": [],
+   "bees": 35,
+   "unlock": "",
+   "stats": [
+    "+15% Pollen",
+    "x1.15 Coconut Field Pollen",
+    "+25% Honey From Tokens",
+    "+2 Bee Attack",
+    "+7 Player Movespeed",
+    "+22 Jump Power",
+    "+14 Movement Collection",
+    "+Passive: Coconut Haste"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Gummy Boots",
+   "slot": "boots",
+   "shop": "Gummy Bear's Lair",
+   "cost": {
+    "Honey": 100000000000,
+    "Glue": 500,
+    "Glitter": 250,
+    "Red Extract": 250,
+    "Blue Extract": 250,
+    "Satisfying Vial": 1,
+    "Motivating Vial": 1
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "Goo Hotshot Badge",
+   "stats": [
+    "+25% Goo",
+    "+20% Pollen",
+    "+50% Honey From Tokens",
+    "+3 Bee Attack",
+    "+9 Player Movespeed",
+    "+22 Jump Power",
+    "+16 Movement Collection",
+    "+Passive: Coconut Haste",
+    "+Passive: Goo Trail"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Hiking Boots",
+   "slot": "boots",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 2200000,
+    "Blueberry": 50,
+    "Strawberry": 50
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+5 Player Movespeed",
+    "+10 Jump Power",
+    "+6 Movement Collection",
+    "+1 Bee Attack"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Blue Guard",
+   "slot": "guard",
+   "shop": "Blue HQ",
+   "cost": {
+    "Honey": 1000000,
+    "Blueberry": 50,
+    "Royal Jelly": 1,
+    "Moon Charm": 3
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "discover 4 blue bee types",
+   "stats": [
+    "+25,000 Capacity",
+    "+15% Blue Pollen",
+    "+5% Defense",
+    "+1 Blue Bee Attack"
+   ],
+   "color": "blue"
+  },
+  {
+   "name": "Bomber Guard",
+   "slot": "guard",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 300000,
+    "Sunflower Seed": 25
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+15,000 Capacity",
+    "+5% White Pollen",
+    "+15% Bomb Pollen"
+   ],
+   "color": "white"
+  },
+  {
+   "name": "Brave Guard",
+   "slot": "guard",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 300000,
+    "Stinger": 3
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+15,000 Capacity",
+    "+5% White Pollen",
+    "+1 Colorless Bee Attack"
+   ],
+   "color": "white"
+  },
+  {
+   "name": "Bucko Guard",
+   "slot": "guard",
+   "shop": "Blue HQ",
+   "cost": {
+    "Honey": 30000000,
+    "Blue Extract": 10,
+    "Blueberry": 100,
+    "Glue": 5,
+    "Moon Charm": 75
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "discover 4 blue bee types",
+   "stats": [
+    "+150,000 Capacity",
+    "+35% Blue Pollen",
+    "+10% Defense",
+    "+75% Critical Power",
+    "+2 Blue Bee Attack"
+   ],
+   "color": "blue"
+  },
+  {
+   "name": "Cobalt Guard",
+   "slot": "guard",
+   "shop": "Badge Bearer's Guild",
+   "cost": {
+    "Honey": 200000000,
+    "Blue Extract": 100,
+    "Stinger": 100,
+    "Enzymes": 50,
+    "Glitter": 25
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "Ace Shop items need 1 Ace badge",
+   "stats": [
+    "+250,000 Capacity",
+    "+50% Blue Pollen",
+    "+20% Blue Bomb Pollen",
+    "+3 Blue Bee Attack",
+    "+10% Defense",
+    "+100% Critical Power",
+    "+Passive: Haste Pulser"
+   ],
+   "color": "blue"
+  },
+  {
+   "name": "Crimson Guard",
+   "slot": "guard",
+   "shop": "Badge Bearer's Guild",
+   "cost": {
+    "Honey": 200000000,
+    "Red Extract": 100,
+    "Stinger": 100,
+    "Oil": 50,
+    "Glitter": 25
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "Ace Shop items need 1 Ace badge",
+   "stats": [
+    "+250,000 Capacity",
+    "+50% Red Pollen",
+    "+20% Red Bomb Pollen",
+    "+3 Red Bee Attack",
+    "+10% Defense",
+    "+10% Critical Chance",
+    "+Passive: Focus Pulser"
+   ],
+   "color": "red"
+  },
+  {
+   "name": "Elite Blue Guard",
+   "slot": "guard",
+   "shop": "Blue HQ",
+   "cost": {
+    "Honey": 5000000,
+    "Blue Extract": 3,
+    "Blueberry": 50,
+    "Royal Jelly": 5,
+    "Moon Charm": 15
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "discover 4 blue bee types",
+   "stats": [
+    "+75,000 Capacity",
+    "+25% Blue Pollen",
+    "+7% Defense",
+    "+50% Critical Power",
+    "+1 Blue Bee Attack"
+   ],
+   "color": "blue"
+  },
+  {
+   "name": "Elite Red Guard",
+   "slot": "guard",
+   "shop": "Red HQ",
+   "cost": {
+    "Honey": 5000000,
+    "Red Extract": 3,
+    "Strawberry": 50,
+    "Royal Jelly": 5,
+    "Stinger": 5
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "discover 4 red bee types",
+   "stats": [
+    "+75,000 Capacity",
+    "+25% Red Pollen",
+    "+7% Defense",
+    "+5% Critical Chance",
+    "+1 Red Bee Attack"
+   ],
+   "color": "red"
+  },
+  {
+   "name": "Hasty Guard",
+   "slot": "guard",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 300000,
+    "Moon Charm": 5
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+15,000 Capacity",
+    "+1% Bee Movespeed",
+    "x1.1 Player Movespeed"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Looker Guard",
+   "slot": "guard",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 300000,
+    "Sunflower Seed": 25
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "+15,000 Capacity",
+    "+1% Critical Chance",
+    "+25% Critical Power"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Red Guard",
+   "slot": "guard",
+   "shop": "Red HQ",
+   "cost": {
+    "Honey": 750000,
+    "Strawberry": 50,
+    "Royal Jelly": 1,
+    "Stinger": 1
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "discover 4 red bee types",
+   "stats": [
+    "+25,000 Capacity",
+    "+15% Red Pollen",
+    "+5% Defense",
+    "+1 Red Bee Attack"
+   ],
+   "color": "red"
+  },
+  {
+   "name": "Riley Guard",
+   "slot": "guard",
+   "shop": "Red HQ",
+   "cost": {
+    "Honey": 30000000,
+    "Red Extract": 10,
+    "Strawberry": 100,
+    "Glue": 5,
+    "Stinger": 25
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "discover 4 red bee types",
+   "stats": [
+    "+150,000 Capacity",
+    "+35% Red Pollen",
+    "+10% Defense",
+    "+8% Critical Chance",
+    "+2 Red Bee Attack"
+   ],
+   "color": "red"
+  },
+  {
+   "name": "Glider",
+   "slot": "glider",
+   "shop": "Mountain Top Shop",
+   "cost": {
+    "Honey": 5000000
+   },
+   "requires": [],
+   "bees": 25,
+   "unlock": "",
+   "stats": [
+    "Speed 70",
+    "Float -24"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Parachute",
+   "slot": "glider",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 500000
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "Speed 30",
+    "Float -14"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Bubble Wand",
+   "slot": "tool",
+   "shop": "Blue HQ",
+   "cost": {
+    "Honey": 3500000
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "discover 4 blue bee types",
+   "stats": [
+    "Collects 6 pollen, pattern Ring, range 16, every 0.8",
+    "x2 Blue Pollen",
+    "×2 Blue Pollen Multiplier"
+   ],
+   "color": "blue"
+  },
+  {
+   "name": "Clippers",
+   "slot": "tool",
+   "shop": "Noob Shop",
+   "cost": {
+    "Honey": 2200
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "Collects 9 pollen, pattern Single, range 1, every 0.6"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Dark Scythe",
+   "slot": "tool",
+   "shop": "Red HQ",
+   "cost": {
+    "Honey": 2500000000000,
+    "Red Extract": 1500,
+    "Stinger": 200,
+    "Hard Wax": 100,
+    "Caustic Wax": 50,
+    "Super Smoothie": 50,
+    "Invigorating Vial": 3
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "250 Gifted Riley Bee quests completed; discover 4 red bee types",
+   "stats": [
+    "Collects 13 pollen, pattern Crescent, range Varies depending on the orientation and position of the player, every 0.5",
+    "?"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Electro-Magnet",
+   "slot": "tool",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 300000
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "Collects 4 pollen, pattern Surround, range 9, every 0.5"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Golden Rake",
+   "slot": "tool",
+   "shop": "Mountain Top Shop",
+   "cost": {
+    "Honey": 20000000
+   },
+   "requires": [],
+   "bees": 25,
+   "unlock": "",
+   "stats": [
+    "Collects 7 pollen, pattern 7 pollen from 4 lines of 4 patches, range 26, every 0.75 sec"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Gummyballer",
+   "slot": "tool",
+   "shop": "Gummy Bear's Lair",
+   "cost": {
+    "Honey": 10000000000000,
+    "Glue": 1500,
+    "Gumdrops": 2000,
+    "Caustic Wax": 50,
+    "Super Smoothie": 50,
+    "Turpentine": 5,
+    "Satisfying Vial": 3
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "Goo Hotshot Badge",
+   "stats": [
+    "Collects 9 pollen, pattern Ball, range 29, every 1",
+    "x2.5 White Pollen",
+    "x2.5 Red Pollen",
+    "x2.5 Blue Pollen",
+    "Takes goo, if there is goo when collecting pollen it increases the stack of your gummyball"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Honey Dipper",
+   "slot": "tool",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 1500000
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "Collects 2 pollen, pattern Surround, range 49, every 0.9"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Magnet",
+   "slot": "tool",
+   "shop": "Noob Shop",
+   "cost": {
+    "Honey": 5500
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "Collects 2 pollen, pattern Surround, range 9, every 0.8"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Petal Wand",
+   "slot": "tool",
+   "shop": "Petal Shop",
+   "cost": {
+    "Honey": 1500000000,
+    "Spirit Petal": 1,
+    "Star Jelly": 10,
+    "Glitter": 25,
+    "Enzymes": 75
+   },
+   "requires": [],
+   "bees": 35,
+   "unlock": "",
+   "stats": [
+    "Collects 6 pollen, pattern Flower, range 37, every 0.7",
+    "x2 White Pollen",
+    "x2 Red Pollen",
+    "x2 Blue Pollen",
+    "100% Pollen Multiplier"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Porcelain Dipper",
+   "slot": "tool",
+   "shop": "Mountain Top Shop",
+   "cost": {
+    "Honey": 150000000
+   },
+   "requires": [],
+   "bees": 25,
+   "unlock": "",
+   "stats": [
+    "Collects 3 pollen, pattern Surround, range 49, every 0.7",
+    "x1.5 White Pollen",
+    "50% White Pollen Multiplier"
+   ],
+   "color": "white"
+  },
+  {
+   "name": "Pulsar",
+   "slot": "tool",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 125000
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "Collects 2 pollen, pattern Surround, range 29, every 1"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Rake",
+   "slot": "tool",
+   "shop": "Noob Shop",
+   "cost": {
+    "Honey": 800
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "Collects 2 pollen, pattern Line, range 3, every 0.7"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Scissors",
+   "slot": "tool",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 850000
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "Collects 30 pollen, pattern Single, range 1, every 0.5"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Scooper",
+   "slot": "tool",
+   "shop": "Noob Shop",
+   "cost": {},
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "Collects 2 pollen, pattern Line, range 2, every 0.8"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Scythe",
+   "slot": "tool",
+   "shop": "Red HQ",
+   "cost": {
+    "Honey": 3500000
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "discover 4 red bee types",
+   "stats": [
+    "Collects 7 pollen, pattern Line, range 7, every 0.47",
+    "x2 Red Pollen",
+    "x2 Red Pollen Multiplier"
+   ],
+   "color": "red"
+  },
+  {
+   "name": "Spark Staff",
+   "slot": "tool",
+   "shop": "Mountain Top Shop",
+   "cost": {
+    "Honey": 60000000
+   },
+   "requires": [],
+   "bees": 25,
+   "unlock": "",
+   "stats": [
+    "Collects 30 pollen, pattern Collects from the 3 flowers that yield the most pollen, range 81, every 0.5 seconds",
+    "x1.2 White Pollen",
+    "x1.2 Red Pollen",
+    "x1.2 Blue Pollen"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Sticker-Seeker",
+   "slot": "tool",
+   "shop": "Hub Field Shop",
+   "cost": {
+    "Honey": 7000000,
+    "Glue": 1,
+    "Oil": 1,
+    "Soft Wax": 5,
+    "Neonberry": 5,
+    "Micro-Converter": 10
+   },
+   "requires": [],
+   "bees": 20,
+   "unlock": "",
+   "stats": [
+    "Collects 10 pollen, pattern Diamond, range 13, every 1 second",
+    "Grants the ability to use the Sticker-Seeker Quest Machine, dig up Stickers, and find Seeker-Stickers"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Super-Scooper",
+   "slot": "tool",
+   "shop": "Pro Shop",
+   "cost": {
+    "Honey": 40000
+   },
+   "requires": [],
+   "bees": 10,
+   "unlock": "",
+   "stats": [
+    "Collects 4 pollen, pattern Line, range 5, every 0.5"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Tide Popper",
+   "slot": "tool",
+   "shop": "Blue HQ",
+   "cost": {
+    "Honey": 2500000000000,
+    "Blue Extract": 1500,
+    "Stinger": 150,
+    "Tropical Drink": 150,
+    "Swirled Wax": 75,
+    "Super Smoothie": 50,
+    "Comforting Vial": 3
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "250 Gifted Bucko Bee quests completed; discover 4 blue bee types",
+   "stats": [
+    "Collects 5 pollen, pattern Spike, range 22 (19 in this image), every 1 second",
+    "x1.2 White Pollen",
+    "x2.5 Blue Pollen",
+    "x1.25 Blue Pollen"
+   ],
+   "color": "blue"
+  },
+  {
+   "name": "Vacuum",
+   "slot": "tool",
+   "shop": "Noob Shop",
+   "cost": {
+    "Honey": 14000
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [
+    "Collects 2 pollen, pattern Surround, range 13, every 0.8"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Basic Sprinkler",
+   "slot": "other",
+   "shop": "Badge Bearer's Guild",
+   "cost": {
+    "Honey": 1111111
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "10 Cadet Badges",
+   "stats": [
+    "1 sprinkler(s), radius 7, power 7, rate 5 seconds"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Diamond Drenchers",
+   "slot": "other",
+   "shop": "Badge Bearer's Guild",
+   "cost": {
+    "Honey": 4444444444
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "10 Master Badges",
+   "stats": [
+    "4 sprinkler(s), radius 8, power 9, rate 4 seconds"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Golden Gushers",
+   "slot": "other",
+   "shop": "Badge Bearer's Guild",
+   "cost": {
+    "Honey": 333333333
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "10 Ace Badges",
+   "stats": [
+    "3 sprinkler(s), radius 8, power 8, rate 4.5 seconds"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Silver Soakers",
+   "slot": "other",
+   "shop": "Badge Bearer's Guild",
+   "cost": {
+    "Honey": 22222222
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "10 Hotshot Badges",
+   "stats": [
+    "2 sprinkler(s), radius 7, power 7, rate 4.5 seconds"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "The Supreme Saturator",
+   "slot": "other",
+   "shop": "Badge Bearer's Guild",
+   "cost": {
+    "Honey": 55555555555
+   },
+   "requires": [],
+   "bees": 15,
+   "unlock": "10 Grandmaster Badges",
+   "stats": [
+    "1 sprinkler(s), radius 16, power 10, rate 1 second"
+   ],
+   "color": "any"
+  },
+  {
+   "name": "Plastic Planter",
+   "slot": "planter",
+   "shop": null,
+   "cost": {
+    "Honey": 750000,
+    "Magic Bean": 3,
+    "Soft Wax": 1
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [],
+   "color": "any"
+  },
+  {
+   "name": "Candy Planter",
+   "slot": "planter",
+   "shop": "Dapper Bear's Shop",
+   "cost": {
+    "Honey": 5000000,
+    "Magic Bean": 5,
+    "Gumdrops": 30,
+    "Jelly Beans": 3,
+    "Soft Wax": 5
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [],
+   "color": "any"
+  },
+  {
+   "name": "Red Clay Planter",
+   "slot": "planter",
+   "shop": null,
+   "cost": {
+    "Honey": 10000000,
+    "Magic Bean": 5,
+    "Red Extract": 15,
+    "Soft Wax": 20
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [],
+   "color": "any"
+  },
+  {
+   "name": "Blue Clay Planter",
+   "slot": "planter",
+   "shop": null,
+   "cost": {
+    "Honey": 10000000,
+    "Magic Bean": 5,
+    "Blue Extract": 15,
+    "Soft Wax": 20
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [],
+   "color": "any"
+  },
+  {
+   "name": "Tacky Planter",
+   "slot": "planter",
+   "shop": null,
+   "cost": {
+    "Honey": 50000000,
+    "Magic Bean": 10,
+    "Purple Potion": 1,
+    "Hard Wax": 5,
+    "Soft Wax": 20
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [],
+   "color": "any"
+  },
+  {
+   "name": "Pesticide Planter",
+   "slot": "planter",
+   "shop": null,
+   "cost": {
+    "Honey": 750000000,
+    "Magic Bean": 25,
+    "Neonberry": 25,
+    "Glue": 15,
+    "Caustic Wax": 3,
+    "Hard Wax": 10
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [],
+   "color": "any"
+  },
+  {
+   "name": "Heat-Treated Planter",
+   "slot": "planter",
+   "shop": null,
+   "cost": {
+    "Honey": 750000000000,
+    "Magic Bean": 75,
+    "Red Extract": 750,
+    "Hard Wax": 150,
+    "Swirled Wax": 25,
+    "Turpentine": 1
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "150 Gifted Riley Bee quests",
+   "stats": [],
+   "color": "any"
+  },
+  {
+   "name": "Hydroponic Planter",
+   "slot": "planter",
+   "shop": null,
+   "cost": {
+    "Honey": 750000000000,
+    "Magic Bean": 75,
+    "Blue Extract": 750,
+    "Soft Wax": 500,
+    "Caustic Wax": 25,
+    "Turpentine": 1
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "150 Gifted Bucko Bee quests",
+   "stats": [],
+   "color": "any"
+  },
+  {
+   "name": "Petal Planter",
+   "slot": "planter",
+   "shop": null,
+   "cost": {
+    "Honey": 5000000000000,
+    "Magic Bean": 100,
+    "Glitter": 100,
+    "Soft Wax": 250,
+    "Swirled Wax": 50,
+    "Super Smoothie": 25
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [],
+   "color": "any"
+  },
+  {
+   "name": "Planter of Plenty",
+   "slot": "planter",
+   "shop": null,
+   "cost": {
+    "Honey": 100000000000000,
+    "Magic Bean": 500,
+    "Super Smoothie": 100,
+    "Swirled Wax": 100,
+    "Caustic Wax": 100,
+    "Turpentine": 25
+   },
+   "requires": [],
+   "bees": 0,
+   "unlock": "",
+   "stats": [],
+   "color": "any"
+  }
+ ],
+ "hive_slots": [
+  {
+   "slot": 26,
+   "honey": 3000000,
+   "tickets": 0
+  },
+  {
+   "slot": 27,
+   "honey": 7750000,
+   "tickets": 0
+  },
+  {
+   "slot": 28,
+   "honey": 14562500,
+   "tickets": 0
+  },
+  {
+   "slot": 29,
+   "honey": 24057292,
+   "tickets": 0
+  },
+  {
+   "slot": 30,
+   "honey": 37085938,
+   "tickets": 0
+  },
+  {
+   "slot": 31,
+   "honey": 54774609,
+   "tickets": 0
+  },
+  {
+   "slot": 32,
+   "honey": 78597363,
+   "tickets": 0
+  },
+  {
+   "slot": 33,
+   "honey": 110474899,
+   "tickets": 0
+  },
+  {
+   "slot": 34,
+   "honey": 152902986,
+   "tickets": 0
+  },
+  {
+   "slot": 35,
+   "honey": 209117953,
+   "tickets": 0
+  },
+  {
+   "slot": 36,
+   "honey": 283309237,
+   "tickets": 0
+  },
+  {
+   "slot": 37,
+   "honey": 380891931,
+   "tickets": 0
+  },
+  {
+   "slot": 38,
+   "honey": 508855908,
+   "tickets": 0
+  },
+  {
+   "slot": 39,
+   "honey": 676212647,
+   "tickets": 0
+  },
+  {
+   "slot": 40,
+   "honey": 894566712,
+   "tickets": 0
+  },
+  {
+   "slot": 41,
+   "honey": 1327768458,
+   "tickets": 0
+  },
+  {
+   "slot": 42,
+   "honey": 2375844017,
+   "tickets": 0
+  },
+  {
+   "slot": 43,
+   "honey": 4554611273,
+   "tickets": 0
+  },
+  {
+   "slot": 44,
+   "honey": 9296140310,
+   "tickets": 0
+  },
+  {
+   "slot": 45,
+   "honey": 20132877003,
+   "tickets": 0
+  },
+  {
+   "slot": 46,
+   "honey": 46154052716,
+   "tickets": 0
+  },
+  {
+   "slot": 47,
+   "honey": 111775127496,
+   "tickets": 0
+  },
+  {
+   "slot": 48,
+   "honey": 285456003884,
+   "tickets": 0
+  },
+  {
+   "slot": 49,
+   "honey": 767503162196,
+   "tickets": 0
+  },
+  {
+   "slot": 50,
+   "honey": 2169203229760,
+   "tickets": 0
+  }
+ ],
+ "hive_targets": {
+  "Blue": [
+   {
+    "name": "25-bee early blue",
+    "when": {
+     "bees_min": 0
+    },
+    "source": "Early Game Hive Guide 1.8",
+    "bees": {
+     "Frosty Bee": 7,
+     "Commander Bee": 6,
+     "Shocked Bee": 5,
+     "Baby Bee": 4,
+     "Cobalt Bee": 1,
+     "Bear Bee": 1,
+     "Tabby Bee": 1
+    }
+   },
+   {
+    "name": "35-bee early blue",
+    "when": {
+     "bees_min": 35
+    },
+    "source": "Early Game Hive Guide 1.9",
+    "bees": {
+     "Ninja Bee": 12,
+     "Music Bee": 5,
+     "Baby Bee": 4,
+     "Diamond Bee": 4,
+     "Festive Bee": 1,
+     "Cobalt Bee": 1,
+     "Bear Bee": 1,
+     "Tabby Bee": 1,
+     "Vicious Bee": 1,
+     "Cool Bee": 1,
+     "Bumble Bee": 1,
+     "Bomber Bee": 1,
+     "Stubborn Bee": 1,
+     "Looker Bee": 1
+    }
+   },
+   {
+    "name": "Pre Star Eggs",
+    "when": {
+     "bees_min": 45
+    },
+    "source": "Early Game Hive Guide 1.10",
+    "bees": {
+     "Ninja Bee": 15,
+     "Diamond Bee": 5,
+     "Baby Bee": 4,
+     "Music Bee": 4,
+     "Festive Bee": 1,
+     "Cobalt Bee": 1,
+     "Bear Bee": 1,
+     "Tabby Bee": 1,
+     "Vicious Bee": 1,
+     "Cool Bee": 1,
+     "Bumble Bee": 1,
+     "Gummy Bee": 1,
+     "Stubborn Bee": 1,
+     "Looker Bee": 1,
+     "Exhausted Bee": 1,
+     "Commander Bee": 1,
+     "Bomber Bee": 1,
+     "Bubble Bee": 1,
+     "Bucko Bee": 1,
+     "Frosty Bee": 1,
+     "Basic Bee": 1
+    }
+   },
+   {
+    "name": "Transition Blue",
+    "when": {
+     "ssa": true
+    },
+    "source": "Blue Hive Guide 4.1",
+    "bees": {
+     "Buoyant Bee": 15,
+     "Tadpole Bee": 10,
+     "Music Bee": 4,
+     "Baby Bee": 4,
+     "Fuzzy Bee": 1,
+     "Diamond Bee": 1,
+     "Ninja Bee": 1,
+     "Bubble Bee": 1,
+     "Bucko Bee": 1,
+     "Shocked Bee": 1,
+     "Commander Bee": 1,
+     "Looker Bee": 1,
+     "Stubborn Bee": 1,
+     "Cool Bee": 1,
+     "Bumble Bee": 1,
+     "Basic Bee": 1,
+     "Bear Bee": 1,
+     "Tabby Bee": 1,
+     "Gummy Bee": 1,
+     "Puppy Bee": 1,
+     "Festive Bee": 1
+    }
+   },
+   {
+    "name": "Pre-RBC Boost blue",
+    "when": {
+     "ssa": true,
+     "bees_min": 50,
+     "level_min": 17
+    },
+    "source": "Blue Hive Guide 1 (lvl 17/18+, many gifteds)",
+    "bees": {
+     "Buoyant Bee": 18,
+     "Tadpole Bee": 10,
+     "Diamond Bee": 3,
+     "Music Bee": 4,
+     "Ninja Bee": 1,
+     "Bubble Bee": 1,
+     "Exhausted Bee": 1,
+     "Bucko Bee": 1,
+     "Commander Bee": 1,
+     "Looker Bee": 1,
+     "Cool Bee": 1,
+     "Bumble Bee": 1,
+     "Stubborn Bee": 1,
+     "Basic Bee": 1,
+     "Bear Bee": 1,
+     "Festive Bee": 1,
+     "Tabby Bee": 1,
+     "Gummy Bee": 1,
+     "Puppy Bee": 1
+    },
+    "notes": [
+     "Guide: 4 Diamonds + 3 Music if you own a Token Link beequip AND Reindeer Antlers; otherwise run 4 Music (shown here).",
+     "Diamonds near the hive centre (row 6 from the bottom, middle); Buoyants and event bees away from the middle.",
+     "Next: Semi-Diamond (16 Buoyant / 9 Tadpole / 8 Diamond) once your balloon blessing reaches ~65x+; Full-Dia (15/8/10) at ~80x+."
+    ]
+   },
+   {
+    "name": "Semi-Diamond blue",
+    "when": {
+     "ssa": true,
+     "bees_min": 50,
+     "level_min": 18
+    },
+    "manual": true,
+    "source": "Blue Hive Guide 1, section 1 (hive compositions)",
+    "bees": {
+     "Buoyant Bee": 16,
+     "Tadpole Bee": 9,
+     "Diamond Bee": 8,
+     "Music Bee": 3,
+     "Ninja Bee": 1,
+     "Bubble Bee": 1,
+     "Exhausted Bee": 1,
+     "Bucko Bee": 1,
+     "Commander Bee": 1,
+     "Cool Bee": 1,
+     "Bumble Bee": 1,
+     "Stubborn Bee": 1,
+     "Looker Bee": 1,
+     "Basic Bee": 1,
+     "Bear Bee": 1,
+     "Festive Bee": 1,
+     "Tabby Bee": 1,
+     "Puppy Bee": 1
+    },
+    "notes": [
+     "After your first few RBC boosts; needs about 65x+ balloon blessing (lvl 18 can reach 75x+ at Beesmas). Lower blessing: swap a Diamond for a Buoyant."
+    ]
+   },
+   {
+    "name": "No-Alts Full-Diamond blue",
+    "when": {
+     "ssa": true,
+     "bees_min": 50,
+     "level_min": 18
+    },
+    "manual": true,
+    "source": "Blue Hive Guide 1, section 1 (hive compositions)",
+    "bees": {
+     "Buoyant Bee": 15,
+     "Tadpole Bee": 8,
+     "Diamond Bee": 10,
+     "Music Bee": 3,
+     "Ninja Bee": 1,
+     "Bubble Bee": 1,
+     "Exhausted Bee": 1,
+     "Bucko Bee": 1,
+     "Commander Bee": 1,
+     "Cool Bee": 1,
+     "Bumble Bee": 1,
+     "Stubborn Bee": 1,
+     "Looker Bee": 1,
+     "Basic Bee": 1,
+     "Bear Bee": 1,
+     "Festive Bee": 1,
+     "Tabby Bee": 1,
+     "Puppy Bee": 1
+    },
+    "notes": [
+     "Balloon blessing about 80x+; the final hive if you have no alts."
+    ]
+   },
+   {
+    "name": "Full-Diamond blue (extend)",
+    "when": {
+     "ssa": true,
+     "bees_min": 50,
+     "level_min": 18
+    },
+    "manual": true,
+    "source": "Blue Hive Guide 1, section 1 (hive compositions)",
+    "bees": {
+     "Buoyant Bee": 16,
+     "Tadpole Bee": 7,
+     "Diamond Bee": 12,
+     "Music Bee": 3,
+     "Ninja Bee": 1,
+     "Bubble Bee": 1,
+     "Exhausted Bee": 1,
+     "Bucko Bee": 1,
+     "Looker Bee": 1,
+     "Bumble Bee": 1,
+     "Stubborn Bee": 1,
+     "Cool Bee": 1,
+     "Basic Bee": 1,
+     "Bear Bee": 1,
+     "Festive Bee": 1,
+     "Puppy Bee": 1
+    },
+    "notes": [
+     "Needs 2+ tadpole alts with tad sync, glitter extend, and the basic materials (extracts, oil, enzymes, sticker stack)."
+    ]
+   },
+   {
+    "name": "Digi Comp blue",
+    "when": {
+     "ssa": true,
+     "bees_min": 50,
+     "level_min": 18
+    },
+    "manual": true,
+    "source": "Blue Hive Guide 1, section 1 (hive compositions)",
+    "bees": {
+     "Buoyant Bee": 15,
+     "Tadpole Bee": 7,
+     "Diamond Bee": 13,
+     "Music Bee": 4,
+     "Ninja Bee": 1,
+     "Bubble Bee": 1,
+     "Exhausted Bee": 1,
+     "Bucko Bee": 1,
+     "Stubborn Bee": 1,
+     "Bumble Bee": 1,
+     "Basic Bee": 1,
+     "Bear Bee": 1,
+     "Festive Bee": 1,
+     "Digital Bee": 1,
+     "Puppy Bee": 1
+    },
+    "notes": [
+     "Full-Diamond (extend) needs, plus a Digital Bee with 500+ blue, 500+ white and 70-80+ glitched drives (120+ recommended) and digistop patterns for all 3 blue fields."
+    ]
+   }
+  ],
+  "Red": [
+   {
+    "name": "Normal red hive",
+    "when": {
+     "bees_min": 0
+    },
+    "source": "Red Hive Guide v5.0 (only at level 20, fully gifted, with Dark Scythe + 5/5 SSA)",
+    "bees": {
+     "Spicy Bee": 12,
+     "Precise Bee": 11,
+     "Vector Bee": 10,
+     "Baby Bee": 3,
+     "Carpenter Bee": 1,
+     "Music Bee": 1,
+     "Fire Bee": 1,
+     "Shocked Bee": 1,
+     "Riley Bee": 1,
+     "Hasty Bee": 1,
+     "Stubborn Bee": 1,
+     "Rad Bee": 1,
+     "Basic Bee": 1,
+     "Digital Bee": 1,
+     "Tabby Bee": 1,
+     "Bear Bee": 1,
+     "Photon Bee": 1,
+     "Crimson Bee": 1
+    }
+   }
+  ],
+  "White": [
+   {
+    "name": "Gummy Saw white",
+    "when": {
+     "bees_min": 0
+    },
+    "source": "White Hive Guide 3.0 (endgame: Gummyballer, Coconut Belt, drives, 4+ alts)",
+    "bees": {
+     "Vector Bee": 18,
+     "Precise Bee": 7,
+     "Carpenter Bee": 4,
+     "Baby Bee": 3,
+     "Windy Bee": 1,
+     "Bear Bee": 1,
+     "Digital Bee": 1,
+     "Tabby Bee": 1,
+     "Gummy Bee": 1,
+     "Puppy Bee": 1,
+     "Stubborn Bee": 1,
+     "Basic Bee": 1,
+     "Honey Bee": 1,
+     "Photon Bee": 1,
+     "Hasty Bee": 1,
+     "Looker Bee": 1,
+     "Lion Bee": 1,
+     "Commander Bee": 1,
+     "Shocked Bee": 1,
+     "Brave Bee": 1,
+     "Music Bee": 1,
+     "Demo Bee": 1
+    }
+   }
+  ],
+  "Mixed": [
+   {
+    "name": "25-bee hive (go early blue)",
+    "when": {
+     "bees_min": 0
+    },
+    "source": "Early Game Hive Guide 1.8 (modern advice: early blue, not mixed)",
+    "bees": {
+     "Frosty Bee": 7,
+     "Commander Bee": 6,
+     "Shocked Bee": 5,
+     "Baby Bee": 4,
+     "Cobalt Bee": 1,
+     "Bear Bee": 1,
+     "Tabby Bee": 1
+    }
+   },
+   {
+    "name": "35-bee hive",
+    "when": {
+     "bees_min": 35
+    },
+    "source": "Early Game Hive Guide 1.9",
+    "bees": {
+     "Ninja Bee": 12,
+     "Music Bee": 5,
+     "Baby Bee": 4,
+     "Diamond Bee": 4,
+     "Festive Bee": 1,
+     "Cobalt Bee": 1,
+     "Bear Bee": 1,
+     "Tabby Bee": 1,
+     "Vicious Bee": 1,
+     "Cool Bee": 1,
+     "Bumble Bee": 1,
+     "Bomber Bee": 1,
+     "Stubborn Bee": 1,
+     "Looker Bee": 1
+    }
+   }
+  ]
+ },
+ "keep_ok": {
+  "Vicious Bee": "Fine to keep: faster Polar Power and boss respawns (Blue guide)",
+  "Digital Bee": "Keep only with 500 White + 500 Blue + ~70-80 Glitched drives; otherwise it's a filler",
+  "Fuzzy Bee": "Keep if you macro with others and have no tad alt (pollination)",
+  "Windy Bee": "Great for fruit while gifting, not for honey",
+  "Puppy Bee": "Keep if gifted (good hive bonus)"
+ },
+ "bees": {
+  "Buoyant Bee": {
+   "why": "Blue mythic: x1.2 capacity hive bonus, balloons (14-18 in a blue hive)",
+   "source": "Royal Jelly / Star Jelly / Mythic Eggs"
+  },
+  "Tadpole Bee": {
+   "why": "Blue mythic: Baby Love + bubbles for Pop Star (6-12 in a blue hive)",
+   "source": "Royal Jelly / Star Jelly / Mythic Eggs"
+  },
+  "Diamond Bee": {
+   "why": "Converts fast; Shimmering Honey grows with level. More Diamonds as your blessing grows",
+   "source": "Royal Jelly (legendary)"
+  },
+  "Music Bee": {
+   "why": "Melody + Focus + Token Link: 4 in a blue hive (3 only with TL beequip + Antlers)",
+   "source": "Royal Jelly (legendary)"
+  },
+  "Exhausted Bee": {
+   "why": "Token Link: almost always better than Shocked (never run both)",
+   "source": "Royal Jelly (epic)"
+  },
+  "Bear Bee": {
+   "why": "The most impactful single bee for fill: if you don't have it, trade for it",
+   "source": "Bear Bee Voucher / trade"
+  },
+  "Ninja Bee": {
+   "why": "Best early filler: Blue Bomb+ and Haste",
+   "source": "Royal Jelly (legendary)"
+  },
+  "Frosty Bee": {
+   "why": "Early Blue Boost producer",
+   "source": "Royal Jelly (epic)"
+  },
+  "Baby Bee": {
+   "why": "The only Baby Love source early (4)",
+   "source": "Royal Jelly (legendary)"
+  }
+ },
+ "bee_value": {
+  "Basic Bee": 3,
+  "Bomber Bee": 1,
+  "Brave Bee": 0,
+  "Hasty Bee": 1,
+  "Rad Bee": 0,
+  "Rascal Bee": 0,
+  "Shocked Bee": 2,
+  "Carpenter Bee": 1,
+  "Lion Bee": 0,
+  "Demon Bee": 0,
+  "Shy Bee": 0,
+  "Spicy Bee": 0,
+  "Fire Bee": 0,
+  "Rage Bee": 1,
+  "Riley Bee": 1,
+  "Frosty Bee": 2,
+  "Fuzzy Bee": 4,
+  "Digital Bee": 4,
+  "Vicious Bee": 5,
+  "Windy Bee": 3,
+  "Photon Bee": 2,
+  "Crimson Bee": 1,
+  "Music Bee": 6,
+  "Baby Bee": 5
+ },
+ "gift_order": {
+  "Blue": [
+   "Tabby Bee",
+   "Vicious Bee",
+   "Buoyant Bee",
+   "Tadpole Bee",
+   "Cobalt Bee",
+   "Bear Bee",
+   "Festive Bee",
+   "Gummy Bee",
+   "Fuzzy Bee",
+   "Puppy Bee",
+   "Diamond Bee",
+   "Music Bee",
+   "Looker Bee",
+   "Commander Bee",
+   "Exhausted Bee",
+   "Ninja Bee",
+   "Bucko Bee",
+   "Bubble Bee",
+   "Cool Bee",
+   "Bumble Bee",
+   "Stubborn Bee"
+  ],
+  "Red": [
+   "Tabby Bee",
+   "Vicious Bee",
+   "Bear Bee",
+   "Precise Bee",
+   "Vector Bee",
+   "Spicy Bee",
+   "Digital Bee",
+   "Crimson Bee",
+   "Photon Bee",
+   "Festive Bee",
+   "Riley Bee",
+   "Rad Bee"
+  ],
+  "White": [
+   "Tabby Bee",
+   "Vicious Bee",
+   "Bear Bee",
+   "Vector Bee",
+   "Precise Bee",
+   "Digital Bee",
+   "Gummy Bee",
+   "Puppy Bee",
+   "Photon Bee",
+   "Windy Bee"
+  ],
+  "Mixed": [
+   "Tabby Bee",
+   "Vicious Bee",
+   "Buoyant Bee",
+   "Cobalt Bee",
+   "Bear Bee",
+   "Festive Bee",
+   "Gummy Bee",
+   "Fuzzy Bee",
+   "Tadpole Bee",
+   "Puppy Bee"
+  ]
+ },
+ "gift_source": "Early Game Hive Guide 1.5 (event bees) + Blue Hive Guide 4.2 (mythics)",
+ "gift_bonus": {
+  "Tabby Bee": "+50% Critical Power",
+  "Vicious Bee": "-15% Monster Respawn Time",
+  "Buoyant Bee": "x1.2 Capacity",
+  "Cobalt Bee": "+15% Blue Instant Conversion",
+  "Bear Bee": "+10% Pollen, better Bear Morph",
+  "Festive Bee": "x1.25 Convert Rate at Hive",
+  "Gummy Bee": "+5% Honey Per Pollen",
+  "Fuzzy Bee": "Pollination (more fuzzy bombs)",
+  "Tadpole Bee": "x1.2 Capacity",
+  "Puppy Bee": "Bond and pollen bonus (good later)",
+  "Basic Bee": "x1.2 Pollen",
+  "Diamond Bee": "x1.5 Convert Rate on that bee, double Shimmering Honey",
+  "Music Bee": "Melody bonus",
+  "Precise Bee": "Red mythic: Target Practice",
+  "Vector Bee": "White mythic: marks",
+  "Spicy Bee": "Red mythic: Scorching Star"
+ },
+ "level_steps": [
+  10,
+  12,
+  15,
+  17,
+  18,
+  20,
+  21,
+  22
+ ],
+ "amulets": {
+  "Blue": [
+   "Star Amulet",
+   "Stick Bug Amulet",
+   "Cog Amulet",
+   "Ant Amulet",
+   "Moon Amulet",
+   "King Beetle Amulet",
+   "Shell Amulet"
+  ],
+  "Red": [
+   "Star Amulet",
+   "Ant Amulet",
+   "Stick Bug Amulet",
+   "Cog Amulet",
+   "Moon Amulet",
+   "King Beetle Amulet",
+   "Shell Amulet"
+  ],
+  "White": [
+   "Star Amulet",
+   "Ant Amulet",
+   "Stick Bug Amulet",
+   "Cog Amulet",
+   "Moon Amulet",
+   "Shell Amulet",
+   "King Beetle Amulet"
+  ],
+  "Mixed": [
+   "Ant Amulet",
+   "Moon Amulet",
+   "Star Amulet",
+   "Stick Bug Amulet",
+   "King Beetle Amulet",
+   "Shell Amulet"
+  ]
+ },
+ "amulet_info": {
+  "Star Amulet": {
+   "why": "Supreme Star Amulet (SSA): the biggest single upgrade; needs 40 gifted bee types. Don't buy lower Star Amulets before it",
+   "how": "Star Amulet generator at 40 gifted types (about 10B per roll). Blue: Pop Star passive; Blue Pollen + Convert Rate are a must",
+   "source": "Blue Hive Guide 4.2, videos",
+   "gate": {
+    "gifted": 40
+   }
+  },
+  "Stick Bug Amulet": {
+   "why": "Blue Pollen / Pollen + Blue Bee Attack. Gold with Blue Pollen by level 14, Diamond by 16",
+   "how": "Defeat Stick Bug (Stick Bug Challenge, needs a Translator)",
+   "source": "Blue Hive Guide 3.1"
+  },
+  "Cog Amulet": {
+   "why": "Blue Pollen + Bubble Pollen + Ability Token Lifespan + Instant Blue Conversion. Gold by level 16, Diamond by 18",
+   "how": "Robo Bear Challenge shop (Cogs)",
+   "source": "Blue Hive Guide 3.1"
+  },
+  "Ant Amulet": {
+   "why": "Critical Chance, Critical Power, colour pollen, Player Movespeed",
+   "how": "Ant Challenge (Ant Passes); Supreme is easy",
+   "source": "Blue Hive Guide 3.1"
+  },
+  "Moon Amulet": {
+   "why": "Roll until capacity maxes (250k), then aim for Honey Per Pollen + Bond From Treats",
+   "how": "Moon Charms at the Moon Amulet generator (Glitter comes first)",
+   "source": "Early-game Guide 101"
+  },
+  "King Beetle Amulet": {
+   "why": "Convert Rate + Bee Attack (+ Bamboo field pollen for tad sync)",
+   "how": "Defeat King Beetle",
+   "source": "Blue Hive Guide 3.1"
+  },
+  "Shell Amulet": {
+   "why": "4-5% Pollen; the rest barely matters for honey",
+   "how": "Defeat Stump Snail",
+   "source": "Blue Hive Guide 3.1"
+  }
+ },
+ "amulet_tier_by_level": {
+  "Blue": {
+   "Stick Bug Amulet": [
+    [
+     14,
+     "Gold"
+    ],
+    [
+     16,
+     "Diamond"
+    ]
+   ],
+   "Cog Amulet": [
+    [
+     16,
+     "Gold"
+    ],
+    [
+     18,
+     "Diamond"
+    ]
+   ]
+  }
+ },
+ "quests": [
+  {
+   "key": "polarBear",
+   "name": "Polar Bear",
+   "prio": 82,
+   "bees": 15,
+   "suggest": true,
+   "stages": [
+    "early",
+    "mid",
+    "late",
+    "end"
+   ],
+   "why": "Polar Power keeps your bees awake: keep Polar quests on until Quest Grandmaster, 1,500 Polar Power minimum",
+   "rewards": "+1 Polar Power each, honey, treats; chance of Oil, Enzymes, Magic Bean, Glitter",
+   "source": "Blue Hive Guide 3.1, Early-game Guide 101"
+  },
+  {
+   "key": "bucko",
+   "name": "Gifted Bucko Bee",
+   "prio": 70,
+   "bees": 15,
+   "suggest": true,
+   "stages": [
+    "mid",
+    "late",
+    "end"
+   ],
+   "why": "Blue Extract each quest; Hydroponic Planter needs 150 Bucko quests, Tide Popper 250",
+   "rewards": "Blue Extract + honey; Star Jelly at q25, Gifted Gold Egg at q50",
+   "source": "Blue Hive Guide 4.2"
+  },
+  {
+   "key": "blackBear",
+   "name": "Black Bear",
+   "prio": 58,
+   "bees": 0,
+   "suggest": true,
+   "stages": [
+    "start",
+    "early",
+    "mid"
+   ],
+   "why": "Do it up to the Diamond Egg (quest 35): you need 5 Diamond Eggs for the Diamond Mask",
+   "rewards": "Silver Egg q6, Gold Egg q15, Diamond Egg q35, Star Jellies",
+   "source": "Early Game Hive Guide 1.1"
+  },
+  {
+   "key": "brownBear",
+   "name": "Brown Bear",
+   "prio": 48,
+   "bees": 0,
+   "suggest": true,
+   "stages": [
+    "start",
+    "early",
+    "mid"
+   ],
+   "why": "Up to the Diamond Egg at quest 75 (1-hour cooldown between quests)",
+   "rewards": "Ticket + Royal Jelly + honey per quest",
+   "source": "Early Game Hive Guide 1.1"
+  },
+  {
+   "key": "riley",
+   "name": "Gifted Riley Bee",
+   "prio": 42,
+   "bees": 15,
+   "suggest": false,
+   "stages": [
+    "mid",
+    "late",
+    "end"
+   ],
+   "why": "Red Extract each quest; Dark Scythe needs 250 Riley quests (red hives)",
+   "rewards": "Red Extract + honey; Star Jelly q25, Gifted Gold Egg q50",
+   "source": "Red Hive Guide 6.2"
+  },
+  {
+   "key": "honeyBee",
+   "name": "Honey Bee",
+   "prio": 20,
+   "bees": 15,
+   "suggest": false,
+   "stages": [
+    "end"
+   ],
+   "why": "x2 convert for 30 min, but requirements scale fast: only worth it on Honeyday",
+   "rewards": "Conversion Boost + honey",
+   "source": "Blue Hive Guide 3.1"
+  },
+  {
+   "key": "spiritBear",
+   "name": "Spirit Bear",
+   "prio": 76,
+   "bees": 35,
+   "suggest": true,
+   "stages": [
+    "mid"
+   ],
+   "why": "Spirit Petal every 10 quests: 1st -> Petal Belt, 2nd -> Windy Bee or Petal Wand",
+   "how": "Hive Mind doesn't do these yet: do them yourself (mostly waiting)",
+   "rewards": "Spirit Petals (q10, q20, q30)",
+   "source": "Early-game Guide 101 2.1"
+  },
+  {
+   "key": "scienceBear",
+   "name": "Science Bear",
+   "prio": 55,
+   "bees": 10,
+   "suggest": true,
+   "stages": [
+    "early",
+    "mid",
+    "late"
+   ],
+   "why": "Every quest = +25% convert rate (Science Enhancement, 31 stacks); Translators for Bucko/Riley/Stick Bug",
+   "how": "Hive Mind doesn't do these yet: do them yourself",
+   "rewards": "Science Enhancement, Translators",
+   "source": "Early-game Guide 101 2.2"
+  },
+  {
+   "key": "motherBear",
+   "name": "Mother Bear",
+   "prio": 50,
+   "bees": 0,
+   "suggest": true,
+   "stages": [
+    "start",
+    "early",
+    "mid"
+   ],
+   "why": "Easy level-based quests: Star Egg at q10, Star Treat at q14",
+   "how": "Level your bees and talk to her",
+   "rewards": "Star Egg, Star Treat",
+   "source": "Early-game Guide 101 2.2"
+  },
+  {
+   "key": "pandaBear",
+   "name": "Panda Bear",
+   "prio": 50,
+   "bees": 5,
+   "suggest": true,
+   "stages": [
+    "start",
+    "early",
+    "mid"
+   ],
+   "why": "Mob quests: Diamond Egg q17, Star Egg q22, Star Treat q27",
+   "how": "Do the Ant Challenge actively during the ant quests",
+   "rewards": "Eggs, Ant Passes, Star Egg, Star Treat",
+   "source": "Early-game Guide 101 2.2"
+  },
+  {
+   "key": "dapperBear",
+   "name": "Dapper Bear",
+   "prio": 45,
+   "bees": 10,
+   "suggest": true,
+   "stages": [
+    "early",
+    "mid",
+    "late"
+   ],
+   "why": "Diamond Egg at q10, beequip slots up to 12-13; mostly waiting, keep it going in the background",
+   "how": "Do them yourself",
+   "rewards": "Ticket Planters, beequip slots, Diamond Egg, Mythic Egg",
+   "source": "Early-game Guide 101 2.2"
+  },
+  {
+   "key": "onett",
+   "name": "Onett",
+   "prio": 30,
+   "bees": 30,
+   "suggest": true,
+   "stages": [
+    "mid",
+    "late"
+   ],
+   "why": "Star Journey: slow, background; final reward a Star Treat",
+   "how": "Do it yourself in the background",
+   "rewards": "Star Treat",
+   "source": "Early-game Guide 101 2.2"
+  }
+ ],
+ "activities": [
+  {
+   "id": "interrupt",
+   "title": "Turn off 'Allow gather interrupt' for quests",
+   "why": "Blue guide's Natro settings: Allow Gather Interrupt OFF (quests shouldn't cut your honey gathers short)",
+   "prio": 55,
+   "hive": [
+    "Blue"
+   ],
+   "settings": [
+    {
+     "key": "quests.polarBear.interrupt",
+     "label": "Quests › Polar Bear › interrupt",
+     "value": false
+    },
+    {
+     "key": "quests.blackBear.interrupt",
+     "label": "Quests › Black Bear › interrupt",
+     "value": false
+    },
+    {
+     "key": "quests.brownBear.interrupt",
+     "label": "Quests › Brown Bear › interrupt",
+     "value": false
+    },
+    {
+     "key": "quests.bucko.interrupt",
+     "label": "Quests › Bucko › interrupt",
+     "value": false
+    },
+    {
+     "key": "quests.riley.interrupt",
+     "label": "Quests › Riley › interrupt",
+     "value": false
+    },
+    {
+     "key": "quests.honeyBee.interrupt",
+     "label": "Quests › Honey Bee › interrupt",
+     "value": false
+    }
+   ],
+   "only_if_off": true,
+   "source": "Blue Hive Guide 3.1 (Natro settings)",
+   "icon": "Quest"
+  },
+  {
+   "id": "wealth",
+   "title": "Collect the Wealth Clock",
+   "why": "Up to 120 tickets a day and big Honey Per Pollen at max stacks: always on (except Honeyday)",
+   "prio": 62,
+   "settings": [
+    {
+     "key": "collect.wealthClock",
+     "label": "Collect › Wealth Clock",
+     "value": true
+    }
+   ],
+   "only_if_off": true,
+   "source": "Blue Hive Guide 3.1",
+   "icon": "Wealth Clock"
+  },
+  {
+   "id": "glue",
+   "title": "Collect the Glue Dispenser",
+   "why": "Daily Glue: Gummy Boots and the Gummyballer need lots of it",
+   "prio": 45,
+   "bees_min": 25,
+   "settings": [
+    {
+     "key": "collect.glue",
+     "label": "Collect › Glue Dispenser",
+     "value": true
+    }
+   ],
+   "only_if_off": true,
+   "source": "Blue Hive Guide 3.1, videos",
+   "icon": "Glue Dispenser"
+  },
+  {
+   "id": "planters",
+   "title": "Keep planters growing (Auto-nectar)",
+   "why": "Nectars are big pollen/convert buffs; 'Balloon Blessing and nectars are the main causes of a low hourly'",
+   "prio": 66,
+   "settings": [
+    {
+     "key": "planters.enabled",
+     "label": "Planters › on",
+     "value": true
+    },
+    {
+     "key": "planters.mode",
+     "label": "Planters › mode",
+     "value": "Auto-nectar"
+    }
+   ],
+   "only_if_off": true,
+   "source": "Blue Hive Guide 2.9, Planter Guide",
+   "icon": "Hydroponic Planter"
+  },
+  {
+   "id": "nectar_blue",
+   "title": "Blue nectar priority",
+   "why": "Blue: Comforting >= Motivating >= Satisfying > Refreshing > Invigorating; ~50-70% of all 5 beats 90% of 4",
+   "prio": 50,
+   "hive": [
+    "Blue"
+   ],
+   "settings": [
+    {
+     "key": "planters.nectarPriority",
+     "label": "Planters › nectar priority",
+     "value": [
+      "Comforting",
+      "Motivating",
+      "Satisfying",
+      "Refreshing",
+      "Invigorating"
+     ]
+    }
+   ],
+   "only_if_off": true,
+   "source": "Blue Hive Guide 3.1",
+   "icon": "Comforting Vial"
+  },
+  {
+   "id": "nectar_red",
+   "title": "Red nectar priority",
+   "why": "Red: Invigorating + Refreshing + Satisfying + Motivating > Comforting",
+   "prio": 50,
+   "hive": [
+    "Red"
+   ],
+   "settings": [
+    {
+     "key": "planters.nectarPriority",
+     "label": "Planters › nectar priority",
+     "value": [
+      "Invigorating",
+      "Refreshing",
+      "Satisfying",
+      "Motivating",
+      "Comforting"
+     ]
+    }
+   ],
+   "only_if_off": true,
+   "source": "ALL Early Colour Guide",
+   "icon": "Invigorating Vial"
+  },
+  {
+   "id": "nectar_white",
+   "title": "White nectar priority",
+   "why": "White: Satisfying + Motivating + Refreshing > Comforting + Invigorating (20h+ Satisfying and Motivating before boosting)",
+   "prio": 50,
+   "hive": [
+    "White"
+   ],
+   "settings": [
+    {
+     "key": "planters.nectarPriority",
+     "label": "Planters › nectar priority",
+     "value": [
+      "Satisfying",
+      "Motivating",
+      "Refreshing",
+      "Comforting",
+      "Invigorating"
+     ]
+    }
+   ],
+   "only_if_off": true,
+   "source": "White Hive Guide 3.0",
+   "icon": "Satisfying Vial"
+  },
+  {
+   "id": "nokill",
+   "title": "Don't kill bugs while honey macroing",
+   "why": "Blue guide: loot on for all bugs, but Kill only when bug-running (kills cost gather time)",
+   "prio": 35,
+   "hive": [
+    "Blue"
+   ],
+   "bees_min": 45,
+   "settings": [
+    {
+     "key": "kill.bugs.ladybug",
+     "label": "Kill › Ladybug",
+     "value": false
+    },
+    {
+     "key": "kill.bugs.rhino",
+     "label": "Kill › Rhino Beetle",
+     "value": false
+    },
+    {
+     "key": "kill.bugs.spider",
+     "label": "Kill › Spider",
+     "value": false
+    },
+    {
+     "key": "kill.bugs.mantis",
+     "label": "Kill › Mantis",
+     "value": false
+    },
+    {
+     "key": "kill.bugs.scorpion",
+     "label": "Kill › Scorpion",
+     "value": false
+    },
+    {
+     "key": "kill.bugs.werewolf",
+     "label": "Kill › Werewolf",
+     "value": false
+    }
+   ],
+   "only_if_off": true,
+   "source": "Blue Hive Guide 3.1",
+   "icon": "Ladybug"
+  },
+  {
+   "id": "bugrun",
+   "title": "Bug runs for tickets and Star Treats",
+   "why": "Near the SSA, bug runs give ~300 tickets a day (+120 from the Wealth Clock) for the last Star Treats",
+   "prio": 45,
+   "bees_min": 35,
+   "bees_max": 49,
+   "settings": [
+    {
+     "key": "kill.bugs.ladybug",
+     "label": "Kill › Ladybug",
+     "value": true
+    },
+    {
+     "key": "kill.bugs.rhino",
+     "label": "Kill › Rhino Beetle",
+     "value": true
+    },
+    {
+     "key": "kill.bugs.spider",
+     "label": "Kill › Spider",
+     "value": true
+    },
+    {
+     "key": "kill.bugs.mantis",
+     "label": "Kill › Mantis",
+     "value": true
+    },
+    {
+     "key": "kill.bugs.scorpion",
+     "label": "Kill › Scorpion",
+     "value": true
+    },
+    {
+     "key": "kill.bugs.werewolf",
+     "label": "Kill › Werewolf",
+     "value": true
+    }
+   ],
+   "only_if_off": true,
+   "source": "Early-game Guide 101 2.6",
+   "icon": "Ticket"
+  },
+  {
+   "id": "save",
+   "title": "Save Diamond Eggs, Star Eggs and boost items",
+   "why": "5 Diamond Eggs = Diamond Mask; Star Eggs only once every non-mythic is gifted (then they're guaranteed gifted mythics); Loaded Dice / Super Smoothies wait until after the SSA",
+   "prio": 60,
+   "now": true,
+   "bees_max": 49,
+   "details": [
+    "Don't use fruit, Star Treats or Gingerbread on legendary-or-lower bees: Royal Jelly gets those.",
+    "Never use a Star Treat on a Basic Bee: gifted Basic only from Basic Eggs (1 in 287)."
+   ],
+   "source": "Early-game Guide 101 2.4",
+   "icon": "Diamond Egg"
+  },
+  {
+   "id": "nolevel",
+   "title": "Don't level bees yet",
+   "why": "Until all 50 slots are bought and no mythic placeholders remain, honey goes to slots and mythics (worth far more than levels)",
+   "prio": 55,
+   "bees_max": 49,
+   "ssa": true,
+   "source": "Blue Hive Guide 4.1",
+   "icon": "Treat"
+  },
+  {
+   "id": "basiceggs",
+   "title": "Hatch Basic Eggs for a gifted Basic Bee",
+   "why": "Gifted Basic Bee = x1.2 pollen hive bonus, only from Basic Eggs (1 in 287). Misc › Gifted Basic Bee hatcher",
+   "prio": 40,
+   "bees_min": 35,
+   "need_not_gifted": "Basic Bee",
+   "source": "Early Game Hive Guide 1.5",
+   "icon": "Basic Egg"
+  }
+ ],
+ "alts": [
+  {
+   "id": "tad",
+   "name": "Tadpole alt",
+   "desc": "Blue main: bubbles for Pop Star, frogs, pollination, tad sync",
+   "hive_colour": "Blue",
+   "weights": {
+    "gear": 0.8,
+    "amulets": 1.1,
+    "quests": 0.6
+   },
+   "hive": {
+    "name": "Tadpole alt (1 tad alt)",
+    "source": "Blue Hive Guide 6.1",
+    "bees": {
+     "Tadpole Bee": 25,
+     "Fuzzy Bee": 10,
+     "Buoyant Bee": 4,
+     "Shocked Bee": 5,
+     "Cool Bee": 1,
+     "Festive Bee": 1,
+     "Digital Bee": 1,
+     "Bear Bee": 1,
+     "Stubborn Bee": 1,
+     "Hasty Bee": 1
+    }
+   },
+   "gift_order": [
+    "Tadpole Bee",
+    "Fuzzy Bee",
+    "Buoyant Bee",
+    "Bear Bee",
+    "Festive Bee"
+   ],
+   "gear_ladders": {
+    "Tool": [
+     "Rake",
+     "Clippers",
+     "Magnet",
+     "Vacuum",
+     "Super-Scooper",
+     "Pulsar",
+     "Electro-Magnet",
+     "Bubble Wand"
+    ],
+    "Belt": [
+     "Belt Pocket",
+     "Belt Bag",
+     "Mondo Belt Bag",
+     "Honeycomb Belt"
+    ],
+    "Guard": [
+     "Hasty Guard",
+     "Bomber Guard"
+    ],
+    "Planter": []
+   },
+   "amulets": [
+    "Star Amulet",
+    "Ant Amulet",
+    "Cog Amulet",
+    "King Beetle Amulet"
+   ],
+   "fields": [
+    "Pine Tree",
+    "Blue Flower",
+    "Bamboo"
+   ],
+   "honey_notes": [
+    "Alt: sit in Pine Tree with your main (same private server); Tad Sync moves you to the main's boosted field."
+   ],
+   "activities": [
+    {
+     "id": "sync",
+     "title": "Run in the same server as your main",
+     "why": "Tadpole bubbles, frogs and pollination only help a main in the same (private) server; 2 tad alts + basic mats can reach ~60T/hour for the main",
+     "prio": 85,
+     "details": [
+      "Needs RDP or a second PC, a macro per account and Remote Control/Discord bot for tad sync."
+     ],
+     "source": "Blue Hive Guide 6.1"
+    },
+    {
+     "id": "noselfish",
+     "title": "Skip Petal Wand, Petal Belt and pollen stats",
+     "why": "They pop the main's bubbles or fill your bag: use a Bubble Wand and Honeycomb Belt; SSA with Pop Star + Scorching Star and 5-7% Bee Ability Rate",
+     "prio": 60,
+     "details": [
+      "Mutations: Movespeed > Bee Ability Rate >> Energy.",
+      "Snowglobe beequips are alt-only (2, on Cool/Bucko)."
+     ],
+     "source": "Blue Hive Guide 6.1, alt videos"
+    },
+    {
+     "id": "switch",
+     "title": "Switch to the tad comp at level 16+",
+     "why": "Bare minimum level 16 + 20T honey; recommended level 18 with lvl 20 Fuzzies/Buoyants + 100T; Polar Power 1,000+",
+     "prio": 55,
+     "source": "Blue Hive Guide 6.1"
+    }
+   ]
+  },
+  {
+   "id": "guiding",
+   "name": "Guiding alt",
+   "desc": "Any main: Guiding Stars (x1.25 pollen/convert/capacity) and clouds in your main's field",
+   "hive_colour": "Blue",
+   "weights": {
+    "gear": 0.8,
+    "amulets": 1.15
+   },
+   "hive": {
+    "name": "Full guiding alt",
+    "source": "Blue Hive Guide 6.2",
+    "bees": {
+     "Cool Bee": 25,
+     "Windy Bee": 1,
+     "Buoyant Bee": 3,
+     "Festive Bee": 1,
+     "Shy Bee": 2,
+     "Rage Bee": 2,
+     "Shocked Bee": 4,
+     "Hasty Bee": 1,
+     "Stubborn Bee": 1,
+     "Bear Bee": 1
+    }
+   },
+   "gift_order": [
+    "Windy Bee",
+    "Buoyant Bee",
+    "Festive Bee",
+    "Cool Bee"
+   ],
+   "gear_ladders": {
+    "Guard": [
+     "Hasty Guard"
+    ],
+    "Planter": []
+   },
+   "amulets": [
+    "Star Amulet",
+    "Ant Amulet",
+    "Stick Bug Amulet",
+    "Moon Amulet"
+   ],
+   "fields": [
+    "Rose",
+    "Pumpkin",
+    "Pineapple",
+    "Mushroom"
+   ],
+   "honey_notes": [
+    "Guiding alt: gather next to the main's field (Pine Tree main -> Rose/Pumpkin, Bamboo -> Pineapple, Blue Flower -> Mushroom) so clouds reach the main."
+   ],
+   "activities": [
+    {
+     "id": "gstar",
+     "title": "Get a Star Amulet with Guiding Star",
+     "why": "SSA (full) or a Diamond Star Amulet (mini, ~1/200) with Guiding Star + 5-7% Bee Ability Rate",
+     "prio": 85,
+     "source": "Blue Hive Guide 6.2"
+    },
+    {
+     "id": "bar",
+     "title": "Cool Bees need 130%+ Bee Ability Rate",
+     "why": "Endgame mask +20%, SSA up to +7%, 3 Peppermint Antennas, Motivating nectar",
+     "prio": 60,
+     "source": "Blue Hive Guide 6.2"
+    },
+    {
+     "id": "least",
+     "title": "Keep the main's field your least collected",
+     "why": "The star lands on one of the summoner's 5 least-collected fields; blue: keep Pine Tree > Blue Flower > Bamboo lowest",
+     "prio": 55,
+     "source": "Blue Hive Guide 6.2"
+    }
+   ]
+  },
+  {
+   "id": "fuzzy",
+   "name": "Fuzzy alt",
+   "desc": "Red/white main or RBC: keeps the boost field pollinated, gumdrops, clouds",
+   "hive_colour": "Red",
+   "weights": {
+    "gear": 0.8
+   },
+   "hive": {
+    "name": "Fuzzy alt",
+    "source": "Red Hive Guide (alts), alt videos",
+    "bees": {
+     "Fuzzy Bee": 25,
+     "Bucko Bee": 2,
+     "Rage Bee": 2,
+     "Digital Bee": 1,
+     "Festive Bee": 1,
+     "Gummy Bee": 1,
+     "Cool Bee": 2,
+     "Stubborn Bee": 1,
+     "Shy Bee": 2,
+     "Music Bee": 1,
+     "Buoyant Bee": 6,
+     "Tadpole Bee": 6
+    }
+   },
+   "gift_order": [
+    "Fuzzy Bee",
+    "Buoyant Bee",
+    "Festive Bee"
+   ],
+   "gear_ladders": {
+    "Mask": [
+     "Helmet",
+     "Propeller Hat",
+     "Beekeeper's Mask",
+     "Gummy Mask"
+    ],
+    "Guard": [
+     "Hasty Guard"
+    ],
+    "Planter": []
+   },
+   "amulets": [
+    "Star Amulet",
+    "Ant Amulet",
+    "Stick Bug Amulet",
+    "Moon Amulet"
+   ],
+   "fields": [
+    "Pepper",
+    "Spider"
+   ],
+   "activities": [
+    {
+     "id": "fuzzcount",
+     "title": "20+ Fuzzy Bees across your alts",
+     "why": "Red guide: at least 20 fuzzies to fully pollinate Pepper Patch (21 gifted fuzzies keep a 40-min boost pollinated)",
+     "prio": 80,
+     "source": "Red Hive Guide (alts)"
+    },
+    {
+     "id": "stay",
+     "title": "Stay in the boosted field",
+     "why": "Max field time, everything else off; auto gumdrops; spread alts toward each corner",
+     "prio": 60,
+     "source": "alt videos"
+    }
+   ]
+  },
+  {
+   "id": "aura",
+   "name": "Balloon / Aura alt",
+   "desc": "Buoyant balloons: Balloon Aura (x1.2 pollen) and Surprise Parties",
+   "hive_colour": "Blue",
+   "weights": {
+    "gear": 0.8
+   },
+   "hive": {
+    "name": "Aura alt",
+    "source": "Blue Hive Guide 6.4",
+    "bees": {
+     "Buoyant Bee": 26,
+     "Tadpole Bee": 8,
+     "Fuzzy Bee": 3,
+     "Digital Bee": 1,
+     "Gummy Bee": 1,
+     "Shocked Bee": 4,
+     "Festive Bee": 1
+    }
+   },
+   "gift_order": [
+    "Buoyant Bee",
+    "Tadpole Bee",
+    "Fuzzy Bee"
+   ],
+   "gear_ladders": {
+    "Guard": [
+     "Hasty Guard",
+     "Bomber Guard"
+    ],
+    "Planter": []
+   },
+   "amulets": [
+    "Star Amulet",
+    "Ant Amulet",
+    "Cog Amulet"
+   ],
+   "fields": [
+    "Pine Tree"
+   ],
+   "activities": [
+    {
+     "id": "late",
+     "title": "Build this one last",
+     "why": "Blue guide order: 2 tad alts -> guiding -> attack -> 2 more guidings -> aura",
+     "prio": 60,
+     "source": "Blue Hive Guide 6"
+    }
+   ]
+  },
+  {
+   "id": "hybrid",
+   "name": "Hybrid alt",
+   "desc": "Red/white boosting: fuzzy + buoyant + boost producers with Guiding Star",
+   "hive_colour": "Red",
+   "weights": {
+    "gear": 0.8
+   },
+   "hive": {
+    "name": "Hybrid alt (3 alts)",
+    "source": "Red Hive Guide (alts)",
+    "bees": {
+     "Fuzzy Bee": 7,
+     "Buoyant Bee": 21,
+     "Cool Bee": 13,
+     "Rage Bee": 4,
+     "Vector Bee": 1,
+     "Vicious Bee": 1,
+     "Festive Bee": 1,
+     "Digital Bee": 1,
+     "Stubborn Bee": 1
+    }
+   },
+   "gift_order": [
+    "Buoyant Bee",
+    "Fuzzy Bee",
+    "Festive Bee"
+   ],
+   "gear_ladders": {
+    "Guard": [
+     "Hasty Guard"
+    ],
+    "Planter": []
+   },
+   "amulets": [
+    "Star Amulet",
+    "Ant Amulet",
+    "Stick Bug Amulet"
+   ],
+   "fields": [
+    "Pepper",
+    "Spider"
+   ],
+   "activities": [
+    {
+     "id": "beq",
+     "title": "Token Link beequips",
+     "why": "Mandatory 2 Paper Angels + Festive Wreath; for each missing token-link beequip swap a Buoyant for a Rage",
+     "prio": 60,
+     "source": "Red Hive Guide (alts)"
+    }
+   ]
+  },
+  {
+   "id": "attack",
+   "name": "Attack alt",
+   "desc": "Late blue: kills Mondo Chick for 8-9x Mondo Blessing (needs custom macro code)",
+   "hive_colour": "Red",
+   "weights": {
+    "gear": 1.0
+   },
+   "hive": {
+    "name": "Attack alt",
+    "source": "Blue Hive Guide 6.3",
+    "bees": {
+     "Precise Bee": 25,
+     "Spicy Bee": 13,
+     "Music Bee": 2,
+     "Stubborn Bee": 1,
+     "Hasty Bee": 1,
+     "Ninja Bee": 1,
+     "Digital Bee": 1
+    }
+   },
+   "gift_order": [
+    "Precise Bee",
+    "Spicy Bee"
+   ],
+   "gear_ladders": {
+    "Tool": [
+     "Rake",
+     "Clippers",
+     "Magnet",
+     "Vacuum",
+     "Super-Scooper",
+     "Pulsar",
+     "Electro-Magnet",
+     "Scythe",
+     "Porcelain Dipper",
+     "Dark Scythe"
+    ],
+    "Mask": [
+     "Helmet",
+     "Propeller Hat",
+     "Beekeeper's Mask",
+     "Demon Mask"
+    ],
+    "Planter": []
+   },
+   "amulets": [
+    "Star Amulet",
+    "Ant Amulet",
+    "Stick Bug Amulet",
+    "King Beetle Amulet",
+    "Cog Amulet"
+   ],
+   "fields": [
+    "Mountain Top"
+   ],
+   "activities": [
+    {
+     "id": "gear",
+     "title": "Attack gear",
+     "why": "Mandatory: Dark Scythe, Demon Mask, Gummy Boots, Coconut Belt, Coconut Canister; attack amulets (SSA Star Saw + Scorching Star)",
+     "prio": 75,
+     "source": "Blue Hive Guide 6.3"
+    },
+    {
+     "id": "rot",
+     "title": "Needs an attack rotation macro",
+     "why": "Joins the main's server at :58, kills Mondo, leaves. Hive Mind can't do this yet",
+     "prio": 40,
+     "source": "Blue Hive Guide 6.3"
+    }
+   ]
+  }
+ ],
+ "field_source": "Blue Hive Guide (Kettle = best Pine Tree pattern), Hive Mind optimizer",
+ "swaps": {
+  "Exhausted Bee": "Shocked Bee",
+  "Diamond Bee": "Music Bee",
+  "Buoyant Bee": "Fuzzy Bee"
+ },
+ "icon_names": [
+  "Basic Egg",
+  "Comforting Vial",
+  "Diamond Egg",
+  "Glue Dispenser",
+  "Hive Slot",
+  "Honey",
+  "Hydroponic Planter",
+  "Invigorating Vial",
+  "Ladybug",
+  "Polar Bear",
+  "Polar Power",
+  "Quest",
+  "Royal Jelly",
+  "Satisfying Vial",
+  "Star Treat",
+  "Ticket",
+  "Treat",
+  "Treat Dispenser",
+  "Wealth Clock"
+ ],
+ "amulet_targets_source": "Blue Hive Guide 7.7, Red Hive Guide 6.3, White Hive Guide 5.4",
+ "amulet_targets": {
+  "Blue": {
+   "Star Amulet": {
+    "Blue Pollen": "+70%",
+    "Convert Rate": "x1.25",
+    "Bee Ability Rate": "+7%",
+    "Pollen": "+20%",
+    "Critical Chance": "+7%",
+    "Pop Star": "must have"
+   },
+   "Stick Bug Amulet": {
+    "Blue Pollen": "+30%",
+    "Pollen": "+10%",
+    "Blue Bee Attack": "+2",
+    "Monster Respawn Time": "-10%",
+    "Bee Attack": "+1 or +10%",
+    "Blue Bomb Pollen": "+30%"
+   },
+   "Cog Amulet": {
+    "Blue Pollen": "+30%",
+    "Pollen": "+10%",
+    "Bubble Pollen": "+30%",
+    "Ability Token Lifespan": "+10%",
+    "Instant Blue Conversion": "+5%",
+    "Bee Attack": "+15%",
+    "Blue Bee Attack": "+2"
+   },
+   "Ant Amulet": {
+    "Critical Chance": "+3%",
+    "Critical Power": "+50%",
+    "Blue Pollen": "+30%",
+    "Player Movespeed": "+3",
+    "White Pollen": "+30%",
+    "Red Pollen": "+30%"
+   },
+   "Moon Amulet": {
+    "Honey Per Pollen": "+8%",
+    "Bond From Treats": "+10%",
+    "White Pollen": "+50%"
+   },
+   "King Beetle Amulet": {
+    "Convert Rate": "+100%",
+    "Bee Attack": "+1",
+    "Bamboo Field Pollen": "+100%"
+   },
+   "Shell Amulet": {
+    "Pollen": "+5%",
+    "Honey From Tokens": "+50%"
+   }
+  },
+  "Red": {
+   "Star Amulet": {
+    "Red Pollen": "+70%",
+    "Pollen": "+20%",
+    "Critical Chance": "+7%",
+    "Instant Conversion": "+12%",
+    "Bee Ability Rate": "+7%",
+    "Bee Gather Pollen": "+70%"
+   },
+   "Ant Amulet": {
+    "Critical Power": "+50%",
+    "Critical Chance": "+3%",
+    "Red Pollen": "+30%",
+    "Pollen": "+5%",
+    "Blue Pollen": "+30%"
+   },
+   "Stick Bug Amulet": {
+    "Red Pollen": "+30%",
+    "Pollen": "+10%",
+    "Bee Attack": "+10% / +1",
+    "Red Bomb Pollen": "+30%",
+    "Red Bee Attack": "+2"
+   },
+   "Moon Amulet": {
+    "Honey Per Pollen": "+8%",
+    "Bond From Treats": "+10%"
+   },
+   "King Beetle Amulet": {
+    "Convert Rate": "+100%",
+    "Bee Attack": "+1"
+   },
+   "Shell Amulet": {
+    "Goo": "+15%",
+    "Goo Conversion": "+10%",
+    "Pollen": "+5%"
+   },
+   "Cog Amulet": {
+    "Bee Attack": "+15%",
+    "Red Bee Attack": "+2",
+    "Red Pollen": "+30%",
+    "Pollen": "+10%",
+    "Flame Pollen": "+30%",
+    "Super-Crit Power": "+25%",
+    "Instant Red Conversion": "+5%"
+   }
+  },
+  "White": {
+   "Star Amulet": {
+    "White Pollen": "+70%",
+    "Pollen": "+20%",
+    "Critical Chance": "+7%",
+    "Bee Ability Rate": "+7%",
+    "Bee Gather Pollen": "+70%"
+   },
+   "Ant Amulet": {
+    "Critical Power": "+50%",
+    "Critical Chance": "+3%",
+    "White Pollen": "+30%",
+    "Player Movespeed": "+3",
+    "Red Pollen": "+30%"
+   },
+   "Stick Bug Amulet": {
+    "White Pollen": "+30%",
+    "Pollen": "+10%",
+    "Honey From Tokens": "+100%",
+    "Red Bee Attack": "+2",
+    "Bee Attack": "+1"
+   },
+   "Moon Amulet": {
+    "White Pollen": "+50%",
+    "Bee Gather Pollen": "+25%",
+    "Pollen": "+5%"
+   },
+   "King Beetle Amulet": {
+    "Convert Rate": "+100%",
+    "Bee Attack": "+1"
+   },
+   "Shell Amulet": {
+    "Goo": "+15%",
+    "Goo Conversion": "+10%",
+    "Honey From Tokens": "+50%",
+    "White Pollen": "+30%"
+   },
+   "Cog Amulet": {
+    "Bee Attack": "+15%",
+    "White Pollen": "+30%",
+    "Pollen": "+10%",
+    "Mark Ability Pollen": "+20%",
+    "Honey From Tokens": "+75%",
+    "Instant White Conversion": "+5%"
+   }
+  },
+  "Mixed": {
+   "Star Amulet": {
+    "Blue Pollen": "+70%",
+    "Convert Rate": "x1.25",
+    "Bee Ability Rate": "+7%",
+    "Pollen": "+20%",
+    "Critical Chance": "+7%",
+    "Pop Star": "must have"
+   },
+   "Stick Bug Amulet": {
+    "Blue Pollen": "+30%",
+    "Pollen": "+10%",
+    "Blue Bee Attack": "+2",
+    "Monster Respawn Time": "-10%",
+    "Bee Attack": "+1 or +10%",
+    "Blue Bomb Pollen": "+30%"
+   },
+   "Cog Amulet": {
+    "Blue Pollen": "+30%",
+    "Pollen": "+10%",
+    "Bubble Pollen": "+30%",
+    "Ability Token Lifespan": "+10%",
+    "Instant Blue Conversion": "+5%",
+    "Bee Attack": "+15%",
+    "Blue Bee Attack": "+2"
+   },
+   "Ant Amulet": {
+    "Critical Chance": "+3%",
+    "Critical Power": "+50%",
+    "Blue Pollen": "+30%",
+    "Player Movespeed": "+3",
+    "White Pollen": "+30%",
+    "Red Pollen": "+30%"
+   },
+   "Moon Amulet": {
+    "Honey Per Pollen": "+8%",
+    "Bond From Treats": "+10%",
+    "White Pollen": "+50%"
+   },
+   "King Beetle Amulet": {
+    "Convert Rate": "+100%",
+    "Bee Attack": "+1",
+    "Bamboo Field Pollen": "+100%"
+   },
+   "Shell Amulet": {
+    "Pollen": "+5%",
+    "Honey From Tokens": "+50%"
+   }
+  }
+ }
+}

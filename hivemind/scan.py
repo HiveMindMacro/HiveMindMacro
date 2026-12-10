@@ -7,7 +7,6 @@ Read only: it opens menus, scrolls and closes them. It never clicks an item."""
 import json
 from collections import Counter
 import re
-import threading
 import time
 from pathlib import Path
 
@@ -69,24 +68,42 @@ def _rows(img):
     return rows
 
 
-_COUNT = re.compile(r"x?\s*([\d][\d,\.]*)(?:\s*/\s*([\d,\.]+))?", re.I)
+# (darkest grey that counts as text, zoom) for the count reader, most reliable first
+_COUNT_TRIES = ((180, 4), (180, 3), (200, 3), (150, 2), (220, 2), (180, 5), (150, 4), (200, 4), (220, 3), (150, 8),
+                (150, 3), (200, 5), (150, 5), (120, 6))
+_COUNT_OK = (re.compile(r"[^\dx/]*x(\d+)", re.I), re.compile(r"[^\d/]*(\d+)/\d+"))
 
 
 def _count(img):
-    """The count printed on an item icon ("x62", "223/500"): white digits with a dark outline."""
-    g = img.astype(int).min(-1)
-    b = np.where(g >= 225, 0, 255).astype(np.uint8)
-    rgb = np.pad(np.dstack([b] * 3), ((8, 8), (8, 8), (0, 0)), constant_values=255)
-    for t, _ in ocr.read(rgb, scale=3):
-        t = t.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1").replace(" ", "")
-        m = _COUNT.search(t)
-        if m:
-            return int(re.sub(r"\D", "", m.group(1)) or 0)
-    return None
+    """The count printed on an item icon ("x62", "17/100" -> 17): white digits with a dark outline.
+    OCR gets a smooth, enlarged greyscale copy (text black on white) at a few grey cut-offs and zooms; only a
+    reading that is exactly "x<digits>" or "<digits>/<digits>" counts, and the first value read twice wins.
+    Cutting the picture to pure black/white broke the thin small-font digits of big numbers apart
+    ("x185355" -> 1) and kept bottle shine as digits ("x1262" -> 511262, or a dropped last digit), 2026-12-09.
+    Checked by tests/count_check.py against real rows. ponytail: 9-digit counts (Treat) are too small for OCR
+    at any zoom; a digit-template reader would get those."""
+    g = img.astype(int).min(-1)  # white text high; the coloured picture and the dark outline lower
+    votes = Counter()
+    for lo, zoom in _COUNT_TRIES:
+        v = np.clip((g - lo) / (250 - lo), 0, 1)
+        inv = (255 - v * 255).astype(np.uint8)
+        big = np.asarray(Image.fromarray(inv).resize((inv.shape[1] * zoom, inv.shape[0] * zoom), Image.LANCZOS))
+        rgb = np.pad(np.dstack([big] * 3), ((20, 20), (20, 20), (0, 0)), constant_values=255)
+        for t, _ in ocr.read(rgb, scale=1):
+            t = re.sub(r"[\s,.]", "", t)
+            m = _COUNT_OK[0].fullmatch(t) or _COUNT_OK[1].fullmatch(t)
+            if m:
+                n = int(m.group(1))
+                votes[n] += 1
+                if votes[n] >= 2:
+                    return n
+    return votes.most_common(1)[0][0] if votes else None
 
 
-def _page(img):
-    """[(title, count)] for the rows on one page of a list menu."""
+def _page(img, in_use=None):
+    """[(title, count)] for the rows on one page of a list menu. A permanent event-bee jelly has no number:
+    count 1, or 0 when its icon is faded (the bee is in your hive; owner, 2026-12-09), and then its name goes
+    into the in_use set if one is given."""
     out = []
     for y0, y1 in _rows(img):
         row = img[y0:y1, :PANEL_W]
@@ -95,6 +112,11 @@ def _page(img):
             continue
         title = min(lines, key=lambda l: l[1][1])[0].strip()  # topmost line in the row
         count = _count(row[max(0, y1 - y0 - 45):, 0:96])
+        if count is None and title.endswith("Bee Jelly"):
+            faded = float((row[:, :90].max(-1) < 60).mean()) < 0.005  # a faded icon has no dark outline at all
+            count = 0 if faded else 1
+            if faded and in_use is not None:
+                in_use.add(title)
         out.append((title, count))
     return out
 
@@ -106,24 +128,106 @@ BEE_TYPES = ("Basic", "Bomber", "Brave", "Bumble", "Cool", "Hasty", "Looker", "R
              "Gummy", "Photon", "Puppy", "Tabby", "Vicious", "Windy")
 
 
-def bee_name(text):
+# BEE_TYPES is in rarity order: 1 common, 9 rare, 11 epic, 8 legendary, 6 mythic, 11 event
+RARITY_OF = dict(zip(BEE_TYPES, ["Common"] + ["Rare"] * 9 + ["Epic"] * 11 + ["Legendary"] * 8 + ["Mythic"] * 6
+                     + ["Event"] * 11))
+
+
+def bee_name(text, rarity=None):
     """Snap OCR of a bee title to a real bee type ("Bunb0eBee" -> "Bumble Bee"); rare bees use an outlined
-    font that OCR mangles. None if it doesn't look like a bee."""
+    font that OCR mangles. With the card's rarity ("Mythic", "Blue Mythic"...), only bees of that rarity count:
+    a mangled "Fuzzy" once snapped to Lion (2026-12-08). None if it doesn't look like a bee."""
     from difflib import get_close_matches
     t = re.sub(r"[^a-z]", "", text.lower().replace("0", "o"))
     if not t.endswith(("bee", "be", "ee")):
         return None
     t = re.sub(r"b?e+e?$", "", t)
-    m = get_close_matches(t, [b.lower() for b in BEE_TYPES], n=1, cutoff=0.6)
-    return f"{BEE_TYPES[[b.lower() for b in BEE_TYPES].index(m[0])]} Bee" if m else None
+    pool = [b for b in BEE_TYPES if not rarity or rarity.split()[-1] == RARITY_OF[b]] or list(BEE_TYPES)
+    m = get_close_matches(t, [b.lower() for b in pool], n=1, cutoff=0.4 if rarity else 0.6)
+    return f"{pool[[b.lower() for b in pool].index(m[0])]} Bee" if m else None
 
 
 FACES = Path(__file__).resolve().parent / "data" / "bees" / "faces"
 
 
-def read_bee_faces(g, ctl, pages=40):
+SPRINKLER_NAMES = {"basic": "Basic", "silver": "Silver", "golden": "Golden", "gushers": "Golden", "diamond": "Diamond",
+                   "drenchers": "Diamond", "soakers": "Silver", "supreme": "Supreme", "saturator": "Supreme"}
+
+
+def read_shop_equipped(g, ctl, tries=8):
+    """Inside a gear shop (owner showed the sprinkler shop, 2026-12-08): the item's name is in the blue panel
+    on the right and the button under it says "Equip" (owned), "Equipped" (in use) or a price. Only the arrows
+    either side of that button are clicked to browse; the button itself never is. Returns the equipped item's
+    name, or None."""
+    k = g.h / 1009
+    seen = []
+    for _ in range(tries):
+        name = " ".join(t for t, _ in ocr.read(g.shot(g.w - int(230 * k), int(235 * k), int(225 * k), int(50 * k)),
+                                               scale=2)).strip()
+        button = " ".join(t for t, _ in ocr.read(g.shot(g.w // 2 - int(110 * k), g.h - int(210 * k), int(220 * k),
+                                                         int(50 * k)), scale=2)).strip().lower()
+        if name in seen:
+            break  # back round to the first item
+        seen.append(name)
+        if "equipped" in button:
+            return name
+        g.click_at(g.w // 2 + int(112 * k), g.h - int(183 * k), stay=True)  # the right arrow (x 1055-1090 at 1920 wide)
+        ctl.sleep(0.6)
+    return None
+
+
+# Red cannon to the badge building door (Natro's gtc-blender flight, then the owner's legs after landing:
+# W, W+A, A, S, D; tuned live with the owner watching, 2026-12-09)
+TO_SPRINKLER_SHOP = ("cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\n"
+                     "tap space\nup d\nwait 0.6\nw 4 w\nw 15 w a\nw 10 a\nw 1.5 s\nwait 0.2\nw 30 d\nwait 0.2")
+
+
+def read_sprinkler(g, ctl):
+    """Which sprinkler you have: go to the sprinkler shop (by the Blender in the badge building), hold W through
+    the door until "Open Shop" shows, open it, find the one marked Equipped (arrow clicks only), leave.
+    Returns ("Supreme"/"Diamond"/..., None) or (None, why)."""
+    import time as _t
+    g.reset()
+    g.run_path(TO_SPRINKLER_SHOP)
+    g.moved = True
+    win.key_down("w")  # owner: at the door just hold W (no tapping) until the shop's prompt shows
+    found = False
+    try:
+        t0 = _t.time()
+        while _t.time() - t0 < 5 and not found:
+            found = g.e_key() and "open shop" in g.prompt_text().lower()
+            ctl.sleep(0.05)
+    finally:
+        win.key_up("w")
+    if not found:
+        return None, "didn't reach the sprinkler shop (the walk there was off)"
+    g.tap("e")
+    ctl.sleep(2)
+    try:
+        k = g.h / 1009
+        first = " ".join(t for t, _ in ocr.read(g.shot(g.w - int(230 * k), int(235 * k), int(225 * k), int(50 * k)),
+                                                scale=2))
+        if not sprinkler_kind(first):
+            return None, f"the shop there isn't the sprinkler shop ({first[:40]})"
+        name = read_shop_equipped(g, ctl)
+        kind = sprinkler_kind(name)
+        return (kind, None) if kind else (None, "no sprinkler in the shop said Equipped")
+    finally:
+        g.leave_shop()
+        g.reset()
+
+
+def sprinkler_kind(name):
+    """"Golden Gushers" -> "Golden" (the Settings › Sprinkler choice)."""
+    low = (name or "").lower()
+    return next((v for k, v in SPRINKLER_NAMES.items() if k in low), None)
+
+
+def read_bee_faces(g, ctl, pages=40, counts=None):
     """Bees menu: save each bee type's face (the square icon on its row) to data/bees/faces/<Type>.png and
-    read the star by its name (filled = you own the gifted version). Returns {"Basic Bee": True/False, ...}."""
+    read the star by its name (filled = you own the gifted version). Returns {"Basic Bee": True/False, ...}.
+    With a `counts` dict, the same pass also fills it like read_list does ({"You Have 50 Bees": None,
+    "Tadpole Bee": 10, ...}), so the snapshot reads the Bees menu once, not twice (owner, 2026-12-08)."""
     oy = g.offset()
     g.open_menu("Bees")
     top, bottom = oy + 140, g.h - 120
@@ -135,6 +239,9 @@ def read_bee_faces(g, ctl, pages=40):
     gifted, stale = {}, 0
     try:
         to_top(g, ctl, top, bottom)
+        if counts is not None:  # "You Have 50 Bees" sits above the rows
+            for t, _ in ocr.read(g.shot(0, top, PANEL_W, 60), scale=1.5):
+                counts[t] = None
         for _ in range(pages):
             img = g.shot(0, top, PANEL_W, bottom - top)
             new = 0
@@ -162,6 +269,8 @@ def read_bee_faces(g, ctl, pages=40):
                 Image.fromarray(face[..., :3]).save(FACES / f"{name.replace(' Bee', '')}.png")
                 star = row[8:42, 262:300].astype(int)
                 gifted[name] = int((star.max(-1) < 70).sum()) > 60  # filled star = dark pixels
+                if counts is not None:
+                    counts[name] = _count(row[max(0, y1 - y0 - 45):, 0:96])
                 new += 1
             stale = stale + 1 if new == 0 else 0
             if stale >= 3:
@@ -175,10 +284,16 @@ def read_bee_faces(g, ctl, pages=40):
     return known
 
 
-def read_list(g, ctl, tab, pages=60):
-    """Open menu `tab`, read every row while scrolling down, close it. {title: count or None}."""
+def read_list(g, ctl, tab, pages=60, in_use=None):
+    """Open menu `tab`, read every row while scrolling down, close it. {title: count or None}. in_use: a set
+    that gets the permanent jellies that are in use (see _page)."""
     oy = g.offset()
-    g.open_menu(tab)
+    for _ in range(2):
+        g.open_menu(tab)
+        if g.open_tab() == V.MENU_TABS.index(tab):
+            break
+    else:  # never scroll with no menu open: the wheel zooms the camera instead (2026-12-09)
+        raise RuntimeError(f"the {tab} menu didn't open")
     top, bottom = oy + 140, g.h - 120
     items, stale = {}, 0
     try:
@@ -189,7 +304,7 @@ def read_list(g, ctl, tab, pages=60):
         for _ in range(pages):
             img = g.shot(0, top, PANEL_W, bottom - top)
             new = 0
-            for title, count in _page(img):
+            for title, count in _page(img, in_use):
                 if title and title not in items:
                     items[title] = count
                     new += 1
@@ -197,7 +312,7 @@ def read_list(g, ctl, tab, pages=60):
             if stale >= 3:  # three pages with nothing new: the end of the list
                 # In a small window the panel runs further down than `bottom`, so at the end of the list its last
                 # rows sit below what was read (5 jellies missed at 960x540, 2026-12-08): read down to the edge.
-                for title, count in _page(g.shot(0, top, PANEL_W, g.h - 10 - top)):
+                for title, count in _page(g.shot(0, top, PANEL_W, g.h - 10 - top), in_use):
                     if title and title not in items:
                         items[title] = count
                 break
@@ -289,10 +404,16 @@ def _text_mask(g, top, bottom):
 
 
 def _shift(a, b):
-    """How many px the list moved up between masks a and b (and how well it matched: share of differing px)."""
+    """How many px the list moved up between masks a and b, and how well it matched (differing px per text px in
+    the overlap; 1.0 when there's too little text to tell). At most half the panel: with bigger shifts the overlap
+    was a thin strip, often blank, that "matched" perfectly (logged 2756 px per notch, 2026-12-08)."""
     H = a.shape[0]
-    d = min(range(0, H - 30), key=lambda d: (a[d:] != b[:H - d]).mean())
-    return d, float((a[d:] != b[:H - d]).mean())
+
+    def score(d):
+        text = int(a[d:].sum()) + int(b[:H - d].sum())
+        return (a[d:] != b[:H - d]).sum() / text if text >= 400 else 1.0
+    d = min(range(0, H // 2), key=score)
+    return d, float(score(d))
 
 
 def measure_scroll(g, ctl, top, bottom):
@@ -308,7 +429,7 @@ def measure_scroll(g, ctl, top, bottom):
     d, diff = _shift(a, _text_mask(g, top, bottom))
     win.wheel_at(x, y, 0, units=60)  # back to the top (extra is harmless there)
     ctl.sleep(0.3)
-    if d >= 4 and diff < 0.03:  # a clean match; a list too short to scroll moves 0: keep the default
+    if d >= 4 and diff < 0.15:  # a clean match; a list too short to scroll moves 0: keep the default
         _PX_PER_UNIT[(g.w, g.h)] = d / 30
         ctl.log(f"Menu scroll speed: {d / 30 * 120:.0f} px per wheel notch", "info")
 
@@ -344,14 +465,15 @@ def _ring_score(Fm, h, w, r0, r1):
     return np.fft.irfft2(Fm * np.fft.rfft2(K), s=(h, w))
 
 
-def _equip_slots(img):
+def _equip_slots(img, box=None):
     """Every equipped-item circle right of the hotbar, however many there are and however they're laid out
     (it varies by player, and the size by window). Each circle has a thin coloured ring (grey amulet, orange
     gear, green voucher): look for ring colour on a circle with no ring colour just inside or outside it, so
-    flowers and other blobs of the same colours don't count. Returns [(x, y, ring)] bottom row first."""
+    flowers and other blobs of the same colours don't count. Returns [(x, y, ring)] bottom row first.
+    box (x0, y0, x1, y1): search there instead (mobile_layout looks in the top-left band)."""
     H, W = img.shape[:2]
-    x0, y0 = W // 2 + 180, max(0, H - 320)
-    a = img[y0:, x0:, :3].astype(int)
+    x0, y0, x1, y1 = box or (W // 2 + 180, max(0, H - 320), W, H)
+    a = img[y0:y1, x0:x1, :3].astype(int)
     h, w = a.shape[:2]
     m = np.zeros((h, w))
     for c in RINGS.values():
@@ -382,6 +504,15 @@ def _equip_slots(img):
             rows.append([])
         rows[-1].append((x0 + x, y0 + y, r))
     return [p for row in rows for p in sorted(row)]
+
+
+def mobile_layout(img):
+    """Roblox is showing BSS's mobile (touch) layout: the gear/amulet/voucher circles sit in the top-left buff
+    row instead of right of the hotbar, and menus are much shorter. Nothing reads right in it. Seen 2026-12-08
+    on the owner's PC (13 circles at the top, none at the bottom). A player with no gear has no circles at all,
+    so that never counts as mobile."""
+    H, W = img.shape[:2]
+    return not _equip_slots(img) and len(_equip_slots(img, (0, 0, min(W, 1000), min(H, 200)))) >= 3
 
 
 def _tooltip_box(img, before=None):
@@ -512,6 +643,30 @@ def parse_stats(lines):
     return stats, passives
 
 
+def _looks_like_name(t):
+    """An item name ("Supreme Star Amulet", "x2 Bee Gather Voucher"), not a jumble of stat lines."""
+    return bool(t) and "%" not in t and "+" not in t and len(t.split()) <= 5
+
+
+def _hover_tooltip(g, ctl, x, y, x0, y0, before):
+    """Hover the circle at (x, y) and read its tooltip's lines ([] if none showed)."""
+    # Jump next to the circle, then slide onto it like a hand would: Roblox shows the tooltip on real
+    # mouse movement over the icon, not on a cursor that just appears there.
+    win.mouse_move(g.x + x - 9, g.y + y - 6)
+    ctl.sleep(0.05)
+    win.mouse_glide(g.x + x, g.y + y)
+    box = None
+    for i in range(8):  # the tooltip shows a moment after the cursor moves onto the circle
+        win.mouse_glide(g.x + x + (2 if i % 2 else -2), g.y + y + (1 if i % 2 else -1), steps=3, secs=0.04)
+        ctl.sleep(0.2)
+        box = _tooltip_box(g.shot(x0, y0, g.w - x0, g.h - y0), before)
+        if box is not None:
+            ctl.sleep(0.15)  # let it finish drawing
+            box = _tooltip_box(g.shot(x0, y0, g.w - x0, g.h - y0), before)
+            break
+    return _tooltip(box) if box is not None else []
+
+
 def read_equipment(g, ctl):
     """Hover each amulet/gear circle right of the hotbar and read its tooltip.
     Returns [{"name", "stats": [...], "ring": grey|orange|green}]."""
@@ -524,26 +679,21 @@ def read_equipment(g, ctl):
     ctl.sleep(0.3)
     before = g.shot(x0, y0, g.w - x0, g.h - y0)
     for x, y, ring in slots:
-        # Jump next to the circle, then slide onto it like a hand would: Roblox shows the tooltip on real
-        # mouse movement over the icon, not on a cursor that just appears there.
-        win.mouse_move(g.x + x - 9, g.y + y - 6)
-        ctl.sleep(0.05)
-        win.mouse_glide(g.x + x, g.y + y)
-        box = None
-        for i in range(8):  # the tooltip shows a moment after the cursor moves onto the circle
-            win.mouse_glide(g.x + x + (2 if i % 2 else -2), g.y + y + (1 if i % 2 else -1), steps=3, secs=0.04)
-            ctl.sleep(0.2)
-            box = _tooltip_box(g.shot(x0, y0, g.w - x0, g.h - y0), before)
-            if box is not None:
-                ctl.sleep(0.15)  # let it finish drawing
-                box = _tooltip_box(g.shot(x0, y0, g.w - x0, g.h - y0), before)
+        lines = []
+        for attempt in range(2):
+            if attempt:
+                # A tooltip still fading out next to the new one read as both at once ("x2 x2 Bee Bee Gather
+                # Gather Vouche...", "+99% +84% King Bam...", 2026-12-09): move off, let it go, hover again.
+                win.mouse_move(g.x + 600, g.y + 300)
+                ctl.sleep(0.5)
+            lines = _hover_tooltip(g, ctl, x, y, x0, y0, before)
+            if lines and _looks_like_name(lines[0]):
                 break
-        lines = _tooltip(box) if box is not None else []
-        if lines:
+        if lines and _looks_like_name(lines[0]):
             stats, passives = parse_stats(lines[1:])
             out.append({"name": lines[0], "ring": ring, "lines": lines[1:], "stats": stats, "passives": passives})
         else:
-            ctl.log(f"No tooltip for the item at {x},{y}", "warn")
+            ctl.log(f"No readable tooltip for the item at {x},{y}" + (f" (read {lines[0]!r})" if lines else ""), "warn")
     win.mouse_move(g.x + 600, g.y + 300)
     return out
 
@@ -556,76 +706,30 @@ def _speed_buffs(g):
                      + sorted(others))
 
 
-class _Runner(threading.Thread):
-    """Keeps the character running in a loop (forward, left, back, right, with diagonals in between, 0.35 s
-    each, a tight loop) until stop(): out-running your bees so no new Haste tokens are picked up, also while a menu is read
-    (owner, 2026-12-08: keep running, don't reset, after the buffs run out)."""
-    KEYS = (("w",), ("w", "a"), ("a",), ("a", "s"), ("s",), ("s", "d"), ("d",), ("d", "w"))
-
-    def __init__(self):
-        super().__init__(daemon=True)
-        self._stop_ev = threading.Event()
-
-    def run(self):
-        i = 0
-        while not self._stop_ev.is_set():
-            keys = self.KEYS[i % len(self.KEYS)]
-            for k in keys:
-                win.key_down(k)
-            self._stop_ev.wait(0.35)  # small loop: 1 s legs ran off Mountain Top after the cannon (owner)
-            for k in keys:
-                win.key_up(k)
-            i += 1
-
-    def stop(self):
-        self._stop_ev.set()
-        self.join(2)
-
-
 def read_movespeed(g, ctl):
-    """Your base move speed from the game's Settings menu (Character Stats > "Movespeed"), which includes gear.
-    Only read when no speed buff is up (Haste, a bear morph, Gummy morph, Oil, Super Smoothie...): the stat
-    includes them and the macro adds those itself. Returns (speed, None) or (None, why).
-    With a buff up (owner's way, 2026-12-08): fire the red cannon to get away from your bees and keep running
-    in a loop until the buffs run out, and keep running while the menu is read. The buffs are checked again
-    after reading and a read with a buff showing is thrown away (standing still in a field picked up a new
-    Haste token once and 41.6 = 32 x Haste 3 was read as the base speed)."""
+    """Your base move speed from the game's Settings menu (Character Stats > "Movespeed"), which includes gear
+    and any speed buff that's up. No waiting for buffs to run out (owner, 2026-12-09: too slow): the buffs
+    showing are taken back out (Game.unbuffed: 41.6 with Haste x3 -> 32). The read only counts if the same
+    buffs show before and after it (a Haste stack gained mid-read would be wrong). Returns (speed, None) or
+    (None, why)."""
     g.refresh()
-    runner = None
     try:
-        for _ in range(3):
-            what = _speed_buffs(g)
-            v = None
-            if what:
-                ctl.log(f"Waiting for speed buffs to run out before reading Movespeed ({what})", "info")
-                if runner is None:
-                    g.reset()
-                    # Owner's idea: scroll the Settings menu to Movespeed now, so the number can be read the
-                    # moment the buffs end; the menu stays open through the cannon flight and the running.
-                    _goto_movespeed(g, ctl)
-                    g.run_path("cannon\ndown e\nwait 0.1\nup e\nwait 3")
-                    runner = _Runner()
-                    runner.start()
-                t0 = time.time()
-                while what and time.time() - t0 < 90:
-                    ctl.sleep(0.3)
-                    what = _speed_buffs(g)
-                if what:
-                    return None, f"a speed buff didn't run out within 90 s ({what})"
-                v = _movespeed_on_page(g) if g.open_tab() == V.MENU_TABS.index("Settings") else None
-                g.close_menus()
-            if not v:
-                v = _read_movespeed_stat(g, ctl)
-            after = _speed_buffs(g)
-            if not after:
-                return (v, None) if v else (None, "couldn't find Movespeed in the Settings menu's stats")
-            ctl.log(f"A speed buff showed up while reading Movespeed ({after}); reading again", "info")
-        return None, "speed buffs kept coming back"
+        # Scroll to Movespeed once, then re-read just the number between two buff checks until they agree
+        # (re-opening the menu per try took ~6 s and buffs building up in a field kept changing, 2026-12-09)
+        if not _goto_movespeed(g, ctl):
+            return None, "couldn't find Movespeed in the Settings menu's stats"
+        for _ in range(20):
+            before = _speed_buffs(g)
+            v = _movespeed_on_page(g)
+            if v and _speed_buffs(g) == before:
+                if not before:
+                    return v, None
+                base = g.unbuffed(v)
+                ctl.log(f"Movespeed {v} read with {before} up: base speed {base}", "info")
+                return base, None
+        return None, "speed buffs kept changing"
     finally:
         g.close_menus()
-        if runner:
-            runner.stop()
-            g.reset()  # back home from wherever the running ended
 
 def _movespeed_on_page(g):
     """The Movespeed value if its row is on screen in the open Settings menu, else None."""
@@ -692,33 +796,43 @@ def _details_open(g):
     return any(w in text for w in ("unequip", "discard", "waxes used"))
 
 
-def read_icicles(g, ctl):
-    """Monster Respawn Time from Icicles beequips: Inventory > Beequip Case lists your beequips; hovering an
-    item's icon and clicking it shows its stats (owner, 2026-12-08). Only reads: before every icon click the
-    window must say "Beequip Case" (a beequip's details have Unequip and Discard buttons where icons are).
-    Returns (total % reduction, [one line per Icicles])."""
-    total, found = 0.0, []
-    _close_case(g, ctl)  # left open earlier: clicking Inventory over it closes everything
-    g.open_menu("Inventory")
+def open_inventory_window(g, ctl, title):
+    """Open the Beequip Case or Sticker Book: the two buttons at the top of the Inventory."""
+    for _ in range(2):
+        g.open_menu("Inventory")
+        if g.open_tab() == V.MENU_TABS.index("Inventory"):
+            break
+    else:  # never scroll with no menu open: the wheel zooms the camera instead (2026-12-09)
+        raise RuntimeError("the Inventory didn't open")
     oy = g.offset()
+    word = title.split()[0].lower()
     btn = None
     for _ in range(3):
-        # the button scrolls with the list, and the snapshot just read the whole Inventory (left at the bottom:
-        # menus remember their scroll), so it was never on screen in real snapshots (2026-12-08)
+        # the buttons scroll with the list, and the snapshot just read the whole Inventory (left at the bottom:
+        # menus remember their scroll), so they were never on screen in real snapshots (2026-12-08)
         to_top(g, ctl, oy + 140, g.h - 120)
-        btn = next((b for t, b in ocr.read(g.shot(0, oy + 60, PANEL_W, 200), scale=1.5) if "beequip" in t.lower()),
-                   None)
+        btn = next((b for t, b in ocr.read(g.shot(0, oy + 60, PANEL_W, 200), scale=1.5) if word in t.lower()), None)
         if btn:
             break
         ctl.sleep(0.4)
     if not btn:
         g.close_menus()
-        raise RuntimeError("didn't find the Beequip Case button in the Inventory")
+        raise RuntimeError(f"didn't find the {title} button in the Inventory")
     g.click_at(btn[0] + btn[2] // 2, oy + 60 + btn[1] + 10)
     ctl.sleep(1.0)
-    if "beequip case" not in _case_title(g).lower():
+    if title.lower() not in _case_title(g).lower():
         g.close_menus()
-        raise RuntimeError("the Beequip Case didn't open")
+        raise RuntimeError(f"the {title} didn't open")
+
+
+def read_icicles(g, ctl):
+    """Monster Respawn Time from Icicles beequips: Inventory > Beequip Case lists your beequips; hovering an
+    item's icon and clicking it shows its stats (owner, 2026-12-08). Only reads: before every icon click the
+    window must say "Beequip Case" (a beequip's details have Unequip and Discard buttons where icons are).
+    Returns (total % reduction, [one line per Icicles], [every beequip name in the case, for the Inventory tab])."""
+    total, found = 0.0, []
+    _close_case(g, ctl)  # left open earlier: clicking Inventory over it closes everything
+    open_inventory_window(g, ctl, "Beequip Case")
     seen, stale = [], 0
     try:
         for _ in range(20):
@@ -761,7 +875,7 @@ def read_icicles(g, ctl):
     finally:
         _close_case(g, ctl)
         g.close_menus()
-    return round(total, 1), found
+    return round(total, 1), found, seen
 
 
 def _close_case(g, ctl):
@@ -811,24 +925,35 @@ def write_log(acc):
     log_file().write_text("\n".join(out), encoding="utf-8")
 
 
-def mark_incomplete():
-    """A snapshot was stopped part-way: keep the last one's data but don't let it fill in settings."""
-    try:
-        acc = json.loads(account_file().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return
-    acc["complete"] = False
-    account_file().write_text(json.dumps(acc, indent=1), encoding="utf-8")
+# The snapshot's steps, in the order they run (keys for scan(only=...) and the GUI's "Only some steps").
+STEPS = {"inventory": "Inventory", "bees": "Bees", "quests": "Quests", "gear": "Amulets and gear",
+         "beequips": "Beequips / monster respawn", "slot": "Hive slot", "speed": "Move speed",
+         "sprinkler": "Sprinkler", "stickers": "Sticker Book", "hive": "Hive picture"}
+PART_OF = {"beequips": "Monster respawn time"}  # the name its problems are logged under
 
 
-def scan(g, ctl):
-    """Read inventory, bees and quests; save and return the result."""
+def scan(g, ctl, only=None):
+    """Read inventory, bees and quests; save and return the result. only: a list of STEPS keys to run just
+    those (owner, 2026-12-09: re-check only the inventory, the sprinkler or the hive slot); everything else
+    keeps what the last snapshot read."""
     from . import quests
-    ctl.status("Taking a Player Snapshot")
+    run = lambda k: not only or k in only
+    ctl.status("Taking a Player Snapshot" + (f" ({', '.join(STEPS[k] for k in STEPS if run(k))})" if only else ""))
     g.refresh()
     g.focus()
-    acc = {"time": time.strftime("%Y-%m-%d %H:%M:%S")}
+    g.check_layout()
+    old = {}
+    if only:
+        try:
+            old = json.loads(account_file().read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    acc = dict(old)
+    if run("inventory") or "time" not in acc:  # pickups count from the time of the last inventory read
+        acc["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
     problems = []  # one plain reason per part that failed or read nothing (shown in the GUI)
+    if only:  # keep earlier problems of steps not run this time
+        problems = [p for p in old.get("problems", []) if not any(p.startswith(PART_OF.get(k, STEPS[k])) for k in only)]
 
     def part(what, fn, empty):
         """Run one part of the snapshot; on an error or an empty result note why and carry on."""
@@ -847,11 +972,59 @@ def scan(g, ctl):
             return empty
         return got
 
-    acc["items"] = part("Inventory", lambda: read_list(g, ctl, "Inventory"), {})
-    if not acc["items"]:
-        problems.append("Inventory: no items read. The Inventory menu didn't open or its text couldn't be read "
-                        "(is something covering the game, or is Roblox minimised?)")
-    bees = part("Bees", lambda: read_list(g, ctl, "Bees"), {})
+    if run("inventory"):
+        in_use = set()
+        acc["items"] = part("Inventory", lambda: read_list(g, ctl, "Inventory", in_use=in_use), {})
+        acc["inUse"] = sorted(in_use)
+        if only and not acc["items"] and old.get("items"):  # a re-read that got nothing keeps what you had
+            acc["items"], acc["inUse"] = old["items"], old.get("inUse", [])
+        if not acc["items"]:
+            problems.append("Inventory: no items read. The Inventory menu didn't open or its text couldn't be read "
+                            "(is something covering the game, or is Roblox minimised?)")
+        acc["planters"] = {k: v for k, v in acc["items"].items() if "planter" in k.lower()}
+        from .crafting import craftable
+        acc["craftable"] = craftable(acc["items"])
+    if run("bees"):
+        _scan_bees(g, ctl, acc, part, problems)
+    if run("quests"):
+        acc["questTitles"] = {}
+        acc["quests"] = part("Quests", lambda: quests.parse(quests.read_log(g, ctl), all_givers=True,
+                                                             titles=acc["questTitles"]), {})
+        if not acc["quests"]:
+            problems.append("Quests: no quests read (the Quests menu didn't open, or you have none)")
+            if only and old.get("quests"):
+                acc["quests"], acc["questTitles"] = old["quests"], old.get("questTitles", {})
+    if run("gear"):
+        acc["equipment"] = part("Amulets and gear", lambda: read_equipment(g, ctl), [])
+        if not acc["equipment"]:
+            problems.append("Amulets and gear: no tooltips read (the circles right of the hotbar weren't found)")
+            if only and old.get("equipment"):
+                acc["equipment"] = old["equipment"]
+        acc["amulets"] = [e for e in acc["equipment"] if "amulet" in e["name"].lower()]
+        acc["gear"] = [e for e in acc["equipment"] if e["ring"] == "orange"]
+    acc["problems"] = problems
+    _scan_detect(g, ctl, acc, part, run)
+    if not only:
+        acc["complete"] = True  # ran to the end (a stopped snapshot never gets here and saves nothing)
+    account_file().write_text(json.dumps(acc, indent=1), encoding="utf-8")
+    if run("inventory") and acc.get("items") and acc["items"] is not old.get("items"):  # really re-read
+        from . import pickups
+        pickups.reset(acc["time"])  # the new baseline: pickups count from here
+    write_log(acc)
+    ctl.log(f"Player Snapshot: {len(acc.get('items', {}))} items, {acc.get('beeTotal')} bees, "
+            f"{len(acc.get('planters', {}))} planter types, {len(acc.get('quests', {}))} quests, "
+            f"{len(acc.get('amulets', []))} amulets, {len(acc.get('gear', []))} gear", "warn" if problems else "ok")
+    for p in problems:
+        ctl.log(f"Player Snapshot · {p}", "warn")
+    return acc
+
+
+def _scan_bees(g, ctl, acc, part, problems):
+    # One pass over the Bees menu: types, counts, the header and each type's gifted star (it used to be read
+    # twice: once here and again for the gifted check)
+    bees, gifted = {}, {}
+    gifted.update(part("Bees", lambda: read_bee_faces(g, ctl, counts=bees), {}) or {})
+    acc["gifted"] = [k for k, v in gifted.items() if v]
     total = next((int(m.group(1)) for k in bees for m in [re.search(r"have\s+(\d+)\s+bee", k, re.I)] if m), None)
     if total is None:
         problems.append("Bees: couldn't read how many bees you have (the Bees menu header wasn't found)")
@@ -863,33 +1036,21 @@ def scan(g, ctl):
             acc["beesSeen"].append(name)
             if count:
                 acc["bees"][name] = count
-    acc["quests"] = part("Quests", lambda: quests.parse(quests.read_log(g, ctl)), {})
-    if not acc["quests"]:
-        problems.append("Quests: no quests read (the Quests menu didn't open, or you have none)")
-    acc["planters"] = {k: v for k, v in acc["items"].items() if "planter" in k.lower()}
-    acc["equipment"] = part("Amulets and gear", lambda: read_equipment(g, ctl), [])
-    if not acc["equipment"]:
-        problems.append("Amulets and gear: no tooltips read (the circles right of the hotbar weren't found)")
-    acc["problems"] = problems
-    acc["amulets"] = [e for e in acc["equipment"] if "amulet" in e["name"].lower()]
-    acc["gear"] = [e for e in acc["equipment"] if e["ring"] == "orange"]
-    from .crafting import craftable
-    acc["craftable"] = craftable(acc["items"])
+
+
+def _scan_detect(g, ctl, acc, part, run):
     # What settings can be filled in from the game (applied only when you press Auto-fill settings).
     from . import players
-    det = {}
+    det = dict(acc.get("detected") or {})
 
     def detect_speed():
         det["moveSpeed"], det["moveSpeedWhy"] = read_movespeed(g, ctl)
-
-    def detect_gifted():
-        acc["gifted"] = [k for k, v in read_bee_faces(g, ctl).items() if v]
 
     def detect_mrt():
         """Monster Respawn Time reduction: Gifted Vicious Bee hive bonus -15%, plus any "Monster Respawn Time"
         stat on your amulets (Stick Bug Amulets roll it), plus Icicles beequips (Beequip Case)."""
         parts, total = [], 0.0
-        ice, lines = read_icicles(g, ctl)
+        ice, lines, acc["beequips"] = read_icicles(g, ctl)
         if ice:
             total += ice
             parts.append(f"Icicles {ice:g}%")
@@ -905,22 +1066,36 @@ def scan(g, ctl):
         det["monsterRespawn"] = round(total, 1)
         det["monsterRespawnWhy"] = ", ".join(parts) or "no reductions found"
 
-    part("Gifted bees", detect_gifted, None)
-    part("Monster respawn time", detect_mrt, None)
+    if run("beequips"):
+        part("Monster respawn time", detect_mrt, None)
 
     def detect_slot():
         det["hiveSlot"], det["hiveSlotWhy"] = players.detect_hive_slot(g, ctl)
         g.reset()
 
-    part("Hive slot", detect_slot, None)  # first (owner): the speed check may end up far from the hive
-    part("Move speed", detect_speed, None)
+    if run("slot"):
+        part("Hive slot", detect_slot, None)  # first (owner): the speed check may end up far from the hive
+    if run("speed"):
+        part("Move speed", detect_speed, None)
+
+    def detect_sprinkler():
+        det["sprinkler"], det["sprinklerWhy"] = read_sprinkler(g, ctl)
+
+    if run("sprinkler"):
+        part("Sprinkler", detect_sprinkler, None)
+
+    def hive_picture():  # the same as Misc › Hive picture (owner, 2026-12-09: also a snapshot step)
+        from . import misc
+        msg = misc.hive_picture(g, ctl).get("msg", "")
+        if msg.startswith("Couldn't"):
+            raise RuntimeError(msg)
+
+    def sticker_book():
+        from . import stickers
+        acc["stickers"] = stickers.read_book(g, ctl, lambda g, ctl: open_inventory_window(g, ctl, "Sticker Book"))
+
+    if run("stickers"):
+        part("Sticker Book", sticker_book, None)
+    if run("hive"):
+        part("Hive picture", hive_picture, None)
     acc["detected"] = det
-    acc["complete"] = True  # ran to the end (a stopped snapshot never gets here; see mark_incomplete)
-    account_file().write_text(json.dumps(acc, indent=1), encoding="utf-8")
-    write_log(acc)
-    ctl.log(f"Player Snapshot: {len(acc['items'])} items, {acc['beeTotal']} bees, "
-            f"{len(acc['planters'])} planter types, {len(acc['quests'])} quests, "
-            f"{len(acc['amulets'])} amulets, {len(acc['gear'])} gear", "warn" if problems else "ok")
-    for p in problems:
-        ctl.log(f"Player Snapshot · {p}", "warn")
-    return acc

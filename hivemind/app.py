@@ -52,14 +52,31 @@ def write_json(p, obj):
     tmp.replace(p)  # atomic, so a crash never leaves half a settings file
 
 
+# Dashboard "where the time goes": the first matching status start decides the kind (others: "Other")
+SPLIT = [("Gathering", ("Gathering",)), ("Converting", ("Converting", "Emptying balloon")),
+         ("Travel", ("Walking", "Cannon", "Resetting", "Reconnecting", "Flying")),
+         ("Planters", ("Planter",)), ("Bugs & bosses", ("Bug run", "Fighting", "Looting", "Coconut Crab", "King Beetle",
+                                                         "Tunnel Bear", "Stump Snail", "Commando", "Mondo")),
+         ("Collecting", ("Collecting", "Waiting for"))]
+
+
+def split_kind(text):
+    return next((k for k, starts in SPLIT if text.startswith(starts)), "Other")
+
+
 class Macro:
     def __init__(self, app):
         self.app = app
         self.thread = None
         self.stop_ev = threading.Event()
+        # Set by a real stop (F5, Stop, ?stop), never by a quiet one: Discord commands that run outside the macro
+        # (?rejoin, ?players) watch it, so F5 stops them at once too (owner, 2026-12-09)
+        self.cancel_ev = threading.Event()
         self.run_ev = threading.Event()
         self.run_ev.set()
         self.state = "idle"
+        self.last_status = ""
+        self.problems = []  # [(time, text, warn|err)]: the last warnings and errors, for the Dashboard
         self.started = None
         self.conversions = 0
         self.honey_hist = []
@@ -112,6 +129,8 @@ class Macro:
 
     def log(self, text, kind="info"):
         self.last_log = text
+        if kind in ("warn", "err") and not text.startswith(("Paused", "Resumed")):
+            self.problems = (self.problems + [(time.time(), text, kind)])[-12:]
         for start, stat in COUNT_LOGS:
             if text.startswith(start):
                 self.stats[stat] += 1
@@ -122,6 +141,12 @@ class Macro:
             f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + f"[{kind}] {text}\n")
 
     def status(self, text, state=None):
+        now = time.time()
+        if self.state == "running" and getattr(self, "_split_at", None):  # time since the last status, by kind
+            k = split_kind(self.last_status)
+            self.split[k] = self.split.get(k, 0) + now - self._split_at
+        self._split_at = now
+        self.last_status = text
         self.state = state or ("running" if self.state in ("running", "idle") else self.state)
         self.app.js("setStatus", text, self.state)
         phase = "convert" if text.startswith(("Converting", "Emptying balloon")) else \
@@ -135,6 +160,7 @@ class Macro:
     # ---- Discord #main feed and the hourly report
     def _reset_report(self):
         self.phases = []      # [(time, gather|convert|other)]
+        self.split, self._split_at = {}, None  # Dashboard time split, seconds by kind (split_kind)
         self.bag_hist = []    # [(time, backpack %)] from the monitor
         self.nectar = {}
         self.stats = {k: 0 for _, k in COUNT_LOGS}
@@ -175,23 +201,35 @@ class Macro:
         span = time.strftime("%H:%M", time.localtime(end - 3600)) + "-" + time.strftime("%H:%M", time.localtime(end))
         hour = [h for t, h in self.honey_hist if end - 3600 <= t <= end]
         earned = f" · {hour[-1] - hour[0]:,} honey" if len(hour) > 1 else ""
+        from . import pickups
+        got = pickups.summary(end - 3600, end)
+        gain = sorted(((k, n) for k, n in got.items() if n > 0), key=lambda kv: -kv[1])[:12]
+        used = sorted(((k, -n) for k, n in got.items() if n < 0), key=lambda kv: -kv[1])[:12]
+        picked = (("\nPicked up: " + ", ".join(f"{n:,} {k}" for k, n in gain) if gain else "")
+                  + ("\nUsed or lost: " + ", ".join(f"{n:,} {k}" for k, n in used) if used else ""))
         self.notify("hourly", f"Hourly report {span}",
-                    f"Runtime {(end - self.started) / 3600:.1f}h · {self.conversions} conversions{earned}",
+                    f"Runtime {(end - self.started) / 3600:.1f}h · {self.conversions} conversions{earned}{picked}",
                     png=self.report_png(end))
         self.stats_at_report = dict(self.stats, Conversions=self.conversions)
 
     # ---- control
-    def start(self):
+    def start(self, resume=False):
+        """resume: carry on the session a quiet stop paused (a Discord command that needed the macro stopped):
+        same start time, honey readings and hourly-report data, so the report doesn't see a stop."""
         if self.thread and self.thread.is_alive():
             return
         self.stop_ev.clear()
+        self.cancel_ev.clear()
         self.run_ev.set()
         self.state = "running"
-        self.started = time.time()
-        self.honey_hist = []  # [(time, honey)] read by the monitor while running
-        self._reset_report()
-        # "every 45 min" / "every N min" count from Start; the toggle makes the first round empty it straight away
-        self.last_balloon = 0 if self.cfg("settings.balloonAtStart", False) else self.started
+        self.quiet = False
+        self.resumed = bool(resume and self.started)
+        if not self.resumed:
+            self.started = time.time()
+            self.honey_hist = []  # [(time, honey)] read by the monitor while running
+            self._reset_report()
+            # "every 45 min" / "every N min" count from Start; the toggle makes the first round empty it at once
+            self.last_balloon = 0 if self.cfg("settings.balloonAtStart", False) else self.started
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
 
@@ -207,9 +245,18 @@ class Macro:
             self.app.js("setStatus", "Resumed", "running")
             self.log("Resumed", "ok")
 
-    def stop(self):
+    def stop(self, quiet=False, why="F5"):
+        """quiet: a short stop for a Discord command (?players...), not a real one: no "Macro stopped" alert,
+        no session line, and start(resume=True) carries on the same session and hourly report.
+        why: what stopped it (the F5 hotkey calls this with no arguments), for "?rejoin cancelled with F5"."""
+        self.quiet = quiet
+        if not quiet:
+            self.stop_why = why
         self.stop_ev.set()
         self.run_ev.set()
+        if not quiet:
+            self.cancel_ev.set()
+            win.release_all()  # let go of every key now, not when the running step notices the stop
 
     def notify(self, event, title, text="", kind="info", shot=False, png=None):
         n = lambda k: self.cfg(f"discord.notify.{k}", False)
@@ -228,6 +275,71 @@ class Macro:
             self.app.bot.post_async(chan, title, text, kind, png, ping)
         else:
             discord.send_async(self.cfg("discord.webhookUrl", ""), title, text, kind, png, ping)
+
+    def dash(self):
+        """Everything the Dashboard's cards show (sent every 5 s): planters out and nectar, this session's numbers
+        and pickups, where the time went, and the last warnings and errors."""
+        from . import planters, pickups
+        now = time.time()
+        live = self.state in ("running", "paused")
+        icons = self._planter_icons()
+        if not live:  # not running: the last run, as saved when it ended (also after Hive Mind restarts)
+            saved = read_json(SETTINGS / "last_session.json", None)
+            if saved:
+                try:
+                    saved["planters"] = planters.gui_list()  # planters keep growing: always current
+                except Exception:
+                    pass
+                return dict(saved, live=False, icons=icons, nectar=getattr(self, "nectar", None) or saved.get("nectar", {}),
+                            problems=saved.get("problems", []) or
+                            [{"t": t, "text": x, "kind": k} for t, x, k in self.problems][::-1])
+        split = dict(getattr(self, "split", {}))
+        if live and getattr(self, "_split_at", None):  # the task going on right now counts too
+            k = split_kind(self.last_status)
+            split[k] = split.get(k, 0) + now - self._split_at
+        session, rate = self.honey_stats()
+        try:
+            plist = planters.gui_list()
+        except Exception:
+            plist = []
+        try:
+            picked = pickups.summary(self.started) if self.started else {}
+        except Exception:
+            picked = {}
+        end = now if live else (getattr(self, "ended", None) or now)
+        d = {"live": live, "runtime": (end - self.started) if self.started else 0, "ended": None if live else end,
+                "conversions": self.conversions, "session": session, "rate": rate,
+                "picked": picked, "planters": plist, "nectar": getattr(self, "nectar", {}) or {},
+                "split": split, "problems": [{"t": t, "text": x, "kind": k} for t, x, k in self.problems][::-1],
+                "icons": icons}
+        if live and now - getattr(self, "_dash_saved", 0) > 30:  # kept every 30 s too, in case Hive Mind closes
+            self._dash_saved = now
+            self._keep_dash(d)
+        return d
+
+    def _planter_icons(self):
+        """{planter type: picture data URL} for the Dashboard's planter cards (read once each)."""
+        from . import planters, whatnext
+        import base64
+        cache = self.__dict__.setdefault("_pl_icons", {})
+        try:
+            for e in planters.status():
+                t = e.get("type")
+                if t and t not in cache:
+                    f = whatnext._icon_file(f"{t} Planter")
+                    cache[t] = "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode() if f else ""
+        except Exception:
+            pass
+        return cache
+
+    def _keep_dash(self, d=None):
+        """Save the Dashboard's session numbers to settings/last_session.json (shown when nothing is running)."""
+        try:
+            d = d or self.dash()
+            d = dict(d, live=False, ended=d.get("ended") or getattr(self, "ended", None) or time.time(), icons={})
+            (SETTINGS / "last_session.json").write_text(json.dumps(d), encoding="utf-8")
+        except Exception:
+            pass
 
     def honey_stats(self):
         """(session honey, honey per hour) from the monitor's honey readings since Start. The rate is taken
@@ -343,8 +455,13 @@ class Macro:
         self.hive_misses = 0
         try:
             self.countdown("Starting")
-            self.log("Macro started", "ok")
-            self.notify("startStop", "Macro started")
+            g.refresh()
+            g.check_layout()
+            if getattr(self, "resumed", False):
+                self.log("Back after the Discord command", "info")
+            else:
+                self.log("Macro started", "ok")
+                self.notify("startStop", "Macro started")
             while True:
                 slots = [n for n in (1, 2, 3) if self.cfg(f"gather.slot{n}.enabled")]
                 if not slots:
@@ -390,8 +507,12 @@ class Macro:
                     self.convert_or_strike()
                     self.maybe_empty_balloon(after_gather=True)
         except Stop:
-            self.log("Macro stopped", "warn")
-            self.notify("startStop", "Macro stopped")
+            if getattr(self, "quiet", False):
+                self.log("Paused for a Discord command", "info")
+            else:  # say what it was in the middle of (owner: report the most recent thing)
+                doing = getattr(self, "last_status", "")
+                self.log("Macro stopped" + (f" while: {doing}" if doing else ""), "warn")
+                self.notify("startStop", "Macro stopped", f"It was: {doing}" if doing else "")
         except NoRoblox as e:
             self.log(str(e), "err")
             self.app.js("setStatus", str(e), "error")
@@ -413,10 +534,33 @@ class Macro:
             self.state = "error"
         finally:
             win.release_all()
-            self.save_session()
+            if not getattr(self, "quiet", False):
+                self.save_session()
+                self.ended = time.time()
+                self._keep_dash()  # the Dashboard shows this run until the next one (also after a restart)
             if self.state != "error":
                 self.state = "idle"
                 self.app.js("setStatus", "Stopped", "idle")
+
+
+_GAME_BUSY = threading.Lock()  # one game-driving button at a time (they all use the mouse and keys)
+_GAME_DOING = [""]
+
+
+def _one_at_a_time(what):
+    """For the buttons that drive the game: if another one is already running, say so instead of starting."""
+    def wrap(fn):
+        def run(self, *a, **k):
+            if not _GAME_BUSY.acquire(blocking=False):
+                msg = f"Hive Mind is busy {_GAME_DOING[0]}; try again when it's done."
+                return {"error": msg, "msg": msg}
+            _GAME_DOING[0] = what
+            try:
+                return fn(self, *a, **k)
+            finally:
+                _GAME_BUSY.release()
+        return run
+    return wrap
 
 
 class Api:
@@ -442,7 +586,7 @@ class Api:
         self._app.macro.pause()
 
     def stop(self):
-        self._app.macro.stop()
+        self._app.macro.stop(why="the Stop button")
 
     def set_mini_mode(self, on, on_top=True, opacity=1.0):
         """Shrink to the mini panel (pinned on top if asked, see-through by `opacity`) or back to the full
@@ -625,7 +769,11 @@ class Api:
         except Exception as e:
             return {"text": f"Couldn't read it: {e}"}
 
+    @_one_at_a_time("making a hive picture")
     def hive_picture(self):
+        return self._hive_picture()
+
+    def _hive_picture(self):
         from . import misc
         m = self._app.macro
         if m.thread and m.thread.is_alive():
@@ -673,13 +821,33 @@ class Api:
         from . import scan
         os.startfile(scan.folder())
 
-    def start_hatcher(self, settings=None):
+    def hatcher_hive(self):
+        """Misc > hatcher: your bees from the latest hive picture, with each type's face, for the bee picker.
+        The hatcher needs one (owner, 2026-12-08): you pick the bee to hatch over from it."""
+        import base64
+        from . import scan
+        cells = read_json(scan.folder() / "hive.json", None)
+        if not cells:
+            return {"error": "Make a hive picture first (Misc > Hive picture). The hatcher shows your bees from it "
+                             "so you can pick which one to hatch over."}
+        faces = {}
+        for c in cells.values():
+            name = c.get("name") or ""
+            f = scan.FACES / f"{name.replace(' Bee', '')}.png"
+            if name not in faces and f.exists():
+                faces[name] = "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime((scan.folder() / "hive.json").stat().st_mtime))
+        return {"cells": cells, "faces": faces, "time": when}
+
+    def start_hatcher(self, settings=None, slot=None, expect=None):
         from . import misc
         m = self._app.macro
         if m.thread and m.thread.is_alive():
             return {"ok": False, "msg": "Stop the macro first."}
+        if not slot or not expect:
+            return {"ok": False, "msg": "Pick the bee to hatch over first."}
         try:
-            return self._on_roblox(lambda g: misc.hatch(g, m))
+            return self._on_roblox(lambda g: misc.hatch(g, m, slot, expect))
         except Exception as e:
             win.release_all()
             return {"ok": False, "msg": f"Stopped: {e}"}
@@ -717,27 +885,36 @@ class Api:
         d.mkdir(exist_ok=True)
         os.startfile(d)
 
-    def scan_account(self):
-        """Settings > Player Snapshot: read items, bees and quests from the game (macro must be stopped)."""
+    @_one_at_a_time("taking a Player Snapshot")
+    def scan_account(self, only=None):
+        return self._scan_account(only)
+
+    def _scan_account(self, only=None):
+        """Settings > Player Snapshot: read items, bees and quests from the game (macro must be stopped).
+        only: run just these steps (scan.STEPS keys, from "Only some steps"); the rest keep their old values."""
         m = self._app.macro
         if m.thread and m.thread.is_alive():
             return {"error": "Stop the macro before scanning (they'd both use the keyboard)."}
         from . import scan
+        if only and not read_json(scan.account_file(), {}).get("complete"):
+            return {"error": "Take one full snapshot first (and let it finish): the steps you don't pick keep its values."}
         m.stop_ev.clear()
         m.run_ev.set()
         try:
             m.countdown("Player Snapshot")
-            scan.scan(m.game.refresh(), m)
+            scan.scan(m.game.refresh(), m, only=only or None)
         except Exception as e:
             win.release_all()
-            scan.mark_incomplete()  # stopped or failed part-way: no Auto-fill from it
+            # A snapshot saves only when it finishes, so a stopped one left the last snapshot as it was. (It used to
+            # mark that one incomplete too, which locked out Auto-fill and "only some steps", owner 2026-12-09.)
             if isinstance(e, Stop):
                 m.status("Player Snapshot stopped", "idle")
-                return {"error": "Snapshot stopped before it finished, so it can't fill in settings. Take it again "
-                                 "and let it finish."}
+                return {"error": "Snapshot stopped; your last snapshot is unchanged."}
             import traceback
             (SETTINGS / "debug.log").open("a", encoding="utf-8").write(
                 time.strftime("%Y-%m-%d %H:%M:%S ") + "Player Snapshot failed:\n" + traceback.format_exc())
+            if isinstance(e, Broken):  # already a plain explanation (e.g. the mobile layout)
+                return {"error": str(e)}
             why = "Roblox isn't open (or its window wasn't found)" if "Roblox window not found" in str(e) \
                 else f"{type(e).__name__}: {e}"
             return {"error": f"Snapshot failed: {why}. Details in settings/debug.log"}
@@ -776,6 +953,7 @@ class Api:
         put("settings.beeCount", acc.get("beeTotal"), "Bee count")
         put("settings.moveSpeed", det.get("moveSpeed"), "Move speed", det.get("moveSpeedWhy"))
         put("settings.hiveSlot", det.get("hiveSlot"), "Hive slot", det.get("hiveSlotWhy"))
+        put("settings.sprinkler", det.get("sprinkler"), "Sprinkler", det.get("sprinklerWhy"))
         colour = optimize.detect_hive(acc)  # from your bees, gear and amulets
         put("settings.hiveType", colour["type"], "Hive type", colour["why"])
         if "monsterRespawn" in det:
@@ -795,6 +973,22 @@ class Api:
                            f"sprinkler {o['sprinkler']}, until {o['untilBag']}% or {o['maxMinutes']} min")
                 if apply:
                     self._app.js("setOptimized", n, o)
+        from . import planters
+        owned = planters.owned_types(acc)
+        fields = [f for f, on in (m.cfg("planters.fields") or {}).items() if on]
+        allow, beaten = optimize.pick_planters(owned, fields, int(m.cfg("planters.maxPlanters", 3) or 3))
+        old = m.cfg("planters.allow") or {}
+        # Not seen as yours: left as you set it (a planter out in a field when the snapshot ran isn't in the
+        # Inventory; switching it off would lose a planter you have)
+        allow = {p: v if p in owned or p in beaten else bool(old.get(p)) for p, v in allow.items()}
+        changed = {p: v for p, v in allow.items() if bool(old.get(p)) != v}
+        on = [p for p, v in allow.items() if v]
+        out.append("Planters: " + (", ".join(on) or "none of the reusable ones found")
+                   + "".join(f"; {p} off ({why})" for p, why in beaten.items())
+                   + ("" if changed else " (already set)"))
+        if apply:
+            for p, v in changed.items():
+                m.set_setting(f"planters.allow.{p}", v)
         if apply:
             for line in out:
                 m.log(f"Auto-fill settings · {line}", "info")
@@ -820,6 +1014,145 @@ class Api:
                 "gear": [e["name"] for e in a.get("gear", [])], "problems": a.get("problems", []),
                 "complete": bool(a.get("complete")),
                 "proposed": self._auto_plan(a) if a.get("complete") else []}
+
+    @_one_at_a_time("reading your nectar")
+    def redetect_nectar(self):
+        return self._redetect_nectar()
+
+    def _redetect_nectar(self):
+        """Dashboard › Redetect: read your nectar from the buff icons now. A nectar whose icon isn't showing is 0%.
+        Without Roblox open nothing changes and it says so."""
+        from . import planters
+        if not win.find_roblox():
+            return {"error": "Roblox isn't open, so the nectar couldn't be read. Nothing was changed."}
+        m = self._app.macro
+        if m.thread and m.thread.is_alive():
+            return {"error": "The macro is running: it reads your nectar itself before placing planters."}
+        try:  # like the hive picture: Hive Mind minimized the safe way, Roblox in front; F5 / Stop end it (Stop)
+            levels = self._on_roblox(lambda g: planters.nectar_by_hover(g, m))
+        except Stop:
+            win.release_all()
+            return {"error": f"Stopped with {getattr(m, 'stop_why', 'F5')}. Nothing was changed."}
+        except Exception as e:
+            return {"error": f"Couldn't read the nectar icons ({e}). Nothing was changed."}
+        old = getattr(m, "nectar", {}) or {}
+        m.nectar = {k: (v if v is not None else old.get(k, 0)) for k, v in levels.items()}  # unreadable: keep old
+        return m.dash()
+
+    def objectives(self):
+        """Quests tab: the objectives from your last Player Snapshot's quest log, with progress (a live read during
+        a run replaces them)."""
+        from . import quests, scan
+        return quests.for_gui((read_json(scan.account_file(), {}) or {}).get("quests"))
+
+    def recent_log(self, n=80):
+        """The last n log lines from settings/debug.log for the Activity log when the window opens (it only
+        received new lines before, so it started empty, or with the demo lines still showing)."""
+        try:
+            with open(SETTINGS / "debug.log", "rb") as f:
+                f.seek(0, 2)
+                f.seek(max(0, f.tell() - 200_000))
+                lines = f.read().decode("utf-8", "replace").splitlines()
+        except OSError:
+            return []
+        out = []
+        for ln in lines:
+            m = re.match(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) \[(\w+)\] (.*)", ln)
+            if m:
+                t = time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))
+                out.append({"time": t * 1000, "type": m.group(2), "text": m.group(3)})
+        return out[-n:]
+
+    def inventory(self):
+        """Inventory tab: everything the last Player Snapshot saw (item counts plus pickups since), gear and
+        amulets with their stats, and beequips, each with a picture where there is one."""
+        from . import scan, pickups, whatnext
+        import base64
+        a = read_json(scan.account_file(), None)
+        if not a:
+            return {"error": "Take a Player Snapshot first (Settings › Player Snapshot)."}
+        rows = []
+        for name, n in pickups.live_items(a).items():
+            if "." in name or len(name.split()) > 4 or name[:1].islower():
+                continue  # a description line the reader took for a name ("Summons nighttime. A Moon")
+            rows.append({"name": name, "count": n, "kind": "Planter" if name.endswith("Planter") else
+                         "Egg" if "Egg" in name else "Jelly" if "Jelly" in name else "Item"})
+        for e in a.get("equipment", []):
+            # a tooltip read as a jumble ("+99% +84% King Bam Clm Bl") isn't a name worth listing
+            if isinstance(e, dict) and "%" not in e["name"] and "+" not in e["name"] and len(e["name"].split()) <= 5:
+                rows.append({"name": e["name"], "kind": "Amulet" if "Amulet" in e["name"] else
+                             "Voucher" if "Voucher" in e["name"] else "Gear", "lines": e.get("lines", [])})
+        # The Beequip Case read also picks up description and stat lines: keep only real beequip names (wiki
+        # list). The same name more than once means you own more than one: one row with the count (owner).
+        from difflib import get_close_matches
+        known = read_json(BASE / "hivemind" / "data" / "beequips.json", [])
+        bq = {}
+        for name in a.get("beequips", []):
+            m = get_close_matches(name.title(), known, 1, 0.8)
+            if m:
+                bq[m[0]] = bq.get(m[0], 0) + 1
+        rows += [{"name": k, "count": n, "kind": "Beequip"} for k, n in bq.items()]
+        # Sticker Book (matched by picture, so a name can be off): stickers, vouchers, hive and cub skins
+        from . import stickers
+        kind = {"Hive": "Hive Skin", "Cub": "Cub Skin"}
+        sk = stickers.kinds()
+        for name, e in (a.get("stickers") or {}).items():
+            rows.append({"name": name, "count": e["count"], "onHive": e.get("onHive", 0),
+                         "kind": kind.get(sk.get(name), sk.get(name, "Sticker")), "sticker": True})
+        for r in rows:  # a permanent event-bee jelly whose bee is in your hive: shown as "1 (0)"
+            if r["name"] in a.get("inUse", []):
+                r["inUse"] = True
+        icons = {}
+        for r in rows:
+            p = (stickers.DATA / "stickers" / f"{r['name']}.png") if r.get("sticker") else whatnext._icon_file(r["name"])
+            p = p if p and p.exists() else None
+            if p and r["name"] not in icons:
+                icons[r["name"]] = "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+        return {"time": a.get("time"), "rows": rows, "icons": icons, "beequipsRead": "beequips" in a,
+                "stickersRead": "stickers" in a}
+
+    def what_next(self, settings=None):
+        """What Next? tab: ranked advice from the snapshot, hive picture and honey (read off the screen if Roblox
+        is open; else the last reading). Reads only: no keys or clicks."""
+        from . import scan, whatnext
+        acc = read_json(scan.account_file(), None)
+        if not acc:
+            return {"error": "Take a Player Snapshot first (Settings › Player Snapshot). What Next? works from it."}
+        cells = read_json(scan.folder() / "hive.json", None)
+        honey, m = None, self._app.macro
+        try:
+            h1, h2 = m.game.refresh().honey(), m.game.honey()
+            honey = h1 if h1 and h1 == h2 else None
+        except Exception:
+            pass
+        st = self._app.state
+        if honey:
+            st["lastHoney"] = honey
+            write_json(SETTINGS / "state.json", st)
+        else:
+            honey = st.get("lastHoney") or (m.honey_hist[-1][1] if m.honey_hist else None)
+        rate = m.honey_stats()[1] if m.honey_hist else None
+        if not rate:  # not running now: the last session long enough to have a rate
+            try:
+                for line in reversed((SETTINGS / "sessions.jsonl").read_text(encoding="utf-8").splitlines()):
+                    r = json.loads(line)
+                    if r.get("honeyHr") and r.get("minutes", 0) >= 5:
+                        rate = r["honeyHr"]
+                        break
+            except (OSError, ValueError):
+                pass
+        ignored = read_json(scan.folder() / "whatnext.json", {}).get("ignored", [])
+        return whatnext.recommend(acc, cells, settings or self._app.settings, honey, rate, ignored)
+
+    def whatnext_ignore(self, item_id, on=True):
+        """What Next? › Ignore / Bring back a step. Kept per profile (settings/profiles/<name>/whatnext.json)."""
+        from . import scan
+        f = scan.folder() / "whatnext.json"
+        st = read_json(f, {})
+        ign = [i for i in st.get("ignored", []) if i != item_id] + ([item_id] if on else [])
+        st["ignored"] = ign
+        write_json(f, st)
+        return ign
 
     def first_run_prompt(self):
         """True once: on the first start with no complete snapshot, the GUI suggests taking one."""
@@ -871,6 +1204,7 @@ class App:
         self.state = read_json(SETTINGS / "state.json", {"profile": "Default"})
         self.window = None
         self.last_capture = None
+        self.last_frame = None  # the game, every 3 s while Roblox is open: for YOLO / Vision (not shown in the GUI)
         self.macro = Macro(self)
         self.bot = discord.Bot(self)
         self.hotkeys = win.Hotkeys()
@@ -886,7 +1220,47 @@ class App:
     def apply_hotkeys(self):
         hk = self.settings.get("hotkeys", {})
         self.hotkeys.set({hk.get("start", "F3"): self.macro.start, hk.get("pause", "F4"): self.macro.pause,
-                          hk.get("stop", "F5"): self.macro.stop})
+                          hk.get("stop", "F5"): lambda: self.macro.stop(why=hk.get("stop", "F5"))})
+
+    def uac_prompt(self):
+        """True when a Windows permission prompt ("Do you want to allow this app to make changes to your device?")
+        is up. Hive Mind can't click it (Windows blocks input to it) and the game behind gets no keys, so runs
+        failed behind one (the Epic Games launcher's, 2026-12-09). Read from the middle of each screen."""
+        import mss
+        from . import ocr
+        try:
+            with (mss.MSS if hasattr(mss, "MSS") else mss.mss)() as sct:
+                mons = sct.monitors[1:]
+            for m in mons:
+                w, h = min(900, m["width"]), min(600, m["height"])
+                img = V.grab(m["left"] + (m["width"] - w) // 2, m["top"] + (m["height"] - h) // 2, w, h)
+                text = " ".join(t for t, _ in ocr.read(img, scale=1)).lower()
+                if "changes to your device" in text or "user account control" in text:
+                    return True
+        except Exception:
+            pass
+        return False
+
+    def watch_uac(self):
+        """Pause while a permission prompt is up (one Discord alert with a picture), carry on once it's gone.
+        It's never answered for you: Yes or No is yours to choose."""
+        up = self.uac_prompt()
+        m = self.macro
+        if up and not getattr(self, "_uac", False):
+            self._uac, self._uac_paused = True, False
+            if m.state == "running":
+                self._uac_paused = True
+                m.pause()
+            m.log("A Windows permission prompt is covering the game: answer it on the PC", "warn")
+            m.notify(None, "Windows permission prompt", "A \"make changes to your device?\" prompt is up. Hive Mind "
+                     "can't click it" + (", so the macro is paused until it's answered." if self._uac_paused else "."),
+                     "err", shot=True)
+        elif not up and getattr(self, "_uac", False):
+            self._uac = False
+            if getattr(self, "_uac_paused", False) and m.state == "paused":
+                m.log("The permission prompt is gone: carrying on", "ok")
+                m.pause()  # toggles back to running
+            self._uac_paused = False
 
     def monitor(self):
         """Pushes live data to the GUI once a second."""
@@ -894,6 +1268,14 @@ class App:
         while True:
             time.sleep(1)
             tick += 1
+            if tick % 2 == 0:
+                self.watch_uac()
+            if tick % 5 == 0:  # planters grow only while you're in the game (or with the Offline Voucher)
+                try:
+                    from . import planters
+                    planters.tick(5, bool(win.find_roblox()), self.macro)
+                except Exception:
+                    pass
             hwnd = win.find_roblox()
             foot = {"roblox": "connected" if hwnd else "disconnected", "profile": self.state.get("profile", "Default"),
                     "discord": "error" if self.bot.state == "error" else "online"
@@ -929,13 +1311,20 @@ class App:
                     else:
                         self._report_hour = None
                     if self.macro.state == "running":
-                        if tick % 60 == 0:
-                            from . import planters
-                            self.macro.nectar = planters.nectar_levels(g)
+                        try:  # what you pick up, from the game's message feed (pickups.py)
+                            from . import pickups, scan
+                            if not hasattr(self, "_pickups"):
+                                self._pickups = pickups.Tracker()
+                                acc = read_json(scan.account_file(), {})
+                                self._known = set(acc.get("items") or {})
+                                self._owned = pickups.owned_from(acc)
+                            self._pickups.update(g, self._known, self.macro.log, self._owned)
+                        except Exception:
+                            pass
                         if tick % 120 == 0 and self.macro.phases and self.macro.phases[-1][1] == "gather":
                             self.macro.feed("Current Honey/Pollen", bar=True)
-                    if tick % 3 == 0:
-                        self.js("setPreviewFrame", V.to_jpeg_b64(g.shot(0, 0, g.w, g.h)), [], g.w, g.h)
+                    if tick % 3 == 0:  # kept for YOLO / Vision; no longer sent to the GUI (owner, 2026-12-09)
+                        self.last_frame = g.shot(0, 0, g.w, g.h)
                     if tick % 15 == 0 and self.macro.state in ("running", "paused"):
                         h1, h2 = g.honey(), g.honey()
                         if h1 and h1 == h2:  # two reads agree: one misread digit can't spike the stats
@@ -955,11 +1344,25 @@ class App:
                     pass
             if stats:
                 self.js("setStats", stats)
+            if tick % 5 == 2:
+                try:
+                    self.js("setDash", self.macro.dash())
+                except Exception:
+                    pass
 
     def run(self):
         api = Api(self)
+        # 1200x760, shrunk to fit the screen's free area (minus the taskbar): it ran off a laptop screen (owner,
+        # 2026-12-08). The work area is in real pixels when the process is DPI-aware; window sizes are not.
+        import ctypes.wintypes
+        r = ctypes.wintypes.RECT()
+        ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)  # SPI_GETWORKAREA
+        scale = ctypes.windll.user32.GetDpiForSystem() / 96
+        width = min(1200, int((r.right - r.left) / scale) - 40)
+        height = min(760, int((r.bottom - r.top) / scale) - 40)
         self.window = webview.create_window("Hive Mind", str(BASE / "gui" / "index.html"), js_api=api,
-                                            width=1200, height=760, min_size=(360, 200), background_color="#120D05")
+                                            width=width, height=height, min_size=(360, 200),
+                                            background_color="#120D05")
         self.apply_hotkeys()
 
         def ready():
@@ -972,6 +1375,16 @@ class App:
             api.run_checklist()
 
         self.window.events.loaded += lambda: threading.Thread(target=ready, daemon=True).start()
+        # The page cache kept serving an old index.html after an update (the Inventory tab didn't show,
+        # 2026-12-09): clear it each start. Local Storage (GUI settings) is kept.
+        # Also what the restart button relies on: the old window may still hold the files for a moment, so retry.
+        import shutil
+        for _ in range(10):
+            for d in ("Cache", "Code Cache"):
+                shutil.rmtree(SETTINGS / "webview" / "EBWebView" / "Default" / d, ignore_errors=True)
+            if not any((SETTINGS / "webview" / "EBWebView" / "Default" / d).exists() for d in ("Cache", "Code Cache")):
+                break
+            time.sleep(0.5)
         webview.start(private_mode=False, storage_path=str(SETTINGS / "webview"))
         self.macro.stop()
         win.release_all()

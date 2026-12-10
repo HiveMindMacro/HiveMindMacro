@@ -391,7 +391,7 @@ class Game:
         if now - getattr(self, "_buff_t", 0) >= 0.25:
             self._buff_t = now
             try:
-                row = self.shot(0, self.offset() + V.ICON_ROW, min(self.w, V.ICON * 16), V.ICON)
+                row = self.shot(0, self.offset() + V.ICON_ROW, self.w // 2, V.ICON)
                 self._buff = (V.haste_stacks(row), V.bear_morph(row), V.speed_buffs(row))
             except Exception:
                 pass
@@ -411,19 +411,25 @@ class Game:
         stack on top: +4, as in Natro dev's Walk.ahk (setting the whole speed to 24 overwalked every leg by ~50%
         while morphed, 2026-12-07). Gummy Bear Morph adds +24. Haste multiplies by 1 + 10% per stack. Always
         used, for every walk: to fields, home, and gather patterns."""
-        base = max(1.0, float(self.ctl.cfg("settings.moveSpeed", 28)))
+        add, mult = self._buff_effect()
+        return (max(1.0, float(self.ctl.cfg("settings.moveSpeed", 28))) + add) * mult
+
+    def _buff_effect(self):
+        """(studs added to the base speed, multiplier) from the speed buffs showing now."""
         bear = self.bear()
         others = self.other_speed_buffs()
-        if bear == "Gummy" or "gummy_bear_morph" in others:
-            base += 24
-        elif bear:
-            base += 4
+        add = 24 if bear == "Gummy" or "gummy_bear_morph" in others else 4 if bear else 0
         mult = 1 + 0.1 * self.haste()
         for name in others:
             kind, value = V.SPEED_BUFFS[name]
             if kind == "x":
                 mult *= value
-        return base * mult
+        return add, mult
+
+    def unbuffed(self, shown):
+        """The base speed behind a Movespeed stat read with the current buffs up (speed() backwards)."""
+        add, mult = self._buff_effect()
+        return round(shown / mult - add, 1)
 
     def _ground(self):
         """Small grey copy of the ground in front of/around the character, for spotting 'not moving'."""
@@ -436,6 +442,7 @@ class Game:
         With may_skip (straight one-key legs only: diagonal legs slide along walls on purpose to line
         up), if the ground in view stops changing for 2.5s the character is pushed flat against a wall,
         so the rest of the leg is skipped."""
+        self.moved = True  # off the hive pad since the last reset (see from_hive)
         need, done, last = tiles * 4, 0.0, time.time()
         watch = may_skip and self.ctl.cfg("settings.skipWhenBlocked", True) and tiles >= 3
         prev, still, next_look = None, 0.0, last + 0.5
@@ -500,6 +507,7 @@ class Game:
         return max(1, min(6, int(self.ctl.cfg("settings.hiveSlot", 3))))
 
     def run_path(self, text):
+        self.moved = True  # routes also move by held keys and jumps, not only walk legs
         slot = self.route_slot()
         held = []
         # Natro sends taps instantly ({space 2}); ours take ~0.1s each while steering keys stay held, which
@@ -626,6 +634,9 @@ class Game:
         words = self.LETTERING_WORDS.get(lettering)
         if not words or not ocr.similar(" ".join(t for t, _ in ocr.read(crop, scale=2)), words):
             return False
+        # only the lettering's own height: below it a balloon's "Blessing" text or bees got saved into the
+        # template once (2026-12-09), which then matched the real prompt worse
+        crop = crop[:max(20, int(56 * self.h / 1009))]
         if not V.save_user_template(lettering, crop, trim=True) or V.match_score(crop, lettering, 40) < 0.8:
             return False
         msg = (f"The \"{words}\" prompt looks different (font change?). Re-learned it from the screen "
@@ -653,6 +664,24 @@ class Game:
         # info = the empty-backpack banner you only get on your own hive.
         p = self.prompt()
         return (p == "blue" and self.make_honey()) or p == "info" or (p == "red" and not self.in_shop())
+
+    def check_layout(self):
+        """Stop with an explanation if Roblox switched BSS to its mobile (touch) layout (owner, 2026-12-08)."""
+        from . import scan
+        if scan.mobile_layout(self.shot(0, 0, self.w, self.h)):
+            raise Broken("Roblox is showing Bee Swarm's MOBILE layout (the gear and amulet circles are in the top "
+                         "left instead of next to the hotbar, and menus are short). Hive Mind can't read that "
+                         "layout. Get the normal PC layout back (rejoining the game usually does it), then start "
+                         "again.")
+
+    def on_pad(self):
+        """Standing on your hive pad right after a respawn: Make Honey (blue, by its lettering) or the empty-backpack
+        banner. Not red: at_hive() takes red as "converting", but a respawn empties the bag, and a machine or planter
+        on cooldown shows a red banner too. Counting that let reset() trust a respawn that never happened (after the
+        Glue Dispenser, and after the 3rd planter in Pineapple), and the next route walked from the wrong place
+        (owner, 2026-12-08)."""
+        p = self.prompt()
+        return p == "info" or (p == "blue" and self.make_honey())
 
     def facing_away(self):
         """The camera is pointing away from your hive (or into a wall): straight after a respawn the camera sits
@@ -747,13 +776,13 @@ class Game:
             # Wait for the respawn by watching the hive prompt instead of a fixed delay: it goes away
             # when the character dies (up to 4s), then comes back on the pad (up to 10s more).
             t0 = time.time()
-            while time.time() - t0 < 4 and self.at_hive():
+            while time.time() - t0 < 4 and self.on_pad():
                 self.ctl.sleep(0.2)
             # Back on the pad = the hive prompt seen twice in a row: after dying the screen has a red tint
             # for a few seconds that makes the (blue) prompt flicker in and out of view.
             t0, seen = time.time(), 0
             while time.time() - t0 < 10 and seen < 2:
-                seen = seen + 1 if self.at_hive() else 0
+                seen = seen + 1 if self.on_pad() else 0
                 self.ctl.sleep(0.3)
             self.ctl.sleep(0.5)  # let the camera settle before lining it up
             if seen >= 2:
@@ -764,6 +793,7 @@ class Game:
                 self.tap("o", 10)
                 self.line_up_camera()
                 self.tap("o", 5)  # and end zoomed out, as Natro does
+                self.moved = False
                 return True
         raise RuntimeError("Not on the hive pad after 5 resets")
 
@@ -797,6 +827,8 @@ class Game:
         if that menu is already open it's left open (clicking would close it); another open menu is closed
         first."""
         want = V.MENU_TABS.index(name)
+        from . import stickers
+        stickers.close_window(self, self.ctl)  # an open Sticker Book sits over the Inventory
         tab = self.open_tab()
         if tab == want:
             return
@@ -813,6 +845,8 @@ class Game:
         """If one of the game's menu tabs (Inventory, Quests, Bees, Badges, Settings, Shop) is open,
         click its tab to close it. Returns True if something was closed."""
         closed = self.close_bee_card()
+        from . import stickers
+        closed = stickers.close_window(self, self.ctl) or closed
         for attempt in range(3):
             tab = self.open_tab()
             if tab is None:
@@ -846,8 +880,14 @@ class Game:
         win.click()
         self.ctl.sleep(0.05)
 
-    def click_at(self, x, y):
-        """Click a Roblox GUI button at client coords (x, y), then park the mouse off the buttons."""
+    def click_at(self, x, y, stay=False):
+        """Click a Roblox GUI button at client coords (x, y), then park the mouse off the buttons.
+        stay: the next click is on this same spot (a shop's arrow pressed again and again): leave the mouse on
+        it, and when it's already there just click, with no move-off and move-back each time (owner, 2026-12-09)."""
+        if stay and win.cursor_at(self.x + x, self.y + y) and not self.shift_locked():
+            win.click()
+            self.ctl.sleep(0.1)
+            return
         held_mouse = "mouse" in win.held
         win.mouse_button(False)
         # Shift-lock pins the mouse to the screen centre, so a click can't reach the button (Natro also
@@ -864,8 +904,9 @@ class Game:
         self.ctl.sleep(0.05)
         win.click()
         self.ctl.sleep(0.1)
-        win.mouse_move(self.x + 350, self.y + self.offset() + 100)  # off the button: hovering lights tabs up
-        self.ctl.sleep(0.4)
+        if not stay:
+            win.mouse_move(self.x + 350, self.y + self.offset() + 100)  # off the button: hovering lights tabs up
+            self.ctl.sleep(0.4)
         if was_locked:
             self.shift_lock(True)
         if held_mouse:
@@ -878,6 +919,7 @@ class Game:
     def goto_cannon(self):
         """From the bottom of the ramp, hop up and walk right until the red cannon's E prompt shows,
         then back up if we ran past it (Natro's approach). Up to 3 tries, resetting in between."""
+        self.moved = True
         slot = self.route_slot()
         for attempt in range(3):
             win.key_down("d")
@@ -928,6 +970,7 @@ class Game:
     def _sweep_left(self, tiles):
         if self.at_hive():
             return True
+        self.moved = True
         done, last = 0.0, time.time()
         win.key_down("a")
         try:
@@ -1000,19 +1043,29 @@ class Game:
         if field not in TO_FIELD:
             raise RuntimeError(f"No route to {field} yet. Routes exist for: {', '.join(TO_FIELD)}")
         # Cannon flights glide (double-jump in the air), so they need a Parachute or Glider.
-        cannon = (self.ctl.cfg("settings.moveMethod", "Walk") == "Cannon" and field in TO_FIELD_CANNON
-                  and self.ctl.cfg("settings.glider", "Parachute") != "None")
+        cannon = (self.ctl.cfg("settings.moveMethod", "Cannon") == "Cannon" and field in TO_FIELD_CANNON
+                  and self.ctl.cfg("settings.glider", "Glider") != "None")
+        self.from_hive()
         self.ctl.status(f"{'Cannon' if cannon else 'Walking'} to {field}")
         self.leave_shop()
         self.close_menus()
         self.shift_lock(False)
         self.run_path(TO_FIELD_CANNON[field] if cannon else TO_FIELD[field])
 
+    def from_hive(self):
+        """Field and planter routes start on your hive pad: if the character has walked anywhere since the last
+        reset, reset first. The main loop resets, then runs the extras (Glue, planters, ...), each resetting at
+        its start, so the last one left you where it ended and the field route ran from there (owner,
+        2026-12-08: after the Glue Dispenser, and after the 3rd planter in Pineapple)."""
+        if getattr(self, "moved", True):
+            self.reset()
+
     def goto_planter(self, field):
         """Go to Natro's planter spot in a field: by cannon when that's your move method and Natro has a cannon
         version, else walking. Both end by walking into a wall/corner, so planting and harvesting match."""
-        cannon = (self.ctl.cfg("settings.moveMethod", "Walk") == "Cannon" and field in TO_PLANTER_CANNON
-                  and self.ctl.cfg("settings.glider", "Parachute") != "None")
+        cannon = (self.ctl.cfg("settings.moveMethod", "Cannon") == "Cannon" and field in TO_PLANTER_CANNON
+                  and self.ctl.cfg("settings.glider", "Glider") != "None")
+        self.from_hive()
         self.ctl.status(f"{'Cannon' if cannon else 'Walking'} to the planter spot in {field}")
         self.leave_shop()
         self.close_menus()
@@ -1024,7 +1077,7 @@ class Game:
         self.ctl.status("Walking back to hive")
         self.shift_lock(False)
         route = TO_HIVE[field]
-        if self.ctl.cfg("settings.glider", "Parachute") != "None" and field in GLIDE_HOME:
+        if self.ctl.cfg("settings.glider", "Glider") != "None" and field in GLIDE_HOME:
             route = GLIDE_HOME[field]
         try:
             self.run_path(route)
@@ -1080,6 +1133,11 @@ class Game:
             self.tap("." if turns > 0 else ",", abs(turns))
         self.shift_lock(shift)
         self.ctl.status(f"Gathering · {field} · {pat} {size}×{width}")
+        # what every pattern leg is timed with: too high and the legs fall short of the walls that re-align
+        # patterns like Kettle (owner's alt, 2026-12-08)
+        self.ctl.log(f"Gather speed {self.speed():.1f} (setting {self.ctl.cfg('settings.moveSpeed', 28)}, "
+                     f"Haste x{self.haste()}, bear {self.bear() or 'none'}, "
+                     f"other {', '.join(sorted(self.other_speed_buffs())) or 'none'})", "info")
         t0 = time.time()
         stall = float(self.ctl.cfg("settings.lostCheckSecs", 60) or 0)
         best, last_gain, last_text, last_check = -1, t0, None, 0.0

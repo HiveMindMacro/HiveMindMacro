@@ -160,6 +160,13 @@ def mouse_move(x, y):
     _send(INPUT(0, _U(mi=MOUSEINPUT(ax, ay, 0, 0x0001 | 0x8000 | 0x4000, 0, 0))))  # MOVE|ABSOLUTE|VIRTUALDESK
 
 
+def cursor_at(x, y, tol=3):
+    """True if the pointer is already within tol px of screen (x, y)."""
+    p = W.POINT()
+    user32.GetCursorPos(ctypes.byref(p))
+    return abs(p.x - x) <= tol and abs(p.y - y) <= tol
+
+
 def mouse_glide(x, y, steps=8, secs=0.08):
     """Move the pointer to (x, y) in small steps along a slight curve, easing in and out, like a hand moving
     a mouse (owner's idea): Roblox reliably sees the pointer arrive, where a single jump is sometimes missed."""

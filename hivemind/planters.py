@@ -5,10 +5,12 @@ Field/planter numbers (nectar bonus, growth speed bonus, hours to grow, per fiel
 tables (GPL-3.0, see NOTICE.md), extracted to data/planters.json by tools/extract_planters.py. The nectar %
 reading and the harvest-interval maths follow Natro's ba_GetNectarPercent / ba_SavePlacedPlanter."""
 import json
+import re
 import time
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from . import ocr
 
@@ -75,6 +77,16 @@ def owned_planters():
     return {k: v for k, v in acc.get("items", {}).items() if "planter" in k.lower()}
 
 
+def owned_types(acc=None):
+    """Planter types you have: in the snapshot's Inventory, planted right now, or ever placed by the macro
+    (a planter out in a field isn't in your Inventory, so a snapshot alone missed them, 2026-12-08)."""
+    items = (acc or {}).get("items") if acc else None
+    names = [k for k in (items or owned_planters()) if "planter" in k.lower()]
+    st = load()
+    return ({re.sub(r"\s*planter\s*$", "", k, flags=re.I).strip() for k in names}
+            | {p.get("type") for p in st.get("planted", {}).values()} | set(st.get("owned", [])))
+
+
 def options(field):
     """Planters for a field, best first: [{"planter", "nectar", "speed", "hours"}] (Natro's order)."""
     return list(DATA["fields"].get(field, [])) + [_POP]
@@ -102,6 +114,208 @@ def nectar_levels(g):
             run += 1
         out[name] = round(run / 38 * 100)
     return out
+
+
+# The buff tooltip's digits as pictures (14 x 20), cut from real tooltips (2026-12-09): Windows OCR kept misreading
+# this font's 8 ("a", "s", "9", or nothing), so the time is read by matching digit shapes, OCR only as a fallback.
+_DIGITS = None
+
+
+def _digit_glyphs():
+    global _DIGITS
+    if _DIGITS is None:
+        from pathlib import Path
+        z = np.load(Path(__file__).resolve().parent / "data" / "tooltip_digits.npz")
+        _DIGITS = {k: z[k] for k in z.files}
+    return _DIGITS
+
+
+def _run(mask, gap=3):
+    idx = np.nonzero(mask)[0]
+    if not len(idx):
+        return None
+    end = idx[0]
+    for i in idx[1:]:
+        if i - end > gap:
+            break
+        end = i
+    return idx[0], end + 1
+
+
+def _tooltip_rect(a):
+    """Just the tooltip's dark rectangle: the box finder can take in a lot of the game around it."""
+    dark = a[..., :3].max(-1) < 75
+    r = _run(dark[:, : max(40, a.shape[1] // 4)].mean(1) > 0.3)
+    if not r:
+        return a
+    c = _run(dark[r[0]:r[1]].mean(0) > 0.3, gap=6)
+    return a[r[0]:r[1], c[0]:c[1]] if c else a[r[0]:r[1]]
+
+
+def _time_by_shapes(box):
+    """Seconds left from the tooltip's time line, read by digit shapes, or None. The lowest text line whose
+    characters make a valid H:MM:SS wins."""
+    glyphs = _digit_glyphs()
+    a = _tooltip_rect(box).astype(int)
+    on_rows = (a[..., :3].min(-1) >= 200).sum(1) > 1
+    lines, start = [], None
+    for y, v in enumerate(list(on_rows) + [False]):
+        if v and start is None:
+            start = y
+        elif not v and start is not None:
+            if 6 <= y - start <= 30:
+                lines.append((start, y))
+            start = None
+    for y0, y1 in lines[::-1][:3]:
+        on = a[y0:y1, :, :3].min(-1) >= 170
+        h = on.shape[0]
+        cols, spans, st = on.sum(0) > 0, [], None
+        for x, v in enumerate(list(cols) + [False]):
+            if v and st is None:
+                st = x
+            elif not v and st is not None:
+                spans.append((st, x))
+                st = None
+        digits = [(x0, x1) for x0, x1 in spans if on[:, x0:x1].sum() > h * 1.6 and x1 - x0 <= h]
+        if not 5 <= len(digits) <= 6:
+            continue
+        out, worst = "", 0.0
+        for x0, x1 in digits:
+            g = on[:, x0:x1]
+            ys = np.nonzero(g.any(1))[0]
+            g = np.asarray(Image.fromarray((g[ys.min():ys.max() + 1] * 255).astype(np.uint8)).resize((14, 20), Image.BILINEAR)) / 255
+            dist = {d: float(np.abs(g - t).mean()) for d, t in glyphs.items()}
+            d = min(dist, key=dist.get)
+            out, worst = out + d, max(worst, dist[d])
+        hh, mm, ss = int(out[:-4]), int(out[-4:-2]), int(out[-2:])
+        if worst < 0.25 and hh < 24 and mm < 60 and ss < 60:
+            return hh * 3600 + mm * 60 + ss
+    return None
+
+
+HOUR_LOOKALIKE = {"a": 8, "s": 8, "S": 8, "B": 8, "e": 8, "o": 0, "O": 0, "D": 0, "l": 1, "I": 1, "i": 1, "z": 2,
+                  "Z": 2, "q": 9, "g": 9}
+
+
+def _title_is(text, name):
+    """The tooltip's first words name this nectar, misspellings allowed ("Motlvating Nectar")."""
+    from difflib import SequenceMatcher
+    words = [re.sub(r"[^a-z]", "", w.lower()) for w in text.split("|")[0].split()[:3]]  # junk can come first
+    return any(SequenceMatcher(None, w, name.lower()).ratio() >= 0.6 for w in words if w)
+
+
+def _tooltip_time(box):
+    """(seconds, text read) of the time left on a buff tooltip's last line ("9:09:36"), or (None, text). Only the
+    white lettering is read (the see-through tooltip let the ground behind spoil the last line). OCR is unsteady
+    on it (colons dropped, "8" read as "s", 06 vs 08 between settings), so it's read at several brightness
+    cut-offs and zooms and the time most of them agree on wins."""
+    import re
+    from collections import Counter
+    votes, text = Counter(), ""
+    try:
+        shaped = _time_by_shapes(box)
+    except Exception:
+        shaped = None
+    for thr, zoom in ((225, 2), (225, 3), (200, 3), (240, 2), (170, 2)):
+        b = np.where(box[..., :3].min(-1) >= thr, 0, 255).astype(np.uint8)
+        lines = [t for t, _ in ocr.read(np.pad(np.dstack([b] * 3), ((10, 10), (10, 10), (0, 0)), constant_values=255),
+                                        scale=zoom)]
+        text = text or " | ".join(lines)
+        for line in reversed(lines):
+            # an hour read as a look-alike letter ("a 51:56" for 8:51:56): only a lone letter right before mm:ss
+            m = re.fullmatch(r"\s*([A-Za-z])\s*[:.]?\s*(\d\d)\D+(\d\d)\s*", line)
+            if m and m.group(1) in HOUR_LOOKALIKE:
+                line = f"{HOUR_LOOKALIKE[m.group(1)]}:{m.group(2)}:{m.group(3)}"
+            nums = re.findall(r"\d+", line)
+            if len(nums) == 3 and int(nums[0]) < 24 and int(nums[1]) < 60 and int(nums[2]) < 60 and len(nums[2]) == 2:
+                votes[int(nums[0]) * 3600 + int(nums[1]) * 60 + int(nums[2])] += 1
+                break
+            if nums:
+                break  # the last line with numbers isn't a time
+    if shaped is not None:  # the digit shapes are the reliable reading; OCR still gives the title for the check
+        return shaped, text
+    if not votes:
+        return None, text
+    return votes.most_common(1)[0][0], text
+
+
+NECTAR_FULL = 24 * 3600  # a nectar buff lasts up to 24 hours: its time left / 24 h is its % (BSS wiki "Nectar")
+
+
+def nectar_by_hover(g, ctl):
+    """Your nectar % read the reliable way (owner, 2026-12-09): the mouse rests on each nectar icon in the buff
+    row and its tooltip's time left ("9:09:36") gives the %. A nectar whose icon isn't there is 0%. {nectar: %}.
+    Hive Mind's window isn't touched here: the Redetect button minimizes it through Api._on_roblox (minimizing it
+    with ShowWindow left the page blank)."""
+    from . import vision as V, win
+    try:
+        g.refresh()
+        g.focus()
+        ctl.sleep(0.3)
+        from .scan import _tooltip_box
+        oy = g.offset()
+        out = {n: 0.0 for n in NECTAR_RGB}
+        win.mouse_move(g.x + g.w // 2, g.y + g.h // 2)  # nothing hovered: the "before" picture
+        ctl.sleep(0.3)
+        area = (0, oy + V.ICON_ROW, min(g.w, 1100), 420)
+        before = g.shot(*area)
+        def locate(rgb):  # where the icon is right now (buffs come and go and the row shifts); 3 looks
+            for k in range(3):
+                row = g.shot(0, oy + 30, min(860, g.w), 52).astype(int)
+                ys, xs = np.nonzero(np.all(np.abs(row - rgb) <= 6, axis=-1))
+                if len(xs):
+                    return (int(xs[ys.argmin()]) // V.ICON) * V.ICON + V.ICON // 2
+                ctl.sleep(0.2)
+            return None
+
+        y = oy + V.ICON_ROW + V.ICON // 2
+
+        def read_once(name, rgb):  # one hover of the icon: (seconds left or None, text, icon gone)
+            win.mouse_move(g.x + g.w // 2, g.y + y + 160)  # off every icon first
+            ctl.sleep(0.25)
+            x = locate(rgb)
+            if x is None:
+                return None, "", True
+            win.mouse_move(g.x + x - 6, g.y + y - 4)
+            ctl.sleep(0.05)
+            win.mouse_glide(g.x + x, g.y + y)
+            text = ""
+            for _ in range(6):  # the tooltip shows a moment after the mouse arrives
+                ctl.sleep(0.25)
+                box = _tooltip_box(g.shot(*area), before)  # just the dark tooltip that appeared, however tall
+                if box is None:
+                    continue
+                secs, text = _tooltip_time(box)
+                if secs is not None and not _title_is(text, name):
+                    return None, text, False  # another buff's tooltip ("Puppy Love"): the row moved under the mouse
+                if secs is not None:
+                    return secs, text, False
+            return None, text, False
+
+        for name, rgb in NECTAR_RGB.items():
+            # OCR misreads a digit now and then (8:50 as 9:50): two separate hovers must agree within 2 minutes
+            reads, secs, text, gone = [], None, "", False
+            for _ in range(4):
+                r, text, gone = read_once(name, rgb)
+                if gone:
+                    break
+                if r is None:
+                    continue
+                agree = [x for x in reads if abs(x - r) <= 120]
+                reads.append(r)
+                if agree:
+                    secs = (agree[0] + r) // 2
+                    break
+            if gone and not reads:
+                continue  # no icon (looked three times): none of that nectar
+            if secs is not None:
+                out[name] = round(min(100.0, secs / NECTAR_FULL * 100), 1)
+            else:
+                ctl.log(f"Couldn't read the {name} nectar's time (read {text[-60:]!r})", "warn")
+                out[name] = None
+        return out
+    finally:
+        win.mouse_move(g.x + g.w // 2, g.y + g.h // 2)  # off the icons
 
 
 def _allowed_planters(ctl):
@@ -235,14 +449,69 @@ def edit(slot, action):
     return True
 
 
-def gui_list():
-    """What's planted, with progress and time left, for the GUI's Planted now cards."""
+def _row(e):
+    """The planter's row for its field (nectar bonus, full-growth hours), or None."""
+    return next((r for r in options(e.get("field", "")) if r.get("planter") == e.get("type")), None)
+
+
+def growth(e, now=None):
+    """How far a planter has grown, counting only the time you were in the game (planters don't grow while you're
+    offline, unless the Offline Voucher is redeemed): {"active": seconds grown, "progress": % of the time you set,
+    "overdue": seconds past it, "estNow": nectar % it holds now, "full": seconds to full growth}. It keeps growing
+    past your harvest time, up to full growth (owner, 2026-12-09)."""
+    now = now or time.time()
+    planned = max(1.0, e["harvest_at"] - e["planted"])
+    active = e.get("active", now - e["planted"])  # planters from before this was tracked: wall time
+    row = _row(e)
+    full = row["hours"] * 3600 if row else planned
+    rate = row["nectar"] / 864 if row else e.get("est", 0) / planned  # nectar % per second grown
+    grown = min(active, full)
+    return {"active": active, "progress": 100 * min(1.0, active / planned), "overdue": max(0.0, active - planned),
+            "estNow": round(grown * rate, 1), "full": full, "remaining": planned - active}
+
+
+def offline_voucher(ctl=None):
+    """The Offline Voucher is redeemed: the setting, or the Sticker Book showed it faded (redeemed vouchers are)."""
+    if ctl and ctl.cfg("planters.offlineVoucher", False):
+        return True
+    try:
+        from .scan import account_file
+        st = json.loads(account_file().read_text(encoding="utf-8")).get("stickers") or {}
+        return (st.get("Offline Voucher") or {}).get("onHive", 0) > 0
+    except Exception:
+        return False
+
+
+OFFLINE_CAP = 24 * 3600  # the voucher lets them grow offline up to 24 hours at a time
+
+
+def tick(dt, in_game, ctl=None):
+    """Add dt seconds of growth to every planter out if you're in the game (or the Offline Voucher is redeemed:
+    then also offline, up to 24 h at a time). Called by the monitor every few seconds."""
+    if not in_game and not offline_voucher(ctl):
+        return
+    state = _migrate(load())
+    if not state["planted"]:
+        return
     now = time.time()
-    return [dict(e, progress=100 * min(1, (now - e["planted"]) / max(1, e["harvest_at"] - e["planted"])),
-                 remaining=e["harvest_at"] - now) for e in status()]
+    for e in state["planted"].values():
+        if in_game:
+            e.pop("offline", None)
+        else:
+            e["offline"] = e.get("offline", 0) + dt
+            if e["offline"] > OFFLINE_CAP:
+                continue
+        e["active"] = e.get("active", now - dt - e["planted"]) + dt
+    save(state)
 
 
-def harvest(g, ctl, entry, travel=True):
+def gui_list():
+    """What's planted, with progress, time left (negative once overdue) and the nectar it holds now."""
+    now = time.time()
+    return [dict(e, **growth(e, now)) for e in status()]
+
+
+def harvest(g, ctl, entry, travel=True, on_harvested=None):
     """Walk to the planter's field and press E on its prompt. If the game asks whether to harvest before
     it's full grown, answer Yes: harvest() is only called once the planter is due by your harvest rule."""
     if travel:
@@ -272,6 +541,8 @@ def harvest(g, ctl, entry, travel=True):
         ctl.log(f"The {entry['type']} planter in {entry['field']} didn't harvest", "warn")
         return False
     ctl.log(f"Harvested the {entry['type']} planter in {entry['field']}", "ok")
+    if on_harvested:  # saved now: a stop during the loot pickup below used to leave it listed as still out
+        on_harvested()
     _notify(ctl, "planters", "Planter harvested", f"{entry['type']} in {entry['field']}", "ok")
     if ctl.cfg("planters.gatherLoot", True):
         _loot(g, ctl, entry["field"])
@@ -327,7 +598,7 @@ def _click_word(g, ctl, words, region):
     return False
 
 
-def place(g, ctl, slot, ptype, field, travel=True):
+def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=None):
     """Natro's way: stand in the field with the Inventory open, drag the planter onto the middle of the
     screen, then answer the game's "place it here?" with Yes. Placing doesn't use the planter up (reusable
     planters come back to your inventory when harvested)."""
@@ -352,14 +623,20 @@ def place(g, ctl, slot, ptype, field, travel=True):
             scan.drag_item(g, ctl, y, tx, ty)
             for _ in range(8):
                 if _click_word(g, ctl, ("yes",), (g.w // 2 - 250, g.h // 2 - 80, 500, 200)):
+                    if on_placed:  # saved at once: F5 in the second below used to lose a planter that was out
+                        on_placed()
                     ctl.sleep(1)
                     msg = " ".join(t for t, _ in ocr.read(g.shot(g.w // 2, g.h // 2, g.w // 2, g.h // 2), scale=1.5))
                     low = msg.lower()
                     if "already" in low or "too many" in low or "maximum" in low:
                         ctl.log(f"Couldn't place {name}: {msg[:120]}", "warn")
+                        if on_refused:
+                            on_refused()
                         return None  # trying again won't help
                     if "standing" in low or "must be" in low:  # "You must be standing in a field": reset, retry
                         ctl.log(f"Couldn't place {name}: {msg[:120]}", "warn")
+                        if on_refused:
+                            on_refused()
                         return False
                     ctl.log(f"Placed {name} in {field}", "ok")
                     _notify(ctl, "planters", "Planter placed", f"{name} in {field}", "ok")
@@ -398,6 +675,16 @@ def _migrate(st):
     return st
 
 
+def needs_work(ctl):
+    """A planter is ready to harvest, or fewer are out than the maximum: planters jump the task queue."""
+    if not ctl.cfg("planters.enabled", False) or ctl.cfg("planters.mode", "Off") == "Off":
+        return False
+    planted = load().get("planted", {})
+    now = time.time()
+    return (any(now >= e.get("harvest_at", 0) for e in planted.values())
+            or len(planted) < int(ctl.cfg("planters.maxPlanters", 3) or 3))
+
+
 def run_due(g, ctl):
     if not ctl.cfg("planters.enabled", False) or ctl.cfg("planters.mode", "Off") == "Off":
         return
@@ -405,32 +692,50 @@ def run_due(g, ctl):
     state = _migrate(load())
     now = time.time()
     for k, e in list(state["planted"].items()):
-        if now >= e.get("harvest_at", 0) and _retry(g, ctl, f"Harvesting the {e['type']} planter in {e['field']}",
-                                                    harvest, e):
-            del state["planted"][k]
-            if manual:
-                state["cycle"][k] = state["cycle"].get(k, 0) + 1
-            save(state)
-    levels = {} if manual else nectar_levels(g)
+        def harvested(k=k):
+            if state["planted"].pop(k, None) is not None:
+                if manual:
+                    state["cycle"][k] = state["cycle"].get(k, 0) + 1
+                save(state)
+        if now >= e.get("harvest_at", 0):
+            _retry(g, ctl, f"Harvesting the {e['type']} planter in {e['field']}",
+                   lambda g, ctl, e=e, done=harvested: harvest(g, ctl, e, on_harvested=done))
+    levels = {}
+    if not manual:
+        try:  # hovering each nectar icon: its time left (the colour bar under the icons read 3% for 38%)
+            levels = {k: (v or 0) for k, v in nectar_by_hover(g, ctl).items()}
+        except Exception:
+            levels = nectar_levels(g)
+        if hasattr(ctl, "nectar"):
+            ctl.nectar = levels  # the Dashboard's tubes
     state["skip"] = {p: t for p, t in state["skip"].items() if now - t < 3600}
     plans = plan_manual(ctl, state) if manual else plan_auto(ctl, state, levels)
     for slot, row, field, nectar in plans:
         if row["planter"] in state["skip"]:
             continue
-        if not _retry(g, ctl, f"Placing the {row['planter']} Planter in {field}", place, slot, row["planter"], field):
+        def placed(slot=slot, row=row, field=field, nectar=nectar):
+            """Saved the moment the game's Yes is clicked (F5 right after used to lose it, owner 2026-12-09)."""
+            if manual:
+                hours = _manual_hours(ctl, slot, row)
+            else:
+                pos = _priority(ctl).index(nectar) if nectar in _priority(ctl) else 4
+                have = (levels.get(nectar) or 0) + sum(e.get("est", 0) for e in state["planted"].values()
+                                                       if e.get("nectar") == nectar)
+                hours = harvest_hours(row, ctl, have, _min(ctl, nectar, pos))
+            state["planted"][str(slot)] = {"type": row["planter"], "field": field, "nectar": nectar,
+                                           "planted": time.time(), "harvest_at": time.time() + hours * 3600,
+                                           "est": round(hours * 3600 * row["nectar"] / 864, 1)}
+            state["owned"] = sorted(set(state.get("owned", [])) | {row["planter"]})  # for Auto-fill
+            if nectar:
+                state["last"][nectar] = field
+            save(state)
+
+        def refused(slot=slot):  # the game said no after the Yes: it isn't out after all
+            if state["planted"].pop(str(slot), None) is not None:
+                save(state)
+
+        if not _retry(g, ctl, f"Placing the {row['planter']} Planter in {field}",
+                      lambda g, ctl, slot=slot, row=row, field=field, done=placed, no=refused:
+                      place(g, ctl, slot, row["planter"], field, on_placed=done, on_refused=no)):
             state["skip"][row["planter"]] = time.time()  # missing/refused: don't retry it for an hour
             save(state)
-            continue
-        if manual:
-            hours = _manual_hours(ctl, slot, row)
-        else:
-            pos = _priority(ctl).index(nectar) if nectar in _priority(ctl) else 4
-            have = (levels.get(nectar) or 0) + sum(e.get("est", 0) for e in state["planted"].values()
-                                                   if e.get("nectar") == nectar)
-            hours = harvest_hours(row, ctl, have, _min(ctl, nectar, pos))
-        state["planted"][str(slot)] = {"type": row["planter"], "field": field, "nectar": nectar,
-                                       "planted": time.time(), "harvest_at": time.time() + hours * 3600,
-                                       "est": round(hours * 3600 * row["nectar"] / 864, 1)}
-        if nectar:
-            state["last"][nectar] = field
-        save(state)

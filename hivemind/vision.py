@@ -295,7 +295,8 @@ def is_haste(cell):
     mn, mx = reg.min(2), reg.max(2)
     light = ((mn >= 220) & (mx - mn < 14)).sum()
     mid = ((mn >= 90) & (mx <= 205) & (mx - mn < 16)).sum()
-    dark = (mx < 70).sum()
+    # not the right edge: a two-digit stack count's "x" reaches in there (Haste x10 was missed, 2026-12-09)
+    dark = (mx[:, :9] < 70).sum()
     return light >= 180 and mid >= 60 and dark <= 12
 
 

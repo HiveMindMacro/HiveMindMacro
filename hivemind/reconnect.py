@@ -94,69 +94,86 @@ def loaded(g):
         return False
 
 
+def _line_up(g, ctl):
+    """Run forward until stopped (the hive wall), then the same line-up every route home ends with (HOME): back off
+    the wall, right into the red-cannon end wall, back a little more, which leaves you in the lane where each
+    pad's E prompt shows as you walk left (owner, 2026-12-09: reuse what returning from Pine Tree does)."""
+    from .game import HOME
+    from .players import _sweep
+    _sweep(g, "w", 30)
+    g.run_path(HOME)
+
+
+def _read(g):
+    """"mine" (Make Honey), "free" (Claim Hive) or "taken" (anything else: another player's trade prompt)."""
+    text = g.prompt_text()
+    return "mine" if ocr.similar(text, "Make Honey") else "free" if ocr.similar(text, "Claim Hive") else "taken"
+
+
+def _pads(g, ctl, stop_at=None):
+    """Hold left along the lane from the red-cannon end, pad by pad (a pad = an E prompt showing up; a gap of over
+    1.5 pad widths with none counts the pad missed). At each pad (or only at pad `stop_at`) let go and yield
+    (pad number, what it says). Hive slot numbers are these pad numbers: 1 = by the red cannon."""
+    g.moved = True
+    pad, was_on, since, last = 0, False, 0.0, time.time()
+    win.key_down("a")
+    try:
+        while pad < 6 and since < 2.5 * SLOT_GAP * 4:
+            ctl.sleep(0.02)
+            now = time.time()
+            since += g.speed() * (now - last)
+            last = now
+            on = g.e_key()
+            if on and not was_on:
+                pad += 1 + max(0, int(since / 4 / SLOT_GAP - 0.5)) if pad else 1
+                since = 0.0
+                if stop_at is None or pad == stop_at:
+                    win.key_up("a")
+                    ctl.sleep(0.3)
+                    yield pad, _read(g) if g.e_key() else "taken"
+                    win.key_down("a")
+                    last = time.time()
+                elif pad > stop_at:
+                    return
+            was_on = on
+    finally:
+        win.key_up("a")
+
+
 def claim_hive(g, ctl):
-    """After joining: claim your hive slot (settings.hiveSlot), or the first free one if
-    it's taken, as Natro does. From spawn (in front of the hives, facing them): up to the row, into the
-    lane 4.2 tiles off the hives, to the red-cannon end, then sweep left reading each E prompt with OCR.
-    Unclaimed hives say "Claim Hive"; they're counted from the red-cannon end (route slot 1, 2, ...)."""
+    """After joining (owner's route, 2026-12-09): forward to the hive wall, line up like a trip home ends, then
+    left pad by pad to your hive slot (settings.hiveSlot). Free: claim it. Taken: back right to the end wall and
+    left again pad by pad, claiming the first free one (the setting follows)."""
     g.refresh()
     g.focus()  # a freshly launched Roblox window doesn't have keyboard focus
-    want = 7 - g.route_slot()  # left-to-right position: facing the hives, 1 = left ... 6 = right by the red cannon
-    order = sorted(range(1, 7), key=lambda s: (abs(s - want), s))  # wanted slot first, then the nearest
-    for slot in order:  # left-to-right positions; hive slot numbers are 7 - this
-        r = _try_slot(g, ctl, slot)
-        if r == "mine":
-            ctl.log("Already have a hive", "ok")
+    want = max(1, min(6, int(ctl.cfg("settings.hiveSlot", 1) or 1)))
+    _line_up(g, ctl)
+    for pad, r in _pads(g, ctl, stop_at=want):
+        if r in ("mine", "free"):
+            if r == "free":
+                win.tap("e")
+                ctl.sleep(1.5)
+            ctl.log("Already have a hive" if r == "mine" else f"Claimed hive slot {want}", "ok")
             return True
-        if r == "claimed":
-            if slot != want:
-                ctl.log(f"Hive slot {7 - want} was taken; claimed slot {7 - slot}", "warn")
-                set_setting = getattr(ctl, "set_setting", None)
-                if set_setting:
-                    set_setting("settings.hiveSlot", 7 - slot)
-                notify = getattr(ctl, "notify", None)
-                if notify:
-                    notify("disconnects", "Hive slot changed", f"Slot {7 - want} was taken, so it claimed slot {7 - slot} "
-                           "and switched Hive Mind's hive slot to match.", "warn")
-            else:
-                ctl.log(f"Claimed hive slot {7 - slot}", "ok")
+    ctl.log(f"Hive slot {want} is taken: looking for the first free one", "warn")
+    g.walk(60, ["d"])  # back to the red-cannon end wall, still in the lane
+    for pad, r in _pads(g, ctl):
+        if r in ("mine", "free"):
+            if r == "free":
+                win.tap("e")
+                ctl.sleep(1.5)
+            ctl.log(f"Hive slot {want} was taken; {'claimed' if r == 'free' else 'the server kept yours in'} "
+                    f"slot {pad}", "warn")
+            set_setting = getattr(ctl, "set_setting", None)
+            if set_setting:
+                set_setting("settings.hiveSlot", pad)
+            notify = getattr(ctl, "notify", None)
+            if notify:
+                notify("disconnects", "Hive slot changed", f"Slot {want} was taken, so it claimed slot {pad} "
+                       "and switched Hive Mind's hive slot to match.", "warn")
             return True
     ctl.log("No free hive found", "err")
     return False
-
-
-def _to_spawn(g, ctl):
-    """Without a hive, resetting puts you back on the spawn point, camera square to the hive row."""
-    for k in ("esc", "r", "enter"):
-        win.tap(k)
-        ctl.sleep(0.3)
-    ctl.sleep(7)
-
-
-def _try_slot(g, ctl, slot):
-    """From spawn (lined up with left-to-right pad 3, hive slot 4: measured 2026-12-06, the Claim Hive prompt is 12-13
-    tiles straight ahead there and at whole slot widths either side), step sideways to `slot`, then walk
-    up to its hive a tile at a time reading the E prompt. "claimed" / "mine" / None."""
-    _to_spawn(g, ctl)
-    side = (slot - 3) * SLOT_GAP
-    if side:
-        g.walk(abs(side), ["d" if side > 0 else "a"])
-    seen = []
-    for step in range(18):
-        g.walk(1, ["w"])
-        ctl.sleep(0.25)
-        if not g.e_key():
-            continue
-        text = g.prompt_text()
-        seen.append(text)
-        if ocr.similar(text, "Make Honey"):
-            return "mine"
-        if ocr.similar(text, "Claim Hive"):
-            win.tap("e")
-            ctl.sleep(1.5)
-            return "claimed"
-    ctl.log(f"Hive slot {slot}: no Claim Hive prompt (saw {seen or 'no prompts'})", "info")
-    return None
 
 
 def join_url(link, attempt, ctl):

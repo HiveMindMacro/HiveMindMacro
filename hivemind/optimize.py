@@ -123,6 +123,35 @@ def pick_field(slot, hive, bees, current=None):
     return field, why
 
 
+# Planters you keep forever (placing one doesn't use it up). Paper/Ticket/Festive/Sticker are left as you set them.
+KEEP_PLANTERS = ("Plastic", "Candy", "Red Clay", "Blue Clay", "Tacky", "Pesticide", "Heat-Treated", "Hydroponic",
+                 "Petal", "Planter of Plenty")
+
+
+def pick_planters(owned, fields, keep=3):
+    """Which reusable planters to allow (owner, 2026-12-08): the ones you own, minus any that another planter you
+    own beats in every field you allow planters in (Natro's nectar x growth score per field; at least as good
+    everywhere and better somewhere): Plastic loses to everything, Blue Clay to Hydroponic in blue fields.
+    At least `keep` stay allowed so every planter slot can be filled. Returns ({type: allowed}, {type: why off})."""
+    from .planters import DATA
+    sc = {f: {r["planter"]: r["nectar"] * r["speed"] for r in DATA["fields"][f]} for f in fields if f in DATA["fields"]}
+    mine = [p for p in KEEP_PLANTERS if p in owned]
+    beaten = {}
+    for a in mine:
+        if not sc or a not in next(iter(sc.values())):
+            continue  # not in Natro's tables (Planter of Plenty): never switched off
+        b = next((b for b in mine if b != a and b in next(iter(sc.values()))
+                  and all(s[b] >= s[a] for s in sc.values()) and any(s[b] > s[a] for s in sc.values())), None)
+        if b:
+            beaten[a] = f"{b} is as good or better in all your planter fields"
+    avg = lambda p: sum(s.get(p, 3) for s in sc.values()) / max(1, len(sc))
+    for p in sorted(beaten, key=avg, reverse=True):  # too few left for every slot: the best beaten ones come back
+        if len(mine) - len(beaten) >= keep:
+            break
+        del beaten[p]
+    return {p: p in owned and p not in beaten for p in KEEP_PLANTERS}, beaten
+
+
 def optimize_gather(field, harvester, hive, acc=None):
     """Gather settings for a field: Natro's per-field defaults (pattern, size, width, camera turns, sprinkler
     corner, invert: these keep the pattern inside the field), then adjusted for your harvester and hive.

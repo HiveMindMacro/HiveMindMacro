@@ -55,3 +55,27 @@ def craftable(items):
 def missing(items, result):
     """{ingredient: how many more you need} for one craft of `result`."""
     return {k: v - (items.get(k) or 0) for k, v in RECIPES[result].items() if (items.get(k) or 0) < v}
+
+
+def plan(items, name, need, depth=0):
+    """What it takes to have `need` of `name`: {"name", "need", "have", "craft" (how many to make), "can" (how
+    many your items make now), "parts": [the same for each ingredient]}. An ingredient you're short of that is
+    itself craftable is broken down too (What Next? crafting, owner 2026-12-09).
+    ponytail: each branch counts your items on its own, so two branches using the same item (Royal Jelly in
+    many recipes) can both look covered; a shared budget would fix that if it matters."""
+    have = items.get(name) or 0
+    node = {"name": name, "need": need, "have": have, "craft": 0, "can": 0, "parts": []}
+    if name in RECIPES and have < need and depth < 4:
+        node["craft"] = need - have
+        node["can"] = min((items.get(k) or 0) // v for k, v in RECIPES[name].items())
+        node["parts"] = [plan(items, k, v * node["craft"], depth + 1) for k, v in RECIPES[name].items()]
+    return node
+
+
+if __name__ == "__main__":  # self-check: python -m hivemind.crafting
+    t = plan({"Royal Jelly": 100, "Blueberry": 10}, "Purple Potion", 2)
+    assert t["craft"] == 2 and {p["name"] for p in t["parts"]} == {"Neonberry", "Red Extract", "Blue Extract", "Glue"}
+    be = next(p for p in t["parts"] if p["name"] == "Blue Extract")
+    assert be["need"] == 6 and be["craft"] == 6 and next(p for p in be["parts"] if p["name"] == "Blueberry")["need"] == 300
+    assert plan({"Glue": 5}, "Glue", 3)["parts"] == []  # already have enough: nothing to break down
+    print("crafting ok")

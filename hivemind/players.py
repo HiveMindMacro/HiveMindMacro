@@ -76,6 +76,8 @@ def player_list(g, ctl):
                     shown = re.sub(r"[\s@©®]+$", "", lines[i - 1][0]) if i else ""  # drop the badge icon
                     names.append((m.group(1), "" if NAME.fullmatch(shown.replace(" ", "")) else shown))
                     new += 1
+            if not new and len(pngs) > 1:
+                pngs.pop()  # the scroll changed nothing: don't post the same list twice (2026-12-09)
             if not new or len(names) < 6:  # nothing new, or the whole list fit on one screen
                 break
             win.wheel_at(g.x + g.w // 2, g.y + int(g.h * 0.55), -5)
@@ -94,9 +96,15 @@ def pad_owner(text, usernames):
     """The username a pad's prompt names, or None: blue "Send Trade Request to <name>" (E prompt) or the red
     "<name> has Disabled Trade Requests" banner (no E key; trades turned off). Snapped to the People list."""
     m = TRADE_TO.search(text or "") or TRADE_OFF.search(text or "")
-    if not m:
+    if m:
+        raw = m.group(1).strip()
+    elif re.search(r"trade|reques", text or "", re.I):
+        # the prompt read, but mangled before the name ("Send Trade Reques o Sleezy7771", "t034200 joinhs0515",
+        # 2026-12-09: half the reads were thrown away and Sleezy's hive was missed): the name is at the end
+        raw = " ".join(re.sub(r"[^A-Za-z0-9_ ]", "", text).split()[-2:])
+    else:
         return None
-    raw = re.sub(r"\s+", "_", m.group(1).strip()).replace("-", "_")
+    raw = re.sub(r"\s+", "_", raw).replace("-", "_")
     # The closest People-list name (OCR mangles some: "thepiggygamer100" read "thepi9ty_amer100_40"), if close
     # enough; otherwise keep it as read.
     from difflib import SequenceMatcher
@@ -110,7 +118,7 @@ def pad_owner(text, usernames):
     best = max(usernames, key=lambda u: SequenceMatcher(None, norm(raw), norm(u)).ratio(), default=None)
     if best and SequenceMatcher(None, norm(raw), norm(best)).ratio() >= 0.6:
         return best
-    return raw if NAME.fullmatch("@" + raw) else None
+    return raw if m and NAME.fullmatch("@" + raw) else None  # a mangled read only counts if it matched the list
 
 
 def _sweep(g, key, tiles, pos=0.0, on_step=None):
@@ -118,6 +126,7 @@ def _sweep(g, key, tiles, pos=0.0, on_step=None):
     stopping early when pressed against the end of the row (the ground stops moving). Returns where it ended,
     in tiles, + = toward slot 1. on_step(position) is called on every check."""
     sign = 1 if key == "d" else -1
+    g.moved = True  # see Game.from_hive
     done, last, still, prev, stopped_at = 0.0, time.time(), 0, None, 0.0
     win.key_down(key)
     try:
@@ -192,7 +201,10 @@ def hive_owners(g, ctl, usernames, own=None, shots=None):
     pics = {}
 
     def read_pad(here):
-        u = pad_owner(g.prompt_text() if g.e_key() else g.banner_text(), usernames)
+        text = g.prompt_text() if g.e_key() else g.banner_text()
+        u = pad_owner(text, usernames)
+        if text and "honey" not in text.lower():
+            ctl.log(f"Hive walk {here:+.1f} tiles: read {text!r} -> {u}")
         if u:
             seen.setdefault(u, []).append(here)
             pics.setdefault(u, V.to_png(g.shot(0, 0, g.w, g.h)))
@@ -205,6 +217,15 @@ def hive_owners(g, ctl, usernames, own=None, shots=None):
     # Slot from distance, but the order along the row is what's certain: the distance estimate ran short and put
     # two neighbours on one slot (2026-12-08: Romo_01234 at 3 pushed thepiggygamer100 out). So go along the row
     # in order and give each name its estimated slot, or the next one after the previous name if that's taken.
+    # Anyone with a hive is in the server, so a name not in the People list is an OCR misread ("joinhs0515"
+    # read "Zoij", 2026-12-09): give it to the closest People-list player no pad has named yet.
+    from difflib import SequenceMatcher
+    for u in [u for u in seen if u not in usernames]:
+        free = [p for p in usernames if p not in seen and p != own]
+        if free:
+            best = max(free, key=lambda p: SequenceMatcher(None, u.lower(), p.lower()).ratio())
+            seen[best] = seen.pop(u)
+            pics[best] = pics.pop(u)
     found = {}
     if own:
         found[mine] = own
@@ -265,6 +286,10 @@ def send_chat(g, ctl, cmd):
     read = lambda: [t.strip() for t, _ in ocr.read(g.shot(0, 0, g.w, int(g.h * 0.7)), scale=1.5)]
 
     def in_box(lines):  # the chat box line starts with the command ("@ /kick name"; history lines have "name:")
+        # an empty box shows its hint ("To chat click here or press / key"): then it was sent, whatever echo of
+        # the command the history shows (a /ban that worked was reported failed, 2026-12-09)
+        if any("click here" in l.lower() or "press" in l.lower() for l in lines):
+            return False
         for l in lines:
             i = l.find("/")
             if i >= 0 and ":" not in l[:i] and len(l[:i].strip()) <= 2 and ocr.similar(norm(l[i:]), norm(cmd), 0.8):

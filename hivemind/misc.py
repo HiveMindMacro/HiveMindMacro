@@ -320,13 +320,13 @@ def read_bee_card(g, at=None, lines=None):
     if not m:
         return None
     from .scan import bee_name
-    name = bee_name(m.group(1) + " Bee")
-    if not name:  # misread ("a Bee"): treat as a miss so the cell is clicked again on the next pass
-        return None
     # rarity line, matched on word endings too (OCR read "Mythic" as "ythic"), named in full
     rar = {"ommon": "Common", "are": "Rare", "pic": "Epic", "egendary": "Legendary", "ythic": "Mythic", "vent": "Event"}
     rarity = next((("Blue " if "blue" in l.lower() else "Red " if "red" in l.lower() else "") + full
                    for l in lines[1:3] for end, full in rar.items() if re.search(end + r"\b", l, re.I)), "")
+    name = bee_name(m.group(1) + " Bee", rarity or None)  # the rarity narrows the name (a gifted Fuzzy read as Lion)
+    if not name:  # misread ("a Bee"): treat as a miss so the cell is clicked again on the next pass
+        return None
     return {"name": name, "level": int(m.group(2)), "rarity": rarity.strip(), "gifted": "gifted" in text.lower()}
 
 
@@ -354,12 +354,20 @@ def hive_picture(g, ctl):
     if shift is None:
         return {"msg": "Couldn't see your hive from the side (something in the way?). Try again."}
     k = g.h / 1009
+    # How many bees you have: unbought slots are empty, and clicking them never opens a card, so without this
+    # the reader kept retrying them until its time limit (owner, 2026-12-08)
+    try:
+        want = int(json.loads((folder() / "account.json").read_text(encoding="utf-8")).get("beeTotal") or 0)
+    except (OSError, ValueError, TypeError):
+        want = 0
+    want = want or int(ctl.cfg("settings.beeCount", 0) or 0)
+    want = want if 0 < want <= 50 else 50
     cells, t0, limit, last, near = {}, time.time(), 180, None, None  # 3 minutes at most
     for attempt in range(3):
         for slot, x, y in hive_cells_side(g, shift, side):
             if slot in cells:
                 continue
-            if time.time() - t0 > limit:
+            if time.time() - t0 > limit or len(cells) >= want:
                 break
             ctl.status(f"Reading your hive · {len(cells)}/50 bees (pass {attempt + 1})")
             dx, dy = _TRIES[attempt]
@@ -380,18 +388,23 @@ def hive_picture(g, ctl):
                 card["gifted"] = card["gifted"] or bool(gifted_types.get(card["name"]))
                 cells[slot] = card
                 last = bond
-        if len(cells) == 50 or time.time() - t0 > limit:
+        if len(cells) >= want or time.time() - t0 > limit:
             break
     at = _card_x(g)
     if at:  # close the card at the end
         g.quick_click(at[0] + 22, at[1] + 20)
+    if len(cells) >= want:  # every bee you own was found: the cells left over are unbought (empty) slots
+        for slot in range(1, 51):
+            cells.setdefault(slot, {"empty": True})
+    cells = dict(sorted(cells.items()))
     out = folder()
     (out / "hive.json").write_text(json.dumps(cells, indent=1), encoding="utf-8")
     path = out / "hive.png"
     render_hive(cells).save(path)
     gifted = sum(1 for c in cells.values() if c.get("gifted"))
+    bees = sum(1 for c in cells.values() if c.get("name"))
     secs = int(time.time() - t0)
-    return {"msg": f"Read {len(cells)}/50 bees ({gifted} gifted) in {secs // 60}m {secs % 60}s. Saved {path}",
+    return {"msg": f"Read {bees}/{want} bees ({gifted} gifted) in {secs // 60}m {secs % 60}s. Saved {path}",
             "path": str(path)}
 
 
@@ -428,6 +441,7 @@ def render_hive(cells):
     d = ImageDraw.Draw(img)
     big, mid, small = _font(22 * S, True), _font(14 * S, True), _font(11 * S, True)
     bees = [cells.get(s) or cells.get(str(s)) for s in range(1, 51)]
+    bees = [b if b and b.get("name") else None for b in bees]  # {"empty": True} = an unbought slot
     n, gifted_n = sum(1 for b in bees if b), sum(1 for b in bees if b and b.get("gifted"))
     levels = [b["level"] for b in bees if b and b.get("level")]
     d.rectangle([0, 0, w, head], fill=(34, 23, 7, 255))
@@ -554,33 +568,61 @@ def amulet_advice(g, ctl):
 
 def answer_amulet_prompt(g, ctl):
     """If the game is asking keep old / replace and "keep old" is on, click Keep. Returns True if it did."""
-    if not ctl.cfg("settings.amuletKeepOld", True):
-        return False
     c = _find_choice(g)
+    if c and not ctl.cfg("settings.amuletKeepOld", True):
+        from . import pickups  # you choose: the next snapshot (or What Next?) should know your amulets may change
+        if getattr(g, "_amulet_seen", None) != c.get("name"):
+            g._amulet_seen = c.get("name")
+            pickups.event(f"New {c['name']} offered (you choose keep or replace)")
+            ctl.log(f"A new {c['name']} is waiting for keep/replace", "warn")
+        return False
     if not c:
         return False
     g.click_at(*c["keep"])
     ctl.log(f"Amulet prompt ({c['name']}): kept the old one (Settings > Player)", "info")
+    from . import pickups
+    pickups.event(f"New {c['name']} offered; kept the old one")
     return True
 
 
 # ------------------------------------------------------------------ gifted Basic Bee hatcher (untested)
-def hatch(g, ctl):
-    """Use Basic Eggs on one hive slot until a gifted Basic Bee hatches. Safety: refuses unless that slot
-    holds a Basic Bee now (so a good bee is never replaced), and stops at Max eggs or the first gifted."""
+def _hatched_name(g, ctl, secs=2.5):
+    """The bee the game says just hatched, read a few times while the hatch plays (the middle of the screen and
+    the message feed: where the name shows hasn't been seen in game yet, 2026-12-08), or None."""
+    from .scan import bee_name
+    end = time.time() + secs
+    while time.time() < end:
+        for box in ((g.w // 4, g.h // 6, g.w // 2, g.h * 2 // 3), (g.w - 560, g.h - 260, 560, 220)):
+            for t, _ in ocr.read(g.shot(*box), scale=1.5):
+                name = bee_name(t)
+                if name:
+                    ctl.sleep(max(0.0, end - time.time()))  # still let the hatch finish
+                    return name
+        ctl.sleep(0.4)
+    return None
+
+
+def hatch(g, ctl, slot, expect):
+    """Use Basic Eggs on one hive slot until a gifted Basic Bee hatches. The slot and the bee in it are picked
+    from your hive picture in the GUI and confirmed there (owner, 2026-12-08). Safety: before the first egg the
+    slot must still hold the bee you picked (`expect`, its name), so an old hive picture can't make it replace a
+    different bee; stops at Max eggs or the first gifted."""
     from . import scan, vision as V
-    slot = int(ctl.cfg("misc.hatcher.slot", 1))
+    slot = int(slot)
     max_eggs = int(ctl.cfg("misc.hatcher.maxEggs", 50))
     g.reset()
     cell = next(((x, y) for s, x, y in hive_cells(g) if s == slot), None)
+    if cell is None:
+        return {"ok": False, "msg": f"There's no hive slot {slot}."}
     g.click_at(*cell)
     ctl.sleep(0.6)
     card = read_bee_card(g)
     g.close_bee_card()
-    if not card or card["name"] != "Basic Bee":
-        return {"ok": False, "msg": f"Slot {slot} holds {card['name'] if card else 'nothing I can read'}, not a Basic "
-                                    "Bee: the hatcher only replaces Basic Bees."}
-    if card["gifted"]:
+    if not card or card["name"] != expect:
+        return {"ok": False, "msg": f"Slot {slot} holds {card['name'] if card else 'nothing I can read'} now, but your "
+                                    f"hive picture says {expect}. Nothing was hatched: make a new hive picture and "
+                                    "pick again."}
+    if card["name"] == "Basic Bee" and card["gifted"]:
         return {"ok": True, "msg": f"Slot {slot} is already a gifted Basic Bee."}
     for n in range(1, max_eggs + 1):
         oy = g.offset()
@@ -598,15 +640,27 @@ def hatch(g, ctl):
         win.mouse_button(False)
         ctl.sleep(0.6)
         from .planters import _click_word
-        _click_word(g, ctl, ("yes",), (g.w // 2 - 250, g.h // 2 - 80, 500, 200))
-        ctl.sleep(2.5)
+        if not _click_word(g, ctl, ("yes",), (g.w // 2 - 250, g.h // 2 - 80, 500, 200)):
+            g.close_menus()  # don't drag another egg on top of a box that's still open
+            return {"ok": False, "msg": f"The game didn't ask to hatch on slot {slot} (egg {n}); stopped. "
+                                        f"{n - 1} eggs used."}
+        from . import pickups
+        pickups.record("Basic Egg", -1, "hatcher")
+        hatched = _hatched_name(g, ctl)  # also the wait for the hatch to finish
         g.close_menus()
         g.click_at(*cell)
         ctl.sleep(0.6)
         card = read_bee_card(g)
         g.close_bee_card()
-        if card and card["gifted"] and ctl.cfg("misc.hatcher.stopGifted", True):
-            return {"ok": True, "msg": f"Gifted {card['name']} after {n} eggs!"}
+        # A Basic Egg can (rarely) hatch other low bees (owner): keep rolling whatever it gave, as long as the cell
+        # shows the bee the game said hatched; if not, the egg went on another cell. Name not read: only a Basic
+        # Bee in the cell is safe to carry on with.
+        if card and card["name"] != (hatched or "Basic Bee"):
+            return {"ok": False, "msg": f"Slot {slot} shows {card['name']} after egg {n}, but "
+                                        + (f"the game said {hatched} hatched" if hatched else "the hatch couldn't be read")
+                                        + ": the egg may have gone on another cell. Stopped; check your hive."}
+        if card and card["name"] == "Basic Bee" and card["gifted"] and ctl.cfg("misc.hatcher.stopGifted", True):
+            return {"ok": True, "msg": f"Gifted Basic Bee after {n} eggs!"}
     return {"ok": True, "msg": f"Used {max_eggs} eggs, no gifted yet."}
 
 
@@ -644,4 +698,6 @@ def wind_shrine(g, ctl):
         g.click_at(cx + 157, cy + 40)  # + one more
     g.click_at(cx - 72, cy + 116)      # Donate
     ctl.log(f"Wind Shrine: donated {amount} {item}", "ok")
+    from . import pickups
+    pickups.record(item, -amount, "Wind Shrine")
     return True

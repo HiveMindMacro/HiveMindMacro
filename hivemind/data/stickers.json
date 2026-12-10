@@ -1,0 +1,1442 @@
+[
+{
+"name": "Play Button",
+"kind": "Sticker",
+"buff": "+10,000 Capacity"
+},
+{
+"name": "Gamer Chat Icon",
+"kind": "Sticker",
+"buff": "+10,000 Capacity"
+},
+{
+"name": "Flying Rad Bee",
+"kind": "Sticker",
+"buff": "+2% Red Pollen"
+},
+{
+"name": "Flying Ninja Bee",
+"kind": "Sticker",
+"buff": "+0.25% Bee Movespeed"
+},
+{
+"name": "Flying Brave Bee",
+"kind": "Sticker",
+"buff": "+2 Rare Bee Attack"
+},
+{
+"name": "Flying Photon Bee",
+"kind": "Sticker",
+"buff": "+5% Instant Event Bee Conversion"
+},
+{
+"name": "Drooping Stubborn Bee",
+"kind": "Sticker",
+"buff": "+1% Ability Token Lifespan"
+},
+{
+"name": "Wobbly Looker Bee",
+"kind": "Sticker",
+"buff": "+1% Critical Power"
+},
+{
+"name": "Blob Bumble Bee",
+"kind": "Sticker",
+"buff": "+5% Blue Bomb Pollen"
+},
+{
+"name": "Round Rascal Bee",
+"kind": "Sticker",
+"buff": "+5% Red Bomb Pollen"
+},
+{
+"name": "Round Basic Bee",
+"kind": "Sticker",
+"buff": "x3 Common Bee Pollen"
+},
+{
+"name": "Diamond Diamond Bee",
+"kind": "Sticker",
+"buff": "+5% Mutated Bee Convert Rate"
+},
+{
+"name": "4-Pronged Vector Bee",
+"kind": "Sticker",
+"buff": "+1% Mark Ability Pollen"
+},
+{
+"name": "Shocked Hive Slot",
+"kind": "Sticker",
+"buff": "+1% White Pollen"
+},
+{
+"name": "Bear Bee Offer",
+"kind": "Sticker",
+"buff": "+2% Event Bee Pollen"
+},
+{
+"name": "Tabby Scratch",
+"kind": "Sticker",
+"buff": "+10% Scratch Pollen"
+},
+{
+"name": "Tabby From Behind",
+"kind": "Sticker",
+"buff": "+1% Critical Power"
+},
+{
+"name": "Fuzz Bomb",
+"kind": "Sticker",
+"buff": "+5% Buzz Bomb Pollen"
+},
+{
+"name": "Precise Eye",
+"kind": "Sticker",
+"buff": "+1% Super Crit Power"
+},
+{
+"name": "Chef Hat Polar Bear",
+"kind": "Sticker",
+"buff": "+5% Instant Colorless Bee Conversion"
+},
+{
+"name": "Honey Bee Bear",
+"kind": "Sticker",
+"buff": "+2% Honey From Tokens"
+},
+{
+"name": "Bomber Bee Bear",
+"kind": "Sticker",
+"buff": "+5% Buzz Bomb Pollen"
+},
+{
+"name": "Uplooking Bear",
+"kind": "Sticker",
+"buff": "+1% Critical Power"
+},
+{
+"name": "Sitting Green Shirt Bear",
+"kind": "Sticker",
+"buff": "+10,000 Capacity"
+},
+{
+"name": "Shy Brown Bear",
+"kind": "Sticker",
+"buff": "+0.25% Bee Ability Pollen"
+},
+{
+"name": "Sitting Mother Bear",
+"kind": "Sticker",
+"buff": "+0.5% Gifted Bee Pollen"
+},
+{
+"name": "Squashed Head Bear",
+"kind": "Sticker",
+"buff": "+1% Super Critical Power"
+},
+{
+"name": "Stretched Head Bear",
+"kind": "Sticker",
+"buff": "+1% Super Crit Power"
+},
+{
+"name": "Panicked Science Bear",
+"kind": "Sticker",
+"buff": "+5% Mutated Bee Convert Rate"
+},
+{
+"name": "Dapper From Above",
+"kind": "Sticker",
+"buff": "+0.5% Pollen"
+},
+{
+"name": "Sideways Spirit Bear",
+"kind": "Sticker",
+"buff": "+10% Instant Tool Conversion"
+},
+{
+"name": "Glowering Gummy Bear",
+"kind": "Sticker",
+"buff": "+1% Honey Per Goo"
+},
+{
+"name": "Stranded Sun Bear",
+"kind": "Sticker",
+"buff": "+10,000 Capacity"
+},
+{
+"name": "Menacing Mantis",
+"kind": "Sticker",
+"buff": "+5% Pineapple Patch Pollen"
+},
+{
+"name": "Little Scorpion",
+"kind": "Sticker",
+"buff": "+5% Rose Field Pollen"
+},
+{
+"name": "Left Facing Ant",
+"kind": "Sticker",
+"buff": "+1 Legendary Bee Attack"
+},
+{
+"name": "Walking Stick Nymph",
+"kind": "Sticker",
+"buff": "+1% Bee Attack"
+},
+{
+"name": "Forward Facing Spider",
+"kind": "Sticker",
+"buff": "+10% Spider Field Capacity"
+},
+{
+"name": "Forward Facing Aphid",
+"kind": "Sticker",
+"buff": "+1% Bee Attack"
+},
+{
+"name": "Right Facing Stump Snail",
+"kind": "Sticker",
+"buff": "+5% Stump Field Pollen"
+},
+{
+"name": "Standing Bean Bug",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Small Blue Chick",
+"kind": "Sticker",
+"buff": "+2% Blue Pollen"
+},
+{
+"name": "Tadpole",
+"kind": "Sticker",
+"buff": "+3% Bubble Pollen"
+},
+{
+"name": "Happy Fish",
+"kind": "Sticker",
+"buff": "+3% Bubble Pollen"
+},
+{
+"name": "Coiled Snake",
+"kind": "Sticker",
+"buff": "+1 Epic Bee Attack"
+},
+{
+"name": "Standing Caterpillar",
+"kind": "Sticker",
+"buff": "+10% Rare Bee Pollen"
+},
+{
+"name": "Round Green Critter",
+"kind": "Sticker",
+"buff": "+2% Bee Gathering Pollen"
+},
+{
+"name": "Flying Magenta Critter",
+"kind": "Sticker",
+"buff": "+2% Bee Gathering Pollen"
+},
+{
+"name": "Blue Triangle Critter",
+"kind": "Sticker",
+"buff": "+2% Bee Gathering Pollen"
+},
+{
+"name": "Purple Pointed Critter",
+"kind": "Sticker",
+"buff": "+2% Bee Gathering Pollen"
+},
+{
+"name": "Orange Leg Critter",
+"kind": "Sticker",
+"buff": "+2% Bee Gathering Pollen"
+},
+{
+"name": "Green Plus Sign",
+"kind": "Sticker",
+"buff": "+10,000 Capacity"
+},
+{
+"name": "Green Check Mark",
+"kind": "Sticker",
+"buff": "+10,000 Capacity"
+},
+{
+"name": "Red X",
+"kind": "Sticker",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "Alert Icon",
+"kind": "Sticker",
+"buff": "+5% Red Bomb Pollen"
+},
+{
+"name": "Yellow Right Arrow",
+"kind": "Sticker",
+"buff": "+5% Instant Bee Gather Conversion"
+},
+{
+"name": "Yellow Left Arrow",
+"kind": "Sticker",
+"buff": "+5% Instant Bee Gather Conversion"
+},
+{
+"name": "Simple Sun",
+"kind": "Sticker",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "Pink Cupcake",
+"kind": "Sticker",
+"buff": "+0.5% Honey Per Goo"
+},
+{
+"name": "Rubber Duck",
+"kind": "Sticker",
+"buff": "+10% Rare Bee Pollen"
+},
+{
+"name": "Baseball Swing",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Yellow Coffee Mug",
+"kind": "Sticker",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "Launching Rocket",
+"kind": "Sticker",
+"buff": "+15,000 Capacity"
+},
+{
+"name": "Thumbs Up Hand",
+"kind": "Sticker",
+"buff": "+10,000 Capacity"
+},
+{
+"name": "Peace Sign Hand",
+"kind": "Sticker",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "Traffic Light",
+"kind": "Sticker",
+"buff": "+10,000 Capacity"
+},
+{
+"name": "Window",
+"kind": "Sticker",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Simple Skyscraper",
+"kind": "Sticker",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Simple Mountain",
+"kind": "Sticker",
+"buff": "+19% Mountain Top Field Capacity (Listed as 10% in-game)"
+},
+{
+"name": "Pale Heart",
+"kind": "Sticker",
+"buff": "+2% Bee Gathering Pollen"
+},
+{
+"name": "Colorful Buttons",
+"kind": "Sticker",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "Giraffe",
+"kind": "Sticker",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "Silly Tongue",
+"kind": "Sticker",
+"buff": "+2% Honey From Tokens"
+},
+{
+"name": "White Flag",
+"kind": "Sticker",
+"buff": "+2% White Pollen"
+},
+{
+"name": "Pyramid",
+"kind": "Sticker",
+"buff": "+19% Cactus Field Capacity (Listed at 10% in-game)"
+},
+{
+"name": "Tiny House",
+"kind": "Sticker",
+"buff": "+10% Convert Rate At Hive"
+},
+{
+"name": "TNT",
+"kind": "Sticker",
+"buff": "+2% Bomb Pollen"
+},
+{
+"name": "Wishbone",
+"kind": "Sticker",
+"buff": "+1% Critical Power"
+},
+{
+"name": "Yellow Umbrella",
+"kind": "Sticker",
+"buff": "+10% Instant Rare Bee Conversion"
+},
+{
+"name": "Red Palm Hand",
+"kind": "Sticker",
+"buff": "+2% Red Field Capacity"
+},
+{
+"name": "Yellow Sticky Hand",
+"kind": "Sticker",
+"buff": "+0.5 Honey Per Goo"
+},
+{
+"name": "Yellow Walking Wiggly Person",
+"kind": "Sticker",
+"buff": "+5% Movement Collection Pollen"
+},
+{
+"name": "Green SELL",
+"kind": "Sticker",
+"buff": "+10% Convert Rate At Hive"
+},
+{
+"name": "Yellow Hi",
+"kind": "Sticker",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "AFK",
+"kind": "Sticker",
+"buff": "+10% Convert Rate At Hive"
+},
+{
+"name": "Auryn",
+"kind": "Sticker",
+"buff": "+3% Capacity"
+},
+{
+"name": "Pink Chair",
+"kind": "Sticker",
+"buff": "+0.25% Bee Ability Pollen"
+},
+{
+"name": "Doodle S",
+"kind": "Sticker",
+"buff": "+10,000 Capacity"
+},
+{
+"name": "Triple Exclamation",
+"kind": "Sticker",
+"buff": "+1% Critical Power"
+},
+{
+"name": "Eighth Note",
+"kind": "Sticker",
+"buff": "+1% Critical Power"
+},
+{
+"name": "Eviction",
+"kind": "Sticker",
+"buff": "+20,000 Capacity"
+},
+{
+"name": "Fork And Knife",
+"kind": "Sticker",
+"buff": "+2% White Field Capacity"
+},
+{
+"name": "Shining Halo",
+"kind": "Sticker",
+"buff": "+0.5% Pollen"
+},
+{
+"name": "Rhubarb",
+"kind": "Sticker",
+"buff": "+2% Bee Gathering Pollen"
+},
+{
+"name": "Sprout",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Palm Tree",
+"kind": "Sticker",
+"buff": "+19% Coconut Field Capacity (listed as 10% in-game)"
+},
+{
+"name": "Jack-O-Lantern",
+"kind": "Sticker",
+"buff": "+19% Pumpkin Patch Capacity (listed as 10% in-game)"
+},
+{
+"name": "Lightning",
+"kind": "Sticker",
+"buff": "+1% Tool Swing Speed"
+},
+{
+"name": "Simple Cloud",
+"kind": "Sticker",
+"buff": "+1% White Pollen"
+},
+{
+"name": "Grey Raining Cloud",
+"kind": "Sticker",
+"buff": "+2% Blue Pollen"
+},
+{
+"name": "Tornado",
+"kind": "Sticker",
+"buff": "+10% Tornado Pollen"
+},
+{
+"name": "Small Flame",
+"kind": "Sticker",
+"buff": "+3% Flame Pollen"
+},
+{
+"name": "Dark Flame",
+"kind": "Sticker",
+"buff": "+3% Flame Pollen"
+},
+{
+"name": "Small Shield",
+"kind": "Sticker",
+"buff": "+0.5% Dodge Chance"
+},
+{
+"name": "Robot Head",
+"kind": "Sticker",
+"buff": "+1% Duped Ability Pollen"
+},
+{
+"name": "Cyan Hilted Sword",
+"kind": "Sticker",
+"buff": "+2% Bee Attack"
+},
+{
+"name": "Cool Backpack",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Standing Beekeeper",
+"kind": "Sticker",
+"buff": "+2% White Pollen"
+},
+{
+"name": "Red Wailing Cry",
+"kind": "Sticker",
+"buff": "+2% Instant Red Bee Conversion"
+},
+{
+"name": "Hourglass",
+"kind": "Sticker",
+"buff": "+20,000 Capacity"
+},
+{
+"name": "Atom Symbol",
+"kind": "Sticker",
+"buff": "+5% Instant Bomb Conversion"
+},
+{
+"name": "Barcode",
+"kind": "Sticker",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "Wall Crack",
+"kind": "Sticker",
+"buff": "+10% Colorless Bee Convert Rate"
+},
+{
+"name": "Green Circle",
+"kind": "Sticker",
+"buff": "+1% Critical Power "
+},
+{
+"name": "Blue Square",
+"kind": "Sticker",
+"buff": "+2% Critical Power"
+},
+{
+"name": "Black Diamond",
+"kind": "Sticker",
+"buff": "+3% Critical Power"
+},
+{
+"name": "Waxing Crescent Moon",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Glowing Smile",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Saturn",
+"kind": "Sticker",
+"buff": "+1% Mark Ability Pollen"
+},
+{
+"name": "Black Star",
+"kind": "Sticker",
+"buff": "+3% Bomb Pollen"
+},
+{
+"name": "Cyan Star",
+"kind": "Sticker",
+"buff": "+3% Instant Gifted Bee Conversion"
+},
+{
+"name": "Shining Star",
+"kind": "Sticker",
+"buff": "+0.5% Gifted Bee Pollen"
+},
+{
+"name": "Grey Diamond Logo",
+"kind": "Sticker",
+"buff": "+2% Event Bee Pollen"
+},
+{
+"name": "Orphan Dog",
+"kind": "Sticker",
+"buff": "+2% Bee Gathering Pollen"
+},
+{
+"name": "Pizza Delivery Man",
+"kind": "Sticker",
+"buff": "+10% Red Bee Convert Rate"
+},
+{
+"name": "Interrobang Block",
+"kind": "Sticker",
+"buff": "+1% Critical Power"
+},
+{
+"name": "Theatrical Intruder",
+"kind": "Sticker",
+"buff": "+1% Bee Attack"
+},
+{
+"name": "Desperate Booth",
+"kind": "Sticker",
+"buff": "+2% Honey From Tokens"
+},
+{
+"name": "Built Ship",
+"kind": "Sticker",
+"buff": "+2% Blue Field Capacity"
+},
+{
+"name": "Grey Shape Companion",
+"kind": "Sticker",
+"buff": "+2% Honey From Tokens"
+},
+{
+"name": "Evil Pig",
+"kind": "Sticker",
+"buff": "+1 Epic Bee Attack"
+},
+{
+"name": "Waving Townsperson",
+"kind": "Sticker",
+"buff": "+10% Blue Bee Convert Rate"
+},
+{
+"name": "Cop And Robber",
+"kind": "Sticker",
+"buff": "+0.5 Blue Bee Attack"
+},
+{
+"name": "Tough Potato",
+"kind": "Sticker",
+"buff": "+1% Bee Attack"
+},
+{
+"name": "Young Elf",
+"kind": "Sticker",
+"buff": "+2% Ungifted Bee Pollen"
+},
+{
+"name": "Shrugging Heart",
+"kind": "Sticker",
+"buff": "+2% Red Pollen"
+},
+{
+"name": "Classic Killroy",
+"kind": "Sticker",
+"buff": "+1% White Pollen"
+},
+{
+"name": "Killroy With Hair",
+"kind": "Sticker",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "Taunting Doodle Person",
+"kind": "Sticker",
+"buff": "+1% Critical Power"
+},
+{
+"name": "Prehistoric Hand",
+"kind": "Sticker",
+"buff": "+20% Convert Rate"
+},
+{
+"name": "Prehistoric Boar",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Red Doodle Person",
+"kind": "Sticker",
+"buff": "+2% Red Field Capacity"
+},
+{
+"name": "Pearl Girl",
+"kind": "Sticker",
+"buff": "+2% White Field Capacity"
+},
+{
+"name": "Abstract Color Painting",
+"kind": "Sticker",
+"buff": "+20,000 Capacity"
+},
+{
+"name": "Prism Painting",
+"kind": "Sticker",
+"buff": "+5% Legendary Bee Pollen"
+},
+{
+"name": "Banana Painting",
+"kind": "Sticker",
+"buff": "+5% Legendary Bee Pollen"
+},
+{
+"name": "Moai",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Nessie",
+"kind": "Sticker",
+"buff": "+2% Event Bee Pollen"
+},
+{
+"name": "Ionic Column Top",
+"kind": "Sticker",
+"buff": "+20,000 Capacity"
+},
+{
+"name": "Ionic Column Middle",
+"kind": "Sticker",
+"buff": "+20,000 Capacity"
+},
+{
+"name": "Ionic Column Base",
+"kind": "Sticker",
+"buff": "+20,000 Capacity"
+},
+{
+"name": "Orange Step Array",
+"kind": "Sticker",
+"buff": "+5 Convert Amount"
+},
+{
+"name": "Orange Green Tri Deco",
+"kind": "Sticker",
+"buff": "+5 Convert Amount"
+},
+{
+"name": "Orange Swirled Marble",
+"kind": "Sticker",
+"buff": "+3% Flame Pollen"
+},
+{
+"name": "Blue And Green Marble",
+"kind": "Sticker",
+"buff": "+2% Blue Pollen"
+},
+{
+"name": "Yellow Swirled Marble",
+"kind": "Sticker",
+"buff": "+0.5% Honey Per Pollen"
+},
+{
+"name": "Diamond Cluster",
+"kind": "Sticker",
+"buff": "+15% Convert Rate"
+},
+{
+"name": "Diamond Trim",
+"kind": "Sticker",
+"buff": "+0.5% Honey Per Pollen"
+},
+{
+"name": "Cyan Decorative Border",
+"kind": "Sticker",
+"buff": "+0.5% Honey Per Pollen"
+},
+{
+"name": "Left Gold Swirl Fleuron",
+"kind": "Sticker",
+"buff": "+0.5% Honey Per Pollen"
+},
+{
+"name": "Right Gold Swirl Fleuron",
+"kind": "Sticker",
+"buff": "+0.5% Honey Per Pollen"
+},
+{
+"name": "Left Shining Diamond Fleuron",
+"kind": "Sticker",
+"buff": "+0.5% Honey Per Pollen"
+},
+{
+"name": "Right Shining Diamond Fleuron",
+"kind": "Sticker",
+"buff": "+0.5% Honey Per Pollen"
+},
+{
+"name": "Left Mythic Gem Fleuron",
+"kind": "Sticker",
+"buff": "+0.5% Honey Per Pollen"
+},
+{
+"name": "Right Mythic Gem Fleuron",
+"kind": "Sticker",
+"buff": "+0.5% Honey Per Pollen"
+},
+{
+"name": "Purple Fleuron",
+"kind": "Sticker",
+"buff": "+1% Super Crit Power"
+},
+{
+"name": "Royal Symbol",
+"kind": "Sticker",
+"buff": "+1% Super Crit Power"
+},
+{
+"name": "Royal Bear",
+"kind": "Sticker",
+"buff": "+1% Super Crit Power"
+},
+{
+"name": "Mythic M",
+"kind": "Sticker",
+"buff": "+1% Mythic Bee Pollen"
+},
+{
+"name": "Satisfying Nectar Icon",
+"kind": "Sticker",
+"buff": "+2% White Pollen"
+},
+{
+"name": "Refreshing Nectar Icon",
+"kind": "Sticker",
+"buff": "+1% Unique Instant Conversion"
+},
+{
+"name": "Motivating Nectar Icon",
+"kind": "Sticker",
+"buff": "+0.25% Bee Ability Rate"
+},
+{
+"name": "Invigorating Nectar Icon",
+"kind": "Sticker",
+"buff": "+2% Red Pollen"
+},
+{
+"name": "Comforting Nectar Icon",
+"kind": "Sticker",
+"buff": "+2% Blue Pollen"
+},
+{
+"name": "Small Tickseed",
+"kind": "Sticker",
+"buff": "+5% Sunflower Field Pollen"
+},
+{
+"name": "Small White Daisy",
+"kind": "Sticker",
+"buff": "+1% White Pollen"
+},
+{
+"name": "Small Pink Tulip",
+"kind": "Sticker",
+"buff": "+5% Mushroom Field Pollen"
+},
+{
+"name": "Small Dandelion",
+"kind": "Sticker",
+"buff": "+5% Dandelion Field Pollen"
+},
+{
+"name": "Purple 4-Point Flower",
+"kind": "Sticker",
+"buff": "+1% Super Crit Power"
+},
+{
+"name": "Spore Covered Puffshroom",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "White Button Mushroom",
+"kind": "Sticker",
+"buff": "+25% Common Bee Pollen"
+},
+{
+"name": "Fly Agaric Mushroom",
+"kind": "Sticker",
+"buff": "+10% Rare Bee Pollen"
+},
+{
+"name": "Porcini Mushroom",
+"kind": "Sticker",
+"buff": "+5% Epic Bee Pollen"
+},
+{
+"name": "Oiler Mushroom",
+"kind": "Sticker",
+"buff": "+5% Epic Bee Pollen"
+},
+{
+"name": "Morel Mushroom",
+"kind": "Sticker",
+"buff": "+10% Rare Bee Pollen"
+},
+{
+"name": "Chanterelle Mushroom",
+"kind": "Sticker",
+"buff": "+5% Epic Bee Pollen"
+},
+{
+"name": "Shiitake Mushroom",
+"kind": "Sticker",
+"buff": "+1% Event Bee Pollen"
+},
+{
+"name": "Black Truffle Mushroom",
+"kind": "Sticker",
+"buff": "+5% Legendary Bee Pollen"
+},
+{
+"name": "Prismatic Mushroom",
+"kind": "Sticker",
+"buff": "+1% Mythic Bee Pollen"
+},
+{
+"name": "Blowing Leaf",
+"kind": "Sticker",
+"buff": "+1% White Pollen"
+},
+{
+"name": "Cordate Leaf",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Cunate Leaf",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Elliptic Leaf",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Hastate Leaf",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Lanceolate Leaf",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Lyrate Leaf",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Oblique Leaf",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Rhomboid Leaf",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Reniform Leaf",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Spatulate Leaf",
+"kind": "Sticker",
+"buff": "+1% Capacity"
+},
+{
+"name": "Scooper",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Rake",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Clippers",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Magnet",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Vacuum",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Super-Scooper",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Pulsar",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Electro-Magnet",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Scissors",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Honey Dipper",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Bubble Wand",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Scythe",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Golden Rake",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Spark Staff",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Porcelain Dipper",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Petal Wand",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Tide Popper",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Dark Scythe",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Gummyballer",
+"kind": "Sticker",
+"buff": "+2% Pollen From Tools"
+},
+{
+"name": "Capricorn Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Aquarius Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Pisces Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Aries Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Taurus Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Gemini Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Cancer Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Leo Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Virgo Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Libra Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Scorpio Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Sagittarius Star Sign",
+"kind": "Sticker",
+"buff": "+2% Capacity"
+},
+{
+"name": "Sunflower Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Sunflower Field Pollen"
+},
+{
+"name": "Dandelion Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Dandelion Field Pollen"
+},
+{
+"name": "Mushroom Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Mushroom Field Pollen"
+},
+{
+"name": "Blue Flower Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Blue Flower Field Pollen"
+},
+{
+"name": "Clover Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Clover Field Pollen"
+},
+{
+"name": "Strawberry Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Strawberry Field Pollen"
+},
+{
+"name": "Spider Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Spider Field Pollen"
+},
+{
+"name": "Bamboo Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Bamboo Field Pollen"
+},
+{
+"name": "Pineapple Patch Stamp",
+"kind": "Sticker",
+"buff": "+10% Pineapple Patch Pollen"
+},
+{
+"name": "Stump Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Stump Field Pollen"
+},
+{
+"name": "Cactus Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Cactus Field Pollen"
+},
+{
+"name": "Pumpkin Patch Stamp",
+"kind": "Sticker",
+"buff": "+10% Pumpkin Patch Pollen"
+},
+{
+"name": "Pine Tree Forest Stamp",
+"kind": "Sticker",
+"buff": "+10% Pine Tree Forest Pollen"
+},
+{
+"name": "Rose Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Rose Field Pollen"
+},
+{
+"name": "Hub Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Hub Field Pollen"
+},
+{
+"name": "Mountain Top Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Mountain Top Field Pollen"
+},
+{
+"name": "Pepper Patch Stamp",
+"kind": "Sticker",
+"buff": "+10% Pepper Patch Pollen"
+},
+{
+"name": "Coconut Field Stamp",
+"kind": "Sticker",
+"buff": "+10% Coconut Field Pollen"
+},
+{
+"name": "Ant Field Stamp",
+"kind": "Sticker",
+"buff": "+0.5% Bee Attack"
+},
+{
+"name": "Green Beesmas Light",
+"kind": "Sticker",
+"buff": "+1% Critical Power"
+},
+{
+"name": "Blue Beesmas Light",
+"kind": "Sticker",
+"buff": "+2% Blue Pollen"
+},
+{
+"name": "Red Beesmas Light",
+"kind": "Sticker",
+"buff": "+2% Red Pollen"
+},
+{
+"name": "Yellow Beesmas Light",
+"kind": "Sticker",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "Critter In A Stocking",
+"kind": "Sticker",
+"buff": "+2% Bee Gathering Pollen"
+},
+{
+"name": "Flying Festive Bee",
+"kind": "Sticker",
+"buff": "+10% Red Bee Convert Rate"
+},
+{
+"name": "Flying Bee Bear",
+"kind": "Sticker",
+"buff": "+1% Event Bee Pollen"
+},
+{
+"name": "Party Robo Bear",
+"kind": "Sticker",
+"buff": "+1% Duped Ability Pollen"
+},
+{
+"name": "Festive Pufferfish",
+"kind": "Sticker",
+"buff": "+2% Bomb Pollen"
+},
+{
+"name": "Festive Pea",
+"kind": "Sticker",
+"buff": "+1% Gifted Bee Attack"
+},
+{
+"name": "BBM From Below",
+"kind": "Sticker",
+"buff": "x1.01 Pollen"
+},
+{
+"name": "Bear Bee Voucher",
+"kind": "Voucher",
+"buff": "+0.5% Pollen"
+},
+{
+"name": "Cub Buddy Voucher",
+"kind": "Voucher",
+"buff": "+2% Honey From Tokens"
+},
+{
+"name": "x2 Bee Gather Voucher",
+"kind": "Voucher",
+"buff": "+2% Bee Gather Pollen"
+},
+{
+"name": "x2 Convert Speed Voucher",
+"kind": "Voucher",
+"buff": "+10% Convert Rate"
+},
+{
+"name": "Offline Voucher",
+"kind": "Voucher",
+"buff": "+5% Epic Bee Pollen"
+},
+{
+"name": "Ticket Voucher",
+"kind": "Voucher",
+"buff": "+1% Ticket Chance"
+},
+{
+"name": "Basic Red Hive Skin",
+"kind": "Hive",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Basic Blue Hive Skin",
+"kind": "Hive",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Basic Pink Hive Skin",
+"kind": "Hive",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Basic Green Hive Skin",
+"kind": "Hive",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Basic White Hive Skin",
+"kind": "Hive",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Basic Black Hive Skin",
+"kind": "Hive",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Wavy Yellow Hive Skin",
+"kind": "Hive",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Wavy Cyan Hive Skin",
+"kind": "Hive",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Wavy Purple Hive Skin",
+"kind": "Hive",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Wavy Festive Hive Skin",
+"kind": "Hive",
+"buff": "+1% Honey At Hive"
+},
+{
+"name": "Wavy Doodle Hive Skin",
+"kind": "Hive",
+"buff": "+10,000 Capacity"
+},
+{
+"name": "Brown Cub Skin",
+"kind": "Cub",
+"buff": ""
+},
+{
+"name": "Robo Cub Skin",
+"kind": "Cub",
+"buff": ""
+},
+{
+"name": "Stick Cub Skin",
+"kind": "Cub",
+"buff": ""
+},
+{
+"name": "Star Cub Skin",
+"kind": "Cub",
+"buff": ""
+},
+{
+"name": "Noob Cub Skin",
+"kind": "Cub",
+"buff": ""
+},
+{
+"name": "Bee Cub Skin",
+"kind": "Cub",
+"buff": ""
+},
+{
+"name": "Gingerbread Cub Skin",
+"kind": "Cub",
+"buff": ""
+},
+{
+"name": "Snow Cub Skin",
+"kind": "Cub",
+"buff": ""
+},
+{
+"name": "Peppermint Robo Cub Skin",
+"kind": "Cub",
+"buff": ""
+},
+{
+"name": "Doodle Cub Skin",
+"kind": "Cub",
+"buff": ""
+}
+]

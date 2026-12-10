@@ -1,0 +1,8486 @@
+{
+ "lines": {
+  "blackBear": {
+   "name": "Black Bear",
+   "unlock": "None (start area)",
+   "quests": [
+    {
+     "n": 1,
+     "name": "Sunflower Start",
+     "objs": [
+      {
+       "text": "Collect 100 Pollen from the Sunflower Field.",
+       "amount": 100
+      }
+     ],
+     "rewards": [
+      "200 Honey"
+     ]
+    },
+    {
+     "n": 2,
+     "name": "Dandelion Deed",
+     "objs": [
+      {
+       "text": "Collect 250 Pollen from the Dandelion Field.",
+       "amount": 250
+      }
+     ],
+     "rewards": [
+      "400 Honey"
+     ]
+    },
+    {
+     "n": 3,
+     "name": "Pollen Fetcher",
+     "objs": [
+      {
+       "text": "Collect 500 Pollen.",
+       "amount": 500
+      }
+     ],
+     "rewards": [
+      "500 Honey"
+     ]
+    },
+    {
+     "n": 4,
+     "name": "Red Request",
+     "objs": [
+      {
+       "text": "Collect 600 Red Pollen.",
+       "amount": 600
+      }
+     ],
+     "rewards": [
+      "650 Honey"
+     ]
+    },
+    {
+     "n": 5,
+     "name": "Into The Blue",
+     "objs": [
+      {
+       "text": "Collect 1000 Blue Pollen.",
+       "amount": 1000
+      }
+     ],
+     "rewards": [
+      "750 Honey"
+     ]
+    },
+    {
+     "n": 6,
+     "name": "Variety Fetcher",
+     "objs": [
+      {
+       "text": "Collect 1,000 Pollen from the Mushroom Field.",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 1,000 Pollen from the Blue Flower Field.",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 1,000 Pollen from the Clover Field.",
+       "amount": 1000
+      }
+     ],
+     "rewards": [
+      "1,000 Honey",
+      "1 Silver Egg"
+     ]
+    },
+    {
+     "n": 7,
+     "name": "Bamboo Boogie",
+     "objs": [
+      {
+       "text": "Collect 4,000 Pollen from the Bamboo Field.",
+       "amount": 4000
+      }
+     ],
+     "rewards": [
+      "2,100 Honey"
+     ]
+    },
+    {
+     "n": 8,
+     "name": "Red Request 2",
+     "objs": [
+      {
+       "text": "Collect 5,000 Red Pollen.",
+       "amount": 5000
+      }
+     ],
+     "rewards": [
+      "2,500 Honey"
+     ]
+    },
+    {
+     "n": 9,
+     "name": "Cobweb Sweeper",
+     "objs": [
+      {
+       "text": "Collect 6,000 Pollen from the Spider Field.",
+       "amount": 6000
+      }
+     ],
+     "rewards": [
+      "3,200 Honey"
+     ]
+    },
+    {
+     "n": 10,
+     "name": "Leisure Loot",
+     "objs": [
+      {
+       "text": "Collect 3,000 Pollen from the Dandelion Field.",
+       "amount": 3000
+      },
+      {
+       "text": "Collect 3,000 Pollen from the Sunflower Field.",
+       "amount": 3000
+      },
+      {
+       "text": "Collect 3,000 Pollen from the Mushroom Field.",
+       "amount": 3000
+      },
+      {
+       "text": "Collect 3,000 Pollen from the Blue Flower Field.",
+       "amount": 3000
+      }
+     ],
+     "rewards": [
+      "10,000 Honey"
+     ]
+    },
+    {
+     "n": 11,
+     "name": "White Pollen Wrangler",
+     "objs": [
+      {
+       "text": "Collect 10,000 White Pollen.",
+       "amount": 10000
+      }
+     ],
+     "rewards": [
+      "7,500 Honey"
+     ]
+    },
+    {
+     "n": 12,
+     "name": "Pineapple Picking",
+     "objs": [
+      {
+       "text": "Collect 13,000 Pollen from Pineapple Patch.",
+       "amount": 13000
+      }
+     ],
+     "rewards": [
+      "10,500 Honey"
+     ]
+    },
+    {
+     "n": 13,
+     "name": "Pollen Fetcher 2",
+     "objs": [
+      {
+       "text": "Collect 16,000 Pollen.",
+       "amount": 16000
+      }
+     ],
+     "rewards": [
+      "12,000 Honey"
+     ]
+    },
+    {
+     "n": 14,
+     "name": "Weed Wacker",
+     "objs": [
+      {
+       "text": "Collect 10,000 Pollen from the Strawberry Field.",
+       "amount": 10000
+      },
+      {
+       "text": "Collect 10,000 Pollen from the Bamboo Field.",
+       "amount": 10000
+      },
+      {
+       "text": "Collect 10,000 Pollen from the Clover Field.",
+       "amount": 10000
+      }
+     ],
+     "rewards": [
+      "25,000 Honey"
+     ]
+    },
+    {
+     "n": 15,
+     "name": "Red + Blue = Gold",
+     "objs": [
+      {
+       "text": "Collect 25,000 Blue Pollen.",
+       "amount": 25000
+      },
+      {
+       "text": "Collect 25,000 Red Pollen.",
+       "amount": 25000
+      }
+     ],
+     "rewards": [
+      "25,000 Honey",
+      "1 Gold Egg"
+     ]
+    },
+    {
+     "n": 16,
+     "name": "Colorless Collection",
+     "objs": [
+      {
+       "text": "Collect 50,000 White Pollen.",
+       "amount": 50000
+      }
+     ],
+     "rewards": [
+      "35,000 Honey"
+     ]
+    },
+    {
+     "n": 17,
+     "name": "Spirit Of Springtime",
+     "objs": [
+      {
+       "text": "Collect 30,000 Pollen from the Strawberry Field.",
+       "amount": 30000
+      },
+      {
+       "text": "Collect 30,000 Pollen from the Sunflower Field.",
+       "amount": 30000
+      }
+     ],
+     "rewards": [
+      "44,000 Honey"
+     ]
+    },
+    {
+     "n": 18,
+     "name": "Weed Wacker 2",
+     "objs": [
+      {
+       "text": "Collect 40,000 Pollen from the Dandelion Field.",
+       "amount": 40000
+      },
+      {
+       "text": "Collect 40,000 Pollen from the Bamboo Field.",
+       "amount": 40000
+      }
+     ],
+     "rewards": [
+      "50,000 Honey"
+     ]
+    },
+    {
+     "n": 19,
+     "name": "Pollen Fetcher 3",
+     "objs": [
+      {
+       "text": "Collect 100,000 Pollen.",
+       "amount": 100000
+      }
+     ],
+     "rewards": [
+      "50,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 20,
+     "name": "Lucky Landscaping",
+     "objs": [
+      {
+       "text": "Collect 100,000 Pollen from the Clover Field.",
+       "amount": 100000
+      }
+     ],
+     "rewards": [
+      "75,000 Honey"
+     ]
+    },
+    {
+     "n": 21,
+     "name": "Azure Adventure",
+     "objs": [
+      {
+       "text": "Collect 150,000 Blue Pollen.",
+       "amount": 150000
+      }
+     ],
+     "rewards": [
+      "100,000 Honey"
+     ]
+    },
+    {
+     "n": 22,
+     "name": "Pink Pineapples",
+     "objs": [
+      {
+       "text": "Collect 80,000 Red Pollen.",
+       "amount": 80000
+      },
+      {
+       "text": "Collect 80,000 Pollen from the Pineapple Patch.",
+       "amount": 80000
+      }
+     ],
+     "rewards": [
+      "122,000 Honey"
+     ]
+    },
+    {
+     "n": 23,
+     "name": "Blue Mushrooms",
+     "objs": [
+      {
+       "text": "Collect 100,000 Pollen from the Blue Flower Field.",
+       "amount": 100000
+      },
+      {
+       "text": "Collect 100,000 Pollen from the Mushroom Field.",
+       "amount": 100000
+      }
+     ],
+     "rewards": [
+      "150,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 24,
+     "name": "Cobweb Sweeper 2",
+     "objs": [
+      {
+       "text": "Collect 250,000 Pollen from the Spider Field.",
+       "amount": 250000
+      }
+     ],
+     "rewards": [
+      "185,000 Honey"
+     ]
+    },
+    {
+     "n": 25,
+     "name": "Rojo-A-Go-Go",
+     "objs": [
+      {
+       "text": "Collect 300,000 Red Pollen.",
+       "amount": 300000
+      },
+      {
+       "text": "Collect 8 Pollen from the Cactus Field.",
+       "amount": 8
+      }
+     ],
+     "rewards": [
+      "200,000 Honey"
+     ]
+    },
+    {
+     "n": 26,
+     "name": "Pumpkin Plower",
+     "objs": [
+      {
+       "text": "Collect 315,000 Pollen from the Pumpkin Patch.",
+       "amount": 315000
+      }
+     ],
+     "rewards": [
+      "225,000 Honey"
+     ]
+    },
+    {
+     "n": 27,
+     "name": "Pollen Fetcher 4",
+     "objs": [
+      {
+       "text": "Collect 375,000 Pollen.",
+       "amount": 375000
+      }
+     ],
+     "rewards": [
+      "250,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 28,
+     "name": "Bouncing Around Biomes",
+     "objs": [
+      {
+       "text": "Collect 180,000 Pollen from the Pine Tree Forest.",
+       "amount": 180000
+      },
+      {
+       "text": "Collect 180,000 Pollen from the Cactus Field.",
+       "amount": 180000
+      }
+     ],
+     "rewards": [
+      "275,000 Honey"
+     ]
+    },
+    {
+     "n": 29,
+     "name": "Blue Pineapples",
+     "objs": [
+      {
+       "text": "Collect 200,000 Blue Pollen.",
+       "amount": 200000
+      },
+      {
+       "text": "Collect 200,000 Pollen from the Pineapple Patch.",
+       "amount": 200000
+      }
+     ],
+     "rewards": [
+      "300,000 Honey"
+     ]
+    },
+    {
+     "n": 30,
+     "name": "Rose Request",
+     "objs": [
+      {
+       "text": "Collect 450,000 Pollen from the Rose Field.",
+       "amount": 450000
+      }
+     ],
+     "rewards": [
+      "320,000 Honey"
+     ]
+    },
+    {
+     "n": 31,
+     "name": "Search For The White Clover",
+     "objs": [
+      {
+       "text": "Collect 300,000 White Pollen.",
+       "amount": 300000
+      },
+      {
+       "text": "Collect 200,000 Pollen from the Clover Field.",
+       "amount": 200000
+      }
+     ],
+     "rewards": [
+      "350,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 32,
+     "name": "Stomping Grounds",
+     "objs": [
+      {
+       "text": "Collect 100,000 Pollen from the Sunflower Field.",
+       "amount": 100000
+      },
+      {
+       "text": "Collect 100,000 Pollen from the Dandelion Field.",
+       "amount": 100000
+      },
+      {
+       "text": "Collect 100,000 Pollen from the Mushroom Field.",
+       "amount": 100000
+      },
+      {
+       "text": "Collect 100,000 Pollen from the Blue Flower Field.",
+       "amount": 100000
+      }
+     ],
+     "rewards": [
+      "400,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 33,
+     "name": "Collecting Cliffside",
+     "objs": [
+      {
+       "text": "Collect 250,000 Pollen from the Strawberry Field.",
+       "amount": 250000
+      },
+      {
+       "text": "Collect 250,000 Pollen from the Spider Field.",
+       "amount": 250000
+      },
+      {
+       "text": "Collect 250,000 Pollen from the Bamboo Field.",
+       "amount": 250000
+      }
+     ],
+     "rewards": [
+      "450,000 Honey",
+      "2 Royal Jelly"
+     ]
+    },
+    {
+     "n": 34,
+     "name": "Mountain Meandering",
+     "objs": [
+      {
+       "text": "Collect 275,000 Pollen from the Rose Field.",
+       "amount": 275000
+      },
+      {
+       "text": "Collect 275,000 Pollen from the Pine Tree Forest.",
+       "amount": 275000
+      },
+      {
+       "text": "Collect 275,000 Pollen from the Pumpkin Patch.",
+       "amount": 275000
+      },
+      {
+       "text": "Collect 275,000 Pollen from the Cactus Field.",
+       "amount": 275000
+      },
+      {
+       "text": "Collect 275,000 Pollen from the Pineapple Field.",
+       "amount": 275000
+      }
+     ],
+     "rewards": [
+      "500,000 Honey",
+      "3 Royal Jelly"
+     ]
+    },
+    {
+     "n": 35,
+     "name": "Quest Of Legends",
+     "objs": [
+      {
+       "text": "Collect 500,000 White Pollen.",
+       "amount": 500000
+      },
+      {
+       "text": "Collect 500,000 Red Pollen.",
+       "amount": 500000
+      },
+      {
+       "text": "Collect 500,000 Blue Pollen.",
+       "amount": 500000
+      }
+     ],
+     "rewards": [
+      "1,000,000 Honey",
+      "1 Diamond Egg"
+     ]
+    },
+    {
+     "n": 36,
+     "name": "High Altitude",
+     "objs": [
+      {
+       "text": "Collect 500,000 Pollen from the Clover Field.",
+       "amount": 500000
+      },
+      {
+       "text": "Collect 750,000 Pollen from the Mountain Top Field.",
+       "amount": 750000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "1 Field Dice",
+      "650,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 37,
+     "name": "Blissfully Blue",
+     "objs": [
+      {
+       "text": "Collect 1,400,000 Blue Pollen.",
+       "amount": 1400000
+      },
+      {
+       "text": "Collect 800,000 Pollen from the Bamboo Field.",
+       "amount": 800000
+      },
+      {
+       "text": "Collect 500,000 Pollen from the Blue Flower Field.",
+       "amount": 500000
+      },
+      {
+       "text": "Collect 50,000 Blue Pollen from the Pineapple Patch.",
+       "amount": 50000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "30 Blueberry",
+      "700,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 38,
+     "name": "Rouge Round-up",
+     "objs": [
+      {
+       "text": "Collect 1,600,000 Red Pollen.",
+       "amount": 1600000
+      },
+      {
+       "text": "Collect 900,000 Pollen from the Rose Field.",
+       "amount": 900000
+      },
+      {
+       "text": "Collect 700,000 Pollen from the Strawberry Field.",
+       "amount": 700000
+      },
+      {
+       "text": "Collect 400,000 Red Pollen from the Cactus Field.",
+       "amount": 400000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "30 Strawberry",
+      "750,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 39,
+     "name": "White As Snow",
+     "objs": [
+      {
+       "text": "Collect 1,500,000 White Pollen.",
+       "amount": 1500000
+      },
+      {
+       "text": "Collect 700,000 Pollen from the Pineapple Patch.",
+       "amount": 700000
+      },
+      {
+       "text": "Collect 400,000 Pollen from the Spider Field.",
+       "amount": 400000
+      },
+      {
+       "text": "Collect 300,000 Pollen from the Dandelion Field.",
+       "amount": 300000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "30 Pineapple",
+      "800,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 40,
+     "name": "Solo On The Stump",
+     "objs": [
+      {
+       "text": "Collect 1,000,000 Pollen from the Stump Field.",
+       "amount": 1000000
+      }
+     ],
+     "rewards": [
+      "10 Ticket",
+      "30 Gumdrops",
+      "825,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 41,
+     "name": "Colorful Craving",
+     "objs": [
+      {
+       "text": "Collect 1,500,000 Red Pollen.",
+       "amount": 1500000
+      },
+      {
+       "text": "Collect 1,500,000 Blue Pollen.",
+       "amount": 1500000
+      },
+      {
+       "text": "Collect 1,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 1000000
+      },
+      {
+       "text": "Collect 600,000 Pollen from the Mushroom Field.",
+       "amount": 600000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "3 Field Dice",
+      "850,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 42,
+     "name": "Pumpkins, Please!",
+     "objs": [
+      {
+       "text": "Collect 2,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 2000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "1 Magic Bean",
+      "875,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 43,
+     "name": "Smorgasbord",
+     "objs": [
+      {
+       "text": "Collect 500,000 Pollen from the Sunflower Field",
+       "amount": 500000
+      },
+      {
+       "text": "Collect 500,000 Pollen from the Clover Field.",
+       "amount": 500000
+      },
+      {
+       "text": "Collect 500,000 Pollen from the Bamboo Field.",
+       "amount": 500000
+      },
+      {
+       "text": "Collect 500,000 Pollen from the Pineapple Patch.",
+       "amount": 500000
+      },
+      {
+       "text": "Collect 500,000 Pollen from the Cactus Field.",
+       "amount": 500000
+      },
+      {
+       "text": "Collect 500,000 Pollen from the Rose Field.",
+       "amount": 500000
+      },
+      {
+       "text": "Collect 500,000 Pollen from the Mountain Top Field.",
+       "amount": 500000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "3 Field Dice",
+      "1,000,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 44,
+     "name": "Pollen Fetcher 5",
+     "objs": [
+      {
+       "text": "Collect 6,000,000 Pollen.",
+       "amount": 6000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "5 Micro-Converter",
+      "1,150,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 45,
+     "name": "White Clover Redux",
+     "objs": [
+      {
+       "text": "Collect 3,000,000 White Pollen.",
+       "amount": 3000000
+      },
+      {
+       "text": "Collect 3,000,000 Pollen from the Clover Field.",
+       "amount": 3000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "1,250,000 Honey",
+      "5 Royal Jelly"
+     ]
+    },
+    {
+     "n": 46,
+     "name": "Strawberry Field Forever",
+     "objs": [
+      {
+       "text": "Collect 6,000,000 Pollen from the Strawberry Field.",
+       "amount": 6000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "60 Strawberry",
+      "1,500,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 47,
+     "name": "Tasting The Sky",
+     "objs": [
+      {
+       "text": "Collect 6,000,000 Blue Pollen.",
+       "amount": 6000000
+      },
+      {
+       "text": "Collect 3,000,000 Pollen from the Mountain Top Field.",
+       "amount": 3000000
+      },
+      {
+       "text": "Collect 1,000,000 Pollen from the Sunflower Field.",
+       "amount": 1000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "60 Sunflower Seed",
+      "2,000,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 48,
+     "name": "Whispy and Crispy",
+     "objs": [
+      {
+       "text": "Collect 4,750,000 Pollen from the Cactus Field.",
+       "amount": 4750000
+      },
+      {
+       "text": "Collect 1,500,000 Pollen from the Dandelion Field.",
+       "amount": 1500000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "5 Micro-Converter",
+      "2,200,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 49,
+     "name": "Walk Through The Woods",
+     "objs": [
+      {
+       "text": "Collect 8,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 8000000
+      },
+      {
+       "text": "Collect 5,000,000 Pollen from the Bamboo Field.",
+       "amount": 5000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "1 Blue Extract",
+      "2,500,000 Honey",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 50,
+     "name": "Get Red-y",
+     "objs": [
+      {
+       "text": "Collect 10,000,000 Red Pollen.",
+       "amount": 10000000
+      },
+      {
+       "text": "Collect 4,000,000 Pollen from the Clover Field.",
+       "amount": 4000000
+      },
+      {
+       "text": "Collect 1,500,000 Pollen from the Stump Field.",
+       "amount": 1500000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "100 Treat",
+      "1 Red Extract",
+      "2,800,000 Honey",
+      "2 Royal Jelly"
+     ]
+    },
+    {
+     "n": 51,
+     "name": "One Stop On The Tip Top",
+     "objs": [
+      {
+       "text": "Collect 15,000,000 Pollen from the Mountain Top Field.",
+       "amount": 15000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "200 Treat",
+      "5 Field Dice",
+      "3,000,000 Honey",
+      "2 Royal Jelly"
+     ]
+    },
+    {
+     "n": 52,
+     "name": "Blue Mushrooms 2",
+     "objs": [
+      {
+       "text": "Collect 6,000,000 Pollen from the Blue Flower Field.",
+       "amount": 6000000
+      },
+      {
+       "text": "Collect 6,000,000 Pollen from the Mushroom Field.",
+       "amount": 6000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "300 Treat",
+      "5 Micro-Converter",
+      "3,500,000 Honey",
+      "2 Royal Jelly"
+     ]
+    },
+    {
+     "n": 53,
+     "name": "Pretty Pumpkins",
+     "objs": [
+      {
+       "text": "Collect 10,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 10000000
+      },
+      {
+       "text": "Collect 12,500,000 Pollen from the Rose Field.",
+       "amount": 12500000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "400 Treat",
+      "1 Glitter",
+      "4,000,000 Honey",
+      "2 Royal Jelly"
+     ]
+    },
+    {
+     "n": 54,
+     "name": "Black Bear, Why?",
+     "objs": [
+      {
+       "text": "Collect 15,000,000 Red Pollen.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 15,000,000 Blue Pollen.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 10,000,000 Pollen from the Cactus Field.",
+       "amount": 10000000
+      },
+      {
+       "text": "Collect 6,000,000 Pollen from the Spider Field.",
+       "amount": 6000000
+      },
+      {
+       "text": "Collect 4,000,000 Pollen from the Clover Field.",
+       "amount": 4000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "500 Treat",
+      "15 Stinger",
+      "4,500,000 Honey",
+      "2 Royal Jelly"
+     ]
+    },
+    {
+     "n": 55,
+     "name": "Bee A Star",
+     "objs": [
+      {
+       "text": "Collect 20,000,000 White Pollen.",
+       "amount": 20000000
+      },
+      {
+       "text": "Collect 15,000,000 Pollen from the Mountain Top Field.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 8,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 8000000
+      },
+      {
+       "text": "Collect 8,000,000 Pollen from the Rose Field.",
+       "amount": 8000000
+      },
+      {
+       "text": "Collect 3,000,000 Pollen from the Stump Field.",
+       "amount": 3000000
+      },
+      {
+       "text": "Collect 3,000,000 Pollen from the Pineapple Patch.",
+       "amount": 3000000
+      },
+      {
+       "text": "Collect 3,000,000 Pollen from the Sunflower Field.",
+       "amount": 3000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "1,000 Treat",
+      "1 Star Jelly",
+      "5,000,000 Honey"
+     ]
+    },
+    {
+     "n": 56,
+     "name": "Bamboo Boogie 2: Bamboo Boogaloo",
+     "objs": [
+      {
+       "text": "Collect 30,000,000 Pollen from the Bamboo Field.",
+       "amount": 30000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "2,000 Treat",
+      "3 Field Dice",
+      "1 Blue Extract",
+      "10,000,000 Honey",
+      "3 Royal Jelly"
+     ]
+    },
+    {
+     "n": 57,
+     "name": "Rocky Red Mountain",
+     "objs": [
+      {
+       "text": "Collect 30,000,000 Red Pollen.",
+       "amount": 30000000
+      },
+      {
+       "text": "Collect 20,000,000 Pollen from the Mountain Top Field.",
+       "amount": 20000000
+      },
+      {
+       "text": "Collect 10,000,000 Pollen from the Dandelion Field.",
+       "amount": 10000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "2,500 Treat",
+      "1 Magic Bean",
+      "25 Sunflower Seed",
+      "1 Red Extract",
+      "12,500,000 Honey",
+      "4 Royal Jelly"
+     ]
+    },
+    {
+     "n": 58,
+     "name": "Can't Without Ants",
+     "objs": [
+      {
+       "text": "Collect 50,000,000 Pollen.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 2,500,000 Pollen from the Ant Field.",
+       "amount": 2500000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "2,500 Treat",
+      "3 Jelly Beans",
+      "3 Ant Pass",
+      "15,000,000 Honey",
+      "5 Royal Jelly"
+     ]
+    },
+    {
+     "n": 59,
+     "name": "The 15 Bee Zone",
+     "objs": [
+      {
+       "text": "Collect 15,000,000 Pollen from the Cactus Field.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 15,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 15,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 15,000,000 Pollen from the Rose Field.",
+       "amount": 15000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "3,000 Treat",
+      "3 Micro-Converter",
+      "1 Enzymes",
+      "20,000,000 Honey",
+      "6 Royal Jelly"
+     ]
+    },
+    {
+     "n": 60,
+     "name": "Bubble Trouble",
+     "objs": [
+      {
+       "text": "Collect 80,000,000 Blue Pollen.",
+       "amount": 80000000
+      },
+      {
+       "text": "Collect 10,000,000 Pollen from the Stump Field.",
+       "amount": 10000000
+      },
+      {
+       "text": "Collect 10,000,000 Pollen from the Blue Flower Field.",
+       "amount": 10000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "3,500 Treat",
+      "75 Blueberry",
+      "1 Box-O-Frogs",
+      "1 Star Jelly",
+      "25,000,000 Honey"
+     ]
+    },
+    {
+     "n": 61,
+     "name": "Sweet And Sour",
+     "objs": [
+      {
+       "text": "Collect 60,000,000 Pollen from the Pineapple Patch.",
+       "amount": 60000000
+      },
+      {
+       "text": "Collect 30,000,000 Pollen from the Mushroom Field.",
+       "amount": 30000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "4,000 Treat",
+      "25 Gumdrops",
+      "25 Bitterberry",
+      "30,000,000 Honey",
+      "8 Royal Jelly"
+     ]
+    },
+    {
+     "n": 62,
+     "name": "Rare Red Clover",
+     "objs": [
+      {
+       "text": "Collect 120,000,000 Red Pollen.",
+       "amount": 120000000
+      },
+      {
+       "text": "Collect 40,000,000 Pollen from the Clover Field.",
+       "amount": 40000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "4,500 Treat",
+      "1 Magic Bean",
+      "25 Moon Charm",
+      "75 Strawberry",
+      "40,000,000 Honey",
+      "9 Royal Jelly"
+     ]
+    },
+    {
+     "n": 63,
+     "name": "Low Tier Treck",
+     "objs": [
+      {
+       "text": "Collect 12,000,000 Pollen from the Strawberry Field.",
+       "amount": 12000000
+      },
+      {
+       "text": "Collect 12,000,000 Pollen from the Spider Field.",
+       "amount": 12000000
+      },
+      {
+       "text": "Collect 12,000,000 Pollen from the Bamboo Field.",
+       "amount": 12000000
+      },
+      {
+       "text": "Collect 12,000,000 Pollen from the Clover Field.",
+       "amount": 12000000
+      },
+      {
+       "text": "Collect 12,000,000 Pollen from the Blue Flower Field.",
+       "amount": 12000000
+      },
+      {
+       "text": "Collect 12,000,000 Pollen from the Mushroom Field.",
+       "amount": 12000000
+      },
+      {
+       "text": "Collect 12,000,000 Pollen from the Dandelion Field.",
+       "amount": 12000000
+      },
+      {
+       "text": "Collect 12,000,000 Pollen from the Sunflower Field.",
+       "amount": 12000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "5,000 Treat",
+      "5 Field Dice",
+      "75 Pineapple",
+      "3 Jelly Beans",
+      "50,000,000 Honey",
+      "10 Royal Jelly"
+     ]
+    },
+    {
+     "n": 64,
+     "name": "Okey-Pokey",
+     "objs": [
+      {
+       "text": "Collect 150,000,000 White Pollen.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Rose Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Cactus Field.",
+       "amount": 50000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "6,000 Treat",
+      "5 Stinger",
+      "1 Magic Bean",
+      "10 Coconut",
+      "60,000,000 Honey",
+      "10 Royal Jelly"
+     ]
+    },
+    {
+     "n": 65,
+     "name": "Pollen Fetcher 6",
+     "objs": [
+      {
+       "text": "Collect 250,000,000 Pollen.",
+       "amount": 250000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "7,500 Treat",
+      "75 Sunflower Seed",
+      "75 Pineapple",
+      "1 Star Jelly",
+      "75,000,000 Honey"
+     ]
+    },
+    {
+     "n": 66,
+     "name": "Capsaicin Collector",
+     "objs": [
+      {
+       "text": "Collect 120,000,000 Pollen from the Pepper Patch.",
+       "amount": 120000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Spider Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 20,000,000 Pollen from the Dandelion Field.",
+       "amount": 20000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "8,000 Treat",
+      "1 Magic Bean",
+      "5 Micro-Converter",
+      "1 Red Extract",
+      "80,000,000 Honey",
+      "10 Royal Jelly"
+     ]
+    },
+    {
+     "n": 67,
+     "name": "Mountain Mix",
+     "objs": [
+      {
+       "text": "Collect 200,000,000 Red Pollen.",
+       "amount": 200000000
+      },
+      {
+       "text": "Collect 200,000,000 Blue Pollen.",
+       "amount": 200000000
+      },
+      {
+       "text": "Collect 200,000,000 Pollen from the Mountain Top Field.",
+       "amount": 200000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "9,000 Treat",
+      "1 Magic Bean",
+      "3 Jelly Beans",
+      "1 Purple Potion",
+      "90,000,000 Honey",
+      "10 Royal Jelly"
+     ]
+    },
+    {
+     "n": 68,
+     "name": "You Blue It",
+     "objs": [
+      {
+       "text": "Collect 350,000,000 Blue Pollen.",
+       "amount": 350000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Blue Flower Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 10,000,000 Pollen from the Ant Field.",
+       "amount": 10000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "10,000 Treat",
+      "5 Jelly Beans",
+      "25 Blueberry",
+      "1 Blue Extract",
+      "100,000,000 Honey",
+      "10 Royal Jelly"
+     ]
+    },
+    {
+     "n": 69,
+     "name": "Variety Fetcher 2",
+     "objs": [
+      {
+       "text": "Collect 100,000,000 Pollen from the Pepper Patch.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Pineapple Patch.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Strawberry Field.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 100000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "10,000 Treat",
+      "1 Magic Bean",
+      "5 Field Dice",
+      "75 Pineapple",
+      "125,000,000 Honey",
+      "10 Royal Jelly"
+     ]
+    },
+    {
+     "n": 70,
+     "name": "Getting Stumped",
+     "objs": [
+      {
+       "text": "Collect 500,000,000 Pollen.",
+       "amount": 500000000
+      },
+      {
+       "text": "Collect 300,000,000 Pollen from the Stump Field.",
+       "amount": 300000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "10,000 Treat",
+      "50 Gumdrops",
+      "10 Jelly Beans",
+      "1 Gifted Silver Egg",
+      "150,000,000 Honey"
+     ]
+    },
+    {
+     "n": 71,
+     "name": "Weed Wacker 3",
+     "objs": [
+      {
+       "text": "Collect 400,000,000 Pollen from the Pepper Patch.",
+       "amount": 400000000
+      },
+      {
+       "text": "Collect 200,000,000 Pollen from the Bamboo Field.",
+       "amount": 200000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Clover Field.",
+       "amount": 100000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "11,000 Treat",
+      "3 Magic Bean",
+      "25 Gumdrops",
+      "25 Bitterberry",
+      "175,000,000 Honey",
+      "20 Royal Jelly"
+     ]
+    },
+    {
+     "n": 72,
+     "name": "All-Whitey Then",
+     "objs": [
+      {
+       "text": "Collect 600,000,000 White Pollen.",
+       "amount": 600000000
+      },
+      {
+       "text": "Collect 60,000,000 Pollen from the Spider Field.",
+       "amount": 60000000
+      },
+      {
+       "text": "Collect 40,000,000 Pollen from the Dandelion Field.",
+       "amount": 40000000
+      },
+      {
+       "text": "Collect 10,000,000 White Pollen from the Cactus Field.",
+       "amount": 10000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "12,500 Treat",
+      "1 Glue",
+      "1 Glitter",
+      "200,000,000 Honey",
+      "25 Royal Jelly"
+     ]
+    },
+    {
+     "n": 73,
+     "name": "Red Delicacy",
+     "objs": [
+      {
+       "text": "Collect 700,000,000 Red Pollen.",
+       "amount": 700000000
+      },
+      {
+       "text": "Collect 150,000,000 Red Pollen from the Strawberry Field.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 50,000,000 Red Pollen from the Pumpkin Patch.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 25,000,000 Red Pollen from the Coconut Field.",
+       "amount": 25000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "15,000 Treat",
+      "3 Jelly Beans",
+      "50 Moon Charm",
+      "75 Strawberry",
+      "250,000,000 Honey",
+      "50 Royal Jelly"
+     ]
+    },
+    {
+     "n": 74,
+     "name": "Boss Battles",
+     "objs": [
+      {
+       "text": "Collect 600,000,000 Pollen from the Coconut Field.",
+       "amount": 600000000
+      },
+      {
+       "text": "Collect 600,000,000 Pollen from the Stump Field.",
+       "amount": 600000000
+      },
+      {
+       "text": "Collect 25,000,000 Pollen from the Ant Field.",
+       "amount": 25000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "20,000 Treat",
+      "3 Box-O-Frogs",
+      "3 Magic Bean",
+      "3 Tropical Drink",
+      "300,000,000 Honey",
+      "50 Royal Jelly"
+     ]
+    },
+    {
+     "n": 75,
+     "name": "Myth In The Making",
+     "objs": [
+      {
+       "text": "Collect 1,000,000,000 Red Pollen.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 1,000,000,000 Blue Pollen.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Sunflower Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Dandelion Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Mushroom Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Blue Flower Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Clover Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Strawberry Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Spider Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Bamboo Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Pineapple Patch.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Stump Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Cactus Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Rose Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Mountain Top Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Pepper Patch.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Coconut Field.",
+       "amount": 50000000
+      }
+     ],
+     "rewards": [
+      "5 Ticket",
+      "50,000 Treat",
+      "1 Mythic Egg",
+      "500,000,000 Honey"
+     ]
+    }
+   ],
+   "milestones": [
+    {
+     "n": 6,
+     "reward": "1 Silver Egg",
+     "why": ""
+    },
+    {
+     "n": 15,
+     "reward": "1 Gold Egg",
+     "why": ""
+    },
+    {
+     "n": 35,
+     "reward": "1 Diamond Egg",
+     "why": "5 Diamond Eggs buy the Diamond Mask"
+    },
+    {
+     "n": 70,
+     "reward": "1 Gifted Silver Egg",
+     "why": "a gifted bee"
+    },
+    {
+     "n": 75,
+     "reward": "1 Mythic Egg",
+     "why": "a mythic bee"
+    }
+   ],
+   "after": [
+    {
+     "name": "Black Bear: Just Red",
+     "objs": [
+      {
+       "text": "Collect 250,000,000 Red Pollen.",
+       "amount": 250000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Just Blue",
+     "objs": [
+      {
+       "text": "Collect 250,000,000 Blue Pollen.",
+       "amount": 250000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Just White",
+     "objs": [
+      {
+       "text": "Collect 250,000,000 White Pollen.",
+       "amount": 250000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Any Pollen",
+     "objs": [
+      {
+       "text": "Collect 500,000,000 Pollen.",
+       "amount": 500000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: A Bit Of Both",
+     "objs": [
+      {
+       "text": "Collect 75,000,000 Blue Pollen.",
+       "amount": 75000000
+      },
+      {
+       "text": "Collect 75,000,000 Red Pollen.",
+       "amount": 75000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: The Whole Lot",
+     "objs": [
+      {
+       "text": "Collect 150,000,000 Red Pollen.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 150,000,000 Blue Pollen.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 150,000,000 White Pollen.",
+       "amount": 150000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Fun In The Sunflowers",
+     "objs": [
+      {
+       "text": "Collect 200,000,000 Pollen from the Sunflower Field.",
+       "amount": 200000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Blue Flower Bliss",
+     "objs": [
+      {
+       "text": "Collect 200,000,000 Pollen from the Blue Flower Field.",
+       "amount": 200000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Mission For Mushrooms",
+     "objs": [
+      {
+       "text": "Collect 200,000,000 Pollen from the Mushroom Field.",
+       "amount": 200000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Delve Into Dandelions",
+     "objs": [
+      {
+       "text": "Collect 200,000,000 Pollen from the Dandelion Field.",
+       "amount": 200000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Leisurely Lowlands",
+     "objs": [
+      {
+       "text": "Collect 100,000,000 Pollen from the Dandelion Field.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Sunflower Field.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Mushroom Field.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Blue Flower Field.",
+       "amount": 100000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Stroll In The Strawberries",
+     "objs": [
+      {
+       "text": "Collect 150,000,000 Red Pollen.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 75,000000 Pollen from the Strawberry Field.",
+       "amount": 75000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Between the Bamboo",
+     "objs": [
+      {
+       "text": "Collect 150,000,000 Blue Pollen.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 75,000,000 Pollen from the Bamboo Field.",
+       "amount": 75000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Play In The Pumpkins",
+     "objs": [
+      {
+       "text": "Collect 150,000,000 White Pollen.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 75,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 75000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Plundering Pineapples",
+     "objs": [
+      {
+       "text": "Collect 250,000,000 Pollen.",
+       "amount": 250000000
+      },
+      {
+       "text": "Collect 75,000,000 Pollen from the Pineapple Patch.",
+       "amount": 75000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Mid-Level Mission",
+     "objs": [
+      {
+       "text": "Collect 50,000,000 Pollen from the Spider Field",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Strawberry Field",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Bamboo Field",
+       "amount": 50000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Pepper Patrol",
+     "objs": [
+      {
+       "text": "Collect 400,000,000 Pollen from the Pepper Patch.",
+       "amount": 400000000
+      }
+     ]
+    },
+    {
+     "name": "Black Bear: Triple Treck",
+     "objs": [
+      {
+       "text": "Collect 150,000,000 Pollen from the Mountain Top Field.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 150,000,000 Pollen from the Pepper Patch.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 150,000,000 Pollen from the Coconut Field.",
+       "amount": 150000000
+      }
+     ]
+    }
+   ]
+  },
+  "motherBear": {
+   "name": "Mother Bear",
+   "unlock": "None (start area)",
+   "quests": [
+    {
+     "n": 1,
+     "name": "Treat Tutorial",
+     "objs": [
+      {
+       "text": "Raise a Bee to Level 2.",
+       "amount": 1
+      },
+      {
+       "text": "Feed 1 Treat to your Bees.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "1 Treat (when quest accepted)",
+      "250 Honey",
+      "3 Treat",
+      "1 Ticket"
+     ]
+    },
+    {
+     "n": 2,
+     "name": "Bonding With Bees",
+     "objs": [
+      {
+       "text": "Raise a Bee to Level 3.",
+       "amount": 1
+      },
+      {
+       "text": "Raise 2 Bees to Level 2.",
+       "amount": 2
+      },
+      {
+       "text": "Feed 5 Treats to your Bees.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "1,000 Honey",
+      "3 Treat",
+      "1 Ticket"
+     ]
+    },
+    {
+     "n": 3,
+     "name": "Search For A Sunflower Seed",
+     "objs": [
+      {
+       "text": "Raise 3 Bees to Level 3.",
+       "amount": 3
+      },
+      {
+       "text": "Feed 10 Treats to your Bees.",
+       "amount": 10
+      },
+      {
+       "text": "Feed 1 Sunflower Seed to your Bees.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "2,000 Honey",
+      "3 Treat",
+      "2 Ticket"
+     ]
+    },
+    {
+     "n": 4,
+     "name": "The Gist Of Jellies",
+     "objs": [
+      {
+       "text": "Raise 3 Bees to Level 4.",
+       "amount": 3
+      },
+      {
+       "text": "Feed 15 Treats to your Bees.",
+       "amount": 15
+      },
+      {
+       "text": "Use 1 Royal Jelly.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "1 Royal Jelly (when quest accepted)",
+      "5,000 Honey",
+      "5 Treat",
+      "2 Ticket"
+     ]
+    },
+    {
+     "n": 5,
+     "name": "Search For Strawberries",
+     "objs": [
+      {
+       "text": "Raise a Bee to Level 5.",
+       "amount": 1
+      },
+      {
+       "text": "Raise 5 Bees to Level 4.",
+       "amount": 5
+      },
+      {
+       "text": "Feed 20 Treats to your Bees.",
+       "amount": 20
+      },
+      {
+       "text": "Feed 5 Strawberries to your Bees.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "10,000 Honey",
+      "5 Treat",
+      "3 Ticket"
+     ]
+    },
+    {
+     "n": 6,
+     "name": "Binging On Blueberries",
+     "objs": [
+      {
+       "text": "Raise 3 Bees to Level 5.",
+       "amount": 3
+      },
+      {
+       "text": "Feed 30 Treats to your Bees.",
+       "amount": 30
+      },
+      {
+       "text": "Feed 10 Blueberries to your Bees.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "20,000 Honey",
+      "10 Treat",
+      "3 Ticket"
+     ]
+    },
+    {
+     "n": 7,
+     "name": "Royal Jelly Jamboree",
+     "objs": [
+      {
+       "text": "Raise a Bee to Level 6.",
+       "amount": 1
+      },
+      {
+       "text": "Raise 5 Bees to Level 5.",
+       "amount": 5
+      },
+      {
+       "text": "Feed 50 Treats to your Bees.",
+       "amount": 50
+      },
+      {
+       "text": "Use 3 Royal Jellies.",
+       "amount": 3
+      }
+     ],
+     "rewards": [
+      "50,000 Honey",
+      "20 Treat",
+      "4 Ticket"
+     ]
+    },
+    {
+     "n": 8,
+     "name": "Search For Sunflower Seeds",
+     "objs": [
+      {
+       "text": "Raise 6 Bees to Level 6.",
+       "amount": 6
+      },
+      {
+       "text": "Feed 100 Treats to your Bees.",
+       "amount": 100
+      },
+      {
+       "text": "Feed 25 Sunflower Seeds to your Bees.",
+       "amount": 25
+      }
+     ],
+     "rewards": [
+      "100,000 Honey",
+      "30 Treat",
+      "4 Ticket",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 9,
+     "name": "Picking Out Pineapples",
+     "objs": [
+      {
+       "text": "Raise a Bee to Level 7.",
+       "amount": 1
+      },
+      {
+       "text": "Raise 8 Bees to Level 6.",
+       "amount": 8
+      },
+      {
+       "text": "Raise 12 Bees to Level 5.",
+       "amount": 12
+      },
+      {
+       "text": "Feed 250 Treats to your Bees.",
+       "amount": 250
+      },
+      {
+       "text": "Feed 25 Pineapples to your Bees.",
+       "amount": 25
+      }
+     ],
+     "rewards": [
+      "250,000 Honey",
+      "40 Treat",
+      "5 Ticket",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 10,
+     "name": "Seven To Seven",
+     "objs": [
+      {
+       "text": "Raise 7 Bees to Level 7.",
+       "amount": 7
+      },
+      {
+       "text": "Feed 500 Treats to your Bees.",
+       "amount": 500
+      },
+      {
+       "text": "Feed 25 Blueberries to your Bees.",
+       "amount": 25
+      },
+      {
+       "text": "Feed 25 Strawberries to your Bees.",
+       "amount": 25
+      }
+     ],
+     "rewards": [
+      "1 Star Egg",
+      "500,000 Honey",
+      "50 Treat",
+      "6 Ticket",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 11,
+     "name": "Mother Bear's Midterm",
+     "objs": [
+      {
+       "text": "Raise 3 Bees to Level 8.",
+       "amount": 3
+      },
+      {
+       "text": "Raise 9 Bees to Level 7.",
+       "amount": 9
+      },
+      {
+       "text": "Raise 15 Bees to Level 6.",
+       "amount": 15
+      },
+      {
+       "text": "Feed 1000 Treats to your Bees.",
+       "amount": 1000
+      },
+      {
+       "text": "Feed 30 Sunflower Seeds to your Bees.",
+       "amount": 30
+      },
+      {
+       "text": "Feed 30 Pineapples to your Bees.",
+       "amount": 30
+      },
+      {
+       "text": "Feed 30 Strawberries to your Bees.",
+       "amount": 30
+      },
+      {
+       "text": "Feed 30 Blueberries to your Bees.",
+       "amount": 30
+      }
+     ],
+     "rewards": [
+      "1,000,000 Honey",
+      "100 Treat",
+      "7 Ticket",
+      "2 Royal Jelly"
+     ]
+    },
+    {
+     "n": 12,
+     "name": "Eight To Eight",
+     "objs": [
+      {
+       "text": "Raise 8 Bees to Level 8",
+       "amount": 8
+      },
+      {
+       "text": "Feed 2500 Treats to your Bees",
+       "amount": 2500
+      },
+      {
+       "text": "Feed 100 Sunflower Seeds to your Bees",
+       "amount": 100
+      },
+      {
+       "text": "Use 8 Royal Jellies",
+       "amount": 8
+      }
+     ],
+     "rewards": [
+      "2,500,000 Honey",
+      "250 Treat",
+      "8 Ticket",
+      "3 Royal Jelly"
+     ]
+    },
+    {
+     "n": 13,
+     "name": "Sights On The Stars",
+     "objs": [
+      {
+       "text": "Raise 3 Bees to Level 9",
+       "amount": 3
+      },
+      {
+       "text": "Feed 5000 Treat to your Bees",
+       "amount": 5000
+      },
+      {
+       "text": "Feed 200 Strawberry to your Bees",
+       "amount": 200
+      }
+     ],
+     "rewards": [
+      "5,000,000 Honey",
+      "1,000 Treat",
+      "9 Ticket",
+      "4 Royal Jelly"
+     ]
+    },
+    {
+     "n": 14,
+     "name": "The Family Final",
+     "objs": [
+      {
+       "text": "Raise a Bee to Level 10.",
+       "amount": 1
+      },
+      {
+       "text": "Raise 5 Bees to Level 9.",
+       "amount": 5
+      },
+      {
+       "text": "Raise 15 Bees to Level 8.",
+       "amount": 15
+      },
+      {
+       "text": "Feed 10000 Treat to your Bees.",
+       "amount": 10000
+      },
+      {
+       "text": "Feed 250 Sunflower Seed to your Bees.",
+       "amount": 250
+      },
+      {
+       "text": "Feed 250 Pineapple to your Bees.",
+       "amount": 250
+      },
+      {
+       "text": "Feed 250 Strawberry to your Bees.",
+       "amount": 250
+      },
+      {
+       "text": "Feed 250 Blueberry to your Bees.",
+       "amount": 250
+      }
+     ],
+     "rewards": [
+      "1 Star Treat",
+      "10,000,000 Honey",
+      "2,500 Treat",
+      "10 Ticket",
+      "5 Royal Jelly"
+     ]
+    }
+   ],
+   "milestones": [
+    {
+     "n": 10,
+     "reward": "1 Star Egg",
+     "why": "a guaranteed gifted bee you don't have"
+    },
+    {
+     "n": 14,
+     "reward": "1 Star Treat",
+     "why": "gifts an event bee"
+    }
+   ]
+  },
+  "pandaBear": {
+   "name": "Panda Bear",
+   "unlock": "5 bees",
+   "quests": [
+    {
+     "n": 1,
+     "name": "Lesson on Ladybugs",
+     "objs": [
+      {
+       "text": "Defeat 1 Ladybug.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "250 Honey"
+     ]
+    },
+    {
+     "n": 2,
+     "name": "Rhino Rumble",
+     "objs": [
+      {
+       "text": "Defeat 2 Rhino Beetles.",
+       "amount": 2
+      }
+     ],
+     "rewards": [
+      "500 Honey"
+     ]
+    },
+    {
+     "n": 3,
+     "name": "Beetle Battle",
+     "objs": [
+      {
+       "text": "Defeat 3 Rhino beetles.",
+       "amount": 3
+      },
+      {
+       "text": "Defeat 3 Ladybugs.",
+       "amount": 3
+      }
+     ],
+     "rewards": [
+      "1,000 Honey"
+     ]
+    },
+    {
+     "n": 4,
+     "name": "Spider Slayer",
+     "objs": [
+      {
+       "text": "Defeat 1 Spider.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "1,000 Honey",
+      "1x Royal Jelly"
+     ]
+    },
+    {
+     "n": 5,
+     "name": "Ladybug Bonker",
+     "objs": [
+      {
+       "text": "Defeat 15 Ladybugs.",
+       "amount": 15
+      }
+     ],
+     "rewards": [
+      "4,000 Honey"
+     ]
+    },
+    {
+     "n": 6,
+     "name": "Spider Slayer 2",
+     "objs": [
+      {
+       "text": "Defeat 5 Spiders.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "10,000 Honey"
+     ]
+    },
+    {
+     "n": 7,
+     "name": "Rhino Wrecking",
+     "objs": [
+      {
+       "text": "Defeat 20 Rhino Beetles.",
+       "amount": 20
+      }
+     ],
+     "rewards": [
+      "8,000 Honey"
+     ]
+    },
+    {
+     "n": 8,
+     "name": "Final Showdown",
+     "objs": [
+      {
+       "text": "Defeat 20 Rhino Beetles.",
+       "amount": 20
+      },
+      {
+       "text": "Defeat 20 Ladybugs.",
+       "amount": 20
+      },
+      {
+       "text": "Defeat 10 Spiders.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "15,000 Honey",
+      "1 Silver Egg"
+     ]
+    },
+    {
+     "n": 9,
+     "name": "Werewolf Hunter",
+     "objs": [
+      {
+       "text": "Defeat 1 Werewolf.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "1,000 Honey",
+      "1x Royal Jelly"
+     ]
+    },
+    {
+     "n": 10,
+     "name": "Skirmish with Scorpions",
+     "objs": [
+      {
+       "text": "Defeat 15 Scorpions.",
+       "amount": 15
+      }
+     ],
+     "rewards": [
+      "5,000 Honey",
+      "1x Royal Jelly"
+     ]
+    },
+    {
+     "n": 11,
+     "name": "Mantis Massacre",
+     "objs": [
+      {
+       "text": "Defeat 20 Mantises.",
+       "amount": 20
+      }
+     ],
+     "rewards": [
+      "10,000 Honey",
+      "1x Royal Jelly"
+     ]
+    },
+    {
+     "n": 12,
+     "name": "The REAL Final Showdown",
+     "objs": [
+      {
+       "text": "Defeat 10 Rhino Beetles.",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 10 Ladybugs.",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 10 Scorpions.",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 10 Mantises.",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 10 Spiders.",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 5 Werewolves.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "100,000 Honey",
+      "1 Gold Egg"
+     ]
+    },
+    {
+     "n": 13,
+     "name": "Ant Arrival",
+     "objs": [
+      {
+       "text": "Defeat 10 Ants.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "1 Ant Pass (when quest accepted)",
+      "50,000 Honey",
+      "1x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 14,
+     "name": "Winged Wack Attack",
+     "objs": [
+      {
+       "text": "Defeat 15 Ants.",
+       "amount": 15
+      },
+      {
+       "text": "Defeat 10 Flying Ants.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "75,000 Honey",
+      "1x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 15,
+     "name": "Fire Fighter",
+     "objs": [
+      {
+       "text": "Defeat 15 Fire Ants.",
+       "amount": 15
+      }
+     ],
+     "rewards": [
+      "100,000 Honey",
+      "1x Royal Jelly",
+      "1x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 16,
+     "name": "Army Ant Assault",
+     "objs": [
+      {
+       "text": "Defeat 25 Ants.",
+       "amount": 25
+      },
+      {
+       "text": "Defeat 15 Army Ants.",
+       "amount": 15
+      }
+     ],
+     "rewards": [
+      "200,000 Honey",
+      "1x Royal Jelly",
+      "1x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 17,
+     "name": "Colossal Combat",
+     "objs": [
+      {
+       "text": "Defeat 10 Giant Ants.",
+       "amount": 10
+      },
+      {
+       "text": "Get a Score of 50 in the Ant Challenge.",
+       "amount": 50
+      }
+     ],
+     "rewards": [
+      "400,000 Honey",
+      "1x Ticket",
+      "1x Ant Pass",
+      "1 Diamond Egg"
+     ]
+    },
+    {
+     "n": 18,
+     "name": "Eager Exterminator",
+     "objs": [
+      {
+       "text": "Defeat 50 Ants.",
+       "amount": 50
+      },
+      {
+       "text": "Defeat 15 Ladybugs.",
+       "amount": 15
+      },
+      {
+       "text": "Defeat 5 Spiders.",
+       "amount": 5
+      },
+      {
+       "text": "Defeat 1 Werewolf.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "750,000 Honey",
+      "3x Royal Jelly",
+      "6x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 19,
+     "name": "Leaper Lickin'",
+     "objs": [
+      {
+       "text": "Defeat 30 Flying Ants.",
+       "amount": 30
+      },
+      {
+       "text": "Defeat 15 Mantises.",
+       "amount": 15
+      },
+      {
+       "text": "Defeat 3 Werewolves.",
+       "amount": 3
+      }
+     ],
+     "rewards": [
+      "1,000,000 Honey",
+      "3x Royal Jelly",
+      "7x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 20,
+     "name": "Colossal Combat 2",
+     "objs": [
+      {
+       "text": "Defeat 50 Ants.",
+       "amount": 50
+      },
+      {
+       "text": "Defeat 20 Giant Ants.",
+       "amount": 20
+      },
+      {
+       "text": "Defeat 20 Scorpions.",
+       "amount": 20
+      },
+      {
+       "text": "Defeat 40 Rhino Beetles.",
+       "amount": 40
+      }
+     ],
+     "rewards": [
+      "1,500,000 Honey",
+      "3x Royal Jelly",
+      "8x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 21,
+     "name": "Outrageous Onslaught",
+     "objs": [
+      {
+       "text": "Defeat 100 Ants.",
+       "amount": 100
+      },
+      {
+       "text": "Defeat 50 Army Ants.",
+       "amount": 50
+      },
+      {
+       "text": "Defeat 30 Ladybugs.",
+       "amount": 30
+      },
+      {
+       "text": "Defeat 20 Mantises.",
+       "amount": 20
+      },
+      {
+       "text": "Defeat 5 Werewolves.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "2,500,000 Honey",
+      "3x Royal Jelly",
+      "9x Ticket",
+      "1xAnt Pass"
+     ]
+    },
+    {
+     "n": 22,
+     "name": "Royal Rumble",
+     "objs": [
+      {
+       "text": "Defeat 100 Fire Ants.",
+       "amount": 100
+      },
+      {
+       "text": "Defeat 30 Giant Ants.",
+       "amount": 30
+      },
+      {
+       "text": "Defeat 1 King Beetle.",
+       "amount": 1
+      },
+      {
+       "text": "Get a Score of 75 in the Ant Challenge.",
+       "amount": 75
+      }
+     ],
+     "rewards": [
+      "5,000,000 Honey",
+      "3x Royal Jelly",
+      "10x Ticket",
+      "1x Ant Pass",
+      "1 Star Egg"
+     ]
+    },
+    {
+     "n": 23,
+     "name": "Ultimate Ant Annihilation 1",
+     "objs": [
+      {
+       "text": "Defeat 250 Ants.",
+       "amount": 250
+      },
+      {
+       "text": "Defeat 10 Spiders.",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 5 Werewolves.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "10,000,000 Honey",
+      "5x Royal Jelly",
+      "11x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 24,
+     "name": "Ultimate Ant Annihilation 2",
+     "objs": [
+      {
+       "text": "Defeat 250 Ants.",
+       "amount": 250
+      },
+      {
+       "text": "Defeat 150 Flying Ants.",
+       "amount": 150
+      },
+      {
+       "text": "Defeat 50 Scorpions.",
+       "amount": 50
+      },
+      {
+       "text": "Defeat 1 King Beetle.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "15,000,000 Honey",
+      "6x Royal Jelly",
+      "12x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 25,
+     "name": "Ultimate Ant Annihilation 3",
+     "objs": [
+      {
+       "text": "Defeat 500 Ants.",
+       "amount": 500
+      },
+      {
+       "text": "Defeat 150 Army Ants.",
+       "amount": 150
+      },
+      {
+       "text": "Defeat 75 Mantises.",
+       "amount": 75
+      },
+      {
+       "text": "Defeat 1 King Beetle.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "20,000,000 Honey",
+      "7x Royal Jelly",
+      "13x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 26,
+     "name": "Ultimate Ant Annihilation 4",
+     "objs": [
+      {
+       "text": "Defeat 500 Fire Ants.",
+       "amount": 500
+      },
+      {
+       "text": "Defeat 250 Flying Ants.",
+       "amount": 250
+      },
+      {
+       "text": "Defeat 250 Ladybugs.",
+       "amount": 250
+      },
+      {
+       "text": "Defeat 250 Rhino Beetles.",
+       "amount": 250
+      },
+      {
+       "text": "Defeat 1 King Beetle.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "25,000,000 Honey",
+      "8x Royal Jelly",
+      "14x Ticket",
+      "1x Ant Pass"
+     ]
+    },
+    {
+     "n": 27,
+     "name": "Ultimate Ant Annihilation 5",
+     "objs": [
+      {
+       "text": "Defeat 1,000 Ants.",
+       "amount": 1000
+      },
+      {
+       "text": "Defeat 500 Army Ants.",
+       "amount": 500
+      },
+      {
+       "text": "Defeat 100 Giant Ants.",
+       "amount": 100
+      },
+      {
+       "text": "Defeat 3 King Beetles.",
+       "amount": 3
+      },
+      {
+       "text": "Defeat 1 Tunnel Bear.",
+       "amount": 1
+      },
+      {
+       "text": "Get a Score of 100 in the Ant Challenge.",
+       "amount": 100
+      }
+     ],
+     "rewards": [
+      "50,000,000 Honey",
+      "25x Ticket",
+      "1 Star Treat"
+     ]
+    },
+    {
+     "n": 28,
+     "name": "Ready For The Red Drive?",
+     "objs": [
+      {
+       "text": "Reach 500,000,000 Total Red Pollen Collected.",
+       "amount": 500000000
+      },
+      {
+       "text": "Earn a Diamond Amulet in the Ant Challenge.",
+       "amount": null
+      },
+      {
+       "text": "Earn a Bronze Amulet in the Stick Bug Challenge.",
+       "amount": null
+      },
+      {
+       "text": "Get Blown Away by Windy Bee 50 times.",
+       "amount": 50
+      },
+      {
+       "text": "Defeat 1 King Beetle.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "50,000,000 Honey",
+      "25x Stinger",
+      "3x Loaded Dice",
+      "1x Red Drive"
+     ]
+    }
+   ],
+   "milestones": [
+    {
+     "n": 8,
+     "reward": "1 Silver Egg",
+     "why": ""
+    },
+    {
+     "n": 12,
+     "reward": "1 Gold Egg",
+     "why": ""
+    },
+    {
+     "n": 17,
+     "reward": "1 Diamond Egg",
+     "why": "5 Diamond Eggs buy the Diamond Mask"
+    },
+    {
+     "n": 22,
+     "reward": "1 Star Egg",
+     "why": "a guaranteed gifted bee you don't have"
+    },
+    {
+     "n": 27,
+     "reward": "1 Star Treat",
+     "why": "gifts an event bee"
+    },
+    {
+     "n": 28,
+     "reward": "1x Red Drive",
+     "why": ""
+    }
+   ]
+  },
+  "scienceBear": {
+   "name": "Science Bear",
+   "unlock": "10 bees (Brave Bee Gate)",
+   "quests": [
+    {
+     "n": 1,
+     "name": "Preliminary Research",
+     "objs": [
+      {
+       "text": "Discover 5 Bee Types.",
+       "amount": 5
+      },
+      {
+       "text": "Collect 20,000 White Pollen.",
+       "amount": 20000
+      },
+      {
+       "text": "Collect 10,000 Pollen from the Strawberry Field.",
+       "amount": 10000
+      },
+      {
+       "text": "Collect 10,000 Pollen from the Bamboo Field",
+       "amount": 10000
+      }
+     ],
+     "rewards": [
+      "31,415 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 2,
+     "name": "Biology Study",
+     "objs": [
+      {
+       "text": "Discover 6 Bee Types.",
+       "amount": 6
+      },
+      {
+       "text": "Collect 30,000 Red Pollen.",
+       "amount": 30000
+      },
+      {
+       "text": "Collect 20,000 Pollen from the Clover Field",
+       "amount": 20000
+      },
+      {
+       "text": "Defeat 8 Ladybugs.",
+       "amount": 8
+      },
+      {
+       "text": "Defeat 8 Rhino Beetles.",
+       "amount": 8
+      }
+     ],
+     "rewards": [
+      "47,806 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 3,
+     "name": "Proving The Hypothesis",
+     "objs": [
+      {
+       "text": "Discover 7 Bee Types.",
+       "amount": 7
+      },
+      {
+       "text": "Collect 35,000 Blue Pollen.",
+       "amount": 35000
+      },
+      {
+       "text": "Collect 35,000 Pollen from the Pineapple Patch.",
+       "amount": 35000
+      },
+      {
+       "text": "Defeat 9 Rhino Beetles.",
+       "amount": 9
+      },
+      {
+       "text": "Defeat 3 Mantises.",
+       "amount": 3
+      }
+     ],
+     "rewards": [
+      "57,721 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 4,
+     "name": "Bear Botany",
+     "objs": [
+      {
+       "text": "Discover 8 Bee Types.",
+       "amount": 8
+      },
+      {
+       "text": "Collect 25,000 Pollen from the Dandelion Field.",
+       "amount": 25000
+      },
+      {
+       "text": "Collect 25,000 Pollen from the Sunflower Field.",
+       "amount": 25000
+      },
+      {
+       "text": "Collect 25,000 Pollen from the Blue Flower Field.",
+       "amount": 25000
+      },
+      {
+       "text": "Defeat 2 Spiders.",
+       "amount": 2
+      }
+     ],
+     "rewards": [
+      "79,861 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 5,
+     "name": "Kingdom Collection",
+     "objs": [
+      {
+       "text": "Discover 9 Bee Types.",
+       "amount": 9
+      },
+      {
+       "text": "Collect 75,000 Pollen from the Bamboo Field.",
+       "amount": 75000
+      },
+      {
+       "text": "Collect 35,000 Pollen from the Mushroom Field.",
+       "amount": 35000
+      },
+      {
+       "text": "Defeat 2 Spiders.",
+       "amount": 2
+      }
+     ],
+     "rewards": [
+      "90,107 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 6,
+     "name": "Defensive Adaptions",
+     "objs": [
+      {
+       "text": "Discover 10 Bee Types.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 60,000 Pollen from the Cactus Field.",
+       "amount": 60000
+      },
+      {
+       "text": "Collect 60,000 Pollen from the Rose Field.",
+       "amount": 60000
+      },
+      {
+       "text": "Defeat 6 Rhino Beetles.",
+       "amount": 6
+      },
+      {
+       "text": "Defeat 4 Scorpions.",
+       "amount": 4
+      }
+     ],
+     "rewards": [
+      "104,693 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 7,
+     "name": "Benefits Of Technology",
+     "objs": [
+      {
+       "text": "Discover 11 Bee Types.",
+       "amount": 11
+      },
+      {
+       "text": "Collect 75,000 Pollen from the Pumpkin Patch.",
+       "amount": 75000
+      },
+      {
+       "text": "Collect 75,000 Pollen from the Pine Tree Forest.",
+       "amount": 75000
+      },
+      {
+       "text": "Defeat 2 Mantises.",
+       "amount": 2
+      },
+      {
+       "text": "Defeat 1 Werewolf.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "141,121 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 8,
+     "name": "Spider Study",
+     "objs": [
+      {
+       "text": "Discover 12 Bee Types.",
+       "amount": 12
+      },
+      {
+       "text": "Collect 120,000 White Pollen.",
+       "amount": 120000
+      },
+      {
+       "text": "Defeat 4 Spiders.",
+       "amount": 4
+      }
+     ],
+     "rewards": [
+      "153,623 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 9,
+     "name": "Roses And Weeds",
+     "objs": [
+      {
+       "text": "Discover 13 Bee Types.",
+       "amount": 13
+      },
+      {
+       "text": "Collect 100,000 Pollen from the Rose Field.",
+       "amount": 100000
+      },
+      {
+       "text": "Collect 30,000 Pollen from the Dandelion Field.",
+       "amount": 30000
+      },
+      {
+       "text": "Defeat 10 Ladybugs.",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 1 Werewolf.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "160,669 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 10,
+     "name": "Blue Review",
+     "objs": [
+      {
+       "text": "Discover 14 Bee Types.",
+       "amount": 14
+      },
+      {
+       "text": "Collect 115,000 Pollen from the Pine Tree Forest.",
+       "amount": 115000
+      },
+      {
+       "text": "Collect 35,000 Pollen from the Blue Flower Field.",
+       "amount": 35000
+      },
+      {
+       "text": "Defeat 12 Rhino Beetles.",
+       "amount": 12
+      },
+      {
+       "text": "Defeat 8 Mantises.",
+       "amount": 8
+      }
+     ],
+     "rewards": [
+      "161,803 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 11,
+     "name": "Ongoing Progress",
+     "objs": [
+      {
+       "text": "Discover 15 Bee Types.",
+       "amount": 15
+      },
+      {
+       "text": "Collect 125,000 White Pollen.",
+       "amount": 125000
+      },
+      {
+       "text": "Collect 65,000 Pollen from the Strawberry Field.",
+       "amount": 65000
+      },
+      {
+       "text": "Collect 65,000 Pollen from the Cactus Field.",
+       "amount": 65000
+      },
+      {
+       "text": "Defeat 3 Scorpions.",
+       "amount": 3
+      },
+      {
+       "text": "Defeat 3 Spiders.",
+       "amount": 3
+      }
+     ],
+     "rewards": [
+      "173,205 Honey",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 12,
+     "name": "Red / Blue Duality",
+     "objs": [
+      {
+       "text": "Discover 16 Bee Types.",
+       "amount": 16
+      },
+      {
+       "text": "Collect 240,000 Red Pollen.",
+       "amount": 240000
+      },
+      {
+       "text": "Collect 240,000 Blue Pollen.",
+       "amount": 240000
+      },
+      {
+       "text": "Collect 240,000 Pollen from the Clover Field.",
+       "amount": 240000
+      },
+      {
+       "text": "Collect 100 Red Boost Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Collect 100 Blue Boost Tokens.",
+       "amount": 100
+      }
+     ],
+     "rewards": [
+      "229,558 Honey",
+      "1x Science Enhancement",
+      "1 Ticket"
+     ]
+    },
+    {
+     "n": 13,
+     "name": "Costs Of Computation",
+     "objs": [
+      {
+       "text": "Discover 17 Bee Types.",
+       "amount": 17
+      },
+      {
+       "text": "Collect 240,000 Red Pollen.",
+       "amount": 240000
+      },
+      {
+       "text": "Collect 240,000 Blue Pollen.",
+       "amount": 240000
+      },
+      {
+       "text": "Collect 422,000 Pollen from the Pumpkin Patch.",
+       "amount": 422000
+      },
+      {
+       "text": "Collect 244,000 Pollen from the Spider Field.",
+       "amount": 244000
+      },
+      {
+       "text": "Defeat 16 Rhino Beetles.",
+       "amount": 16
+      },
+      {
+       "text": "Defeat 8 Scorpions.",
+       "amount": 8
+      },
+      {
+       "text": "Defeat 2 Werewolves.",
+       "amount": 2
+      }
+     ],
+     "rewards": [
+      "271,828 Honey",
+      "1x Science Enhancement",
+      "2x Ticket"
+     ]
+    },
+    {
+     "n": 14,
+     "name": "Pollination Practice",
+     "objs": [
+      {
+       "text": "Discover 18 Bee Types.",
+       "amount": 18
+      },
+      {
+       "text": "Collect 870,000 Pollen.",
+       "amount": 870000
+      },
+      {
+       "text": "Collect 435,000 Pollen from the Pineapple Patch.",
+       "amount": 435000
+      },
+      {
+       "text": "Defeat 13 Mantises.",
+       "amount": 13
+      }
+     ],
+     "rewards": [
+      "335,988 Honey",
+      "1x Science Enhancement",
+      "3x Ticket"
+     ]
+    },
+    {
+     "n": 15,
+     "name": "Optimizing Abilities",
+     "objs": [
+      {
+       "text": "Discover 19 Bee Types.",
+       "amount": 19
+      },
+      {
+       "text": "Collect 820,020 Blue Pollen.",
+       "amount": 820020
+      },
+      {
+       "text": "Collect 720,020 White Pollen.",
+       "amount": 720020
+      },
+      {
+       "text": "Collect 320,020 Pollen from the Sunflower Field.",
+       "amount": 320020
+      },
+      {
+       "text": "Collect 100 Haste Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Collect 100 Focus Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Defeat 3 Spiders.",
+       "amount": 3
+      }
+     ],
+     "rewards": [
+      "453,236 Honey",
+      "1x Science Enhancement",
+      "4x Ticket"
+     ]
+    },
+    {
+     "n": 16,
+     "name": "Ready For Infrared",
+     "objs": [
+      {
+       "text": "Discover 20 Bee Types.",
+       "amount": 20
+      },
+      {
+       "text": "Collect 1,818,181 Red Pollen.",
+       "amount": 1818181
+      },
+      {
+       "text": "Collect 636,363 Pollen from the Strawberry Field.",
+       "amount": 636363
+      },
+      {
+       "text": "Collect 424,242 Pollen from the Mushroom Field.",
+       "amount": 424242
+      },
+      {
+       "text": "Collect 313 Red Boost Tokens.",
+       "amount": 313
+      },
+      {
+       "text": "Defeat 16 Ladybugs.",
+       "amount": 16
+      },
+      {
+       "text": "Defeat 10 Scorpions.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "524,411 Honey",
+      "1x Science Enhancement",
+      "5x Ticket"
+     ]
+    },
+    {
+     "n": 17,
+     "name": "Breaking Down Badges",
+     "objs": [
+      {
+       "text": "Discover 21 Bee Types.",
+       "amount": 21
+      },
+      {
+       "text": "Earn 1 Sunflower Badge.",
+       "amount": 1
+      },
+      {
+       "text": "Earn 2 Battle Badges.",
+       "amount": 2
+      },
+      {
+       "text": "Earn 2 Bamboo Badges.",
+       "amount": 2
+      },
+      {
+       "text": "Collect 2,525,252 Pollen from the Bamboo Field.",
+       "amount": 2525252
+      },
+      {
+       "text": "Collect 524 Blue Boost Tokens.",
+       "amount": 524
+      },
+      {
+       "text": "Defeat 24 Rhino Beetles.",
+       "amount": 24
+      }
+     ],
+     "rewards": [
+      "700,127 Honey",
+      "1x Science Enhancement",
+      "6x Ticket",
+      "1x Enzymes"
+     ]
+    },
+    {
+     "n": 18,
+     "name": "Subsidized Agriculture",
+     "objs": [
+      {
+       "text": "Discover 22 Bee Types.",
+       "amount": 22
+      },
+      {
+       "text": "Collect 150 Sprout Tokens.",
+       "amount": 150
+      },
+      {
+       "text": "Collect 100 Strawberry Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Collect 100 Pineapple Tokens.",
+       "amount": 100
+      }
+     ],
+     "rewards": [
+      "1x Magic Bean (Upon receiving quest)",
+      "870,588 Honey",
+      "1x Science Enhancement",
+      "7x Ticket",
+      "1x Oil"
+     ]
+    },
+    {
+     "n": 19,
+     "name": "Meticulously Crafted",
+     "objs": [
+      {
+       "text": "Discover 23 Bee Types.",
+       "amount": 23
+      },
+      {
+       "text": "Earn 15 Badges.",
+       "amount": 15
+      },
+      {
+       "text": "Craft 10 Ingredients with the Blender.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 3,333,333 Pollen from the Pumpkin Patch.",
+       "amount": 3333333
+      },
+      {
+       "text": "Collect 3,333,333 Pollen from the Cactus Field.",
+       "amount": 3333333
+      }
+     ],
+     "rewards": [
+      "1,131,988 Honey",
+      "1x Science Enhancement",
+      "8x Ticket",
+      "1x Red Extract",
+      "1x Blue Extract"
+     ]
+    },
+    {
+     "n": 20,
+     "name": "Smart, Not Hard",
+     "objs": [
+      {
+       "text": "Discover 24 Bee Types.",
+       "amount": 24
+      },
+      {
+       "text": "Use the Field Booster 1 Time.",
+       "amount": 1
+      },
+      {
+       "text": "Use the Red Field Booster 1 Time.",
+       "amount": 1
+      },
+      {
+       "text": "Use the Blue Field Booster 1 Time.",
+       "amount": 1
+      },
+      {
+       "text": "Craft 14 Ingredients with the Blender.",
+       "amount": 14
+      },
+      {
+       "text": "Collect 4,444,444 White Pollen.",
+       "amount": 4444444
+      },
+      {
+       "text": "Collect 4,444,444 Blue Pollen.",
+       "amount": 4444444
+      },
+      {
+       "text": "Collect 4,444,444 Red Pollen.",
+       "amount": 4444444
+      }
+     ],
+     "rewards": [
+      "1,451,369 Honey",
+      "1x Science Enhancement",
+      "9x Ticket",
+      "1x Glitter"
+     ]
+    },
+    {
+     "n": 21,
+     "name": "Limits of Language",
+     "objs": [
+      {
+       "text": "Discover 25 Bee Types.",
+       "amount": 25
+      },
+      {
+       "text": "Earn 10 Hotshot Badges",
+       "amount": 10
+      },
+      {
+       "text": "Collect 250 Token Link Tokens.",
+       "amount": 250
+      },
+      {
+       "text": "Collect 5,000,000 Pollen from the Dandelion Field.",
+       "amount": 5000000
+      },
+      {
+       "text": "Craft 50 Ingredients with the Blender.",
+       "amount": 50
+      },
+      {
+       "text": "Defeat 50 Ants.",
+       "amount": 50
+      }
+     ],
+     "rewards": [
+      "2,502,907 Honey",
+      "1x Science Enhancement",
+      "10x Ticket",
+      "1x Translator"
+     ]
+    },
+    {
+     "n": 22,
+     "name": "Patterns and Probability",
+     "objs": [
+      {
+       "text": "Discover 26 Bee Types.",
+       "amount": 26
+      },
+      {
+       "text": "Collect 77 Sparkles Tokens.",
+       "amount": 77
+      },
+      {
+       "text": "Collect 7,777,777 Pollen from the Clover Field.",
+       "amount": 7777777
+      },
+      {
+       "text": "Defeat 7 Vicious Bees.",
+       "amount": 7
+      },
+      {
+       "text": "Craft 7 Ingredients with the Blender.",
+       "amount": 7
+      },
+      {
+       "text": "Use 7 Royal Jellies.",
+       "amount": 7
+      }
+     ],
+     "rewards": [
+      "2,685,452 Honey",
+      "1x Science Enhancement",
+      "11x Ticket",
+      "13x Royal Jelly"
+     ]
+    },
+    {
+     "n": 23,
+     "name": "Chemical Analysis",
+     "objs": [
+      {
+       "text": "Discover 27 Bee Types.",
+       "amount": 27
+      },
+      {
+       "text": "Collect 270,000 Goo from White Flowers.",
+       "amount": 270000
+      },
+      {
+       "text": "Collect 270,000 Goo from Red Flowers.",
+       "amount": 270000
+      },
+      {
+       "text": "Collect 270,000 Goo from Blue Flowers.",
+       "amount": 270000
+      },
+      {
+       "text": "Collect 270,000 Goo from the Sunflower Field.",
+       "amount": 270000
+      },
+      {
+       "text": "Collect 2,700,000 Pollen from the Sunflower Field.",
+       "amount": 2700000
+      },
+      {
+       "text": "Collect 2,700,000 Pollen from the Blue Flower Field.",
+       "amount": 2700000
+      },
+      {
+       "text": "Craft 27 Ingredients with the Blender.",
+       "amount": 27
+      },
+      {
+       "text": "Defeat 27 Ladybugs.",
+       "amount": 27
+      }
+     ],
+     "rewards": [
+      "3,275,822 Honey",
+      "1x Science Enhancement",
+      "12x Ticket",
+      "5x Royal Jelly",
+      "1x Glue"
+     ]
+    },
+    {
+     "n": 24,
+     "name": "Mark Mechanics",
+     "objs": [
+      {
+       "text": "Discover 28 Bee Types.",
+       "amount": 28
+      },
+      {
+       "text": "Collect 282 Mark Tokens.",
+       "amount": 282
+      },
+      {
+       "text": "Collect 28,282,828 Pollen from the Pine Tree Forest.",
+       "amount": 28282828
+      },
+      {
+       "text": "Collect 2,828,282 Pollen from the Mushroom Field.",
+       "amount": 2828282
+      },
+      {
+       "text": "Defeat 28 Fire Ants.",
+       "amount": 28
+      },
+      {
+       "text": "Craft 28 Ingredients with the Blender.",
+       "amount": 28
+      },
+      {
+       "text": "Defeat 2 Werewolves.",
+       "amount": 2
+      }
+     ],
+     "rewards": [
+      "4,669,201 Honey",
+      "1x Science Enhancement",
+      "13x Ticket",
+      "3000x Treat",
+      "1x Magic Bean"
+     ]
+    },
+    {
+     "n": 25,
+     "name": "Meditating On Phenomenon",
+     "objs": [
+      {
+       "text": "Discover 29 Bee Types.",
+       "amount": 29
+      },
+      {
+       "text": "Collect 2,000 Red Ability Tokens.",
+       "amount": 2000
+      },
+      {
+       "text": "Collect 2,000 Blue Ability Tokens.",
+       "amount": 2000
+      },
+      {
+       "text": "Collect 200 Red Boost Tokens.",
+       "amount": 200
+      },
+      {
+       "text": "Collect 200 Blue Boost Tokens.",
+       "amount": 200
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Clover Field.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Spider Field.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Bamboo Field.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Strawberry Field.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Pineapple Patch.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Cactus Field.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Rose Field.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Mountain Top Field.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 20,000,000 Red Pollen.",
+       "amount": 20000000
+      },
+      {
+       "text": "Collect 20,000,000 Blue Pollen.",
+       "amount": 20000000
+      },
+      {
+       "text": "Craft 20 Ingredients with Blender.",
+       "amount": 20
+      },
+      {
+       "text": "Defeat 20 Rhino Beetles",
+       "amount": 20
+      },
+      {
+       "text": "Defeat 20 Ladybugs.",
+       "amount": 20
+      }
+     ],
+     "rewards": [
+      "14,142,135Honey",
+      "1x Science Enhancement",
+      "14x Ticket",
+      "1x Oil",
+      "1x Enzymes",
+      "1x Glitter"
+     ]
+    },
+    {
+     "n": 26,
+     "name": "Beesperanto",
+     "objs": [
+      {
+       "text": "Discover 30 Bee Types.",
+       "amount": 30
+      },
+      {
+       "text": "Obtain a Carpenter Bee.",
+       "amount": null
+      },
+      {
+       "text": "Collect 200 Sunflower Seed Tokens.",
+       "amount": 200
+      },
+      {
+       "text": "Collect 400 Pineapple Tokens.",
+       "amount": 400
+      },
+      {
+       "text": "Collect 40,000,000 White Pollen.",
+       "amount": 40000000
+      },
+      {
+       "text": "Collect 800,000 Goo from the Strawberry Field.",
+       "amount": 800000
+      },
+      {
+       "text": "Collect 800,000 Goo from the Bamboo Field.",
+       "amount": 800000
+      },
+      {
+       "text": "Collect 800,000 Goo from the Pineapple Patch.",
+       "amount": 800000
+      },
+      {
+       "text": "Collect 16,000 Ability Tokens.",
+       "amount": 16000
+      },
+      {
+       "text": "Use 32 Royal Jellies.",
+       "amount": 32
+      },
+      {
+       "text": "Craft 64 Ingredients with the Blender.",
+       "amount": 64
+      },
+      {
+       "text": "Collect 1,280 Focus Tokens.",
+       "amount": 1280
+      }
+     ],
+     "rewards": [
+      "25,600,000 Honey",
+      "15x Ticket",
+      "1x Star Jelly",
+      "1x Translator",
+      "1x Science Enhancement"
+     ]
+    },
+    {
+     "n": 27,
+     "name": "Hive Minded Bias",
+     "objs": [
+      {
+       "text": "Discover 31 Bee Types.",
+       "amount": 31
+      },
+      {
+       "text": "Collect 44,444,444 Pollen from the Cactus Field.",
+       "amount": 44444444
+      },
+      {
+       "text": "Collect 44,444,444 Pollen from the Spider Field.",
+       "amount": 44444444
+      },
+      {
+       "text": "Collect 444,444 Pollen from the Ant Field.",
+       "amount": 444444
+      },
+      {
+       "text": "Feed 44 Moon Charms to your Bees.",
+       "amount": 44
+      },
+      {
+       "text": "Use 4 Stingers.",
+       "amount": 4
+      },
+      {
+       "text": "Use 1 Enzymes.",
+       "amount": 1
+      },
+      {
+       "text": "Use 1 Oil.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 44 Inspire Tokens.",
+       "amount": 44
+      },
+      {
+       "text": "Defeat 44 Fire Ants.",
+       "amount": 44
+      },
+      {
+       "text": "Craft 44 Ingredients with the Blender.",
+       "amount": 44
+      },
+      {
+       "text": "Defeat 1 King Beetle.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "44,444,453 Honey",
+      "1x Science Enhancement",
+      "16x Ticket",
+      "3x Glitter"
+     ]
+    },
+    {
+     "n": 28,
+     "name": "Mushroom Measurement Monotony",
+     "objs": [
+      {
+       "text": "Discover 32 Bee Types.",
+       "amount": 32
+      },
+      {
+       "text": "Collect 150,000,000 Pollen from the Mushroom Field.",
+       "amount": 150000000
+      }
+     ],
+     "rewards": [
+      "51,000,041 Honey",
+      "1x Science Enhancement",
+      "17x Ticket",
+      "3x Red Extract"
+     ]
+    },
+    {
+     "n": 29,
+     "name": "The Power Of Information",
+     "objs": [
+      {
+       "text": "Discover 33 Bee Types.",
+       "amount": 33
+      },
+      {
+       "text": "Collect 330,000,000 White Pollen.",
+       "amount": 330000000
+      },
+      {
+       "text": "Collect 11,000,000 Goo.",
+       "amount": 11000000
+      },
+      {
+       "text": "Defeat 110 Army Ants.",
+       "amount": 110
+      },
+      {
+       "text": "Collect 5,500 Bomb Tokens.",
+       "amount": 5500
+      },
+      {
+       "text": "Collect 3,300 Token Link Tokens.",
+       "amount": 3300
+      },
+      {
+       "text": "Collect 880 Mark Tokens.",
+       "amount": 880
+      },
+      {
+       "text": "Collect 440 Tokens from Sparkles.",
+       "amount": 440
+      },
+      {
+       "text": "Use the Strawberry Dispenser 3 Times.",
+       "amount": 3
+      },
+      {
+       "text": "Use Blueberry Dispenser 3 Times.",
+       "amount": 3
+      },
+      {
+       "text": "Use Glue Dispenser 1 Time.",
+       "amount": 1
+      },
+      {
+       "text": "Craft 22 Ingredients with the Blender.",
+       "amount": 22
+      },
+      {
+       "text": "Defeat 5 Vicious Bees.",
+       "amount": 5
+      },
+      {
+       "text": "Defeat 1 Tunnel Bear.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "101,101,111 Honey",
+      "1x Science Enhancement",
+      "18x Ticket",
+      "3x Enzymes"
+     ]
+    },
+    {
+     "n": 30,
+     "name": "Testing Teamwork",
+     "objs": [
+      {
+       "text": "Discover 34 Bee Types.",
+       "amount": 34
+      },
+      {
+       "text": "Collect 50,000,000 Goo from the Clover Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 500 Sprout Tokens.",
+       "amount": 500
+      },
+      {
+       "text": "Collect 50 Tokens from Stick Bug Defense Totems.",
+       "amount": 50
+      },
+      {
+       "text": "Collect 500 Tokens from Stick Nymphs.",
+       "amount": 500
+      },
+      {
+       "text": "Collect 500 Tokens from Festive Gifts.",
+       "amount": 500
+      }
+     ],
+     "rewards": [
+      "132,471,795 Honey",
+      "1x Science Enhancement",
+      "19x Ticket",
+      "3x Magic Bean"
+     ]
+    },
+    {
+     "n": 31,
+     "name": "Epistemological Endeavor",
+     "objs": [
+      {
+       "text": "Discover 35 Bee Types.",
+       "amount": 35
+      },
+      {
+       "text": "Collect 268,435,456 Pollen from the Sunflower Field.",
+       "amount": 268435456
+      },
+      {
+       "text": "Collect 268,435,456 Pollen from the Pineapple Patch",
+       "amount": 268435456
+      },
+      {
+       "text": "Collect 268,435,456 Pollen from the Pumpkin Patch.",
+       "amount": 268435456
+      },
+      {
+       "text": "Collect 4,096 Honey Tokens.",
+       "amount": 4096
+      },
+      {
+       "text": "Collect 4,096 Boost Tokens.",
+       "amount": 4096
+      },
+      {
+       "text": "Collect 4,096 Focus Tokens.",
+       "amount": 4096
+      },
+      {
+       "text": "Collect 512 Melody Tokens.",
+       "amount": 512
+      },
+      {
+       "text": "Collect 512 Rage Tokens.",
+       "amount": 512
+      },
+      {
+       "text": "Feed 101 Moon Charms to your Bees.",
+       "amount": 101
+      },
+      {
+       "text": "Use 10 Glue.",
+       "amount": 10
+      },
+      {
+       "text": "Use 10 Blue Extracts.",
+       "amount": 10
+      },
+      {
+       "text": "Use 10 Red Extracts.",
+       "amount": 10
+      },
+      {
+       "text": "Craft 101 Ingredients with the blender.",
+       "amount": 101
+      },
+      {
+       "text": "Defeat 101 Rhino Beetles.",
+       "amount": 101
+      },
+      {
+       "text": "Defeat 10 Werewolves.",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 1 Tunnel Bear.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "314,159,265 Honey",
+      "1x Science Enhancement",
+      "20x Ticket",
+      "1x Translator",
+      "10,000x Treat",
+      "2x Star Jelly",
+      "4x Glitter",
+      "4x Enzymes",
+      "4x Glue"
+     ]
+    },
+    {
+     "n": 32,
+     "name": "Repairing The White Drive",
+     "objs": [
+      {
+       "text": "Reach 268,435,456 Total White Pollen.",
+       "amount": 268435456
+      },
+      {
+       "text": "Collect 16,777,216 Pollen with the Spark Staff.",
+       "amount": 16777216
+      },
+      {
+       "text": "Collect 512 Mark Tokens.",
+       "amount": 512
+      },
+      {
+       "text": "Chase 256 Fireflies.",
+       "amount": 256
+      },
+      {
+       "text": "Use the Field Booster 4 times.",
+       "amount": 4
+      },
+      {
+       "text": "Obtain 12 Soft Waxes.",
+       "amount": 12
+      },
+      {
+       "text": "Obtain 4 Micro-Converters.",
+       "amount": 4
+      },
+      {
+       "text": "Obtain 1 Glue.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "67,108,864 Honey",
+      "25 Ticket",
+      "1 Atomic Treat",
+      "1 White Balloon",
+      "1 White Drive",
+      "(Lost upon turning in quest)",
+      "-1 Broken Drive",
+      "-12 Soft Wax",
+      "-4 Micro-Converter",
+      "-1 Glue"
+     ]
+    },
+    {
+     "n": 33,
+     "name": "Corrupting The Glitched Drive",
+     "objs": [
+      {
+       "text": "Collect 1,024 Duped Ability Tokens.",
+       "amount": 1024
+      },
+      {
+       "text": "Collect 134,217,728 Pollen with Bombs.",
+       "amount": 134217728
+      },
+      {
+       "text": "Collect 67,108,864 Pollen with Porcelain Dipper Beams.",
+       "amount": 67108864
+      },
+      {
+       "text": "Collect 33,554,432 Pollen with the Spark Staff.",
+       "amount": 33554432
+      },
+      {
+       "text": "Craft 128 Ingredients with the Blender.",
+       "amount": 128
+      },
+      {
+       "text": "Defeat 2 Tunnel Bears.",
+       "amount": 2
+      },
+      {
+       "text": "Obtain 12 Hard Waxes.",
+       "amount": 12
+      },
+      {
+       "text": "Obtain 8 Micro-Converters.",
+       "amount": 8
+      },
+      {
+       "text": "Obtain 4 Glue.",
+       "amount": 4
+      }
+     ],
+     "rewards": [
+      "268,435,459 Honey",
+      "50 Ticket",
+      "1 Star Jelly",
+      "1 Caustic Wax",
+      "1 Super Smoothie",
+      "1 Glitched Drive",
+      "(Lost upon turning in quest)",
+      "-12 Hard Wax",
+      "-8 Micro-Converter",
+      "-4 Glue"
+     ]
+    }
+   ],
+   "milestones": [
+    {
+     "n": 21,
+     "reward": "1x Translator",
+     "why": "unlocks Bucko/Riley/Stick Bug quests"
+    },
+    {
+     "n": 26,
+     "reward": "1x Translator",
+     "why": "unlocks Bucko/Riley/Stick Bug quests"
+    },
+    {
+     "n": 31,
+     "reward": "1x Translator",
+     "why": "unlocks Bucko/Riley/Stick Bug quests"
+    },
+    {
+     "n": 32,
+     "reward": "1 White Drive",
+     "why": ""
+    },
+    {
+     "n": 32,
+     "reward": "-1 Broken Drive",
+     "why": ""
+    },
+    {
+     "n": 33,
+     "reward": "1 Glitched Drive",
+     "why": ""
+    }
+   ]
+  },
+  "spiritBear": {
+   "name": "Spirit Bear",
+   "unlock": "35 bees",
+   "quests": [
+    {
+     "n": 1,
+     "name": "Spirit's Starter",
+     "objs": [
+      {
+       "text": "Collect 20,000,000 White Pollen.",
+       "amount": 20000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Mountain Top Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 10,000,000 Pollen from the Dandelion Field.",
+       "amount": 10000000
+      },
+      {
+       "text": "Collect 1,000,000 Goo from White Flowers.",
+       "amount": 1000000
+      },
+      {
+       "text": "Collect 300 Honey Tokens.",
+       "amount": 300
+      },
+      {
+       "text": "Collect 100 Sunflower Seed Tokens.",
+       "amount": 100
+      }
+     ],
+     "rewards": [
+      "25000000 Honey",
+      "1 Glitter",
+      "1 Micro-Converter",
+      "10 Royal Jelly"
+     ]
+    },
+    {
+     "n": 2,
+     "name": "The First Offering",
+     "objs": [
+      {
+       "text": "Collect 30,000,000 White Pollen.",
+       "amount": 30000000
+      },
+      {
+       "text": "Collect 30,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 30000000
+      },
+      {
+       "text": "Collect 30,000,000 Pollen from the Clover Field.",
+       "amount": 30000000
+      },
+      {
+       "text": "Collect 2,000,000 Goo from Blue Flowers.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 100 Blueberry Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Collect 25 Inspire Tokens.",
+       "amount": 25
+      },
+      {
+       "text": "Donate 1 Cloud Vial to the Wind Shrine.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "35000000 Honey",
+      "5 Moon Charm",
+      "3 Field Dice",
+      "20 Royal Jelly",
+      "1 Glitter"
+     ]
+    },
+    {
+     "n": 3,
+     "name": "Rules of The Road",
+     "objs": [
+      {
+       "text": "Collect 40,000,000 White Pollen.",
+       "amount": 40000000
+      },
+      {
+       "text": "Collect 40,000,000 Pollen from the Pineapple Patch.",
+       "amount": 40000000
+      },
+      {
+       "text": "Collect 40,000,000 Pollen from the Rose Field.",
+       "amount": 40000000
+      },
+      {
+       "text": "Collect 3,000,000 Goo from Red Flowers.",
+       "amount": 3000000
+      },
+      {
+       "text": "Collect 150 Strawberry Tokens.",
+       "amount": 150
+      },
+      {
+       "text": "Collect 50 Tokens from Leaves.",
+       "amount": 50
+      },
+      {
+       "text": "Donate 100 Sunflower Seeds to the Wind Shrine.",
+       "amount": 100
+      }
+     ],
+     "rewards": [
+      "40000000 Honey",
+      "1 Glitter",
+      "10 Moon Charm",
+      "3 Micro-Converter",
+      "30 Royal Jelly"
+     ]
+    },
+    {
+     "n": 4,
+     "name": "QR Quest",
+     "objs": [
+      {
+       "text": "Collect 50,000,000 White Pollen.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Bamboo Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 30,000,000 Pollen from the Spider Field.",
+       "amount": 30000000
+      },
+      {
+       "text": "Collect 6,000,000 Goo.",
+       "amount": 6000000
+      },
+      {
+       "text": "Collect 5 Gumdrops Tokens.",
+       "amount": 5
+      },
+      {
+       "text": "Collect 25 Tokens from Sparkles.",
+       "amount": 25
+      },
+      {
+       "text": "Donate 150 Blueberries to the Wind Shrine.",
+       "amount": 150
+      }
+     ],
+     "rewards": [
+      "45000000 Honey",
+      "1 Glitter",
+      "15 Moon Charm",
+      "5 Jelly Beans",
+      "40 Royal Jelly"
+     ]
+    },
+    {
+     "n": 5,
+     "name": "Pleasant Pastimes",
+     "objs": [
+      {
+       "text": "Earn 15 Ace Badges.",
+       "amount": 15
+      },
+      {
+       "text": "Collect 60,000,000 White Pollen.",
+       "amount": 60000000
+      },
+      {
+       "text": "Collect 80,000,000 Pollen from the Pepper Patch.",
+       "amount": 80000000
+      },
+      {
+       "text": "Collect 30,000,000 Pollen from the Sunflower Field.",
+       "amount": 30000000
+      },
+      {
+       "text": "Collect 4,000,000 Goo from White Flowers.",
+       "amount": 4000000
+      },
+      {
+       "text": "Collect 500 Honey Tokens.",
+       "amount": 500
+      },
+      {
+       "text": "Share 50 Jelly Bean Tokens.",
+       "amount": 50
+      },
+      {
+       "text": "Match 5 Pairs in Memory Match Games.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "3 Jelly Beans (Upon receiving quest)",
+      "50000000 Honey",
+      "1 Glitter",
+      "1 Star Jelly"
+     ]
+    },
+    {
+     "n": 6,
+     "name": "Nature's Lessons",
+     "objs": [
+      {
+       "text": "Earn 1 Master Badge.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 80,000,000 White Pollen.",
+       "amount": 80000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Mushroom Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 10,000,000 Goo from Blue Flowers.",
+       "amount": 10000000
+      },
+      {
+       "text": "Use 1 Magic Bean.",
+       "amount": 1
+      },
+      {
+       "text": "Feed 250 Blueberries to your Bees.",
+       "amount": 250
+      },
+      {
+       "text": "Collect 25 Moon Charm Tokens.",
+       "amount": 25
+      },
+      {
+       "text": "Donate 250 Sunflower Seeds to the Wind Shrine.",
+       "amount": 250
+      }
+     ],
+     "rewards": [
+      "60000000 Honey",
+      "1 Glitter",
+      "20 Moon Charm",
+      "3 Field Dice",
+      "250 Pineapple",
+      "80 Royal Jelly"
+     ]
+    },
+    {
+     "n": 7,
+     "name": "The Gifts Of Life",
+     "objs": [
+      {
+       "text": "Earn 2 Master Badges.",
+       "amount": 2
+      },
+      {
+       "text": "Collect 100,000,000 White Pollen.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 120,000,000 Pollen from the Cactus Field.",
+       "amount": 120000000
+      },
+      {
+       "text": "Collect 80,000,000 Pollen from the Strawberry Field.",
+       "amount": 80000000
+      },
+      {
+       "text": "Collect 3,000,000 Goo from the Dandelion Field.",
+       "amount": 3000000
+      },
+      {
+       "text": "Collect 50 Inspire Tokens.",
+       "amount": 50
+      },
+      {
+       "text": "Collect 100 Tokens from Festive Gifts.",
+       "amount": 100
+      },
+      {
+       "text": "Collect 300 Treat Tokens.",
+       "amount": 300
+      },
+      {
+       "text": "Collect 10 Royal Jelly Tokens.",
+       "amount": 10
+      },
+      {
+       "text": "Donate 300 Pineapples to the Wind Shrine.",
+       "amount": 300
+      }
+     ],
+     "rewards": [
+      "1 Star Jelly (Upon receiving quest)",
+      "70000000 Honey",
+      "1 Glitter",
+      "25 Moon Charm",
+      "10 Stinger",
+      "1 Micro-Converter",
+      "90 Royal Jelly"
+     ]
+    },
+    {
+     "n": 8,
+     "name": "Out-Questing Questions",
+     "objs": [
+      {
+       "text": "Earn 4 Master Badges.",
+       "amount": 4
+      },
+      {
+       "text": "Collect 120,000,000 White Pollen.",
+       "amount": 120000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 80,000,000 Pollen from the Blue Flower Field.",
+       "amount": 80000000
+      },
+      {
+       "text": "Collect 25,000,000 Goo.",
+       "amount": 25000000
+      },
+      {
+       "text": "Collect 200 Pineapple Tokens.",
+       "amount": 200
+      },
+      {
+       "text": "Collect 80 Tokens from Sparkles.",
+       "amount": 80
+      },
+      {
+       "text": "Donate 5 Oils to the Wind Shrine.",
+       "amount": 5
+      },
+      {
+       "text": "Match 10 Pairs in Memory Match Games.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "Play Memory Match (Upon receiving quest)",
+      "80000000 Honey",
+      "1 Glitter",
+      "25 Moon Charm",
+      "10 Jelly Beans",
+      "1 Magic Bean",
+      "1 Blueberry",
+      "100 Royal Jelly"
+     ]
+    },
+    {
+     "n": 9,
+     "name": "Forcefully Friendly",
+     "objs": [
+      {
+       "text": "Earn 6 Master Badges.",
+       "amount": 6
+      },
+      {
+       "text": "Collect 140,000,000 White Pollen.",
+       "amount": 140000000
+      },
+      {
+       "text": "Collect 160,000,000 Pollen from the Rose Field.",
+       "amount": 160000000
+      },
+      {
+       "text": "Collect 60,000,000 Pollen from the Pineapple Patch.",
+       "amount": 60000000
+      },
+      {
+       "text": "Collect 20,000,000 Pollen from the Stump Field.",
+       "amount": 20000000
+      },
+      {
+       "text": "Collect 15,000,000 Goo from Red Flowers.",
+       "amount": 15000000
+      },
+      {
+       "text": "Use 10 Field Dice.",
+       "amount": 10
+      },
+      {
+       "text": "Feed 500 Treats to your Bees.",
+       "amount": 500
+      },
+      {
+       "text": "Complete 1 Polar Bear Quest.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 200 Tokens from Sprouts.",
+       "amount": 200
+      },
+      {
+       "text": "Donate 3 Blue Extracts to the Wind Shrine.",
+       "amount": 3
+      },
+      {
+       "text": "Donate 3 Red Extracts to the Wind Shrine.",
+       "amount": 3
+      }
+     ],
+     "rewards": [
+      "90000000 Honey",
+      "1 Glitter",
+      "25 Moon Charm",
+      "100 Gumdrops",
+      "5 Micro-Converter",
+      "120 Royal Jelly"
+     ]
+    },
+    {
+     "n": 10,
+     "name": "Sway Away",
+     "objs": [
+      {
+       "text": "Earn 10 Master Badges.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 150,000,000 White Pollen.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 150,000,000 Pollen from the Mountain Top Field.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Clover Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Sunflower Field.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 20,000,000 Goo from White Flowers.",
+       "amount": 20000000
+      },
+      {
+       "text": "Collect 250 Tokens from Wild Windy Bee.",
+       "amount": 250
+      },
+      {
+       "text": "Share 100 Jelly Bean Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Donate 5 Red Extracts to the Wind Shrine.",
+       "amount": 5
+      },
+      {
+       "text": "Donate 5 Blue Extracts to the Wind Shrine.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "100000000 Honey",
+      "1 Spirit Petal"
+     ]
+    },
+    {
+     "n": 11,
+     "name": "Memories of Memories",
+     "objs": [
+      {
+       "text": "Earn 11 Master Badges.",
+       "amount": 11
+      },
+      {
+       "text": "Collect 180,000,000 White Pollen.",
+       "amount": 180000000
+      },
+      {
+       "text": "Collect 150,000,000 Pollen from the Bamboo Field.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 90,000,000 Pollen from the Spider Field.",
+       "amount": 90000000
+      },
+      {
+       "text": "Collect 20,000,000 Goo from Blue Flowers.",
+       "amount": 20000000
+      },
+      {
+       "text": "Collect 1,000 Honey Tokens.",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 100 Tokens from Leaves.",
+       "amount": 100
+      },
+      {
+       "text": "Donate 500 Sunflower Seeds to the Wind Shrine.",
+       "amount": 500
+      },
+      {
+       "text": "Use the Wealth Clock 3 Times.",
+       "amount": 3
+      },
+      {
+       "text": "Match 10 Pairs in Memory Match Games.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "1x Glitter (Upon receiving quest)",
+      "Play Memory Match (Upon receiving quest)",
+      "100000000 Honey",
+      "2 Glitter",
+      "30 Moon Charm",
+      "3 Magic Bean",
+      "5 Micro-Converter",
+      "120 Royal Jelly"
+     ]
+    },
+    {
+     "n": 12,
+     "name": "Beans Becoming",
+     "objs": [
+      {
+       "text": "Earn 12 Master Badges.",
+       "amount": 12
+      },
+      {
+       "text": "Collect 200,000,000 White Pollen.",
+       "amount": 200000000
+      },
+      {
+       "text": "Collect 160,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 160000000
+      },
+      {
+       "text": "Collect 120,000,000 Pollen from the Mushroom Field.",
+       "amount": 120000000
+      },
+      {
+       "text": "Collect 15,000,000 Goo from the Mushroom Field.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 100 Inspire Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Use 1 Magic Bean.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 400 Tokens from Sprouts.",
+       "amount": 400
+      },
+      {
+       "text": "Share 50 Jelly Bean Tokens.",
+       "amount": 50
+      },
+      {
+       "text": "Donate 10 Red Extracts to the Wind Shrine.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "1 Magic Bean (Upon receiving quest)",
+      "100000000 Honey",
+      "2 Glitter",
+      "30 Moon Charm",
+      "250 Gumdrops",
+      "5 Micro-Converter",
+      "500 Pineapple",
+      "140 Royal Jelly"
+     ]
+    },
+    {
+     "n": 13,
+     "name": "Do You Bee-lieve in Magic?",
+     "objs": [
+      {
+       "text": "Earn 13 Master Badges.",
+       "amount": 13
+      },
+      {
+       "text": "Collect 230,000,000 White Pollen.",
+       "amount": 230000000
+      },
+      {
+       "text": "Collect 220,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 220000000
+      },
+      {
+       "text": "Collect 200,000,000 Pollen from the Pineapple Patch.",
+       "amount": 200000000
+      },
+      {
+       "text": "Collect 40,000,000 Goo.",
+       "amount": 40000000
+      },
+      {
+       "text": "Collect 150 Tokens from Sparkles.",
+       "amount": 150
+      },
+      {
+       "text": "Use the Moon Amulet Generator 1 Time.",
+       "amount": 1
+      },
+      {
+       "text": "Use the Special Sprout Summoner 1 Time.",
+       "amount": 1
+      },
+      {
+       "text": "Use the Honeystorm Summoner 1 Time.",
+       "amount": 1
+      },
+      {
+       "text": "Donate 10 Blue Extracts to the Wind Shrine.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "Summon nighttime (upon receiving quest)",
+      "100000000 Honey",
+      "2 Glitter",
+      "10 Jelly Beans",
+      "5 Magic Bean",
+      "1 Night Bell",
+      "300 Pineapple",
+      "160 Royal Jelly"
+     ]
+    },
+    {
+     "n": 14,
+     "name": "The Ways Of The Winds / The Wind And Its Ways",
+     "objs": [
+      {
+       "text": "Earn 14 Master Badges.",
+       "amount": 14
+      },
+      {
+       "text": "Collect 250,000,000 White Pollen.",
+       "amount": 250000000
+      },
+      {
+       "text": "Collect 260,000,000 Pollen from the Cactus Field.",
+       "amount": 260000000
+      },
+      {
+       "text": "Collect 180,000,000 Pollen from the Blue Flower Field.",
+       "amount": 180000000
+      },
+      {
+       "text": "Collect 25,000,000 Goo from Red Flowers.",
+       "amount": 25000000
+      },
+      {
+       "text": "Collect 400 Blueberry Tokens.",
+       "amount": 400
+      },
+      {
+       "text": "Use 3 Cloud Vials.",
+       "amount": 3
+      },
+      {
+       "text": "Donate 1 Gold Egg to the Wind Shrine.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "100000000 Honey",
+      "2 Glitter",
+      "50 Moon Charm",
+      "1 Cloud Vial",
+      "25 Coconut",
+      "180 Royal Jelly"
+     ]
+    },
+    {
+     "n": 15,
+     "name": "Beauty Duty",
+     "objs": [
+      {
+       "text": "Earn 15 Master Badges.",
+       "amount": 15
+      },
+      {
+       "text": "Collect 300,000,000 White Pollen.",
+       "amount": 300000000
+      },
+      {
+       "text": "Collect 150,000,000 Pollen from the Coconut Field.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 150,000,000 Pollen from the Rose Field.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Dandelion Field.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 15,000,000 Goo from the Dandelion Field.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 500 Treat Tokens.",
+       "amount": 500
+      },
+      {
+       "text": "Collect 25 Royal Jelly Tokens.",
+       "amount": 25
+      },
+      {
+       "text": "Collect 250 Tokens from Leaves.",
+       "amount": 250
+      },
+      {
+       "text": "Share 150 Jelly Bean Tokens.",
+       "amount": 150
+      }
+     ],
+     "rewards": [
+      "150000000 Honey",
+      "2 Glitter",
+      "2 Star Jelly",
+      "5 Field Dice",
+      "5 Micro-Converter",
+      "10 Coconut"
+     ]
+    },
+    {
+     "n": 16,
+     "name": "Witness Grandeur",
+     "objs": [
+      {
+       "text": "Collect 350,000,000 White Pollen.",
+       "amount": 350000000
+      },
+      {
+       "text": "Collect 300,000,000 Pollen from the Mountain Top Field.",
+       "amount": 300000000
+      },
+      {
+       "text": "Collect 150,000,000 Pollen from the Spider Field.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 30,000,000 Goo from White Flowers.",
+       "amount": 30000000
+      },
+      {
+       "text": "Collect 150 Inspire Tokens.",
+       "amount": 150
+      },
+      {
+       "text": "Collect 1,500 Honey Tokens.",
+       "amount": 1500
+      },
+      {
+       "text": "Donate 500 Blueberries to the Wind Shrine.",
+       "amount": 500
+      },
+      {
+       "text": "Donate 1 Oil to the Wind Shrine.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "Summon Honeystorm (Upon receiving quest)",
+      "150000000 Honey",
+      "2 Glitter",
+      "50 Moon Charm",
+      "1 Cloud Vial",
+      "10 Jelly Beans",
+      "100 Pineapple",
+      "200 Royal Jelly"
+     ]
+    },
+    {
+     "n": 17,
+     "name": "Beeternity",
+     "objs": [
+      {
+       "text": "Collect 400,000,000 White Pollen.",
+       "amount": 400000000
+      },
+      {
+       "text": "Collect 300,000,000 Pollen from the Pepper Patch.",
+       "amount": 300000000
+      },
+      {
+       "text": "Collect 250,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 250000000
+      },
+      {
+       "text": "Collect 50,000,000 Goo from Red Flowers.",
+       "amount": 50000000
+      },
+      {
+       "text": "Use 5 Red Extracts.",
+       "amount": 5
+      },
+      {
+       "text": "Catch 20 Falling Coconuts.",
+       "amount": 20
+      },
+      {
+       "text": "Collect 300 Sunflower Seed Tokens.",
+       "amount": 300
+      },
+      {
+       "text": "Collect 300 Pineapple Tokens.",
+       "amount": 300
+      },
+      {
+       "text": "Use the Wealth Clock 3 Times.",
+       "amount": 3
+      },
+      {
+       "text": "Match 10 Pairs in Memory Match Games.",
+       "amount": 10
+      },
+      {
+       "text": "Donate 5 Tropical Drinks to the Wind Shrine.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "Play Memory Match (Upon receiving quest)",
+      "150000000 Honey",
+      "100 Moon Charm",
+      "5 Magic Bean",
+      "5 Micro-Converter",
+      "5 Field Dice",
+      "220 Royal Jelly"
+     ]
+    },
+    {
+     "n": 18,
+     "name": "A Breath Of Blue",
+     "objs": [
+      {
+       "text": "Collect 450,000,000 White Pollen.",
+       "amount": 450000000
+      },
+      {
+       "text": "Collect 400.000.000 Pollen from the Pine Tree Forest.",
+       "amount": 400000000
+      },
+      {
+       "text": "Collect 300,000,000 Pollen from the Bamboo Field.",
+       "amount": 300000000
+      },
+      {
+       "text": "Collect 25,000,000 Goo from the Stump Field.",
+       "amount": 25000000
+      },
+      {
+       "text": "Use 5 Blue Extracts.",
+       "amount": 5
+      },
+      {
+       "text": "Use 10 Field Dice.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 600 Tokens from Sprouts.",
+       "amount": 600
+      },
+      {
+       "text": "Donate 1 Basic Egg to the Wind Shrine.",
+       "amount": 1
+      },
+      {
+       "text": "Donate 5,000 Treats to the Wind Shrine.",
+       "amount": 5000
+      }
+     ],
+     "rewards": [
+      "2 Glitter (Upon receiving quest)",
+      "150000000 Honey",
+      "2 Glitter",
+      "10 Magic Bean",
+      "100 Gumdrops",
+      "5 Micro-Converter",
+      "240 Royal Jelly"
+     ]
+    },
+    {
+     "n": 19,
+     "name": "Glory Of Goo",
+     "objs": [
+      {
+       "text": "Collect 500,000,000 White Pollen.",
+       "amount": 500000000
+      },
+      {
+       "text": "Collect 300,000,000 Pollen from the Mushroom Field.",
+       "amount": 300000000
+      },
+      {
+       "text": "Collect 250,000,000 Pollen from the Sunflower Field.",
+       "amount": 250000000
+      },
+      {
+       "text": "Collect 150,000,000 Goo.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 50,000,000 Goo from White Flowers.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 300 Sunflower Seed Tokens.",
+       "amount": 300
+      },
+      {
+       "text": "Collect 30 Gumdrops Tokens.",
+       "amount": 30
+      },
+      {
+       "text": "Collect 200 Tokens from Sparkles.",
+       "amount": 200
+      },
+      {
+       "text": "Donate 3 Glues to the Wind Shrine.",
+       "amount": 3
+      },
+      {
+       "text": "Donate 300 Sunflower Seeds to the Wind Shrine.",
+       "amount": 300
+      }
+     ],
+     "rewards": [
+      "150000000 Honey",
+      "2 Glitter",
+      "50 Moon Charm",
+      "250 Gumdrops",
+      "5 Jelly Beans",
+      "250 Royal Jelly"
+     ]
+    },
+    {
+     "n": 20,
+     "name": "Tickle The Wind",
+     "objs": [
+      {
+       "text": "Collect 500,000,000 White Pollen.",
+       "amount": 500000000
+      },
+      {
+       "text": "Collect 1,000,000,000 Pollen from the Mountain Top Field.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 250,000,000 Pollen from the Coconut Field.",
+       "amount": 250000000
+      },
+      {
+       "text": "Collect 150,000,000 Pollen from the Dandelion Field.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 100,000,000 Goo.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 2,000 Honey Tokens.",
+       "amount": 2000
+      },
+      {
+       "text": "Collect 500 Tokens from Wild Windy Bee.",
+       "amount": 500
+      },
+      {
+       "text": "Share 200 Jelly Bean Tokens.",
+       "amount": 200
+      }
+     ],
+     "rewards": [
+      "Summons 3 level 6 Wild Windy Bees at Mountain Top Field (Upon receiving quest)",
+      "300000000 Honey",
+      "1 Spirit Petal",
+      "3 Glitter"
+     ]
+    },
+    {
+     "n": 21,
+     "name": "Rhubarb That Could Have Been",
+     "objs": [
+      {
+       "text": "Collect 700,000,000 White Pollen.",
+       "amount": 700000000
+      },
+      {
+       "text": "Collect 500,000,000 Pollen from the Pineapple Patch.",
+       "amount": 500000000
+      },
+      {
+       "text": "Collect 400,000,000 Pollen from the Clover Field.",
+       "amount": 400000000
+      },
+      {
+       "text": "Collect 60,000,000 Goo from Blue Flowers.",
+       "amount": 60000000
+      },
+      {
+       "text": "Collect 1 Oil Token.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 800 Tokens from Sprouts.",
+       "amount": 800
+      },
+      {
+       "text": "Feed 250 Blueberries to your Bees.",
+       "amount": 250
+      },
+      {
+       "text": "Donate 1 Gold Egg to the Wind Shrine.",
+       "amount": 1
+      },
+      {
+       "text": "Donate 10 Oils to the Wind Shrine.",
+       "amount": 10
+      },
+      {
+       "text": "Match 15 Pairs in Memory Match Games.",
+       "amount": 15
+      }
+     ],
+     "rewards": [
+      "400000000 Honey",
+      "3 Glitter",
+      "1 Star Jelly",
+      "10 Jelly Beans",
+      "5 Magic Bean",
+      "5 Enzymes",
+      "250 Pineapple"
+     ]
+    },
+    {
+     "n": 22,
+     "name": "Dreams Of Being A Bee",
+     "objs": [
+      {
+       "text": "Collect 1,000,000,000 White Pollen.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 800,000,000 Pollen from the Strawberry Field.",
+       "amount": 800000000
+      },
+      {
+       "text": "Collect 700,000,000 Pollen from the Cactus Field.",
+       "amount": 700000000
+      },
+      {
+       "text": "Collect 100,000,000 Goo from Red Flowers.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 1 Red Extract Token.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 300 Tokens from Leaves.",
+       "amount": 300
+      },
+      {
+       "text": "Use 10 Field Dice.",
+       "amount": 10
+      },
+      {
+       "text": "Use the Moon Amulet Generator 1 Time.",
+       "amount": 1
+      },
+      {
+       "text": "Use the Wealth Clock 5 Times.",
+       "amount": 5
+      },
+      {
+       "text": "Donate 50 Royal Jellies to the Wind Shrine.",
+       "amount": 50
+      },
+      {
+       "text": "Donate 10 Red Extracts to the Wind Shrine.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "500000000 Honey",
+      "3 Glitter",
+      "1 Star Jelly",
+      "15 Stinger",
+      "5 Magic Bean",
+      "5 Micro-Converter",
+      "200 Moon Charm"
+     ]
+    },
+    {
+     "n": 23,
+     "name": "The Sky Over The Stump",
+     "objs": [
+      {
+       "text": "Collect 1,300,000,000 White Pollen.",
+       "amount": 1300000000
+      },
+      {
+       "text": "Collect 1,000,000,000 Pollen from the Rose Field.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 700,000,000 Pollen from the Stump Field.",
+       "amount": 700000000
+      },
+      {
+       "text": "Collect 200,000,000 Goo from White Flowers.",
+       "amount": 200000000
+      },
+      {
+       "text": "Collect 50 Gumdrop Tokens.",
+       "amount": 50
+      },
+      {
+       "text": "Collect 1 Glue Token.",
+       "amount": 1
+      },
+      {
+       "text": "Use 3 Cloud Vials.",
+       "amount": 3
+      },
+      {
+       "text": "Donate 3 Cloud Vials to the Wind Shrine.",
+       "amount": 3
+      },
+      {
+       "text": "Donate 10 Glues to the Wind Shrine.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "700000000 Honey",
+      "3 Glitter",
+      "2 Star Jelly",
+      "10 Magic Bean",
+      "10 Micro-Converter",
+      "10 Cloud Vial",
+      "100 Moon Charm"
+     ]
+    },
+    {
+     "n": 24,
+     "name": "Space Oblivion",
+     "objs": [
+      {
+       "text": "Collect 1,600,000,000 White Pollen.",
+       "amount": 1600000000
+      },
+      {
+       "text": "Collect 800,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 800000000
+      },
+      {
+       "text": "Collect 700,000,000 Pollen from the Blue Flower Field.",
+       "amount": 700000000
+      },
+      {
+       "text": "Collect 100,000,000 Goo from the Mountain Top Field.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 1,000 Treat Tokens.",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 250 Tokens from Sparkles.",
+       "amount": 250
+      },
+      {
+       "text": "Collect 250 Inspire Tokens.",
+       "amount": 250
+      },
+      {
+       "text": "Donate 1,000 Sunflower Seeds to the Wind Shrine.",
+       "amount": 1000
+      },
+      {
+       "text": "Donate 10 Red Extracts to the Wind Shrine.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "1000000000 Honey",
+      "3 Glitter",
+      "1 Star Jelly",
+      "250 Moon Charm",
+      "10 Jelly Beans",
+      "5 Field Dice",
+      "Summons a level 9 Wild Windy Bee at Pineapple Patch"
+     ]
+    },
+    {
+     "n": 25,
+     "name": "Pollenpalooza",
+     "objs": [
+      {
+       "text": "Collect 2,000,000,000 White Pollen.",
+       "amount": 2000000000
+      },
+      {
+       "text": "Collect 1,200,000,000 Pollen from the Clover Field.",
+       "amount": 1200000000
+      },
+      {
+       "text": "Collect 1,000,000,000 Pollen from the Coconut Field.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 500,000,000 Pollen from the Sunflower Field.",
+       "amount": 500000000
+      },
+      {
+       "text": "Collect 80,000,000 Goo from the Sunflower Field.",
+       "amount": 80000000
+      },
+      {
+       "text": "Catch 50 Falling Coconuts.",
+       "amount": 50
+      },
+      {
+       "text": "Feed 1,000 Sunflower Seeds to your Bees.",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 350 Tokens from Leaves.",
+       "amount": 350
+      },
+      {
+       "text": "Share 250 Jelly Bean Tokens.",
+       "amount": 250
+      },
+      {
+       "text": "Donate 1 Basic Egg to the Wind Shrine.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "1500000000 Honey",
+      "5 Glitter",
+      "3 Star Jelly",
+      "5 Cloud Vial",
+      "5 Field Dice",
+      "5 Micro-Converter",
+      "100 Gumdrops"
+     ]
+    },
+    {
+     "n": 26,
+     "name": "Dancing With Stick Bug",
+     "objs": [
+      {
+       "text": "Earn 1 Grandmaster Badge.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 3,000,000,000 White Pollen.",
+       "amount": 3000000000
+      },
+      {
+       "text": "Collect 2,000,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 2000000000
+      },
+      {
+       "text": "Collect 1,300,000,000 Pollen from the Cactus Field.",
+       "amount": 1300000000
+      },
+      {
+       "text": "Collect 1,000,000,000 Pollen from the Spider Field.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 300,000,000 Goo from Blue Flowers.",
+       "amount": 300000000
+      },
+      {
+       "text": "Collect 2,000 Tokens from Stick Nymphs.",
+       "amount": 2000
+      },
+      {
+       "text": "Collect 3,000 Honey Tokens .",
+       "amount": 3000
+      },
+      {
+       "text": "Feed 1,000 Pineapples to your Bees.",
+       "amount": 1000
+      },
+      {
+       "text": "Donate 25 Oils to the Wind Shrine.",
+       "amount": 25
+      },
+      {
+       "text": "Match 25 Pairs in Memory Match Games.",
+       "amount": 25
+      }
+     ],
+     "rewards": [
+      "Play Memory Match (Upon receiving quest)",
+      "Start Stick Bug Challenge (upon receiving quest)",
+      "2500000000 Honey",
+      "5 Glitter",
+      "3 Star Jelly",
+      "250 Gumdrops",
+      "10 Micro-Converter",
+      "10 Jelly Beans",
+      "25 Enzymes"
+     ]
+    },
+    {
+     "n": 27,
+     "name": "Bear Without Despair",
+     "objs": [
+      {
+       "text": "Earn 2 Grandmaster Badges.",
+       "amount": 2
+      },
+      {
+       "text": "Collect 4,000,000,000 White Pollen.",
+       "amount": 4000000000
+      },
+      {
+       "text": "Collect 2,400,000,000 Pollen from the Strawberry Field.",
+       "amount": 2400000000
+      },
+      {
+       "text": "Collect 1,800,000,000 Pollen from the Pineapple Patch.",
+       "amount": 1800000000
+      },
+      {
+       "text": "Collect 1,000,000,000 Pollen from the Stump Field.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 400,000,000 Goo from Red Flowers.",
+       "amount": 400000000
+      },
+      {
+       "text": "Feed 1,000 Strawberries to your Bees.",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 5 Enzymes Tokens.",
+       "amount": 5
+      },
+      {
+       "text": "Collect 100 Gumdrops Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Collect 1,000 Tokens from Sprouts.",
+       "amount": 1000
+      },
+      {
+       "text": "Use the Moon Amulet Generator 1 Time.",
+       "amount": 1
+      },
+      {
+       "text": "Use the Wealth Clock 5 Times.",
+       "amount": 5
+      },
+      {
+       "text": "Donate 25 Blue Extracts to the Wind Shrine.",
+       "amount": 25
+      }
+     ],
+     "rewards": [
+      "3000000000 Honey",
+      "5 Glitter",
+      "4 Star Jelly",
+      "10 Magic Bean",
+      "10 Field Dice",
+      "10 Jelly Beans",
+      "10 Micro-Converter",
+      "5 Tropical Drink"
+     ]
+    },
+    {
+     "n": 28,
+     "name": "Spirit Spree",
+     "objs": [
+      {
+       "text": "Earn 3 Grandmaster Badges.",
+       "amount": 3
+      },
+      {
+       "text": "Collect 6,000,000,000 White Pollen.",
+       "amount": 6000000000
+      },
+      {
+       "text": "Collect 3,000,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 3000000000
+      },
+      {
+       "text": "Collect 3,000,000,000 Pollen from the Mushroom Field",
+       "amount": 3000000000
+      },
+      {
+       "text": "Collect 2,000,000,000 Pollen from the Rose Field.",
+       "amount": 2000000000
+      },
+      {
+       "text": "Collect 300,000,000 Goo from the Pumpkin Patch.",
+       "amount": 300000000
+      },
+      {
+       "text": "Feed 1,000 Sunflower Seeds to your Bees.",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 5 Oil Tokens.",
+       "amount": 5
+      },
+      {
+       "text": "Catch 100 Falling Coconuts.",
+       "amount": 100
+      },
+      {
+       "text": "Collect 500 Inspire Tokens.",
+       "amount": 500
+      },
+      {
+       "text": "Donate 1,500 Strawberries to the Wind Shrine.",
+       "amount": 1500
+      },
+      {
+       "text": "Donate 1 Basic Egg to the Wind Shrine.",
+       "amount": 1
+      },
+      {
+       "text": "Donate 1 Silver Egg to the Wind Shrine.",
+       "amount": 1
+      },
+      {
+       "text": "Donate 1 Gold Egg to the Wind Shrine.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "5000000000 Honey",
+      "5 Glitter",
+      "5 Star Jelly",
+      "150 Moon Charm",
+      "15 Micro-Converter",
+      "10 Jelly Beans"
+     ]
+    },
+    {
+     "n": 29,
+     "name": "Echoing Call",
+     "objs": [
+      {
+       "text": "Earn 4 Grandmaster Badges.",
+       "amount": 4
+      },
+      {
+       "text": "Collect 8,000,000,000 White Pollen.",
+       "amount": 8000000000
+      },
+      {
+       "text": "Collect 6,000,000,000 Pollen from the Pepper Patch.",
+       "amount": 6000000000
+      },
+      {
+       "text": "Collect 5,000,000,000 Pollen from the Bamboo Field.",
+       "amount": 5000000000
+      },
+      {
+       "text": "Collect 2,000,000,000 Pollen from the Blue Flower Field.",
+       "amount": 2000000000
+      },
+      {
+       "text": "Collect 1,000,000,000 Goo.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Feed 1,000 Blueberries to your bees.",
+       "amount": 1000
+      },
+      {
+       "text": "Use 20 Field Dice.",
+       "amount": 20
+      },
+      {
+       "text": "Collect 5 Red Extract Tokens.",
+       "amount": 5
+      },
+      {
+       "text": "Collect 5 Blue Extract Tokens.",
+       "amount": 5
+      },
+      {
+       "text": "Collect 500 Tokens from Leaves.",
+       "amount": 500
+      },
+      {
+       "text": "Donate 25 Glues to the Wind Shrine.",
+       "amount": 25
+      },
+      {
+       "text": "Donate 25 Tropical Drinks to the Wind Shrine.",
+       "amount": 25
+      },
+      {
+       "text": "Match 25 Pairs in Memory Match Games.",
+       "amount": 25
+      }
+     ],
+     "rewards": [
+      "25 Coconut (Upon receiving quest)",
+      "500 Pineapple (Upon receiving quest)",
+      "500 Sunflower Seed (Upon receiving quest)",
+      "500 Gumdrops (Upon receiving quest)",
+      "Play Memory Match (Upon receiving quest)",
+      "7000000000 Honey",
+      "5 Glitter",
+      "5 Star Jelly",
+      "50 Magic Bean",
+      "250 Moon Charm",
+      "250 Gumdrops",
+      "15 Micro-Converter",
+      "10 Field Dice"
+     ]
+    },
+    {
+     "n": 30,
+     "name": "Spring Out Of The Mountain",
+     "objs": [
+      {
+       "text": "Earn 5 Grandmaster Badges.",
+       "amount": 5
+      },
+      {
+       "text": "Collect 10,000,000,000 White Pollen.",
+       "amount": 10000000000
+      },
+      {
+       "text": "Collect 10,000,000,000 Pollen from the Mountain Top Field.",
+       "amount": 10000000000
+      },
+      {
+       "text": "Collect 6,000,000,000 Pollen from the Coconut Field.",
+       "amount": 6000000000
+      },
+      {
+       "text": "Collect 4,000,000,000 Pollen from the Stump Field.",
+       "amount": 4000000000
+      },
+      {
+       "text": "Collect 3,000,000,000 Pollen from the Dandelion Field.",
+       "amount": 3000000000
+      },
+      {
+       "text": "Collect 1,000,000,000 Goo from White Flowers.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Share 500 Jelly Bean Tokens.",
+       "amount": 500
+      },
+      {
+       "text": "Collect 100 Royal Jelly Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Collect 1000 Tokens from Wild Windy Bee.",
+       "amount": 1000
+      },
+      {
+       "text": "Donate 50 Cloud Vials to the Wind Shrine.",
+       "amount": 50
+      }
+     ],
+     "rewards": [
+      "Summons, in order, delayed by 2 minutes each (Upon claiming quest):",
+      "1 level 6 Wild Windy Bee at Mountain Top Field",
+      "1 level 7 Wild Windy Bee at Pineapple Patch",
+      "1 level 8 Wild Windy Bee at Coconut Field",
+      "2 level 8 and 1 level 9 Wild Windy Bees at Mountain Top Field",
+      "10000000000 Honey",
+      "5 Glitter",
+      "5 Star Jelly",
+      "1 Spirit Petal"
+     ]
+    }
+   ],
+   "milestones": [
+    {
+     "n": 10,
+     "reward": "1 Spirit Petal",
+     "why": "1st: Petal Belt; 2nd: Windy Bee or Petal Wand"
+    },
+    {
+     "n": 20,
+     "reward": "1 Spirit Petal",
+     "why": "1st: Petal Belt; 2nd: Windy Bee or Petal Wand"
+    },
+    {
+     "n": 30,
+     "reward": "1 Spirit Petal",
+     "why": "1st: Petal Belt; 2nd: Windy Bee or Petal Wand"
+    }
+   ]
+  },
+  "dapperBear": {
+   "name": "Dapper Bear",
+   "unlock": "10 bees + Propeller Hat + Hiking Boots (or better)",
+   "quests": [
+    {
+     "n": 1,
+     "name": "Planter Practice",
+     "objs": [
+      {
+       "text": "Collect 1 Hour of Nectar.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 2,000,000 Pollen from the Pineapple Patch.",
+       "amount": 2000000
+      },
+      {
+       "text": "Collect 25 Tokens from Planters.",
+       "amount": 25
+      }
+     ],
+     "rewards": [
+      "1,000,000 Honey",
+      "1 Ticket Planter",
+      "10 Honeysuckle",
+      "5 Whirligig",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 2,
+     "name": "Liquid Motivation",
+     "objs": [
+      {
+       "text": "Collect 2 Hours of Motivating Nectar.",
+       "amount": 2
+      },
+      {
+       "text": "Collect 4,000,000 Pollen from the Spider Field.",
+       "amount": 4000000
+      },
+      {
+       "text": "Collect 25 Tokens from Planters in the Mushroom Field.",
+       "amount": 25
+      },
+      {
+       "text": "Collect 25 Tokens from Planters in the Spider Field.",
+       "amount": 25
+      },
+      {
+       "text": "Collect 10 Bitterberry.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "1 Beequip Case Slot",
+      "3,000,000 Honey",
+      "3 Soft Wax",
+      "5 Jelly Beans",
+      "1 Royal Jelly"
+     ]
+    },
+    {
+     "n": 3,
+     "name": "A Good Infection",
+     "objs": [
+      {
+       "text": "Collect 4 Hours of Invigorating Nectar.",
+       "amount": 4
+      },
+      {
+       "text": "Collect 8,000,000 Red Pollen.",
+       "amount": 8000000
+      },
+      {
+       "text": "Collect 10 Soft Wax.",
+       "amount": 10
+      },
+      {
+       "text": "Pop 100 Bubbles.",
+       "amount": 100
+      },
+      {
+       "text": "Pop 25 Puffshrooms.",
+       "amount": 25
+      }
+     ],
+     "rewards": [
+      "5,000,000 Honey",
+      "1 Ticket Planter",
+      "100 Treat",
+      "10 Honeysuckle",
+      "10 Neonberry",
+      "3 Field Dice"
+     ]
+    },
+    {
+     "n": 4,
+     "name": "All About Appearances",
+     "objs": [
+      {
+       "text": "Collect 6 Hours of Satisfying Nectar.",
+       "amount": 6
+      },
+      {
+       "text": "Collect 13,000,000 Pollen from the Cactus Field.",
+       "amount": 13000000
+      },
+      {
+       "text": "Collect 25 Strawberry from Planters.",
+       "amount": 25
+      },
+      {
+       "text": "Use 5 Soft Wax.",
+       "amount": 5
+      },
+      {
+       "text": "Use 1 Hard Wax.",
+       "amount": 1
+      },
+      {
+       "text": "Purchase 1 Beequip from Dapper Bear's Shop.",
+       "amount": 1
+      },
+      {
+       "text": "Equip 5 Beequips to Bees in your Hive.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "1 Beequip Case Slot",
+      "10,000,000 Honey",
+      "3 Hard Wax",
+      "10 Whirligig",
+      "3 Micro-Converter",
+      "3 Royal Jelly"
+     ]
+    },
+    {
+     "n": 5,
+     "name": "Means of Mutation",
+     "objs": [
+      {
+       "text": "Collect 2 Hours of Comforting Nectar.",
+       "amount": 2
+      },
+      {
+       "text": "Collect 2 Hours of Satisfying Nectar.",
+       "amount": 2
+      },
+      {
+       "text": "Collect 2 Hours of Refreshing Nectar.",
+       "amount": 2
+      },
+      {
+       "text": "Collect 2 Hours of Invigorating Nectar.",
+       "amount": 2
+      },
+      {
+       "text": "Collect 2 Hours of Motivating Nectar.",
+       "amount": 2
+      },
+      {
+       "text": "Collect 10 Neonberry.",
+       "amount": 10
+      },
+      {
+       "text": "Give a Bee a Mutation 1 Time.",
+       "amount": 1
+      },
+      {
+       "text": "Pop 5 Rare Puffshrooms.",
+       "amount": 5
+      },
+      {
+       "text": "Pop 1 Level 8+ Puffshroom.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "25,000,000 Honey",
+      "3 Ticket Planter",
+      "1 Satisfying Vial",
+      "25 Honeysuckle",
+      "3 Smooth Dice",
+      "3 Pink Balloon",
+      "1 Swirled Wax",
+      "1 Star Jelly"
+     ]
+    },
+    {
+     "n": 6,
+     "name": "Creative Comforts",
+     "objs": [
+      {
+       "text": "Collect 10 Hours of Comforting Nectar.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 10,000,000 Goo.",
+       "amount": 10000000
+      },
+      {
+       "text": "Collect 25 Gumdrops from Planters.",
+       "amount": 25
+      },
+      {
+       "text": "Collect 250 Gumdrops.",
+       "amount": 250
+      },
+      {
+       "text": "Use 10 Field Dice.",
+       "amount": 10
+      },
+      {
+       "text": "Use 1 Tropical Drink.",
+       "amount": 1
+      },
+      {
+       "text": "Complete 1,000 Honey Conversion Links.",
+       "amount": 1000
+      },
+      {
+       "text": "Pop 30 Puffshrooms in the Clover Field.",
+       "amount": 30
+      }
+     ],
+     "rewards": [
+      "1 Beequip Case Slot",
+      "30,000,000 Honey",
+      "1 Comforting Vial",
+      "500 Treat",
+      "10 Neonberry",
+      "1 Red Balloon",
+      "3 Hard Wax",
+      "1 Purple Potion"
+     ]
+    },
+    {
+     "n": 7,
+     "name": "Keeping It Chromatic",
+     "objs": [
+      {
+       "text": "Collect 12 Hours of Refreshing Nectar.",
+       "amount": 12
+      },
+      {
+       "text": "Collect 20,000,000 Pollen from the Strawberry Field.",
+       "amount": 20000000
+      },
+      {
+       "text": "Collect 20,000,000 Pollen from the Bamboo Field.",
+       "amount": 20000000
+      },
+      {
+       "text": "Collect 100 Blueberry from Planters.",
+       "amount": 100
+      },
+      {
+       "text": "Collect 100 Strawberry from Planters.",
+       "amount": 100
+      },
+      {
+       "text": "Feed 500 Blueberry to your Bees.",
+       "amount": 500
+      },
+      {
+       "text": "Feed 500 Strawberry to your Bees.",
+       "amount": 500
+      },
+      {
+       "text": "Purchase 3 Beequips from Dapper Bear's Shop.",
+       "amount": 3
+      },
+      {
+       "text": "Pop 1 Rare Puffshroom from the Strawberry Field.",
+       "amount": 1
+      },
+      {
+       "text": "Pop 1 Rare Puffshroom from the Bamboo Field.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "50,000,000 Honey",
+      "1 Ticket Planter",
+      "1 Refreshing Vial",
+      "15 Royal Jelly",
+      "15 Jelly Beans",
+      "1 Magic Bean",
+      "3 Smooth Dice",
+      "3 Purple Potion"
+     ]
+    },
+    {
+     "n": 8,
+     "name": "Wandering Ambition",
+     "objs": [
+      {
+       "text": "Collect 16 Hours of Motivating Nectar.",
+       "amount": 16
+      },
+      {
+       "text": "Collect 70,000,000 Blue Pollen.",
+       "amount": 70000000
+      },
+      {
+       "text": "Collect 30 Tokens from Planters in the Stump Field.",
+       "amount": 30
+      },
+      {
+       "text": "Collect 30 Tokens from Planters in the Rose Field",
+       "amount": 30
+      },
+      {
+       "text": "Collect 5,000 Boost Tokens.",
+       "amount": 5000
+      },
+      {
+       "text": "Collect 100 Inspire Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Use 25 Field Dice.",
+       "amount": 25
+      },
+      {
+       "text": "Collect 20 Neonberry.",
+       "amount": 20
+      },
+      {
+       "text": "Grant a Bee a Mutation 2 times.",
+       "amount": 2
+      },
+      {
+       "text": "Pop 500 Puffshrooms.",
+       "amount": 500
+      },
+      {
+       "text": "Pop 1 Level 9+ Puffshroom.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "1 Beequip Case Slot",
+      "90,000,000 Honey",
+      "1 Motivating Vial",
+      "25 Royal Jelly",
+      "3 Glue",
+      "3 Enzymes",
+      "1 White Balloon",
+      "1 Hard Wax",
+      "25 Honeysuckle"
+     ]
+    },
+    {
+     "n": 9,
+     "name": "Unintended Intimidation",
+     "objs": [
+      {
+       "text": "Collect 1 Day of Nectar.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Pine Tree Forest.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 25 Soft Wax.",
+       "amount": 25
+      },
+      {
+       "text": "Collect 10 Whirligig.",
+       "amount": 10
+      },
+      {
+       "text": "Spawn 1,000 Flames.",
+       "amount": 1000
+      },
+      {
+       "text": "Use 5 Smooth Dice.",
+       "amount": 5
+      },
+      {
+       "text": "Defeat 10 Vicious Bees.",
+       "amount": 10
+      },
+      {
+       "text": "Pop 5 Rare Puffshrooms in the Cactus Field.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "120,000,000 Honey",
+      "1 Ticket Planter",
+      "1 Invigorating Vial",
+      "2500 Treat",
+      "10 Micro-Converter",
+      "3 Hard Wax",
+      "2 Glitter",
+      "1 Purple Potion"
+     ]
+    },
+    {
+     "n": 10,
+     "name": "The Long Haul",
+     "objs": [
+      {
+       "text": "Collect 8 Hours of Comforting Nectar.",
+       "amount": 8
+      },
+      {
+       "text": "Collect 8 Hours of Satisfying Nectar.",
+       "amount": 8
+      },
+      {
+       "text": "Collect 8 Hours of Refreshing Nectar.",
+       "amount": 8
+      },
+      {
+       "text": "Collect 8 Hours of Invigorating Nectar.",
+       "amount": 8
+      },
+      {
+       "text": "Collect 8 Hours of Motivating Nectar.",
+       "amount": 8
+      },
+      {
+       "text": "Collect 3 Red Extract from Planters.",
+       "amount": 3
+      },
+      {
+       "text": "Collect 3 Blue Extract from Planters.",
+       "amount": 3
+      },
+      {
+       "text": "Collect 3 Oil from Planters.",
+       "amount": 3
+      },
+      {
+       "text": "Collect 3 Enzymes from Planters.",
+       "amount": 3
+      },
+      {
+       "text": "Use 10 Hard Wax.",
+       "amount": 10
+      },
+      {
+       "text": "Give a Bee a Mutation 3 times.",
+       "amount": 3
+      },
+      {
+       "text": "Pop 1 Epic Puffshroom.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "1 Beequip Case Slot",
+      "200,000,000 Honey",
+      "1 Comforting Vial",
+      "1 Loaded Dice",
+      "1 Star Jelly",
+      "1 Swirled Wax",
+      "1 Caustic Wax",
+      "1 White Balloon",
+      "1 Diamond Egg"
+     ]
+    },
+    {
+     "n": 11,
+     "name": "The Trick To Tickets",
+     "objs": [
+      {
+       "text": "Collect 1 Day 8 Hours of Satisfying Nectar.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 150,000,000 White Pollen.",
+       "amount": 150000000
+      },
+      {
+       "text": "Collect 250 Ticket.",
+       "amount": 250
+      },
+      {
+       "text": "Collect 3 Glue from Planters.",
+       "amount": 3
+      },
+      {
+       "text": "Collect 10 Ticket from Puffshrooms.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 10 Ticket from Honeystorms.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 10 Ticket from Memory Matches.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 10 Ticket from Werewolves.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 25 Ticket from Wild Windy Bee.",
+       "amount": 25
+      },
+      {
+       "text": "Pop 200 Puffshrooms in the Pineapple Patch.",
+       "amount": 200
+      }
+     ],
+     "rewards": [
+      "250,000,000 Honey",
+      "1 Ticket Planter",
+      "1 Satisfying Vial",
+      "25 Honeysuckle",
+      "15 Neonberry",
+      "10 Soft Wax",
+      "1 Glitter",
+      "1 Swirled Wax"
+     ]
+    },
+    {
+     "n": 12,
+     "name": "Invigorating View",
+     "objs": [
+      {
+       "text": "Collect 1 Day 12 Hours of Invigorating Nectar.",
+       "amount": 1
+      },
+      {
+       "text": "Collect 200,000,000 Pollen from the Mountain Top Field.",
+       "amount": 200000000
+      },
+      {
+       "text": "Collect 50,000,000 Goo.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 10 Jelly Beans from Planters.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 10 Stinger from Planters.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 10 Honeysuckle from Planters.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 5,000 Focus Tokens.",
+       "amount": 5000
+      },
+      {
+       "text": "Collect 5,000 Haste Tokens.",
+       "amount": 5000
+      },
+      {
+       "text": "Collect 400 Tokens from Mondo Chick.",
+       "amount": 400
+      },
+      {
+       "text": "Defeat 1 Tunnel Bear.",
+       "amount": 1
+      },
+      {
+       "text": "Pop 10 Rare Puffshrooms in the Mountain Top Field.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "1 Beequip Case Slot",
+      "300,000,000 Honey",
+      "1 Invigorating Vial",
+      "100 Royal Jelly",
+      "10 Whirligig",
+      "5 Smooth Dice",
+      "1 Black Balloon",
+      "1 Glue",
+      "1 Purple Potion"
+     ]
+    },
+    {
+     "n": 13,
+     "name": "Ongoing Maintenance",
+     "objs": [
+      {
+       "text": "Collect 2 Days of Comforting Nectar.",
+       "amount": 2
+      },
+      {
+       "text": "Convert 800,000,000 Pollen at the Hive.",
+       "amount": 800000000
+      },
+      {
+       "text": "Collect 600 Cog.",
+       "amount": 600
+      },
+      {
+       "text": "Purchase 20 Rare Upgrades in Robo Bear's Challenge.",
+       "amount": 20
+      },
+      {
+       "text": "Purchase 10 Epic Upgrades in Robo Bear's Challenge.",
+       "amount": 10
+      },
+      {
+       "text": "Use 50 Soft Wax.",
+       "amount": 50
+      },
+      {
+       "text": "Pop 1 Level 13+ Puffshroom.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "700,000,000 Honey",
+      "1 Ticket Planter",
+      "1 Comforting Vial",
+      "25 Whirligig",
+      "15 Jelly Beans",
+      "15 Micro-Converter",
+      "5 Glitter",
+      "1 Caustic Wax"
+     ]
+    },
+    {
+     "n": 14,
+     "name": "Solitarily Steadfast",
+     "objs": [
+      {
+       "text": "Collect 2 Days of Refreshing Nectar",
+       "amount": 2
+      },
+      {
+       "text": "Collect 500,000,000 Red Pollen.",
+       "amount": 500000000
+      },
+      {
+       "text": "Collect 250 Sunflower Seed from Planters.",
+       "amount": 250
+      },
+      {
+       "text": "Collect 250 Pineapple from Planters.",
+       "amount": 250
+      },
+      {
+       "text": "Collect 2500 Sunflower Seed.",
+       "amount": 2500
+      },
+      {
+       "text": "Collect 2500 Pineapple.",
+       "amount": 2500
+      },
+      {
+       "text": "Feed 1000 Sunflower Seed to your Bees.",
+       "amount": 1000
+      },
+      {
+       "text": "Feed 1000 Pineapple to your Bees.",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 100 Neonberry.",
+       "amount": 100
+      },
+      {
+       "text": "Collect 250 Tokens from Stick Bug.",
+       "amount": 250
+      },
+      {
+       "text": "Purchase 5 Beequips from Dapper Bear's Shop.",
+       "amount": 5
+      },
+      {
+       "text": "Pop 5 Epic Puffshrooms.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "1 Beequip Case Slot",
+      "1 Refreshing Vial",
+      "3 White Balloon",
+      "10 Hard Wax",
+      "25 Honeysuckle",
+      "3 Purple Potion",
+      "1 Swirled Wax"
+     ]
+    },
+    {
+     "n": 15,
+     "name": "More Than Myth",
+     "objs": [
+      {
+       "text": "Collect 12 Hours of Comforting Nectar.",
+       "amount": 12
+      },
+      {
+       "text": "Collect 12 Hours of Satisfying Nectar.",
+       "amount": 12
+      },
+      {
+       "text": "Collect 12 Hours of Refreshing Nectar.",
+       "amount": 12
+      },
+      {
+       "text": "Collect 12 Hours of Invigorating Nectar.",
+       "amount": 12
+      },
+      {
+       "text": "Collect 12 Hours of Motivating Nectar.",
+       "amount": 12
+      },
+      {
+       "text": "Collect 20 Jelly Beans from Planters.",
+       "amount": 20
+      },
+      {
+       "text": "Collect 20 Whirligig from Planters.",
+       "amount": 20
+      },
+      {
+       "text": "Collect 10 Red Extract from Planters.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 10 Blue Extract from Planters.",
+       "amount": 10
+      },
+      {
+       "text": "Collect 5 Moon Charm from Meteors.",
+       "amount": 5
+      },
+      {
+       "text": "Give a Bee a Mutation 5 Times.",
+       "amount": 5
+      },
+      {
+       "text": "Use 100 Field Dice.",
+       "amount": 100
+      },
+      {
+       "text": "Use 10 Smooth Dice.",
+       "amount": 10
+      },
+      {
+       "text": "Use 1 Loaded Dice.",
+       "amount": 1
+      },
+      {
+       "text": "Pop 1 Epic Puffshroom in the Bamboo Field.",
+       "amount": 1
+      },
+      {
+       "text": "Pop 1 Epic Puffshroom in the Strawberry Field.",
+       "amount": 1
+      },
+      {
+       "text": "Pop 1 Level 14+ Puffshroom.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "1 Satisfying Vial",
+      "3 Loaded Dice",
+      "1 Swirled Wax",
+      "1 Caustic Wax",
+      "1 Super Smoothie",
+      "1 Mythic Egg"
+     ]
+    },
+    {
+     "n": 16,
+     "name": "Sticker Style",
+     "objs": [
+      {
+       "text": "Collect 2 Days 12 Hours of Motivating Nectar.",
+       "amount": 2
+      },
+      {
+       "text": "Collect 300,000,000 Pollen from the Stump Field.",
+       "amount": 300000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Hub Field.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 100,000,000 Goo from Blue Flowers.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 30 Stickers (without Trading).",
+       "amount": 30
+      },
+      {
+       "text": "Collect 3 Stickers from Planters.",
+       "amount": 3
+      },
+      {
+       "text": "Collect 3 Stickers from Sprouts.",
+       "amount": 3
+      },
+      {
+       "text": "Collect a Sticker from a Puffshroom.",
+       "amount": null
+      },
+      {
+       "text": "Obtain 3 (randomized) Critter Stickers to give to Dapper Bear.",
+       "amount": 3
+      },
+      {
+       "text": "Obtain to give to Dapper Bear one of the following:",
+       "amount": null
+      },
+      {
+       "text": "3 Small Blue Chick Stickers",
+       "amount": 3
+      },
+      {
+       "text": "3 Left Facing Ant Stickers",
+       "amount": 3
+      },
+      {
+       "text": "3 Coiled Snake Stickers",
+       "amount": 3
+      },
+      {
+       "text": "3 Standing Caterpiller Stickers",
+       "amount": 3
+      },
+      {
+       "text": "3 Menacing Mantis Stickers",
+       "amount": 3
+      },
+      {
+       "text": "3 Little Scorpion Stickers",
+       "amount": 3
+      },
+      {
+       "text": "Obtain to give to Dapper Bear one of the following:",
+       "amount": null
+      },
+      {
+       "text": "3 Blowing Leaf Stickers",
+       "amount": 3
+      },
+      {
+       "text": "2 Spore Covered Puffshroom Stickers",
+       "amount": 2
+      },
+      {
+       "text": "3 Colorful Buttons Stickers",
+       "amount": 3
+      },
+      {
+       "text": "3 Sprout Stickers",
+       "amount": 3
+      },
+      {
+       "text": "Deal 400,000,000 Damage to Puffshrooms.",
+       "amount": 400000000
+      }
+     ],
+     "rewards": [
+      "1 Beequip Case Slot",
+      "1 Nectar Shower Vial",
+      "1 Sticker Planter",
+      "1 Bloom Shaker",
+      "1 Star Jelly",
+      "10 Neonberry",
+      "2 Swirled Wax"
+     ]
+    },
+    {
+     "n": 17,
+     "name": "Barter For The Blue Drive",
+     "objs": [
+      {
+       "text": "Reach 500,000,000 Total Blue Pollen Collected.",
+       "amount": 500000000
+      },
+      {
+       "text": "Collect 25,000,000 Pollen with Planters.",
+       "amount": 25000000
+      },
+      {
+       "text": "Purchase 5 Beequips from Dapper Bear's Shop.",
+       "amount": 5
+      },
+      {
+       "text": "Deal 5,000,000 damage to Puffshrooms.",
+       "amount": 5000000
+      },
+      {
+       "text": "Reach 1,000,000 Damage Dealt to a Single Puffshroom.",
+       "amount": 1000000
+      }
+     ],
+     "rewards": [
+      "50,000,000 Honey",
+      "1 Ticket Planter",
+      "1 Swirled Wax",
+      "1 Comforting Vial",
+      "1 Blue Drive"
+     ]
+    }
+   ],
+   "milestones": [
+    {
+     "n": 2,
+     "reward": "1 Beequip Case Slot",
+     "why": "one more beequip slot"
+    },
+    {
+     "n": 4,
+     "reward": "1 Beequip Case Slot",
+     "why": "one more beequip slot"
+    },
+    {
+     "n": 6,
+     "reward": "1 Beequip Case Slot",
+     "why": "one more beequip slot"
+    },
+    {
+     "n": 8,
+     "reward": "1 Beequip Case Slot",
+     "why": "one more beequip slot"
+    },
+    {
+     "n": 10,
+     "reward": "1 Beequip Case Slot",
+     "why": "one more beequip slot"
+    },
+    {
+     "n": 10,
+     "reward": "1 Diamond Egg",
+     "why": "5 Diamond Eggs buy the Diamond Mask"
+    },
+    {
+     "n": 12,
+     "reward": "1 Beequip Case Slot",
+     "why": "one more beequip slot"
+    },
+    {
+     "n": 14,
+     "reward": "1 Beequip Case Slot",
+     "why": "one more beequip slot"
+    },
+    {
+     "n": 15,
+     "reward": "1 Mythic Egg",
+     "why": "a mythic bee"
+    },
+    {
+     "n": 16,
+     "reward": "1 Beequip Case Slot",
+     "why": "one more beequip slot"
+    },
+    {
+     "n": 17,
+     "reward": "1 Blue Drive",
+     "why": ""
+    }
+   ]
+  },
+  "onett": {
+   "name": "Onett",
+   "unlock": "30 bees",
+   "quests": [
+    {
+     "n": 1,
+     "name": "Star Journey 1",
+     "objs": [
+      {
+       "text": "Collect 25,000,000 White Pollen.",
+       "amount": 25000000
+      },
+      {
+       "text": "Collect 10,000,000 Pollen from the Pumpkin Patch.",
+       "amount": 10000000
+      },
+      {
+       "text": "Collect 5,000,000 Pollen from the Pineapple Patch.",
+       "amount": 5000000
+      },
+      {
+       "text": "Collect 2,500,000 Pollen from the Dandelion Field.",
+       "amount": 2500000
+      },
+      {
+       "text": "Collect 1,000,000 Goo from White Flowers.",
+       "amount": 1000000
+      },
+      {
+       "text": "Collect 2,500 Haste Tokens.",
+       "amount": 2500
+      },
+      {
+       "text": "Collect 100 Honey Tokens.",
+       "amount": 100
+      },
+      {
+       "text": "Defeat 10 Giant Ants.",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 5 Werewolves.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "5,000,000 Honey",
+      "25x Royal Jelly",
+      "1,000x Treat",
+      "10x Ticket",
+      "25x Pineapple"
+     ]
+    },
+    {
+     "n": 2,
+     "name": "Star Journey 2",
+     "objs": [
+      {
+       "text": "Collect 50,000,000 Red Pollen.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 25,000,000 Pollen from the Rose Field.",
+       "amount": 25000000
+      },
+      {
+       "text": "Collect 12,500,000 Pollen from the Strawberry Field.",
+       "amount": 12500000
+      },
+      {
+       "text": "Collect 6,250,000 Pollen from the Mushroom Field.",
+       "amount": 6250000
+      },
+      {
+       "text": "Collect 5,000,000 Goo from Red Flowers.",
+       "amount": 5000000
+      },
+      {
+       "text": "Collect 5,000 Red Boost Tokens.",
+       "amount": 5000
+      },
+      {
+       "text": "Collect 150 Strawberry Tokens.",
+       "amount": 150
+      },
+      {
+       "text": "Collect 500 Honey Tokens.",
+       "amount": 500
+      },
+      {
+       "text": "Defeat 100 Fire Ants.",
+       "amount": 100
+      },
+      {
+       "text": "Defeat 100 Ladybugs.",
+       "amount": 100
+      },
+      {
+       "text": "Use the Red Portal 10 Times.",
+       "amount": 10
+      },
+      {
+       "text": "Use the Red Field Booster 5 Times.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "10,000,000 Honey",
+      "50x Royal Jelly",
+      "2,000x Treat",
+      "15x Ticket"
+     ]
+    },
+    {
+     "n": 3,
+     "name": "Star Journey 3",
+     "objs": [
+      {
+       "text": "Collect 100,000,000 Blue Pollen.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from Pine Tree Forest.",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 25,000,000 Pollen from Bamboo Field.",
+       "amount": 25000000
+      },
+      {
+       "text": "Collect 12,500,000 Pollen from Blue Flower Field.",
+       "amount": 12500000
+      },
+      {
+       "text": "Collect 10,000,000 Goo from Blue Flowers.",
+       "amount": 10000000
+      },
+      {
+       "text": "Collect 7,500 Blue Boost Tokens.",
+       "amount": 7500
+      },
+      {
+       "text": "Collect 250 Blueberry Tokens.",
+       "amount": 250
+      },
+      {
+       "text": "Collect 1,000 Honey Tokens.",
+       "amount": 1000
+      },
+      {
+       "text": "Defeat 200 Flying Ants.",
+       "amount": 200
+      },
+      {
+       "text": "Defeat 200 Rhino Beetles.",
+       "amount": 200
+      },
+      {
+       "text": "Defeat 1 King Beetle.",
+       "amount": 1
+      },
+      {
+       "text": "Use the Blue Portal 20 Times.",
+       "amount": 20
+      },
+      {
+       "text": "Use the Blue Field Booster 10 Times.",
+       "amount": 10
+      }
+     ],
+     "rewards": [
+      "25,000,000 Honey",
+      "75x Royal Jelly",
+      "5,000x Treat",
+      "20x Ticket"
+     ]
+    },
+    {
+     "n": 4,
+     "name": "Star Journey 4",
+     "objs": [
+      {
+       "text": "Collect 250,000,000 White Pollen.",
+       "amount": 250000000
+      },
+      {
+       "text": "Collect 15,000,000 Goo from the Sunflower Field.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 15,000,000 Goo from the Pineapple Patch.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 15,000,000 Goo from the Pumpkin Patch.",
+       "amount": 15000000
+      },
+      {
+       "text": "Collect 5,000 Focus Tokens.",
+       "amount": 5000
+      },
+      {
+       "text": "Collect 5,000 Token Links.",
+       "amount": 5000
+      },
+      {
+       "text": "Collect 5,000 Honey Tokens.",
+       "amount": 5000
+      },
+      {
+       "text": "Defeat 150 Army Ants.",
+       "amount": 150
+      },
+      {
+       "text": "Defeat 30 Mantises.",
+       "amount": 30
+      },
+      {
+       "text": "Defeat 30 Scorpions.",
+       "amount": 30
+      },
+      {
+       "text": "Defeat 3 King Beetles.",
+       "amount": 3
+      },
+      {
+       "text": "Defeat 1 Tunnel Bear.",
+       "amount": 1
+      }
+     ],
+     "rewards": [
+      "50,000,000 Honey",
+      "100x Royal Jelly",
+      "7,000x Treat",
+      "25x Ticket"
+     ]
+    },
+    {
+     "n": 5,
+     "name": "Star Journey 5",
+     "objs": [
+      {
+       "text": "Collect 1,000,000,000 White Pollen.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 1,000,000,000 Red Pollen.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 1,000,000,000 Blue Pollen.",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 100,000,000 Pollen from the Spider Field.",
+       "amount": 100000000
+      },
+      {
+       "text": "Collect 25,000,000 Goo from White Flowers.",
+       "amount": 25000000
+      },
+      {
+       "text": "Collect 25,000,000 Goo from the Cactus Field.",
+       "amount": 25000000
+      },
+      {
+       "text": "Collect 25,000,000 Goo from the Clover Field.",
+       "amount": 25000000
+      },
+      {
+       "text": "Collect 100,000 Ability Tokens.",
+       "amount": 100000
+      },
+      {
+       "text": "Collect 10,000 Bomb Tokens.",
+       "amount": 10000
+      },
+      {
+       "text": "Collect 1,000 Baby Love Tokens.",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 10,000 Honey Tokens.",
+       "amount": 10000
+      },
+      {
+       "text": "Defeat 50 Spiders.",
+       "amount": 50
+      },
+      {
+       "text": "Defeat 50 Giant Ants.",
+       "amount": 50
+      },
+      {
+       "text": "Defeat 5 King Beetles.",
+       "amount": 5
+      },
+      {
+       "text": "Defeat 5 Tunnel Bears.",
+       "amount": 5
+      }
+     ],
+     "rewards": [
+      "100,000,000 Honey",
+      "10,000x Treat",
+      "50x Ticket",
+      "1x Star Treat"
+     ]
+    }
+   ],
+   "milestones": [
+    {
+     "n": 5,
+     "reward": "1x Star Treat",
+     "why": "gifts an event bee"
+    }
+   ]
+  }
+ },
+ "repeat": {
+  "bucko": {
+   "name": "Gifted Bucko Bee",
+   "unlock": "4 blue bee types discovered + Translator",
+   "quests": [
+    {
+     "name": "Bucko Bee: Abilities",
+     "objs": [
+      "Collect 1000 + 15 x (X - 1) Blue Ability Tokens."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Bamboo",
+     "objs": [
+      "Collect 5,000,000 x X pollen from the Bamboo Field."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Bombard",
+     "objs": [
+      "Collect 400 + 5 x (X - 1) Bomb Tokens.",
+      "Defeat 10 Rhino Beetles.",
+      "Defeat 20 + 5 x floor( (X)/(25) ) Ants.",
+      "Defeat 10 + 5 x floor( (X)/(25) ) Army Ants."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Booster",
+     "objs": [
+      "Collect 500 + 5 x (X - 1) Blue Boost Tokens.",
+      "Use the Blue Field Booster 1 time."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Clean-up",
+     "objs": [
+      "Collect 250,000 x X Goo from the Blue Flower Field.",
+      "Collect 250,000 x X Goo from the Bamboo Field.",
+      "Collect 250,000 x X Goo from the Pine Tree Forest."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Extraction",
+     "objs": [
+      "Collect 1,000,000 x X Blue Pollen from the Clover Field.",
+      "Collect 1,000,000 x X Blue Pollen from the Cactus Field.",
+      "Collect 1,000,000 x X Blue Pollen from the Pumpkin Patch."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Flowers",
+     "objs": [
+      "Collect 3,000,000 x X Pollen from the Blue Flower Field."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Goo",
+     "objs": [
+      "Collect 2,500,000 x X Goo from Blue Flowers."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Medley",
+     "objs": [
+      "Collect 250 + 5 x (X - 1) Blue Ability Tokens.",
+      "Collect 500,000 x X Goo from the Bamboo Field.",
+      "Collect 3,000,000 x X Pollen from the Pine Tree Forest."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Petals",
+     "objs": [
+      "Catch 250 + 10 x floor( (X - 1)/(4) ) Blue Bloom Petals.",
+      "Catch 10 + 5 x floor( (X - 1)/(20) ) Blue Bloom Petals in the Clover Field.",
+      "Catch 1 Blue Bloom Petal in the Pineapple Patch."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Picnic",
+     "objs": [
+      "Collect 1,000,000 x X Pollen from the Blue Flower Field.",
+      "Collect 25 + 5 x floor( (X)/(10) ) Blueberry Tokens.",
+      "Feed 25 + 5 x floor( (X)/(50) ) Blueberries to your Bees.",
+      "Defeat 10 + 5 x floor( (X)/(10) ) Ants.",
+      "Defeat 5 + 5 x floor( (X)/(10) ) Army Ants."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Pine Trees",
+     "objs": [
+      "Collect 7,500,000 x X Pollen from the Pine Tree Forest."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Pollen",
+     "objs": [
+      "Collect 10,000,000 x X Blue Pollen."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Scavenge",
+     "objs": [
+      "Collect 2,500,000 x X Blue Pollen.",
+      "Collect 500 + 5 x (X - 1) Blue Ability Tokens.",
+      "Collect 25 + 10 x floor( (X)/(10) ) Blueberry Tokens."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Skirmish",
+     "objs": [
+      "Collect 1,250,000 x X Pollen from the Blue Flower Field.",
+      "Defeat 10 Rhino Beetles."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Tango",
+     "objs": [
+      "Collect 2,500,000 x X Blue Pollen.",
+      "Collect 500 + 5 x (X - 1) Blue Ability Tokens.",
+      "Defeat 5 Mantises."
+     ]
+    },
+    {
+     "name": "Bucko Bee: Tour",
+     "objs": [
+      "Collect 1,000,000 x X Pollen from the Blue Flower Field.",
+      "Collect 1,000,000 x X Pollen from the Bamboo Field.",
+      "Collect 1,000,000 x X Pollen from the Pine Tree Forest.",
+      "Defeat 5 Rhino Beetles.",
+      "Defeat 3 Mantises."
+     ]
+    }
+   ],
+   "milestones": [
+    {
+     "n": 3,
+     "reward": "5 Moon Charm",
+     "why": ""
+    },
+    {
+     "n": 9,
+     "reward": "50 Moon Charm",
+     "why": ""
+    },
+    {
+     "n": 25,
+     "reward": "1 Star Jelly",
+     "why": ""
+    },
+    {
+     "n": 50,
+     "reward": "1 Gifted Gold Egg",
+     "why": "a gifted bee"
+    },
+    {
+     "n": 64,
+     "reward": "1 Basic Blue Hive Skin",
+     "why": ""
+    },
+    {
+     "n": 75,
+     "reward": "50 Moon Charm",
+     "why": ""
+    },
+    {
+     "n": 100,
+     "reward": "1 Gifted Diamond Egg",
+     "why": "a gifted bee"
+    },
+    {
+     "n": 111,
+     "reward": "500 Blueberry",
+     "why": ""
+    },
+    {
+     "n": 125,
+     "reward": "50 Moon Charm",
+     "why": ""
+    },
+    {
+     "n": 150,
+     "reward": "10 Glitter, Access to the Hydroponic Planter",
+     "why": "the Hydroponic Planter"
+    },
+    {
+     "n": 175,
+     "reward": "50 Moon Charm",
+     "why": ""
+    },
+    {
+     "n": 200,
+     "reward": "100 Moon Charm",
+     "why": ""
+    },
+    {
+     "n": 222,
+     "reward": "25 Magic Bean",
+     "why": ""
+    },
+    {
+     "n": 250,
+     "reward": "1 Gifted Diamond Egg, Access to the Tide Popper",
+     "why": "the blue endgame tool"
+    },
+    {
+     "n": 500,
+     "reward": "1 Gifted Diamond Egg",
+     "why": "a gifted bee"
+    },
+    {
+     "n": 750,
+     "reward": "1 Gifted Diamond Egg",
+     "why": "a gifted bee"
+    },
+    {
+     "n": 1000,
+     "reward": "1 Gifted Diamond Egg",
+     "why": "a gifted bee"
+    }
+   ]
+  },
+  "riley": {
+   "name": "Gifted Riley Bee",
+   "unlock": "15 bees + 4 red bee types discovered + Translator",
+   "quests": [
+    {
+     "name": "Riley Bee: Abilities",
+     "objs": [
+      "Collect 1000 + 15 x (X - 1) Red Ability Tokens."
+     ]
+    },
+    {
+     "name": "Riley Bee: Booster",
+     "objs": [
+      "Collect 500 + 5 x (X - 1) Red Boost Tokens.",
+      "Use the Red Field Booster 1 Time."
+     ]
+    },
+    {
+     "name": "Riley Bee: Clean-up",
+     "objs": [
+      "Collect 250,000 x X Goo from the Mushroom Field.",
+      "Collect 250,000 x X Goo from the Strawberry Field.",
+      "Collect 250,000 x X Goo from the Rose Field."
+     ]
+    },
+    {
+     "name": "Riley Bee: Extraction",
+     "objs": [
+      "Collect 1,000,000 x X Red Pollen from the Clover Field.",
+      "Collect 1,000,000 x X Red Pollen from the Cactus Field.",
+      "Collect 1,000,000 x X Red Pollen from the Pumpkin Patch."
+     ]
+    },
+    {
+     "name": "Riley Bee: Goo",
+     "objs": [
+      "Collect 2,500,000 x X Goo from Red Flowers."
+     ]
+    },
+    {
+     "name": "Riley Bee: Medley",
+     "objs": [
+      "Collect 250 + 5 x (X - 1) Red Ability Tokens.",
+      "Collect 500,000 x X Goo from the Strawberry Field.",
+      "Collect 3,000,000 x X Pollen from the Rose Field."
+     ]
+    },
+    {
+     "name": "Riley Bee: Mushrooms",
+     "objs": [
+      "Collect 3,000,000 x X Pollen from the Mushroom Field."
+     ]
+    },
+    {
+     "name": "Riley Bee: Petals",
+     "objs": [
+      "Catch 250 + 10 x floor( (X - 1)/(4) ) Red Bloom Petals.",
+      "Catch 10 + 5 x floor( (X - 1)/(20) ) Red Bloom Petals in the Clover Field.",
+      "Catch 10 Red Bloom Petals in the Spider Field."
+     ]
+    },
+    {
+     "name": "Riley Bee: Picnic",
+     "objs": [
+      "Collect 1,000,000 x X Pollen from the Mushroom Field.",
+      "Collect 25 + 5 x floor( (X)/(10) ) Strawberry Tokens.",
+      "Feed 25 + 5 x floor( (X)/(50) ) Strawberries to your Bees.",
+      "Defeat 5 + 10 x floor( (X)/(10) ) Fire Ants."
+     ]
+    },
+    {
+     "name": "Riley Bee: Pollen",
+     "objs": [
+      "Collect 10,000,000 x X Red Pollen."
+     ]
+    },
+    {
+     "name": "Riley Bee: Rampage",
+     "objs": [
+      "Collect 25 + (X - 1)Rage Tokens.",
+      "Defeat 10 Ladybugs.",
+      "Defeat 25 + 5 x floor( (X)/(25) ) Fire Ants."
+     ]
+    },
+    {
+     "name": "Riley Bee: Roses",
+     "objs": [
+      "Collect 7,500,000 x X Pollen from the Rose Field."
+     ]
+    },
+    {
+     "name": "Riley Bee: Scavenge",
+     "objs": [
+      "Collect 2,500,000 x X Red Pollen.",
+      "Collect 500 + 5 x (X - 1) Red Ability Tokens.",
+      "Collect 25 + 10 x floor( (X)/(10) ) Strawberry Tokens."
+     ]
+    },
+    {
+     "name": "Riley Bee: Skirmish",
+     "objs": [
+      "Collect 1,250,000 x X Pollen from the Mushroom Field.",
+      "Defeat 10 Ladybugs."
+     ]
+    },
+    {
+     "name": "Riley Bee: Strawberries",
+     "objs": [
+      "Collect 5,000,000 x X Pollen from the Strawberry Field."
+     ]
+    },
+    {
+     "name": "Riley Bee: Tango",
+     "objs": [
+      "Collect 2,500,000 x X Red Pollen.",
+      "Collect 500 + 5 x (X - 1) Red Ability Tokens.",
+      "Defeat 5 Scorpions."
+     ]
+    },
+    {
+     "name": "Riley Bee: Tour",
+     "objs": [
+      "Collect 1,000,000 x X Pollen from the Mushroom Field.",
+      "Collect 1,000,000 x X Pollen from the Strawberry Field.",
+      "Collect 1,000,000 x X Pollen from the Rose Field.",
+      "Defeat 5 Ladybugs.",
+      "Defeat 3 Scorpions."
+     ]
+    }
+   ],
+   "milestones": [
+    {
+     "n": 3,
+     "reward": "1 Stinger",
+     "why": ""
+    },
+    {
+     "n": 9,
+     "reward": "10 Stinger",
+     "why": ""
+    },
+    {
+     "n": 25,
+     "reward": "1 Star Jelly",
+     "why": ""
+    },
+    {
+     "n": 50,
+     "reward": "1 Gifted Gold Egg",
+     "why": "a gifted bee"
+    },
+    {
+     "n": 64,
+     "reward": "1 Basic Red Hive Skin",
+     "why": ""
+    },
+    {
+     "n": 75,
+     "reward": "10 Stinger",
+     "why": ""
+    },
+    {
+     "n": 100,
+     "reward": "1 Gifted Diamond Egg",
+     "why": "a gifted bee"
+    },
+    {
+     "n": 111,
+     "reward": "500 Strawberry",
+     "why": ""
+    },
+    {
+     "n": 125,
+     "reward": "10 Stinger",
+     "why": ""
+    },
+    {
+     "n": 150,
+     "reward": "20 Stinger, Access to the Heat-Treated Planter",
+     "why": "the Heat-Treated Planter"
+    },
+    {
+     "n": 175,
+     "reward": "10 Stinger",
+     "why": ""
+    },
+    {
+     "n": 200,
+     "reward": "20 Stinger",
+     "why": ""
+    },
+    {
+     "n": 222,
+     "reward": "100,000 Treat",
+     "why": ""
+    },
+    {
+     "n": 250,
+     "reward": "1 Gifted Diamond Egg, Access to the Dark Scythe",
+     "why": "the red endgame tool"
+    },
+    {
+     "n": 500,
+     "reward": "1 Gifted Diamond Egg",
+     "why": "a gifted bee"
+    },
+    {
+     "n": 750,
+     "reward": "1 Gifted Diamond Egg",
+     "why": "a gifted bee"
+    },
+    {
+     "n": 1000,
+     "reward": "1 Gifted Diamond Egg",
+     "why": "a gifted bee"
+    }
+   ]
+  }
+ },
+ "brown": {
+  "pool": [
+   {
+    "name": "Brown Bear: Sun-Dand",
+    "objs": [
+     {
+      "field": "Sunflower Field",
+      "p": 0.3
+     },
+     {
+      "field": "Dandelion Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Mush-Clove",
+    "objs": [
+     {
+      "field": "Clover Field",
+      "p": 0.5
+     },
+     {
+      "field": "Mushroom Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Bluf-Clove",
+    "objs": [
+     {
+      "field": "Clover Field",
+      "p": 0.6
+     },
+     {
+      "field": "Blue Flower Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: White-Mush",
+    "objs": [
+     {
+      "field": "White",
+      "p": 0.6
+     },
+     {
+      "field": "Mushroom Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: White-Bluf",
+    "objs": [
+     {
+      "field": "White",
+      "p": 0.6
+     },
+     {
+      "field": "Blue Flower Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Solo-Clove",
+    "objs": [
+     {
+      "field": "Clover Field",
+      "p": 1.0
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Straw-Spide",
+    "objs": [
+     {
+      "field": "Strawberry Field",
+      "p": 0.5
+     },
+     {
+      "field": "Spider Field",
+      "p": 0.5
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Bamb-Spide",
+    "objs": [
+     {
+      "field": "Bamboo Field",
+      "p": 0.5
+     },
+     {
+      "field": "Spider Field",
+      "p": 0.5
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: White-Bamb-Mush",
+    "objs": [
+     {
+      "field": "White",
+      "p": 0.6
+     },
+     {
+      "field": "Bamboo Field",
+      "p": 0.4
+     },
+     {
+      "field": "Mushroom Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Red-Straw-Sun",
+    "objs": [
+     {
+      "field": "Red",
+      "p": 0.6
+     },
+     {
+      "field": "Strawberry Field",
+      "p": 0.3
+     },
+     {
+      "field": "Sunflower Field",
+      "p": 0.2
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Blue-Clov-Spide",
+    "objs": [
+     {
+      "field": "Blue",
+      "p": 0.6
+     },
+     {
+      "field": "Clover Field",
+      "p": 0.3
+     },
+     {
+      "field": "Spider Field",
+      "p": 0.2
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Solo-Spide",
+    "objs": [
+     {
+      "field": "Spider Field",
+      "p": 1.1
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Solo-Straw",
+    "objs": [
+     {
+      "field": "Strawberry Field",
+      "p": 1.1
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Solo-Bamb",
+    "objs": [
+     {
+      "field": "Bamboo Field",
+      "p": 1.1
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Blue-Pinap-Clov",
+    "objs": [
+     {
+      "field": "Blue",
+      "p": 0.8
+     },
+     {
+      "field": "Pineapple Patch",
+      "p": 0.6
+     },
+     {
+      "field": "Clover Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Red-Pinap-Dand",
+    "objs": [
+     {
+      "field": "Red",
+      "p": 0.8
+     },
+     {
+      "field": "Pineapple Patch",
+      "p": 0.6
+     },
+     {
+      "field": "Dandelion Field",
+      "p": 0.2
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Pinap-Bamb",
+    "objs": [
+     {
+      "field": "Pineapple Patch",
+      "p": 0.6
+     },
+     {
+      "field": "Bamboo Field",
+      "p": 0.5
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Pinap-Straw",
+    "objs": [
+     {
+      "field": "Pineapple Patch",
+      "p": 0.6
+     },
+     {
+      "field": "Strawberry Field",
+      "p": 0.5
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Solo-Cact",
+    "objs": [
+     {
+      "field": "Cactus Field",
+      "p": 1.1
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: White-Cact-Sun",
+    "objs": [
+     {
+      "field": "White",
+      "p": 0.8
+     },
+     {
+      "field": "Cactus Field",
+      "p": 0.6
+     },
+     {
+      "field": "Sunflower Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Blue-Pump-Bluf",
+    "objs": [
+     {
+      "field": "Blue",
+      "p": 0.8
+     },
+     {
+      "field": "Pumpkin Patch",
+      "p": 0.6
+     },
+     {
+      "field": "Blue Flower Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Red-Cact-Rose",
+    "objs": [
+     {
+      "field": "Red",
+      "p": 0.8
+     },
+     {
+      "field": "Cactus Field",
+      "p": 0.5
+     },
+     {
+      "field": "Rose Field",
+      "p": 0.5
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Blue-Pine-Mush",
+    "objs": [
+     {
+      "field": "Blue",
+      "p": 0.8
+     },
+     {
+      "field": "Pine Tree Forest",
+      "p": 0.6
+     },
+     {
+      "field": "Mushroom Field",
+      "p": 0.4
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: White-Pine-Straw",
+    "objs": [
+     {
+      "field": "White",
+      "p": 0.8
+     },
+     {
+      "field": "Pine Tree Forest",
+      "p": 0.6
+     },
+     {
+      "field": "Strawberry Field",
+      "p": 0.4
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: White-Rose-Bamb",
+    "objs": [
+     {
+      "field": "White",
+      "p": 0.8
+     },
+     {
+      "field": "Rose Field",
+      "p": 0.6
+     },
+     {
+      "field": "Bamboo Field",
+      "p": 0.4
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Red-Pump-Dand",
+    "objs": [
+     {
+      "field": "Red",
+      "p": 0.8
+     },
+     {
+      "field": "Pumpkin Patch",
+      "p": 0.6
+     },
+     {
+      "field": "Dandelion Field",
+      "p": 0.4
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Red-Mount-Mush",
+    "objs": [
+     {
+      "field": "Red",
+      "p": 0.8
+     },
+     {
+      "field": "Mountain Top Field",
+      "p": 0.7
+     },
+     {
+      "field": "Mushroom Field",
+      "p": 0.4
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Blue-Mount-Bluf",
+    "objs": [
+     {
+      "field": "Blue",
+      "p": 0.8
+     },
+     {
+      "field": "Mountain Top Field",
+      "p": 0.7
+     },
+     {
+      "field": "Blue Flower Field",
+      "p": 0.4
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Solo-Mount",
+    "objs": [
+     {
+      "field": "Mountain Top Field",
+      "p": 1.2
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Mount-Spide-Rose-Pinap",
+    "objs": [
+     {
+      "field": "Mountain Top Field",
+      "p": 0.4
+     },
+     {
+      "field": "Spider Field",
+      "p": 0.2
+     },
+     {
+      "field": "Rose Field",
+      "p": 0.2
+     },
+     {
+      "field": "Pineapple Patch",
+      "p": 0.2
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Mount-Bamb-Pump-Sun",
+    "objs": [
+     {
+      "field": "Mountain Top Field",
+      "p": 0.4
+     },
+     {
+      "field": "Bamboo Field",
+      "p": 0.2
+     },
+     {
+      "field": "Pumpkin Patch",
+      "p": 0.2
+     },
+     {
+      "field": "Sunflower Field",
+      "p": 0.2
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Blue-Coco-Bluf",
+    "objs": [
+     {
+      "field": "Blue",
+      "p": 0.8
+     },
+     {
+      "field": "Coconut Field",
+      "p": 0.7
+     },
+     {
+      "field": "Blue Flower Field",
+      "p": 0.4
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Red-Coco-Mush",
+    "objs": [
+     {
+      "field": "Red",
+      "p": 0.8
+     },
+     {
+      "field": "Coconut Field",
+      "p": 0.7
+     },
+     {
+      "field": "Mushroom Field",
+      "p": 0.4
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: White-Pepp-Pinap",
+    "objs": [
+     {
+      "field": "White",
+      "p": 0.8
+     },
+     {
+      "field": "Pepper Patch",
+      "p": 0.7
+     },
+     {
+      "field": "Pineapple Patch",
+      "p": 0.4
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: White-Pepp-Bamb",
+    "objs": [
+     {
+      "field": "White",
+      "p": 0.8
+     },
+     {
+      "field": "Pepper Patch",
+      "p": 0.7
+     },
+     {
+      "field": "Bamboo Field",
+      "p": 0.4
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Coco-Pepp-Clove-Pine",
+    "objs": [
+     {
+      "field": "Coconut Field",
+      "p": 0.3
+     },
+     {
+      "field": "Pepper Patch",
+      "p": 0.3
+     },
+     {
+      "field": "Clover Field",
+      "p": 0.3
+     },
+     {
+      "field": "Pine Tree Forest",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Coco-Mount-Cact-Rose",
+    "objs": [
+     {
+      "field": "Coconut Field",
+      "p": 0.3
+     },
+     {
+      "field": "Mountain Top Field",
+      "p": 0.3
+     },
+     {
+      "field": "Cactus Field",
+      "p": 0.3
+     },
+     {
+      "field": "Rose Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Solo-Coco",
+    "objs": [
+     {
+      "field": "Coconut Field",
+      "p": 1.2
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Solo-Stump",
+    "objs": [
+     {
+      "field": "Stump Field",
+      "p": 1.2
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Red-Stump-Mush",
+    "objs": [
+     {
+      "field": "Red",
+      "p": 0.8
+     },
+     {
+      "field": "Stump Field",
+      "p": 0.7
+     },
+     {
+      "field": "Mushroom Field",
+      "p": 0.3
+     }
+    ]
+   },
+   {
+    "name": "Brown Bear: Blue-Stump-Rose",
+    "objs": [
+     {
+      "field": "Red",
+      "p": 0.8
+     },
+     {
+      "field": "Stump Field",
+      "p": 0.7
+     },
+     {
+      "field": "Rose Field",
+      "p": 0.3
+     }
+    ]
+   }
+  ],
+  "rj": [
+   {
+    "from": 0,
+    "to": 5,
+    "rj": 1
+   },
+   {
+    "from": 6,
+    "to": 15,
+    "rj": 2
+   },
+   {
+    "from": 16,
+    "to": 25,
+    "rj": 3
+   },
+   {
+    "from": 26,
+    "to": 30,
+    "rj": 5
+   },
+   {
+    "from": 31,
+    "to": 40,
+    "rj": 10
+   },
+   {
+    "from": 41,
+    "to": 50,
+    "rj": 20
+   },
+   {
+    "from": 51,
+    "to": 60,
+    "rj": 30
+   },
+   {
+    "from": 61,
+    "to": 75,
+    "rj": 50
+   },
+   {
+    "from": 76,
+    "to": 100,
+    "rj": 100
+   },
+   {
+    "from": 101,
+    "to": 110,
+    "rj": 125
+   },
+   {
+    "from": 111,
+    "to": 120,
+    "rj": 150
+   },
+   {
+    "from": 121,
+    "to": 125,
+    "rj": 250
+   },
+   {
+    "from": 126,
+    "to": 150,
+    "rj": 500
+   },
+   {
+    "from": 151,
+    "to": 200,
+    "rj": 750
+   },
+   {
+    "from": 201,
+    "to": 225,
+    "rj": 1000
+   },
+   {
+    "from": 226,
+    "to": 250,
+    "rj": 1500
+   },
+   {
+    "from": 251,
+    "to": 300,
+    "rj": 2000
+   },
+   {
+    "from": 301,
+    "to": 350,
+    "rj": 3000
+   },
+   {
+    "from": 351,
+    "to": 400,
+    "rj": 5000
+   },
+   {
+    "from": 401,
+    "to": 450,
+    "rj": 7500
+   },
+   {
+    "from": 451,
+    "to": 500,
+    "rj": 10000
+   },
+   {
+    "from": 501,
+    "to": 525,
+    "rj": 12500
+   },
+   {
+    "from": 526,
+    "to": 550,
+    "rj": 15000
+   },
+   {
+    "from": 551,
+    "to": 575,
+    "rj": 25000
+   },
+   {
+    "from": 576,
+    "to": 600,
+    "rj": 50000
+   },
+   {
+    "from": 601,
+    "to": 700,
+    "rj": 100000
+   },
+   {
+    "from": 701,
+    "to": 800,
+    "rj": 250000
+   },
+   {
+    "from": 801,
+    "to": 900,
+    "rj": 500000
+   },
+   {
+    "from": 901,
+    "to": 1000,
+    "rj": 1000000
+   },
+   {
+    "from": 1001,
+    "to": 1250,
+    "rj": 1250000
+   },
+   {
+    "from": 1251,
+    "to": 1500,
+    "rj": 1500000
+   },
+   {
+    "from": 1501,
+    "to": 2000,
+    "rj": 2000000
+   },
+   {
+    "from": 2001,
+    "to": 2250,
+    "rj": 2250000
+   },
+   {
+    "from": 2251,
+    "to": 2500,
+    "rj": 2500000
+   }
+  ],
+  "milestones": [
+   {
+    "n": 75,
+    "reward": "1 Diamond Egg",
+    "why": "5 Diamond Eggs buy the Diamond Mask"
+   }
+  ]
+ }
+}

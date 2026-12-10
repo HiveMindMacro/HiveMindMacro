@@ -58,8 +58,13 @@ def send_async(*a, **k):
     threading.Thread(target=send, args=a, kwargs=k, daemon=True).start()
 
 
+def _is_stop(e):
+    from .game import Stop
+    return isinstance(e, Stop)
+
+
 HELP = [("?ss", "Screenshot of the game"), ("?start", "Start the macro"), ("?stop", "Stop the macro"),
-        ("?pause", "Pause or resume"), ("?rejoin", "Rejoin the server (macro stopped)"),
+        ("?pause", "Pause or resume"), ("?rejoin", "Rejoin the server (the macro carries on after)"),
         ("?status", "Current task and stats"), ("?field <name>", "Switch gather slot 1's field"),
         ("?set <key> <value>", "Change a setting, e.g. ?set gather.slot1.maxMinutes 15"),
         ("?players", "Player list, hive slots + a picture of each hive"), ("?kick", "Kick a player (pick from a list)"),
@@ -170,7 +175,7 @@ class Bot:
             try:
                 title, body, kind, png = self.handle(text)
             except Exception as e:
-                title, body, kind, png = "Command failed", str(e), "err", None
+                title, body, kind, png = ("Cancelled", self._why_stopped(), "warn", None) if _is_stop(e) else                     ("Command failed", str(e), "err", None)
             payload = {"embeds": [_embed(title, body, kind, png)], "message_reference": {"message_id": m["id"]},
                        "allowed_mentions": {"parse": []}}
             _request(f"{API}/channels/{chan}/messages", payload, png, auth)
@@ -193,8 +198,9 @@ class Bot:
             mac.start()
             return "Started", "The macro is running.", "ok", None
         if cmd == "stop":
-            mac.stop()
-            return "Stopping", "The macro stops at its next step.", "warn", None
+            doing = mac.last_status if mac.state in ("running", "paused") else ""
+            mac.stop(why="?stop")  # also stops a ?rejoin / ?players in progress and lets go of every key at once
+            return "Stopped", (f"It was: {doing}" if doing else "Everything stopped."), "warn", None
         if cmd == "pause":
             if mac.state not in ("running", "paused"):
                 return "Not running", "Start it with `?start`.", "info", None
@@ -248,19 +254,31 @@ class Bot:
         if cmd in ("kick", "ban"):
             return self._kick(cmd, arg)
         if cmd == "rejoin":
-            if mac.state in ("running", "paused"):
-                return "Stop first", "`?stop`, then `?rejoin` (or let auto reconnect handle it).", "warn", None
-            threading.Thread(target=self._rejoin, daemon=True).start()
-            return "Rejoining", "I'll post here when it's done.", "info", None
+            was = mac.state in ("running", "paused")
+            threading.Thread(target=self._rejoin, args=(was,), daemon=True).start()
+            why = ("Stopping the macro, rejoining, then starting it again. " if was else "") + "I'll post here when it's done."
+            return "Rejoining", why, "info", None
         return "Unknown command", "Try `?help`.", "warn", None
 
     def _game(self):
         """A Game for bot commands. Its own controller: the macro's sleep() blocks while it's paused."""
         from .game import Game
         mac = self.app.macro
+        from .game import Stop
+
+        def sleep(secs):  # stops at once on F5 / Stop / ?stop, like the macro's own sleep
+            end = time.time() + secs
+            while True:
+                if mac.cancel_ev.is_set():
+                    raise Stop()
+                left = end - time.time()
+                if left <= 0:
+                    return
+                time.sleep(min(left, 0.02))
+        mac.cancel_ev.clear()  # a new command: an older stop doesn't apply to it
         ctl = type("BotCtl", (), {"cfg": staticmethod(mac.cfg), "log": staticmethod(mac.log),
-                                  "sleep": staticmethod(time.sleep), "status": staticmethod(lambda *a, **k: None),
-                                  "set_setting": staticmethod(mac.set_setting)})()
+                                  "sleep": staticmethod(sleep), "status": staticmethod(lambda *a, **k: None),
+                                  "set_setting": staticmethod(mac.set_setting), "notify": staticmethod(mac.notify)})()
         return Game(ctl), ctl
 
     def _paused(self, fn):
@@ -276,6 +294,10 @@ class Bot:
             if was:
                 mac.pause()  # toggles back to running
 
+    def _why_stopped(self):
+        """ "Stopped with F5." (or the Stop button, or ?stop): for a Discord command that got cancelled."""
+        return f"Stopped with {getattr(self.app.macro, 'stop_why', 'F5')}."
+
     def _say(self, title, text="", kind="info", png=None):
         token, chan, _ = self._cfg()
         _request(f"{API}/channels/{chan}/messages", {"embeds": [_embed(title, text, kind, png)]}, png,
@@ -289,7 +311,7 @@ class Bot:
         was = mac.state in ("running", "paused")
         try:
             if was:
-                mac.stop()
+                mac.stop(quiet=True)  # not a real stop: the hourly report and session carry on
                 if mac.thread:
                     mac.thread.join(30)
             g, ctl = self._game()
@@ -308,10 +330,15 @@ class Bot:
             for slot in sorted(shots):
                 self._say(f"Slot {slot}: {self.slots.get(slot, '?')}", "", "info", shots[slot])
         except Exception as e:
-            self._say("?players failed", str(e), "err")
+            if _is_stop(e):
+                self._say("?players cancelled", self._why_stopped(), "warn")
+            else:
+                self._say("?players failed", str(e), "err")
         finally:
-            if was:
-                mac.start()
+            from . import win
+            win.release_all()
+            if was and not mac.cancel_ev.is_set():  # stopped with F5 / ?stop meanwhile: stay stopped
+                mac.start(resume=True)
 
     def _remember_me(self, names):
         """Roblox lists you first in the People list: keep your username (in settings, so it survives a
@@ -328,7 +355,7 @@ class Bot:
         if not slots:
             return "\n".join(f"{i}. **{u}**" + (f" ({d})" if d else "") for i, (u, d) in enumerate(people, 1))
         shown = dict(people)
-        lines = [f"{n}. **{u}**" + (f" ({shown[u]})" if shown.get(u) else "") for n, u in sorted(slots.items())]
+        lines = [f"Slot {n} · **{u}**" + (f" ({shown[u]})" if shown.get(u) else "") for n, u in sorted(slots.items())]
         lines += [f"– **{u}**" + (f" ({d})" if d else "") + " · no hive found" for u, d in people if u not in slots.values()]
         return "\n".join(lines)
 
@@ -373,16 +400,35 @@ class Bot:
                 f"Typed `/{cmd} {user}` in the game chat." + (" `/unban` lifts it." if cmd == "ban" else ""),
                 "ok", None)
 
-    def _rejoin(self):
+    def _rejoin(self, was=False):
+        """?rejoin: works while the macro runs too (owner, 2026-12-09): stopped quietly like ?players (same
+        session and hourly report), rejoined, then started again."""
         from . import reconnect
         mac = self.app.macro
+        if was:
+            mac.stop(quiet=True)
+            if mac.thread:
+                mac.thread.join(30)
         mac.stop_ev.clear()
-        g = mac.game
+        # The bot's own controller (as ?players): its status updates don't touch the macro's state, so a stopped
+        # macro stays stopped and its hourly report doesn't carry on as if it ran (owner, 2026-12-09)
+        g, ctl = self._game()
         try:
-            ok = reconnect.rejoin(g, mac) and reconnect.claim_hive(g, mac)
+            ctl.sleep(1)  # a second's buffer between the command and the rejoin (owner, 2026-12-09); F5 still stops it
+            ok = reconnect.rejoin(g, ctl) and reconnect.claim_hive(g, ctl)
         except Exception as e:
             ok = False
+            from .game import Stop
+            if isinstance(e, Stop):  # F5 / Stop / ?stop
+                mac.log("Rejoin stopped", "warn")
+                self._say("?rejoin cancelled", self._why_stopped(), "warn")
+                return
             mac.log(f"Rejoin failed: {e}", "err")
+        finally:
+            from . import win
+            win.release_all()
+            if was and not mac.cancel_ev.is_set():  # stopped with F5 / ?stop meanwhile: stay stopped
+                mac.start(resume=True)
         token, chan, _ = self._cfg()
         _request(f"{API}/channels/{chan}/messages",
                  {"embeds": [_embed("Rejoined" if ok else "Rejoin failed", "Hive claimed." if ok else "See the log.",

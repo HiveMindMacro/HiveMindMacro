@@ -123,7 +123,56 @@ footer .mockb{margin-left:auto;border:0;color:var(--ai)}
 /* ===================== LAYOUT ===================== */
 .g{display:grid;gap:12px;min-width:0}.g>*{min-width:0}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.dash-mid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.dash-mid{grid-template-columns:minmax(0,1fr)}
+.card{position:relative}
+.card.rf-busy>*:not(.ch){opacity:.45;filter:grayscale(.6);transition:opacity .2s,filter .2s;pointer-events:none}
+.card.rf-busy::after{content:"Refreshing…";position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);padding:5px 12px;border-radius:14px;background:var(--elev,#2a2112);border:1px solid var(--line2);color:var(--acc);font-weight:650;font-size:12px;animation:rfpulse 1s ease-in-out infinite}
+.card.rf-ok{animation:rfglow 1.4s ease-out}.card.rf-bad{animation:rfbad 1.4s ease-out}
+.card.rf-ok::after,.card.rf-bad::after{content:attr(data-rf);position:absolute;left:50%;transform:translateX(-50%);top:12px;font-size:11.5px;font-weight:700;animation:rffade 1.6s ease-out forwards;pointer-events:none}
+.card.rf-ok::after{color:var(--good)}.card.rf-bad::after{color:var(--bad)}
+@keyframes rfpulse{50%{opacity:.55}}
+@keyframes rfglow{0%{box-shadow:0 0 0 2px var(--good)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes rfbad{0%{box-shadow:0 0 0 2px var(--bad)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes rffade{0%,60%{opacity:1}100%{opacity:0}}
+.dpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.dpl .hint{grid-column:1/-1}
+.ptile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:10px;background:var(--input);border:1px solid var(--line);text-align:center;min-width:0}
+.ptile img,.ptile .pph{width:46px;height:46px;object-fit:contain}.ptile .pph{display:grid;place-items:center;color:var(--faint)}
+.ptile b{font-size:12.5px}.ptile small{color:var(--faint);font-size:11px;line-height:1.2}.ptile .nec{color:var(--c);font-weight:600}
+.ptile .pb{width:100%;height:6px;border-radius:3px;background:var(--surface,rgba(0,0,0,.25));border:1px solid var(--line);overflow:hidden}
+.ptile .pb i{display:block;height:100%;background:var(--c,var(--acc));border-radius:3px}
+.ptile .tl{color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums}.ptile .ready{color:var(--good);font-weight:650}.ptile .late{color:var(--warn);font-weight:650}
+.dpl .row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.dpl .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dpl .nm small{color:var(--faint);font-weight:500}
+.dpl .tl{color:var(--dim);font-size:11.5px;font-variant-numeric:tabular-nums}
+.dpl .pb{grid-column:1/-1;height:6px;border-radius:3px;background:var(--input);border:1px solid var(--line);overflow:hidden}
+.dpl .pb i{display:block;height:100%;background:var(--c,var(--acc));border-radius:3px}
+.dpl .ready{color:var(--good);font-weight:650}
+.dnec{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.dnec div{display:flex;flex-direction:column;gap:4px;align-items:center;font-size:10px;color:var(--faint);min-width:0}
+.dnec .v{height:60px;width:16px;border-radius:8px;background:var(--input);border:1px solid var(--line);display:flex;flex-direction:column-reverse;overflow:hidden}
+.dnec .v i{display:block;width:100%;background:var(--c);flex:none}
+.dnec .v i.add{opacity:.38}
+.dnec b{color:var(--text);font-size:11px;white-space:nowrap}.dnec em{font-style:normal;color:var(--good);font-weight:600;margin-left:3px;font-size:10px}
+.dses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dses div{background:var(--input);border:1px solid var(--line);border-radius:9px;padding:7px 10px;display:flex;flex-direction:column;gap:2px}
+.dses small{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--faint)}.dses b{font-size:14px;font-variant-numeric:tabular-nums}
+.dsplit{margin-top:14px}
+.dsplit .bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--input);border:1px solid var(--line)}
+.dsplit .bar i{display:block;height:100%;background:var(--c)}
+.dsplit .lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;font-size:11px;color:var(--dim)}
+.dsplit .lg span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:5px}
+.dpick{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.dpick span{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--line2);color:var(--dim)}
+.dpick .up{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}.dpick .dn{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.dpick .hint{border:0;padding:0;color:var(--faint)}
+.dpick details{flex-basis:100%;margin-top:4px}.dpick summary{cursor:pointer;color:var(--acc);font-size:11.5px;font-weight:600}
+.dpick table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}.dpick td{padding:3px 4px;border-top:1px solid var(--line)}
+.dpick td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.dpick td.up{color:var(--good)}.dpick td.dn{color:var(--bad)}
+.dprob{list-style:none;margin:0;padding:0;max-height:178px;overflow:auto}
+.dprob li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:6px 4px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:12px}
+.dprob li:first-child{border-top:0}.dprob time{color:var(--faint);font:11px "Cascadia Mono",Consolas,monospace}
+.dprob li.err span{color:var(--bad)}.dprob li.warn span{color:var(--warn)}.dprob li.none{display:block;color:var(--faint)}.dash-pair{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 .mt{margin-top:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 var(--hl);min-width:0}
 .ch{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:22px}
@@ -332,7 +381,14 @@ option{background:var(--elev);color:var(--text)}
 .qg .qn small{display:block;color:var(--faint);font-size:11px}
 .qg .qn .tg{margin-left:auto}
 .qa{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;color:var(--ink);flex:none}
-.obj{display:grid;grid-template-columns:110px minmax(0,1fr) 90px 22px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.qgrp{border-top:1px solid var(--line);padding:4px 0}.qgrp:first-child{border-top:0}
+.qgrp>summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 2px;list-style:none;font-size:13px}
+.qgrp>summary::-webkit-details-marker{display:none}
+.qgrp>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+.qgrp[open]>summary::before{transform:rotate(45deg)}
+.qgrp .qn{margin-left:auto;color:var(--faint);font-size:11.5px}.qgrp.done>summary b{color:var(--faint)}.qgrp.done .qn{color:var(--good)}
+.qgrp .obj{margin-left:22px}
+.obj{display:grid;grid-template-columns:minmax(0,1fr) 110px 22px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .obj:first-of-type{border:0}
 .obj .who{color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 .obj .tx{min-width:0}
@@ -366,6 +422,11 @@ option{background:var(--elev);color:var(--text)}
 .chk{list-style:none}
 .chk li{display:flex;gap:10px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);align-items:flex-start}
 .chk li:first-child{border:0}
+.accadv{margin-top:10px}.accadv summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:12px}
+.accadv .hint{color:var(--faint);font-size:11px;margin:6px 0}
+.accsteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-bottom:8px}
+.accsteps label{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:12px}
+.accadv.off .accsteps,.accadv.off #accOnly{opacity:.45;pointer-events:none}
 .chk .i{margin-top:1px}
 .chk b{display:block;font-weight:600}
 .chk span{color:var(--faint);font-size:11.5px}
@@ -400,6 +461,16 @@ option{background:var(--elev);color:var(--text)}
 .modal textarea{width:100%;height:150px;resize:vertical;padding:9px;border-radius:8px;background:var(--input);border:1px solid var(--line2);font:11.5px "Cascadia Mono",Consolas,monospace}
 .modal .err{color:var(--bad);font-size:11.5px;min-height:16px;margin-top:4px}
 .mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px 16px}
+/* hatcher bee picker: the hive as in the game, 5 columns of 10, columns 1/3/5 half a cell lower than 2/4 */
+.hpick{display:flex;gap:6px;justify-content:center;max-height:62vh;overflow:auto;padding:4px 2px 14px}
+.hpick .col{display:flex;flex-direction:column;gap:4px}.hpick .col:nth-child(odd){margin-top:26px}
+.hcell{position:relative;width:52px;height:48px;border-radius:9px;border:2px solid var(--line2);background:var(--input);cursor:pointer;padding:0;transition:transform .08s,border-color .08s,box-shadow .08s}
+.hcell img{width:100%;height:100%;object-fit:contain;border-radius:7px}
+.hcell b{position:absolute;left:2px;bottom:1px;font-size:9.5px;color:#fff;text-shadow:0 1px 2px #000}
+.hcell i{position:absolute;right:3px;top:0;font-style:normal;color:#ffc62a;font-size:12px;text-shadow:0 1px 2px #000}
+.hcell.empty{opacity:.35;cursor:default}
+.hcell:not(.empty):hover,.hcell:not(.empty):focus-visible{border-color:var(--acc,#ffc62a);transform:scale(1.12);box-shadow:0 0 0 3px rgba(255,198,42,.35);z-index:1;outline:none}
+.hinfo{min-height:18px;text-align:center;font-size:12px;color:var(--text)}
 .rgn{position:fixed;inset:0;z-index:70;background:rgba(5,5,5,.88);display:flex;flex-direction:column}
 .rgn[hidden]{display:none}
 .rgnbar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--elev);border-bottom:1px solid var(--line2);color:var(--dim)}
@@ -432,8 +503,143 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
 .mini .ctl .btn{flex:1;justify-content:center}
 
 /* ===================== RESPONSIVE ===================== */
+/* ===================== WHAT NEXT ===================== */
+.wntop{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px}
+@media (max-width:1000px){.wntop{grid-template-columns:minmax(0,1fr)}}
+.wnhead{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;color:var(--faint);font-size:11.5px}
+.wnempty{line-height:1.5}
+.wnwhy{flex-basis:100%;color:var(--dim);font-size:12px;line-height:1.45}
+.wnstat{display:inline-flex;flex-direction:column;gap:1px;padding:6px 12px;border-radius:9px;background:var(--input);border:1px solid var(--line);min-width:74px}
+.wnstat small{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--faint)}
+.wnstat b{font-size:14px}
+.wnwarn{margin-top:10px;padding:8px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent);color:var(--warn);font-size:11.5px;line-height:1.5}
+.wnalton{display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:600}
+.wnbag{display:flex;gap:10px;align-items:center;margin-top:14px}.wnbag label{color:var(--dim);min-width:70px}
+.wnbag .sel{flex:1}.wnbag .sel select{width:100%;max-width:none;height:32px}
+#wnGearHint{color:var(--faint);font-size:11px;margin-top:6px;line-height:1.45}
+.wnhead b{color:var(--text);font-weight:600}
+.wnstage{font-size:13px;font-weight:650;color:var(--acc)}
+.wnalt{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px}
+.wnalt{display:flex;flex-wrap:wrap;gap:6px}.wnalt.off{display:none}
+.wnalt .rad{padding:5px 10px;border-radius:15px;align-items:center}.wnalt .rad span{display:none}
+.wnalt .rad input{width:13px;height:13px;margin:0}.wnalt .rad b{font-size:11.5px}
+.wnaltdesc{flex-basis:100%;color:var(--faint);font-size:11px;line-height:1.45;margin-top:2px}
+.rad{display:flex;gap:9px;align-items:flex-start;padding:7px 9px;border-radius:9px;border:1px solid var(--line);cursor:pointer;transition:border-color .15s,background .15s}
+.rad:hover{border-color:var(--line2)}
+.rad input{appearance:none;-webkit-appearance:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);flex:none;margin-top:1px;position:relative;cursor:pointer;transition:border-color .15s}
+.rad input:checked{border-color:var(--acc)}
+.rad input:checked::after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--acc)}
+.rad:has(input:checked){border-color:var(--acc);background:var(--soft)}
+.rad b{display:block;font-weight:600}.rad span{color:var(--faint);font-size:11.5px}
+.wnchips{display:flex;flex-wrap:wrap;gap:6px}
+.wnchip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;border:1px solid var(--line2);font-weight:600;font-size:11.5px;color:var(--dim)}
+.wnchip i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--acc))}
+.wnchip[aria-pressed="true"]{border-color:var(--c,var(--acc));color:var(--text);background:color-mix(in srgb,var(--c,var(--acc)) 16%,transparent)}
+.wnchip small{color:var(--faint);font-weight:500}
+.wntree{position:relative;height:440px;border-radius:10px;background:var(--input);border:1px solid var(--line);overflow:hidden;cursor:grab;margin-top:10px}
+.wntree.drag{cursor:grabbing}
+.wntree svg{width:100%;height:100%;display:block}
+.wntree .lk{fill:none;stroke:var(--line2);stroke-width:1.4;transition:stroke .15s,stroke-width .15s}
+.wntree .lk.hi{stroke:var(--c);stroke-width:2.4}
+.wntree .nd{cursor:pointer}
+.wntree .nd text{fill:var(--text);font-size:11.5px;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.wntree .nd text.sub{fill:var(--faint);font-size:10px}
+.wntree .lk{stroke-dasharray:1;stroke-dashoffset:1;animation:wndraw .6s cubic-bezier(.3,.7,.4,1) forwards}
+@keyframes wndraw{to{stroke-dashoffset:0}}
+.wntree .in{animation:wnpop .38s cubic-bezier(.3,1.5,.5,1) backwards}
+.wntree .bub{transition:transform .18s cubic-bezier(.3,1.4,.5,1)}
+@keyframes wnpop{from{opacity:0;transform:scale(.35)}}
+.wntree .nd:hover .bub{transform:scale(1.15)}
+.wntree .nd:hover .dotc{fill-opacity:.42}
+.wntree .gly{fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.wntree .ring{transition:stroke-dasharray .5s}
+.wntree .nd{transition:opacity .2s}.wntree .nd.dim{opacity:.28}
+.wntree .ring{fill:none;stroke-width:2.2;opacity:.85}
+.wntree .now{fill:none;stroke:var(--good);stroke-width:2;animation:wnpulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes wnpulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+.wnzoom{position:absolute;right:8px;top:8px;display:flex;gap:4px}
+.wnzoom .btn{width:28px;padding:0;justify-content:center}
+.wnhelp{position:absolute;left:10px;bottom:8px;color:var(--faint);font-size:10.5px;pointer-events:none}
+.wnlist{list-style:none;margin-top:6px}
+.wnlist li{display:grid;grid-template-columns:26px 30px minmax(0,1fr) 120px 110px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);cursor:pointer;border-radius:8px}
+.wnlist li:first-child{border-top:0}
+.invbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.invbar .txt{flex:1;min-width:180px;height:32px;font-size:13px}
+.invlist{list-style:none;margin-top:6px}
+.invlist li{display:grid;grid-template-columns:30px minmax(0,1fr) 80px 110px;gap:10px;align-items:center;padding:6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.invlist li:first-child{border-top:0}
+.invlist img,.invlist .ph{width:28px;height:28px;border-radius:6px;object-fit:contain}
+.invlist .ph{display:grid;place-items:center;background:var(--input);color:var(--faint)}
+.invlist .ph svg{width:16px;height:16px}
+.invlist .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.invlist .sub{color:var(--faint);font-size:11px;white-space:normal}
+.invlist .k{color:var(--dim);font-size:11.5px}
+.invlist .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.wnlist li:hover{background:var(--hl)}
+.wnlist li{animation:wnrow .32s ease-out backwards;transition:background .15s,transform .15s}
+.wnlist li:hover{transform:translateX(3px)}
+@keyframes wnrow{from{opacity:0;transform:translateY(6px)}}
+.wnbar>i{transform-origin:left;animation:wngrow .7s cubic-bezier(.3,.7,.4,1) backwards}
+@keyframes wngrow{from{transform:scaleX(0)}}
+.wnic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);border:1.5px solid var(--c);flex:none}
+.wnic img{width:22px;height:22px;object-fit:contain}.wnic svg{width:16px;height:16px;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wnchip{transition:background .15s,border-color .15s,transform .15s}.wnchip:hover{transform:translateY(-1px)}
+.wnlist .rk{font:700 12px "Cascadia Mono",Consolas,monospace;color:var(--faint);text-align:right}
+.wnlist .tt b{font-weight:600}.wnlist .tt span{display:block;color:var(--faint);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wnlist .ct{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--c)}
+.wnbar{height:6px;border-radius:3px;background:var(--input);overflow:hidden;border:1px solid var(--line)}
+.wnbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc));border-radius:3px}
+.wnbar.p>i{background:linear-gradient(90deg,var(--ai),var(--good))}
+.wnlist .pl{font-size:10.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wnlist li{grid-template-columns:26px 30px minmax(0,1fr) 120px 110px 22px!important}
+.wnx{width:22px;height:22px;border-radius:6px;color:var(--faint);opacity:0;transition:opacity .15s,background .15s}
+.wnlist li:hover .wnx,.wnx:focus-visible{opacity:1}.wnx:hover{background:var(--surface2);color:var(--text)}
+.wnlist li.ign{opacity:.45}.wnlist li.ign .wnx{opacity:1}
+.wnig{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.6px;color:var(--faint);border:1px solid var(--faint);border-radius:5px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.wntree .nd.ign{opacity:.3}
+.wntree .lk.step{stroke-dasharray:4 4;stroke-dashoffset:0;animation:none;stroke:var(--c);opacity:.6}
+.wnd table.cmp th{text-align:left;font-size:10.5px;color:var(--faint);font-weight:600;padding:4px 6px}
+.wnd .cmp tr.add td:first-child,.wnd .cmp b.add{color:var(--good)}
+.wnd .cmp tr.rem td:first-child,.wnd .cmp b.rem{color:var(--bad)}
+.wnd .cmp b.opt{color:var(--warn)}
+.wnd table.cmp td:last-child{width:auto;white-space:nowrap}.wnd table.cmp td{vertical-align:middle}
+.wnd details.more{margin:6px 0 8px}.wnd details.more summary{cursor:pointer;color:var(--acc);font-weight:600;margin-bottom:6px}
+.wnnow{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.6px;color:var(--good);border:1px solid var(--good);border-radius:5px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.modal.wide{width:min(640px,94vw)}.modal.wide .mb{max-height:66vh;overflow:auto}
+.wnd p{margin:0 0 8px}.wnd ul{margin:0 0 8px;padding-left:18px;line-height:1.6}
+.wnd table{width:100%;border-collapse:collapse;margin:4px 0 10px;font-size:12px}
+.wnd td{padding:4px 6px;border-top:1px solid var(--line)}.wnd td:last-child{width:110px}
+.wnd .src{color:var(--faint);font-size:11px}
+.wnd h4{margin:14px 0 6px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--faint)}
+.wnd .why{font-size:13px;color:var(--text);line-height:1.5}
+.wnd .need td{border-top:1px solid var(--line);padding:5px 6px}
+.wnd .need td:first-child{display:flex;gap:8px;align-items:center}
+.wnd .need img,.wnd .ctree img{width:20px;height:20px;object-fit:contain;flex:none}
+.wnd .need td.num-t{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{font-weight:650}.st.ok{color:var(--good)}.st.close{color:var(--warn)}.st.low{color:var(--bad)}
+tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{background:color-mix(in srgb,var(--warn) 9%,transparent)}tr.low td{background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.wnbar.ok>i{background:var(--good)}.wnbar.close>i{background:var(--warn)}.wnbar.low>i{background:var(--bad)}
+.ctree{list-style:none;margin:0;padding:0}
+.ctree li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 8px;border-radius:7px;margin:2px 0}
+.ctree .nm{display:flex;gap:8px;align-items:center;min-width:0}
+.ctree .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctree .mk{color:var(--faint);font-size:10.5px;display:block}
+.ctree .rt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctree li.ok{background:color-mix(in srgb,var(--good) 10%,transparent)}.ctree li.close{background:color-mix(in srgb,var(--warn) 10%,transparent)}.ctree li.low{background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.ctree .tw{color:var(--line2);font-family:"Cascadia Mono",Consolas,monospace;white-space:pre}
+.combs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 4px}
+.comb{background:var(--input);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.comb b{display:block;font-size:11.5px;margin-bottom:4px}.comb svg{width:100%;height:auto;max-height:360px}
+.comb .hx{stroke:#2a1c06;stroke-width:1.5}.comb .hx.g{fill:#ffc83c}.comb .hx.n{fill:#c99630}.comb .hx.e{fill:#3a2b10}
+.comb .tint{stroke-width:3}.comb .tint.cr{fill:var(--bad);fill-opacity:.42;stroke:var(--bad)}.comb .tint.cg{fill:var(--good);fill-opacity:.42;stroke:var(--good)}
+.comb .cell.bee{cursor:pointer}.comb .cell.bee:hover .hx{filter:brightness(1.18)}.comb .cell.sel .hx{stroke:#fff;stroke-width:3}
+.beeinfo{display:flex;gap:10px;align-items:flex-start;margin:8px 0 4px;padding:9px 11px;border-radius:9px;background:var(--input);border:1px solid var(--line);color:var(--faint);font-size:12px;min-height:44px}
+.beeinfo img{width:34px;height:34px;object-fit:contain;flex:none}.beeinfo b{color:var(--text)}.beeinfo p{margin:3px 0 0;color:var(--dim);line-height:1.45}
+.beeinfo b.add{color:var(--good)}.beeinfo b.rem{color:var(--bad)}
+.leg{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--faint)}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.wnd .chg td:nth-child(2){color:var(--faint)}.wnd .chg td:nth-child(3){color:var(--acc);font-weight:600}
 @media (max-width:1140px){.app{--side:176px}.slots{grid-template-columns:repeat(2,minmax(0,1fr))}.pats{grid-template-columns:repeat(3,minmax(0,1fr))}.hotbar{grid-template-columns:repeat(4,minmax(0,1fr))}.g3.rs{grid-template-columns:repeat(2,minmax(0,1fr))}.btn .bl{display:none}}
-@media (max-width:1000px){.app{--side:160px}main{padding:14px 14px 20px}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-mid,.g2.rs{grid-template-columns:minmax(0,1fr)}.slots{grid-template-columns:minmax(0,1fr)}.cmds{grid-template-columns:minmax(0,1fr)}.brand small{display:none}.pill{max-width:none}.nv .tag{display:none}}
+@media (max-width:1000px){.app{--side:160px}main{padding:14px 14px 20px}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-mid,.dash-pair,.g2.rs{grid-template-columns:minmax(0,1fr)}.slots{grid-template-columns:minmax(0,1fr)}.cmds{grid-template-columns:minmax(0,1fr)}.brand small{display:none}.pill{max-width:none}.nv .tag{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -498,18 +704,7 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
         </div>
       </div>
       <div class="g dash-mid mt">
-        <div class="card">
-          <div class="ch" data-i="vision"><h3>Live view</h3><span class="tag ai">YOLO</span>
-            <div class="r"><label for="ovlT">Boxes</label><input type="checkbox" class="tg" id="ovlT" data-key="vision.overlay" checked></div></div>
-          <div class="view" id="view">
-            <canvas id="mockScene" width="640" height="360"></canvas>
-            <img id="frame" alt="Live game frame" hidden>
-            <div class="ovl" id="ovl"></div>
-            <div class="vbadge"><span class="rec">LIVE</span><span class="mk" id="mockTag">MOCK FEED</span></div>
-          </div>
-          <div class="vmeta"><span>Frame <b id="fNo">0</b></span><span>Detections <b id="dCnt">0</b></span><span>Latency <b id="vMs">--</b></span></div>
-        </div>
-        <div class="g" style="grid-template-rows:auto 1fr">
+        <div class="g dash-pair">
           <div class="card">
             <div class="ch" data-i="chart"><h3>Honey over time</h3>
               <div class="r"><div class="seg" role="radiogroup" aria-label="Chart range" id="rangeSeg">
@@ -524,12 +719,67 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
           </div>
         </div>
       </div>
-      <div class="card mt">
-        <div class="ch" data-i="list"><h3>Activity</h3>
-          <div class="r"><span class="lr"><label for="autoScroll">Auto-scroll</label><input type="checkbox" class="tg" id="autoScroll" checked></span>
-          <button class="btn sm ghost" id="clearLog">Clear</button></div></div>
-        <div class="log" id="log" role="log" aria-live="polite"></div>
+      <div class="g dash-pair mt">
+        <div class="card">
+          <div class="ch" data-i="planters"><h3>Planters &amp; nectar</h3><div class="r"><span id="dPlCount"></span><button class="btn sm ghost" id="dNecGo" data-i="refresh" title="Read your nectar from the game now">Redetect</button></div></div>
+          <div class="dpl" id="dPl"><p class="hint">Nothing planted right now.</p></div>
+          <div class="dnec" id="dNec"></div>
+        </div>
+        <div class="card">
+          <div class="ch" data-i="clock"><h3>This session</h3><div class="r" id="dLive"></div></div>
+          <div class="dses" id="dSes"></div>
+          <div class="dsplit" id="dSplit"></div>
+          <div class="dpick" id="dPick"></div>
+        </div>
       </div>
+      <div class="g dash-pair mt">
+        <div class="card">
+          <div class="ch" data-i="list"><h3>Activity</h3>
+            <div class="r"><span class="lr"><label for="autoScroll">Auto-scroll</label><input type="checkbox" class="tg" id="autoScroll" checked></span>
+            <button class="btn sm ghost" id="clearLog">Clear</button></div></div>
+          <div class="log" id="log" role="log" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <div class="ch" data-i="warn"><h3>Recent problems</h3><div class="r" id="dProbN"></div></div>
+          <ul class="dprob" id="dProb"><li class="none">No problems this run.</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHAT NEXT -->
+    <section class="panel" id="p-next" role="tabpanel" aria-labelledby="t-next">
+      <div class="th"><div><h1>What Next?</h1><p>What to work on, ranked from your Player Snapshot, hive picture and your guides</p></div>
+        <div class="acts"><button class="btn sm" id="wnNow" data-i="ok" aria-pressed="false">What can I do right now?</button><button class="btn sm go" id="wnGo" data-i="spark">Work it out</button></div></div>
+      <div class="wntop">
+        <div class="card"><div class="ch" data-i="target"><h3>Where you are</h3><div class="r" id="wnAge"></div></div>
+          <div class="wnhead" id="wnHead"><span class="wnempty">Press <b>Work it out</b>. It reads your last Player Snapshot and hive picture (take them in Settings and Misc first).</span></div>
+          <div class="wnwarn" id="wnWarn" hidden></div>
+          <div class="wnchips mt" id="wnCats"></div></div>
+        <div class="card"><div class="ch" data-i="hive"><h3>Your account</h3></div>
+          <label class="wnalton"><input type="checkbox" class="tg" data-key="whatnext.alt" id="wnAlt">I'm an alt account</label>
+          <div class="wnalt off" id="wnAltTypes" role="radiogroup" aria-label="Kind of alt"></div>
+          <div class="wnbag"><label for="wnBag">Backpack</label>
+            <span class="sel"><select data-key="whatnext.bag" id="wnBag"><option value="">Not sure (guess from progress)</option>
+              <option>Pouch</option><option>Jar</option><option>Backpack</option><option>Canister</option><option>Mega-Jug</option><option>Compressor</option><option>Elite Barrel</option><option>Port-O-Hive</option><option>Blue Port-O-Hive</option><option>Red Port-O-Hive</option><option>Porcelain Port-O-Hive</option><option>Coconut Canister</option></select></span></div>
+          <div class="wnbag"><label for="wnTarget">Hive to aim for</label>
+            <span class="sel"><select data-key="whatnext.hiveTarget" id="wnTarget"><option value="">Auto (from your progress)</option></select></span></div>
+          <p class="hint" id="wnGearHint">The game shows your backpack nowhere, so pick it here. Your tool and sprinkler come from Settings (harvester and sprinkler).</p></div>
+      </div>
+      <div class="card mt"><div class="ch" data-i="list"><h3>Everything, ranked</h3><div class="r" id="wnCount"></div></div><ul class="wnlist" id="wnList"></ul></div>
+      <div class="card mt"><div class="ch" data-i="spark"><h3>Map</h3><div class="r">Bigger dot = higher priority · ring = how close you are · <span style="color:var(--good)">pulse</span> = do it now</div></div>
+        <div class="wntree" id="wnTree"><svg id="wnSvg" role="img" aria-label="Tree of recommendations by category"></svg>
+          <div class="wnzoom"><button class="btn sm ghost" id="wnZin" aria-label="Zoom in">+</button><button class="btn sm ghost" id="wnZout" aria-label="Zoom out">−</button><button class="btn sm ghost" id="wnZfit" aria-label="Fit to view">⤢</button></div>
+          <div class="wnhelp">Drag to move · wheel to zoom · click a bubble for details · ⤢ fits it again</div></div></div>
+    </section>
+
+    <!-- INVENTORY -->
+    <section class="panel" id="p-inv" role="tabpanel" aria-labelledby="t-inv">
+      <div class="th"><div><h1>Inventory</h1><p>Everything your last Player Snapshot saw, plus pickups since</p></div>
+        <div class="acts"><button class="btn sm" id="invGo" data-i="refresh">Reload</button></div></div>
+      <div class="card"><div class="invbar"><input class="txt" type="search" id="invQ" placeholder="Search items, gear, amulets, beequips…" aria-label="Search inventory" autocomplete="off" spellcheck="false">
+        <span class="wnchips" id="invKinds" role="radiogroup" aria-label="Show"></span></div>
+        <div class="r hint mt" id="invAge"></div>
+        <ul class="invlist" id="invList"></ul></div>
     </section>
 
     <!-- GATHER -->
@@ -558,8 +808,8 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
     <section class="panel" id="p-kill" role="tabpanel" aria-labelledby="t-kill">
       <div class="th"><div><h1>Kill &amp; Vicious</h1><p>Bug runs on respawn, bosses on cooldown, Vicious Bee hunting at night</p></div></div>
       <div class="g g3 rs">
-        <div class="card"><div class="ch" data-i="bug"><h3>Bug run</h3></div><div id="kBugs"></div></div>
-        <div class="card"><div class="ch" data-i="crown"><h3>Bosses</h3></div><div id="kBoss"></div></div>
+        <div class="card"><div class="ch" data-i="bug"><h3>Bug run</h3><div class="r"><button class="btn sm" data-kall="kill.bugs." data-v="1">Enable all</button><button class="btn sm ghost" data-kall="kill.bugs." data-v="0">Disable all</button></div></div><div id="kBugs"></div></div>
+        <div class="card"><div class="ch" data-i="crown"><h3>Bosses</h3><div class="r"><button class="btn sm" data-kall="kill.bosses." data-v="1">Enable all</button><button class="btn sm ghost" data-kall="kill.bosses." data-v="0">Disable all</button></div></div><div id="kBoss"></div></div>
         <div class="card"><div class="ch" data-i="vicious"><h3>Vicious Bee</h3><span class="tag ai">Vision</span></div><div id="kVic"></div>
           <div class="fld" style="margin:10px 0 0"><label>Fields to check</label><div class="chips" id="vicFields"></div></div></div>
       </div>
@@ -610,8 +860,8 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
       <div class="th"><div><h1>Misc</h1><p>Hatching, a picture of your hive, and help deciding on new amulets</p></div></div>
       <div class="g g3 rs">
         <div class="card"><div class="ch" data-i="hive"><h3>Gifted Basic Bee hatcher</h3><span class="tag">Uses items</span></div><div id="mHatch"></div>
-          <p class="hint">Uses Basic Eggs on one hive slot until a gifted Basic Bee hatches (1 in 287 per egg), then stops. Not tested in game yet.</p>
-          <div class="prow"><button class="btn sm" id="mHatchGo" data-i="spark">Start hatching</button></div></div>
+          <p class="hint">Pick a bee from your hive picture; Basic Eggs go on that cell until a gifted Basic Bee hatches (1 in 287 per egg), then it stops. Needs a hive picture. Not tested in game yet.</p>
+          <div class="prow"><button class="btn sm" id="mHatchGo" data-i="spark">Choose a bee to hatch over</button></div></div>
         <div class="card"><div class="ch" data-i="export"><h3>Hive picture</h3></div>
           <p class="hint">Reads every bee in your hive (type, level, gifted) and saves a picture of the hive laid out like the game's.</p>
           <div class="vmeta" id="mHiveRes">No picture yet.</div>
@@ -676,7 +926,12 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
         <div class="card"><div class="ch" data-i="user"><h3>Player</h3><div class="r">Used by auto-optimize, planters and amulet advice</div></div><div id="sPlayer"></div></div>
       <div class="card"><div class="ch" data-i="list"><h3>Player Snapshot</h3><div class="r">Reads your items, planters, bees, amulets, gear and quests from the game (read only). Kept per profile</div></div>
         <div class="vmeta" id="accSum">No snapshot yet.</div>
-        <div class="prow"><button class="btn sm" id="accScan" data-i="refresh">Take snapshot</button><button class="btn sm" id="accAuto" data-i="spark" aria-disabled="true" title="Fills in bee count, move speed, hive slot and your gather slots from your last complete snapshot">Auto-fill settings</button><button class="btn sm ghost" id="accLog" data-i="list">Open log</button></div></div>
+        <div class="prow"><button class="btn sm" id="accScan" data-i="refresh">Take snapshot</button><button class="btn sm" id="accAuto" data-i="spark" aria-disabled="true" title="Fills in bee count, move speed, hive slot and your gather slots from your last complete snapshot">Auto-fill settings</button><button class="btn sm ghost" id="accLog" data-i="list">Open log</button></div>
+        <details class="accadv"><summary>Advanced: run only some steps</summary>
+          <p class="hint">Re-read just what you pick (say, only the inventory, the sprinkler or the hive slot). Everything else keeps what your last snapshot read.</p>
+          <p class="hint" id="accNeedFull" style="color:var(--warn)">Take one full snapshot first (and let it finish): the steps you don't pick keep its values.</p>
+          <div class="accsteps" id="accSteps"></div>
+          <div class="prow"><button class="btn sm" id="accOnly" data-i="refresh">Run selected steps</button></div></details></div>
       </div>
       <div class="g g3 rs mt">
         <div class="card"><div class="ch" data-i="list"><h3>Task priority</h3><div class="r">Top runs first</div></div><ol class="plist" id="prio" data-key="settings.priority" data-list aria-label="Task priority"></ol></div>
@@ -765,7 +1020,7 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
        run_checklist()
      Python -> JS (window.*):
        setStatus(text,state)  setStats({honeyHr,sessionHoney,backpack,runtime,vicious:{kills,stingers,deaths}})
-       pushLog(str|{text,type,time})  setPreviewFrame(b64jpg,boxes,frameW,frameH)
+       pushLog(str|{text,type,time})
        setUpNext([{name,eta,type,priority}])  showRecaptureFrame(name,b64jpg)
        setFooter({roblox,resolution,server,discord,visionMs,profile})
        setChecklist([{label,state,detail}])  setObjectives([{giver,text,current,required}])
@@ -844,6 +1099,7 @@ const I = {
   chick:'<circle cx="12" cy="13.5" r="6"/><path d="M17.5 12.5l3 1-3 1M10 11.5h.01M12 7.5c0-2 1.5-3 3-3"/>',
   snail:'<circle cx="14" cy="12" r="5"/><path d="M14 12a2 2 0 1 0 0-.1M3.5 17.5h15.5M5 17.5c0-3 1-5.5 2.5-5.5M7.5 12V8.5M5 12.5V9"/>',
   moon:'<path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z"/>',
+  compass:'<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.8 2 2 .8-2 .7-.8 2-.7-2-2-.7 2-.8z"/>',
   wind:'<path d="M3.5 9h10.5a3 3 0 1 0-3-3M3.5 15h14.5a3 3 0 1 1-3 3M3.5 12h7"/>',
   dice:'<rect x="4" y="4" width="16" height="16" rx="3.2"/><path d="M8.6 8.6h.01M15.4 15.4h.01M12 12h.01M15.4 8.6h.01M8.6 15.4h.01" stroke-width="2.6"/>',
@@ -866,7 +1122,7 @@ const PATTERNS = {
 };
 let patNames = Object.keys(PATTERNS);
 const SIZES = ['XS','S','M','L','XL'];
-const NAV = [['dash','Dashboard','dash'],['gather','Gather','gather'],['collect','Collect','collect'],['kill','Kill & Vicious','kill'],['boost','Boost','boost'],['planters','Planters','planters'],['quests','Quests','quest'],['misc','Misc','spark'],0,['discord','Discord','discord'],['vision','Vision / AI','vision'],['settings','Settings','settings']];
+const NAV = [['dash','Dashboard','dash'],['next','What Next?','compass'],['inv','Inventory','bag'],['gather','Gather','gather'],['collect','Collect','collect'],['kill','Kill & Vicious','kill'],['boost','Boost','boost'],['planters','Planters','planters'],['quests','Quests','quest'],['misc','Misc','spark'],0,['discord','Discord','discord'],['vision','Vision / AI','vision'],['settings','Settings','settings']];
 
 /* ---------- control builders (trusted constants only) ---------- */
 const kid = k => 'k-' + k.replace(/\./g, '-');
@@ -936,14 +1192,14 @@ fill('kVic', ITEM('kill.vicious.night', 'Hunt at night', 'moon', 1) + ITEM('kill
 fill('vicFields', FIELDS.map(f => { const k = 'kill.vicious.fields.' + f.replace(/\s/g, ''); return `<span class="chip"><input type="checkbox" id="${kid(k)}" data-key="${k}"${['Pepper','Mountain Top','Rose','Cactus','Spider','Clover'].includes(f) ? ' checked' : ''}><label for="${kid(k)}">${f}</label></span>`; }).join(''));
 fill('hotbar', [1,2,3,4,5,6,7].map(n => { const k = 'boost.slot' + n; return `<div class="hb" data-hb>
   <div class="k"><b>${n}</b><span>Slot</span></div>
-  <label class="sr" for="${kid(k + '.condition')}">Slot ${n} condition</label>${SEL(k + '.condition', ['Off','Always','Gathering','At hive','Attacking'], n < 3 ? 'Gathering' : 'Off')}
+  <label class="sr" for="${kid(k + '.condition')}">Slot ${n} condition</label>${SEL(k + '.condition', ['Off','Always','Gathering','At hive','Attacking'], 'Off')}
   <small>Cooldown</small><label class="sr" for="${kid(k + '.cooldown')}">Slot ${n} cooldown seconds</label>${NUM(k + '.cooldown', n < 3 ? 60 : 30, 0, 3600, 5)}</div>`; }).join(''));
-fill('bField', [['blue','Blue Field Booster','gather',1],['red','Red Field Booster','gather',0],['mountain','Mountain Top Booster','mountain',1]].map(a => ITEM('boost.fieldBoosters.' + a[0], a[1], a[2], a[3])).join('') +
-  R('Gather in boosted field', TG('boost.gatherBoosted', true), 'Switch to whichever field just got boosted.'));
+fill('bField', [['blue','Blue Field Booster','gather',0],['red','Red Field Booster','gather',0],['mountain','Mountain Top Booster','mountain',0]].map(a => ITEM('boost.fieldBoosters.' + a[0], a[1], a[2], a[3])).join('') +
+  R('Gather in boosted field', TG('boost.gatherBoosted', false), 'Switch to whichever field just got boosted.'));
 fill('bExtra', ITEM('boost.windShrine', 'Wind Shrine donation', 'wind', 0) +
   R('Donate', SEL('boost.windShrineItem', ['Treat','Blueberry','Strawberry','Pineapple','Sunflower Seed','Gumdrops','Coconut','Stinger','Micro-Converter','Honeysuckle','Jelly Beans','Glitter','Moon Charm','Red Extract','Blue Extract','Glue','Oil','Enzymes','Tropical Drink'], 'Treat')).replace('class="row"', 'class="row" data-needs="boost.windShrine"') +
   R('Amount', NUM('boost.windShrineAmount', 1, 1, 1000)).replace('class="row"', 'class="row" data-needs="boost.windShrine"') +
-  R('Every (hours)', NUM('boost.windShrineHours', 1, 1, 24), 'The shrine gives one blessing per hour of cooldown.').replace('class="row"', 'class="row" data-needs="boost.windShrine"') + ITEM('boost.glitter', 'Glitter on boosted field', 'spark', 1) + ITEM('boost.afbDice', 'AFB dice', 'dice', 0) +
+  R('Every (hours)', NUM('boost.windShrineHours', 1, 1, 24), 'The shrine gives one blessing per hour of cooldown.').replace('class="row"', 'class="row" data-needs="boost.windShrine"') + ITEM('boost.glitter', 'Glitter on boosted field', 'spark', 0) + ITEM('boost.afbDice', 'AFB dice', 'dice', 0) +
   R('Glitter hotbar slot', SEL('boost.glitterSlot', ['1','2','3','4','5','6','7'], '7')));
 
 /* ---------- build: planters ---------- */
@@ -969,6 +1225,7 @@ fill('plCards', [['Hydroponic','Pine Tree'],['Petal','Sunflower'],['Pesticide','
 fill('plPresetBox', `<span class="sel"><select id="plPreset" aria-label="Nectar preset"><option>Custom</option><option>Blue</option><option>Red</option><option>White</option></select></span>`);
 fill('plHarvest', R('Harvest', SEG('planters.harvestRule', ['Full grown','Every X hours','Auto'], 'Full grown', 'Harvest rule'), 'Auto harvests when your nectar reaches its target (Natro\'s automatic interval).') +
   R('Every (hours)', NUM('planters.harvestHours', 2, 1, 24)).replace('class="row"', 'class="row" data-needs="planters.harvestRule=Every X hours"') +
+  R('Offline Voucher redeemed', TG('planters.offlineVoucher', false), 'Planters grow while you are offline too (up to 24 h). Found by itself when the Sticker Book shows the voucher faded (redeemed).') +
   R('Max planters', NUM('planters.maxPlanters', 3, 1, 3)) +
   R('Pick up loot', TG('planters.gatherLoot', true), 'Walks a small square around the planter after harvesting to grab its tokens.') +
   R('Convert full bag first', TG('planters.convertFull', false), 'If your bag is nearly full when a planter is due, make honey at the hive before going to harvest (so the loot fits).'));
@@ -989,8 +1246,7 @@ fill('qGivers', QG.map(([k, n, c, on]) => `<div class="card qg"><div class="qn">
   ${R('Allow gather interrupt', TG('quests.' + k + '.interrupt', true), 'When a mob this quest needs respawns, stop gathering early to go defeat it.')}</div>`).join(''));
 
 /* ---------- build: misc ---------- */
-fill('mHatch', R('Hatcher on', TG('misc.hatcher.enabled', false)) + R('Hive slot', NUM('misc.hatcher.slot', 1, 1, 50), 'Which hive cell to hatch into (1 = bottom left).') +
-  R('Max eggs', NUM('misc.hatcher.maxEggs', 50, 1, 1000)) + R('Stop on gifted', TG('misc.hatcher.stopGifted', true)));
+fill('mHatch', R('Max eggs', NUM('misc.hatcher.maxEggs', 50, 1, 1000)) + R('Stop on gifted', TG('misc.hatcher.stopGifted', true)));
 
 /* ---------- build: discord ---------- */
 fill('dNotify', [['startStop','Start / stop','button',1],['disconnects','Disconnects','wifi',1],['deaths','Deaths','warn',1],['vicious','Vicious Bee','vicious',1],['planters','Planters','planters',0],['hourly','Hourly report','chart',1],['main','Live feed (#main)','list',1],['pingCritical','Ping on critical events','bell',1],['screenshots','Attach screenshots','vision',1]].map(a => ITEM('discord.notify.' + a[0], a[1], a[2], a[3])).join(''));
@@ -1012,7 +1268,7 @@ fill('sHive', R('Hive slot', SEG('settings.hiveSlot', [6,5,4,3,2,1], 3, 'Hive sl
   R('Empty balloon', SEL('settings.balloon', ['Never', 'After gathering', 'Every N min', 'Always'], 'After gathering'), 'Stay at the hive until the balloon is converted. "After gathering" also runs at least every 45 minutes.') +
   R('Balloon every (min)', NUM('settings.balloonMinutes', 30, 5, 240, 5), 'Used by "Every N min".') +
   R('Empty balloon at start', TG('settings.balloonAtStart', false), 'Empty the balloon right after pressing Start, before the first trip out. Off: wait until after the first gathering.'));
-fill('sMove', R('Move speed', NUM('settings.moveSpeed', 28, 10, 60, 0.1), 'Your base speed without Haste, as shown in the stats menu. Haste stacks are read from your buff icons and always counted.') + R('Lost check (s)', NUM('settings.lostCheckSecs', 60, 0, 600, 10), 'If gathering adds no pollen for this long, reset and walk back to the field. 0 turns it off.') + R('Travel', SEG('settings.moveMethod', ['Walk','Cannon'], 'Walk', 'Travel method'), 'Cannon is used for the 12 fields it reaches; Sunflower, Dandelion, Mushroom, Coconut and Pepper always walk.') + R('Gliding tool', SEL('settings.glider', ['None', 'Parachute', 'Glider'], 'Parachute'), 'Cannon flights glide by double-jumping in the air, which needs a Parachute (Pro Shop) or Glider (Mountain Top Shop). With None, every field walks.') +R('Sprinkler', SEL('settings.sprinkler', ['Basic','Silver','Golden','Diamond','Supreme'], 'Diamond')) + R('Key delay (ms)', NUM('settings.keyDelay', 20, 0, 200, 5)));
+fill('sMove', R('Move speed', NUM('settings.moveSpeed', 28, 10, 60, 0.1), 'Your base speed without Haste, as shown in the stats menu. Haste stacks are read from your buff icons and always counted.') + R('Lost check (s)', NUM('settings.lostCheckSecs', 60, 0, 600, 10), 'If gathering adds no pollen for this long, reset and walk back to the field. 0 turns it off.') + R('Travel', SEG('settings.moveMethod', ['Walk','Cannon'], 'Cannon', 'Travel method'), 'Cannon is used for the 12 fields it reaches; Sunflower, Dandelion, Mushroom, Coconut and Pepper always walk.') + R('Gliding tool', SEL('settings.glider', ['None', 'Parachute', 'Glider'], 'Glider'), 'Cannon flights glide by double-jumping in the air, which needs a Parachute (Pro Shop) or Glider (Mountain Top Shop). With None, every field walks.') +R('Sprinkler', SEL('settings.sprinkler', ['Basic','Silver','Golden','Diamond','Supreme'], 'Diamond')) + R('Key delay (ms)', NUM('settings.keyDelay', 20, 0, 200, 5)));
 fill('sRec', R('Auto reconnect', TG('settings.autoReconnect', true)) + R('Join with', SEG('settings.joinMethod', ['Deeplink','Browser'], 'Deeplink', 'Join method'), 'Deeplink starts Roblox straight into the server (fastest, needs nothing else open). Browser opens the link in your web browser, which then opens Roblox.') + R('Public fallback', TG('settings.publicFallback', true), 'If your private server can\'t be joined 3 times in a row, join a public server instead. The next reconnect tries your private server first again.') + `<div class="fld" style="margin:8px 0"><label for="k-settings-privateServer">Private server link</label><input class="txt" id="k-settings-privateServer" data-key="settings.privateServer" placeholder="https://www.roblox.com/share?code=…" spellcheck="false"></div>` + R('Daily rejoin', TG('settings.dailyRejoin', false), 'Rejoins once a day to clear memory leaks.'));
 const HARVESTERS = ['Scooper','Rake','Clippers','Magnet','Vacuum','Super-Scooper','Pulsar','Electro-Magnet','Scissors','Honey Dipper','Bubble Wand','Scythe','Sticker-Seeker','Golden Rake','Spark Staff','Porcelain Dipper','Petal Wand','Tide Popper','Dark Scythe','Gummyballer'];
 const HIVETYPES = ['Auto-detect','Blue','Red','White','Mixed','Don\'t know'];
@@ -1069,12 +1325,21 @@ window.getSettings = getSettings; window.applySettings = applySettings;
 
 const api = () => (window.pywebview && window.pywebview.api) || null;
 let backend = false;
+// Spam guard (owner, 2026-12-09): the same request again while it's still running gets that same answer instead of
+// starting a second one (Redetect, Take snapshot, Hive picture... clicked many times start only one). Saving settings
+// is left out: each save carries newer settings.
+const pending = new Map(), NO_DEDUPE = new Set(['save_settings', 'save_profile']);
 function call(name, ...args) {
   const a = api(); const f = a && a[name];
   if (typeof f !== 'function') return null;
-  return Promise.resolve().then(() => f.apply(a, args)).catch(e => {
+  const key = NO_DEDUPE.has(name) ? null : name + JSON.stringify(args);
+  if (key && pending.has(key)) return pending.get(key);
+  const p = Promise.resolve().then(() => f.apply(a, args)).catch(e => {
     const why = (e && (e.message || e.toString())) || 'unknown error';
-    toast(`Backend error in ${name}: ${why}`.slice(0, 220), 'err'); console.warn(name, e); return null; });
+    toast(`Backend error in ${name}: ${why}`.slice(0, 220), 'err'); console.warn(name, e); return null; })
+    .finally(() => { if (key) pending.delete(key); });
+  if (key) pending.set(key, p);
+  return p;
 }
 let saveT;
 function scheduleSave() {
@@ -1088,6 +1353,12 @@ function scheduleSave() {
 }
 
 /* derived visuals that depend on control values */
+/* Kill tab Enable all / Disable all (owner, 2026-12-08), like Collect's, but only the main bug/boss toggles: their
+   Loot / Baby Love sub-rows keep their own setting. */
+document.addEventListener('click', e => { const b = e.target.closest('[data-kall]'); if (!b) return;
+  $$(`input.tg[data-key^="${b.dataset.kall}"]`).filter(i => i.dataset.key.split('.').length === 3)
+    .forEach(i => { i.checked = b.dataset.v === '1'; });
+  refreshDerived(); scheduleSave(); });
 function refreshDerived() {
   $$('.rng input').forEach(r => { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); r.nextElementSibling.value = r.value; });
   const th = ($('[name=theme]:checked') || {}).value || 'honey';
@@ -1111,7 +1382,6 @@ function refreshDerived() {
     el.classList.toggle('dep-off', want === undefined ? !v : !want.split('|').includes(String(v))); });
   $$('[data-show]').forEach(el => { const [k, want] = el.dataset.show.split('=');
     const ctl = $(`[data-key="${k}"]:checked`) || $(`[data-key="${k}"]`); if (ctl) el.hidden = !want.split('|').includes(String(ctl.type === 'checkbox' ? ctl.checked : ctl.value)); });
-  $('#ovl').classList.toggle('off', !$('#ovlT').checked);
   // Mini mode opacity is the whole window's (set_mini_mode makes it see-through), not the panel's.
   $('.mini .mrow').style.display = $('#k-settings-mini-showBag').checked ? '' : 'none';
 }
@@ -1135,6 +1405,8 @@ function showTab(t, focus) {
   $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
   $('#main').scrollTop = 0;
   if (t === 'dash') requestAnimationFrame(drawChart);
+  if (t === 'next' && window.wnShown) requestAnimationFrame(window.wnShown);
+  if (t === 'inv') invLoad();
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('.nv'); if (b) showTab(b.dataset.t); });
 // Collapse / expand the left menu (remembered between runs)
@@ -1206,7 +1478,7 @@ $('#dTest').addEventListener('click', () => { const r = call('send_discord_test'
 $('#pickModel').addEventListener('click', async () => { const r = call('pick_model'); if (!r) return toast('Choosing a model file needs the backend.', 'ai'); const p = await r; if (p) { const s = $('#k-vision-model'); writeEl(s, p); s.dispatchEvent(new Event('change', { bubbles: true })); } });
 $('#openDs').addEventListener('click', () => { if (!call('open_dataset_folder')) toast('Mock mode: the dataset folder opens when the backend is running.', 'ai'); });
 window.setFramesCaptured = n => { $('#vFrames').textContent = Number(n || 0).toLocaleString(); };
-$('#rcp').addEventListener('click', e => { const b = e.target.closest('[data-rcp]'); if (!b) return; if (!call('start_recapture', b.dataset.rcp)) showRecaptureFrame(b.dataset.rcp, $('#mockScene').toDataURL('image/jpeg', .9).split(',')[1]); });
+$('#rcp').addEventListener('click', e => { const b = e.target.closest('[data-rcp]'); if (!b) return; if (!call('start_recapture', b.dataset.rcp)) toast('Recapturing needs the Hive Mind backend.', 'ai'); });
 
 /* region selection */
 const rg = { name: '', rect: null, start: null };
@@ -1266,7 +1538,7 @@ function openModal(title, bodyEl, okText, onOk) {
   $('#mYes').textContent = okText; modalOk = onOk; $('#modal').hidden = false;
   (b.querySelector('input,textarea') || $('#mYes')).focus();
 }
-function closeModal() { $('#modal').hidden = true; modalOk = null; modalNo = null; $('#mNo').textContent = 'Cancel'; $('#mNo').style.display = ''; modalRet && modalRet.focus && modalRet.focus(); }
+function closeModal() { $('#modal').hidden = true; $('#modal .modal').classList.remove('wide'); modalOk = null; modalNo = null; $('#mNo').textContent = 'Cancel'; $('#mNo').style.display = ''; modalRet && modalRet.focus && modalRet.focus(); }
 // Python -> JS: the macro stopped because something broke; say what and what to do.
 window.showError = (title, msg) => { openModal(String(title), el('p', { textContent: String(msg), style: 'white-space:pre-wrap' }), 'OK', null); $('#mNo').style.display = 'none'; };
 $('#mNo').onclick = () => { const f = modalNo; closeModal(); if (f) f(); };
@@ -1299,9 +1571,11 @@ function renderProfiles(names) {
   $('#fProf b').textContent = activeProfile;
 }
 const localProfiles = () => { const p = LS.get('hm.profiles', {}); if (!Object.keys(p).length) p.Default = getSettings(); return p; };
+function wnReset() { WN.data = null; $('#wnSvg').innerHTML = ''; $('#wnList').innerHTML = ''; $('#wnCats').innerHTML = ''; $('#wnAge').textContent = '';
+  $('#wnHead').innerHTML = '<span class="wnempty">Press <b>Work it out</b> for this profile.</span>'; $('#wnWarn').hidden = true; $('#wnCount').textContent = ''; wnAltOn(); }
 async function profileAction(action, name, data) {
   const r = call('profile_action', action, name, data);
-  if (r) { const res = await r; if (res) { activeProfile = res.active || activeProfile; LS.set('hm.activeProfile', activeProfile); renderProfiles(res.profiles || [activeProfile]); if (res.settings) applySettings(res.settings); const a = call('account_summary'); if (a) showAccount(await a); } return true; }
+  if (r) { const res = await r; if (res) { activeProfile = res.active || activeProfile; LS.set('hm.activeProfile', activeProfile); renderProfiles(res.profiles || [activeProfile]); if (res.settings) applySettings(res.settings); wnReset(); if ($('#p-inv').classList.contains('on')) invLoad(); loadObjectives(); const a = call('account_summary'); if (a) showAccount(await a); } return true; }
   const p = localProfiles();
   if (action === 'switch') { p[activeProfile] = getSettings(); activeProfile = name; if (p[name]) applySettings(p[name]); }
   if (action === 'new') { p[name] = {}; activeProfile = name; }
@@ -1397,19 +1671,6 @@ function _pushLog(x) {
   if ($('#autoScroll').checked) L.scrollTop = L.scrollHeight;
 }
 $('#clearLog').onclick = () => $('#log').replaceChildren();
-let frameNo = 0;
-function _setPreviewFrame(b64, boxes, fw, fh) {
-  const im = $('#frame');
-  if (typeof b64 === 'string' && b64) { im.src = 'data:image/jpeg;base64,' + b64; im.hidden = false; $('#mockScene').hidden = true; $('#mockTag').hidden = true; }
-  fw = +fw || im.naturalWidth || 640; fh = +fh || im.naturalHeight || 360;
-  const ok = (Array.isArray(boxes) ? boxes : []).filter(b => b && [b.x, b.y, b.width, b.height].every(v => Number.isFinite(+v)) && b.width > 0 && b.height > 0);
-  $('#ovl').replaceChildren(...ok.map(b => {
-    const lbl = String(b.label || 'object'), c = /vicious|mob|bug|beetle/i.test(lbl) ? 'var(--bad)' : /token/i.test(lbl) ? 'var(--acc)' : /player/i.test(lbl) ? 'var(--good)' : 'var(--ai)';
-    const d = el('div', { className: 'bx' }); Object.assign(d.style, { left: b.x / fw * 100 + '%', top: b.y / fh * 100 + '%', width: b.width / fw * 100 + '%', height: b.height / fh * 100 + '%' }); d.style.setProperty('--c', c);
-    d.append(el('span', { textContent: `${lbl} ${Number.isFinite(+b.confidence) ? Math.round(+b.confidence * 100) + '%' : ''}`.trim() })); return d;
-  }));
-  $('#fNo').textContent = (++frameNo).toLocaleString(); $('#dCnt').textContent = ok.length;
-}
 const NXI = { collect: 'collect', kill: 'bug', planter: 'planters', gather: 'gather', convert: 'hive', quest: 'quest', boost: 'boost', vicious: 'vicious' };
 let upnext = [];
 function _setUpNext(list) {
@@ -1434,7 +1695,7 @@ function _setFooter(f) {
   if (f.resolution) set('#fRes', null, String(f.resolution));
   if (f.server) set('#fSrv', null, String(f.server));
   if (f.discord) set('#fDc', { online: 'ok', error: 'er' }[f.discord] || '', String(f.discord));
-  if (f.visionMs != null) { set('#fVis', 'ai', Number.isFinite(+f.visionMs) ? Math.round(+f.visionMs) + ' ms' : String(f.visionMs)); $('#vMs').textContent = Number.isFinite(+f.visionMs) ? Math.round(+f.visionMs) + ' ms' : '--'; }
+  if (f.visionMs != null) { set('#fVis', 'ai', Number.isFinite(+f.visionMs) ? Math.round(+f.visionMs) + ' ms' : String(f.visionMs)); }
   if (f.profile) set('#fProf', null, String(f.profile));
   if (f.roblox) $('#navConn').textContent = f.roblox === 'connected' ? 'Roblox connected' : 'Roblox ' + f.roblox;
 }
@@ -1447,18 +1708,102 @@ function _setChecklist(items) {
 function _setObjectives(list) {
   const L = Array.isArray(list) ? list.filter(x => x && x.text) : [];
   $('#objSrc').textContent = L.length ? `${L.length} objectives` : 'Waiting for quest log';
-  if (!L.length) { $('#objs').replaceChildren(el('p', { textContent: 'No objectives yet. They appear once the macro reads your quest log.', style: 'color:var(--faint)' })); return; }
-  $('#objs').replaceChildren(...L.map(o => { const c = Math.max(0, +o.current || 0), r = Math.max(1, +o.required || 1), done = c >= r, row = el('div', { className: 'obj' + (done ? ' done' : '') });
-    const bar = el('div', { className: 'bar' }, [el('i', { style: `width:${Math.min(100, c / r * 100)}%` })]);
-    row.append(el('span', { className: 'who', textContent: String(o.giver || '') }), el('div', { className: 'tx' }, [el('span', { textContent: String(o.text) }), bar]), el('span', { className: 'ct', textContent: `${fmt(c)} / ${fmt(r)}` }));
-    row.insertAdjacentHTML('beforeend', done ? `<span class="ok">${ic('ok', 's')}</span>` : '<span></span>'); return row; }));
+  if (!L.length) { $('#objs').replaceChildren(el('p', { textContent: 'No objectives yet. Take a Player Snapshot (or start the macro) and your quest log shows here.', style: 'color:var(--faint)' })); return; }
+  // grouped by quest giver (owner, 2026-12-09): each giver a dropdown, its objectives indented under it
+  const groups = new Map();
+  L.forEach(o => { const k = String(o.giver || 'Other'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
+  const wasOpen = new Set($$('#objs details[open]').map(d => d.dataset.g));
+  $('#objs').replaceChildren(...[...groups].map(([giver, objs]) => {
+    const doneN = objs.filter(o => (+o.current || 0) >= (+o.required || 1)).length, all = doneN === objs.length;
+    const box = el('details', { className: 'qgrp' + (all ? ' done' : '') }); box.dataset.g = giver;
+    if (!all || wasOpen.has(giver)) box.open = true;  // unfinished givers open; finished ones you opened stay open
+    box.append(el('summary', {}, [el('b', { textContent: giver }), el('span', { className: 'qn', textContent: `${doneN}/${objs.length} done` })]));
+    objs.forEach(o => { const c = Math.max(0, +o.current || 0), r = Math.max(1, +o.required || 1), done = c >= r, row = el('div', { className: 'obj' + (done ? ' done' : '') });
+      const bar = el('div', { className: 'bar' }, [el('i', { style: `width:${Math.min(100, c / r * 100)}%` })]);
+      row.append(el('div', { className: 'tx' }, [el('span', { textContent: String(o.text) }), bar]), el('span', { className: 'ct', textContent: `${fmt(c)} / ${fmt(r)}` }));
+      row.insertAdjacentHTML('beforeend', done ? `<span class="ok">${ic('ok', 's')}</span>` : '<span></span>'); box.append(row); });
+    return box; }));
   QG.forEach(([k]) => { const mine = L.filter(o => String(o.giverKey || o.giver || '').replace(/\s/g, '').toLowerCase() === k.toLowerCase()); const s = $(`.qst[data-q="${k}"]`); if (s && mine.length) s.textContent = `${mine.filter(o => (+o.current || 0) >= (+o.required || 1)).length}/${mine.length} tasks done`; });
 }
 function _setPlanters(list) { (Array.isArray(list) ? list : []).forEach((p, i) => { const c = $$('.plant')[i]; if (!c || !p) return; const v = Math.max(0, Math.min(100, +p.progress || 0)); c.querySelector('.pct').textContent = Math.round(v) + '%'; c.querySelector('.bar i').style.width = v + '%'; c.querySelector('.bar').setAttribute('aria-valuenow', Math.round(v)); c.querySelector('.rem').textContent = p.remaining != null ? (Number.isFinite(+p.remaining) ? fmtDur(+p.remaining) + ' left' : String(p.remaining)) : '--'; }); }
 
+/* ---------- Dashboard: planters & nectar, this session, recent problems (Macro.dash, every 5 s) ---------- */
+const NECTAR = [['Comforting', '#6fa8ff'], ['Motivating', '#ff7eb6'], ['Satisfying', '#b48cff'], ['Refreshing', '#7fdc8a'], ['Invigorating', '#ff7a5c']];
+const SPLITC = { Gathering: '#94e270', Converting: '#e8be46', Travel: '#7cb8e8', Planters: '#c49ae8', 'Bugs & bosses': '#e87a6a', Collecting: '#5fd0c0', Other: '#828fa0' };
+const dEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function _setDash(d) {
+  if (!d || typeof d !== 'object') return;
+  const pl = Array.isArray(d.planters) ? d.planters : [];
+  $('#dPlCount').textContent = pl.length ? `${pl.length} out` : '';
+  const icons = d.icons || {};
+  $('#dPl').innerHTML = pl.length ? pl.map(p => { const v = Math.max(0, Math.min(100, +p.progress || 0)), c = (NECTAR.find(n => n[0] === p.nectar) || [0, 'var(--acc)'])[1];
+    const left = +p.remaining > 0 ? fmtDur(+p.remaining) + ' left'
+      : +p.overdue > 60 ? `<span class="late" title="Past the harvest time you set; it keeps growing while you're in the game">Overdue ${fmtDur(+p.overdue)}</span>` : '<span class="ready">Ready</span>';
+    return `<div class="ptile" style="--c:${c}">${icons[p.type] ? `<img src="${icons[p.type]}" alt="">` : `<span class="pph">${ic('planters')}</span>`}
+      <b>${dEsc(p.type)}</b><div class="pb"><i style="width:${v}%"></i></div><span class="tl">${left}</span>
+      <small>${dEsc(p.field)}</small><small class="nec">${dEsc(p.nectar || '')}${(p.estNow ?? p.est) ? ` +${Math.round(+(p.estNow ?? p.est))}%` : ''}</small></div>`; }).join('')
+    : '<p class="hint">Nothing planted right now.</p>';
+  const nec = d.nectar || {}, gain = {};
+  pl.forEach(p => { const e = +(p.estNow ?? p.est); if (p.nectar && e) gain[p.nectar] = (gain[p.nectar] || 0) + e; });  // what they hold now
+  $('#dNec').innerHTML = NECTAR.map(([n, c]) => { const v = nec[n], ok = Number.isFinite(+v) && v !== null, cur = ok ? Math.max(0, Math.min(100, +v)) : 0;
+    const add = Math.min(100 - cur, gain[n] || 0);
+    const tip = `${n}: ${ok ? Math.round(cur) + '%' : 'not read yet'}${gain[n] ? ` · +${Math.round(gain[n])}% when your planters are harvested` : ''}`;
+    return `<div style="--c:${c}" title="${tip}"><span class="v"><i style="height:${cur}%"></i><i class="add" style="height:${add}%"></i></span>`
+      + `<b>${ok ? Math.round(cur) + '%' : '–'}${gain[n] ? `<em>+${Math.round(gain[n])}%</em>` : ''}</b>${n}</div>`; }).join('');
+  $('#dLive').textContent = d.live ? 'Running now' : d.ended ? `Last run · ended ${new Date(d.ended * 1000).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : '';
+  const tiles = [['Runtime', d.runtime ? fmtDur(+d.runtime) : '–'], ['Honey', d.session != null ? fmt(+d.session) : '–'], ['Per hour', d.rate != null ? fmt(+d.rate) : '–'], ['Conversions', d.conversions || 0]];
+  $('#dSes').innerHTML = tiles.map(([k, v]) => `<div><small>${k}</small><b>${dEsc(v)}</b></div>`).join('');
+  const sp = Object.entries(d.split || {}).filter(([, v]) => v > 1).sort((a, b) => b[1] - a[1]), tot = sp.reduce((a, [, v]) => a + v, 0);
+  $('#dSplit').innerHTML = tot ? `<div class="bar">${sp.map(([k, v]) => `<i style="--c:${SPLITC[k] || SPLITC.Other};width:${v / tot * 100}%" title="${dEsc(k)} ${fmtDur(v)}"></i>`).join('')}</div>`
+    + `<div class="lg">${sp.map(([k, v]) => `<span style="--c:${SPLITC[k] || SPLITC.Other}">${dEsc(k)} ${Math.round(v / tot * 100)}%</span>`).join('')}</div>`
+    : '<p class="hint">Where the time goes shows once the macro runs.</p>';
+  // items gained (+) and lost or used (−) this run: the 8 biggest, the rest behind "Show all"
+  const pk = Object.entries(d.picked || {}).filter(([, v]) => v).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  const chip = ([k, v]) => `<span class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString()} ${dEsc(k)}</span>`;
+  const open = $('#dPick details') && $('#dPick details').open;
+  const won = pk.filter(([, v]) => v > 0).length, lost = pk.length - won;
+  $('#dPick').innerHTML = !pk.length ? '<span class="hint">Nothing picked up yet this session.</span>'
+    : pk.slice(0, 8).map(chip).join('') + (pk.length > 8 || lost ? `<details${open ? ' open' : ''}><summary>Show all ${pk.length} items · ${won} gained, ${lost} lost or used</summary>`
+      + `<table>${pk.map(([k, v]) => `<tr><td>${dEsc(k)}</td><td class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString()}</td></tr>`).join('')}</table></details>` : '');
+  const pr = Array.isArray(d.problems) ? d.problems : [];
+  $('#dProbN').textContent = pr.length ? String(pr.length) : '';
+  $('#dProb').innerHTML = pr.length ? pr.map(x => `<li class="${x.kind === 'err' ? 'err' : 'warn'}"><time>${new Date(x.t * 1000).toTimeString().slice(0, 5)}</time><span>${dEsc(x.text)}</span></li>`).join('') : '<li class="none">No problems this run.</li>';
+}
+
+// Refresh feedback (owner, 2026-12-09): the card greys out with "Refreshing…" while it runs, then a short green glow
+// with "Updated ✓" and a quiet click; red with the reason if it failed. The button is off meanwhile (no double runs).
+let blipCtx;
+function blip(ok) {
+  try {
+    blipCtx = blipCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = blipCtx.createOscillator(), g = blipCtx.createGain(), t = blipCtx.currentTime;
+    o.type = 'sine'; o.frequency.setValueAtTime(ok ? 880 : 300, t); if (ok) o.frequency.exponentialRampToValueAtTime(1320, t + 0.08);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g).connect(blipCtx.destination); o.start(t); o.stop(t + 0.2);
+  } catch (e) { /* no sound: fine */ }
+}
+async function refreshing(card, button, work) {
+  if (button) button.disabled = true;
+  card.classList.remove('rf-ok', 'rf-bad'); card.classList.add('rf-busy');
+  let ok = false, res;
+  try { res = await work(); ok = !!res && !res.error; } finally {
+    card.classList.remove('rf-busy'); void card.offsetWidth;
+    card.dataset.rf = ok ? 'Updated ✓' : 'Not updated'; card.classList.add(ok ? 'rf-ok' : 'rf-bad'); blip(ok);
+    setTimeout(() => card.classList.remove('rf-ok', 'rf-bad'), 1600);
+    if (button) button.disabled = false;
+  }
+  return res;
+}
+$('#dNecGo').onclick = async () => {  // read the nectar icons now; without Roblox it says so and changes nothing
+  if (!api()) return toast('Needs the Hive Mind backend.', 'ai');
+  const d = await refreshing($('#dNecGo').closest('.card'), $('#dNecGo'), () => call('redetect_nectar'));
+  if (!d || d.error) return toast(d ? d.error : 'Could not read the nectar.', 'warn');
+  _setDash(d);
+};
+
 /* external callers stop mock mode so it never overwrites real data */
 const ext = fn => (...a) => { stopMock(); return fn(...a); };
-Object.assign(window, { setStatus: ext(_setStatus), setStats: ext(_setStats), pushLog: ext(_pushLog), setPreviewFrame: ext(_setPreviewFrame), setUpNext: ext(_setUpNext), setFooter: ext(_setFooter), setChecklist: ext(_setChecklist), setObjectives: ext(_setObjectives), setPlanters: ext(_setPlanters) });
+Object.assign(window, { setStatus: ext(_setStatus), setStats: ext(_setStats), pushLog: ext(_pushLog), setUpNext: ext(_setUpNext), setFooter: ext(_setFooter), setChecklist: ext(_setChecklist), setObjectives: ext(_setObjectives), setPlanters: ext(_setPlanters), setDash: ext(_setDash) });
 
 /* ---------- controls ---------- */
 function control(act) {
@@ -1532,43 +1877,27 @@ new ResizeObserver(() => drawChart()).observe($('.chartw'));
 /* ==========================================================================
    MOCK MODE
    ========================================================================== */
-function drawScene() {
-  const c = $('#mockScene'), x = c.getContext('2d'), W = 640, H = 360;
-  let g = x.createLinearGradient(0, 0, 0, H * .34); g.addColorStop(0, '#5aa6dc'); g.addColorStop(1, '#bfe2f3'); x.fillStyle = g; x.fillRect(0, 0, W, H * .34);
-  x.fillStyle = '#2b5a2c'; x.fillRect(0, H * .3, W, H);
-  for (let i = 0; i < 16; i++) { const tx = i * 44 + 8, ty = H * .33, s = 16 + (i * 37 % 11); x.fillStyle = i % 2 ? '#1f4726' : '#245229'; x.beginPath(); x.moveTo(tx, ty - s * 2.6); x.lineTo(tx + s, ty); x.lineTo(tx - s, ty); x.fill(); }
-  g = x.createLinearGradient(0, H * .36, 0, H); g.addColorStop(0, '#4d8a3e'); g.addColorStop(1, '#3c7431'); x.fillStyle = g;
-  x.beginPath(); x.moveTo(70, H * .37); x.lineTo(W - 70, H * .37); x.lineTo(W + 10, H); x.lineTo(-10, H); x.fill();
-  for (let r = 0; r < 13; r++) { const t = r / 12, y = H * .39 + t * H * .6, s = 1.6 + t * 3.4, l = 70 - 80 * t, rr = W - 70 + 80 * t, step = 15 + t * 18;
-    for (let px = l + (r % 2) * step / 2; px < rr; px += step) { x.fillStyle = (Math.floor(px / step) + r) % 4 ? '#8ab8ff' : '#f4f6ff'; x.beginPath(); x.arc(px, y, s, 0, 7); x.fill(); x.fillStyle = '#f7d54a'; x.beginPath(); x.arc(px, y, s * .35, 0, 7); x.fill(); } }
-  const tok = (cx, cy, col, glyph) => { x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(cx, cy + 14, 13, 4, 0, 0, 7); x.fill(); x.fillStyle = col; x.strokeStyle = '#6b4a00'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#4a3000'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(glyph, cx, cy + 1); };
-  tok(167, 207, '#ffcf3f', 'H'); tok(469, 227, '#ffe9a8', '»');
-  x.fillStyle = '#8b8f96'; x.fillRect(229, 268, 12, 26); x.fillStyle = '#5c6067'; x.fillRect(226, 266, 18, 5);
-  x.fillStyle = 'rgba(140,200,255,.8)'; [[-12,-8],[14,-10],[-16,4],[18,2]].forEach(([dx, dy]) => { x.beginPath(); x.arc(235 + dx, 270 + dy, 2, 0, 7); x.fill(); });
-  const bee = (cx, cy, s, body, stripe, wing) => { x.fillStyle = wing; x.beginPath(); x.ellipse(cx - 6 * s, cy - 11 * s, 7 * s, 10 * s, -.5, 0, 7); x.ellipse(cx + 6 * s, cy - 11 * s, 7 * s, 10 * s, .5, 0, 7); x.fill();
-    x.fillStyle = body; x.beginPath(); x.ellipse(cx, cy, 16 * s, 12 * s, 0, 0, 7); x.fill(); x.fillStyle = stripe; [-5, 3].forEach(o => x.fillRect(cx + o * s, cy - 11 * s, 4 * s, 22 * s)); };
-  bee(320, 258, 1, '#f5c518', '#2a2116', 'rgba(255,255,255,.75)');
-  x.strokeStyle = '#d02c2c'; x.lineWidth = 2; for (let a = 0; a < 7; a++) { const an = a / 7 * Math.PI * 2; x.beginPath(); x.moveTo(410 + Math.cos(an) * 15, 144 + Math.sin(an) * 11); x.lineTo(410 + Math.cos(an) * 21, 144 + Math.sin(an) * 16); x.stroke(); }
-  bee(410, 144, 1, '#3b2c48', '#c4302b', 'rgba(220,210,255,.55)');
-  x.fillStyle = '#ff3b3b'; x.beginPath(); x.arc(420, 140, 2.2, 0, 7); x.fill();
-}
 const mock = { on: false, timers: [], paused: false, bag: 41, session: 0, hr: 4.1e11, phase: 'gather', task: 'Gathering · Pine Tree Forest · Snake M×3', tick: 0, t0: Date.now() - 4 * 3600e3 - 12 * 60e3, kills: 3 };
-const MOCK_BOXES = [{ x: 299, y: 240, width: 44, height: 36, label: 'Player', confidence: .98 }, { x: 152, y: 192, width: 30, height: 30, label: 'Honey Token', confidence: .91 }, { x: 454, y: 212, width: 30, height: 30, label: 'Haste Token', confidence: .87 }, { x: 386, y: 122, width: 48, height: 42, label: 'Vicious Bee', confidence: .96 }, { x: 222, y: 262, width: 26, height: 36, label: 'Sprinkler', confidence: .93 }];
 function startMock() {
-  mock.on = true; $('#fMock').hidden = false; drawScene();
+  mock.on = true; $('#fMock').hidden = false;
   const now = Date.now(); let v = 0;
   for (let i = 252; i > 0; i--) { v += mock.hr / 60 * (0.8 + Math.random() * .4); chart.data.push({ t: now - i * 60e3, v }); }
   mock.session = v;
   for (let i = 0; i < 20; i++) hrHist.push(mock.hr * (.9 + i * .006 + Math.random() * .03));
   _setStatus(mock.task, 'running'); window.setActiveSlot(1);
   _setStats({ honeyHr: mock.hr, sessionHoney: mock.session, backpack: mock.bag, runtime: (now - mock.t0) / 1000, vicious: { kills: mock.kills, stingers: 12, deaths: 0 } });
-  _setPreviewFrame(null, MOCK_BOXES, 640, 360);
   _setUpNext([{ name: 'Collect Wealth Clock', eta: 192, type: 'collect', priority: 'high' }, { name: 'Bug run', eta: 734, type: 'kill' }, { name: 'Check planter growth', eta: 2460, type: 'planter', priority: 'low' }, { name: 'Revisit Pine Tree Forest', eta: 3100, type: 'gather' }]);
   _setFooter({ roblox: 'connected', resolution: '1920×1080', server: 'private', discord: 'online', visionMs: 14, profile: activeProfile });
   _setChecklist([{ label: 'Graphics quality', state: 'ok', detail: 'Lowest (mock)' }, { label: 'Text size', state: 'warn', detail: 'Set Roblox text size to the smallest option (mock)' }, { label: 'Camera mode', state: 'ok', detail: 'Classic (mock)' }, { label: 'Window resolution', state: 'ok', detail: '1920×1080 windowed (mock)' }, { label: 'Connection', state: 'ok', detail: 'Private server (mock)' }]);
   _setObjectives([{ giver: 'Polar Bear', giverKey: 'polarBear', text: 'Collect 120K pollen from Pine Tree Forest', current: 84000, required: 120000 }, { giver: 'Polar Bear', giverKey: 'polarBear', text: 'Defeat 3 Mantis', current: 3, required: 3 }, { giver: 'Black Bear', giverKey: 'blackBear', text: 'Collect 50K blue pollen', current: 12400, required: 50000 }, { giver: 'Bucko Bee', giverKey: 'bucko', text: 'Collect 20 Blue Boost tokens', current: 7, required: 20 }]);
   _setPlanters([{ type: 'Hydroponic', field: 'Pine Tree', nectar: 'Comforting', progress: 72, remaining: 3900 }, { type: 'Tacky', field: 'Sunflower', nectar: 'Satisfying', progress: 35, remaining: 9200 }]);
   window.setFramesCaptured(1284);
+  _setDash({ live: true, runtime: 15100, conversions: 31, session: mock.session, rate: mock.hr,
+    planters: [{ type: 'Hydroponic', field: 'Pine Tree', nectar: 'Comforting', progress: 72, remaining: 3900, est: 12 }, { type: 'Tacky', field: 'Sunflower', nectar: 'Satisfying', progress: 100, remaining: 0, est: 10 }, { type: 'Candy', field: 'Coconut', nectar: 'Motivating', progress: 35, remaining: 9200, est: 15 }],
+    nectar: { Comforting: 82, Motivating: 64, Satisfying: 91, Refreshing: 47, Invigorating: null },
+    split: { Gathering: 8900, Converting: 3100, Travel: 1800, Planters: 700, 'Bugs & bosses': 400, Other: 200 },
+    picked: { Treat: 42, Oil: 6, Glue: 3, 'Pesticide Planter': -1, Coconut: 120 },
+    problems: [{ t: Date.now() / 1000 - 600, text: "The Pesticide planter in Spider didn't harvest", kind: 'warn' }, { t: Date.now() / 1000 - 3000, text: 'Disconnected; reconnecting', kind: 'err' }] });
   [['Reconnected to private server', 'ok', 14], ['Vicious Bee killed in Rose Field', 'ok', 11], ['Collected Wealth Clock', 'info', 8], ['YOLO: Haste Token detected (87%)', 'ai', 5], ['Walking to Pine Tree Forest', 'info', 3], ['Gathering started · Snake M×3', 'info', 2]].forEach(([t, ty, m]) => _pushLog({ text: t, type: ty, time: Date.now() - m * 60e3 }));
   drawChart();
   mock.timers.push(setInterval(mockTick, 1500));
@@ -1584,7 +1913,6 @@ function mockTick() {
   if (mock.tick % 9 === 0) _pushLog({ text: `YOLO: ${['Honey Token', 'Haste Token', 'Token Link', 'Ladybug'][mock.tick % 4]} detected (${80 + mock.tick % 18}%)`, type: 'ai' });
   mock.hr *= 1 + (Math.random() - .48) * .01;
   _setStats({ honeyHr: mock.hr, backpack: mock.bag, sessionHoney: mock.tick % 4 === 0 ? mock.session : null, runtime: (Date.now() - mock.t0) / 1000 });
-  _setPreviewFrame(null, MOCK_BOXES.map(b => ({ ...b, x: b.x + Math.sin(mock.tick + b.y) * 2 })), 640, 360);
   if (mock.tick % 4 === 0) drawChart();
 }
 function stopMock() { if (!mock.on) return; mock.on = false; mock.timers.forEach(clearInterval); $('#fMock').hidden = true; }
@@ -1607,11 +1935,14 @@ window.addEventListener('pywebviewready', async () => {
 });
 if (MOCK) startMock(); else _setStatus('Ready', 'idle');
 window.addEventListener('pywebviewready', async () => {
-  backend = true; stopMock(); $('#mockScene').hidden = false; $('#mockTag').hidden = false;
+  backend = true; stopMock();
   // real data only from here: clear anything the demo feed drew
   chart.data.length = 0; hrHist.length = 0; drawChart();
   $$('.b-hr').forEach(e => e.textContent = '—'); $('#sHoney').textContent = '0'; $('#trend').textContent = '';
   ['#vk', '#vs', '#vd'].forEach(id => $(id).textContent = '0');
+  // the Activity log: drop the demo lines, then show the real recent ones (settings/debug.log); new ones follow live
+  $('#log').replaceChildren();
+  call('recent_log', 80)?.then(rows => (rows || []).forEach(x => _pushLog(x)));
   _setStatus('Connecting to backend…', 'idle');
   await loadPatterns();
   const s = await call('load_settings'); if (s) applySettings(s);
@@ -1653,7 +1984,48 @@ async function optimizeSlot(n) { const r = call('optimize_slot', n, getSettings(
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-opt]'); if (b) optimizeSlot(+b.dataset.opt); });
 document.addEventListener('change', e => { if (/^gather\.slot\d\.field$/.test((e.target.dataset || {}).key || '')) window.setOptimized(+e.target.dataset.key[11], null); });
 /* ---------- misc ---------- */
-$('#mHatchGo').onclick = async () => { const r = call('start_hatcher', getSettings()); if (!r) return toast('Needs the Hive Mind backend.', 'ai'); const res = await r; toast(res && res.msg || 'Hatcher started.', res && res.ok ? 'ok' : 'warn'); };
+// Hatcher (owner, 2026-12-08): pick the bee from your hive picture (hover highlights it), confirm, then hatch.
+$('#mHatchGo').onclick = async () => {
+  const r = call('hatcher_hive'); if (!r) return toast('Needs the Hive Mind backend.', 'ai');
+  const hive = await r; if (!hive || hive.error) return showError('Hive picture needed', hive ? hive.error : 'Failed.');
+  const desc = b => `${b.gifted ? 'Gifted ' : ''}${b.name}${b.level ? ' · Lv ' + b.level : ''}`;
+  const info = el('div', { className: 'hinfo', textContent: 'Hover a bee, click to choose it' });
+  const grid = el('div', { className: 'hpick' });
+  for (let c = 0; c < 5; c++) {  // slot = column * 10 + 1 at the bottom, counting up (as in the game)
+    const col = el('div', { className: 'col' });
+    for (let r = 0; r < 10; r++) {
+      const slot = c * 10 + (10 - r), b = hive.cells[slot] && hive.cells[slot].name ? hive.cells[slot] : null;  // {empty: true} = unbought slot
+      const cell = el('button', { className: 'hcell' + (b ? '' : ' empty'), type: 'button', disabled: !b,
+        ariaLabel: b ? `Slot ${slot}: ${desc(b)}` : `Slot ${slot}: empty` });
+      if (b) {
+        if (hive.faces[b.name]) cell.append(el('img', { src: hive.faces[b.name], alt: '' }));
+        else cell.append(el('span', { textContent: b.name.replace(' Bee', ''), style: 'font-size:9px' }));
+        cell.append(el('b', { textContent: b.level || '' }));
+        if (b.gifted) cell.append(el('i', { textContent: '★' }));
+        const show = () => { info.textContent = `Slot ${slot} · ${desc(b)}`; };
+        cell.onmouseenter = show; cell.onfocus = show;
+        cell.onclick = () => confirmHatch(slot, b, desc(b));
+      }
+      col.append(cell);
+    }
+    grid.append(col);
+  }
+  openModal(`Choose a bee to hatch over · hive picture from ${hive.time}`, el('div', {}, [grid, info]), 'Close', null);
+  $('#mNo').style.display = 'none';
+};
+function confirmHatch(slot, b, what) {
+  const eggs = $('[data-key="misc.hatcher.maxEggs"]').value;
+  const body = el('div', {}, [
+    el('p', { textContent: `This will spin slot ${slot} (${what}) for a gifted Basic Bee. Confirm?` }),
+    el('p', { textContent: `Basic Eggs are used on that cell until a gifted Basic Bee hatches, up to ${eggs} eggs. ` +
+      (b.name === 'Basic Bee' ? '' : `Your ${b.gifted ? 'gifted ' : ''}${b.name} will be replaced by a Basic Bee and can't be brought back.`) }),
+  ]);
+  if (b.gifted || b.name !== 'Basic Bee') body.firstChild.style.color = 'var(--bad)';
+  $('#mNo').style.display = '';  // the picker hid Cancel
+  openModal('Spin for a gifted Basic Bee?', body, 'Confirm', () => {
+    call('start_hatcher', getSettings(), slot, b.name).then(res => toast(res && res.msg || 'Hatcher finished.', res && res.ok ? 'ok' : 'warn'));
+  });
+}
 $('#mHiveGo').onclick = async () => { const b = $('#mHiveGo'); b.disabled = true; b.textContent = 'Reading hive…'; const r = call('hive_picture'); const res = r ? await r : null; b.disabled = false; b.textContent = 'Make hive picture';
   if (!r) return toast('Needs the Hive Mind backend.', 'ai'); $('#mHiveRes').textContent = res && res.msg || 'Failed.'; showHive(); };
 $('#mHiveOpen').onclick = () => call('open_hive_folder');
@@ -1689,8 +2061,9 @@ $('#mAmuGo').onclick = async () => {
 function showHiveType(h) { const el = $('#hiveDetected'); if (el && h) el.textContent = h.type ? `${h.type}${h.why ? ' · ' + h.why : ''}` : (h.why || 'Unknown'); }
 window.addEventListener('pywebviewready', async () => { const r = call('hive_type'); if (r) showHiveType(await r); });
 function showAccount(s) {
-  if (!s) { $('#accSum').textContent = `No Player Snapshot for profile "${activeProfile}" yet.`; return; }
+  if (!s) { accAdvOn(false); $('#accSum').textContent = `No Player Snapshot for profile "${activeProfile}" yet.`; return; }
   if (s.error) { toast(s.error, 'err'); $('#accSum').textContent = s.error; return; }
+  accAdvOn(!!s.complete);
   const pl = Object.entries(s.planters || {}).map(([k, v]) => `${k.replace(' Planter', '')}${v ? ' ×' + v : ''}`).join(', ') || 'none';
   const cr = Object.entries(s.craftable || {}).map(([k, v]) => `${k} ×${v}`).join(', ') || 'none';
   $('#accSum').textContent = `Last snapshot ${s.time} · ${s.items} items · ${s.bees ?? '?'} bees (${s.types} types) · ${s.quests} quests · Planters: ${pl} · Amulets: ${(s.amulets || []).join(', ') || 'none'} · Gear: ${(s.gear || []).join(', ') || 'none'} · Can craft: ${cr}` +
@@ -1706,9 +2079,35 @@ async function autoFill() {
 }
 $('#accAuto').onclick = () => $('#accAuto').getAttribute('aria-disabled') === 'true'
   ? toast('Complete a Player Snapshot first (Take snapshot, and let it finish).', 'warn') : autoFill();
+// "Run only some steps": the same keys as scan.STEPS in hivemind/scan.py
+const SNAP_STEPS = [['inventory', 'Inventory'], ['bees', 'Bees'], ['quests', 'Quests'], ['gear', 'Amulets and gear'],
+  ['beequips', 'Beequips / monster respawn'], ['slot', 'Hive slot'], ['speed', 'Move speed'], ['sprinkler', 'Sprinkler'], ['stickers', 'Sticker Book'], ['hive', 'Hive picture']];
+fill('accSteps', SNAP_STEPS.map(([k, t]) => `<label><input type="checkbox" class="tg" value="${k}">${t}</label>`).join(''));
+async function takeSnapshot(only) {
+  const b = only ? $('#accOnly') : $('#accScan'), label = b.textContent;
+  b.disabled = true; b.textContent = 'Reading…';
+  const s = await call('scan_account', only || null); b.disabled = false; b.textContent = label;
+  showHive();  // the snapshot's Hive picture step makes the same picture as Misc: show the new one there too
+  loadObjectives();  // and the Quests tab's objectives from its quest log
+  if (only && s) {
+    showAccount(s);
+    if (!s.error) toast('Snapshot updated: ' + only.map(k => SNAP_STEPS.find(x => x[0] === k)[1]).join(', '), 'ok');
+  }
+  return s;
+}
+// Only some steps needs a finished full snapshot to keep the rest from: greyed out until there is one
+function accAdvOn(on) {
+  $('.accadv').classList.toggle('off', !on); $('#accNeedFull').hidden = on;
+  $$('#accSteps input').forEach(i => { i.disabled = !on; }); $('#accOnly').disabled = !on;
+}
+accAdvOn(false);
+$('#accOnly').onclick = () => {
+  const only = $$('#accSteps input:checked').map(i => i.value);
+  if (!only.length) return toast('Tick at least one step first.', 'warn');
+  takeSnapshot(only);
+};
 $('#accScan').onclick = async () => {
-  const b = $('#accScan'); b.disabled = true; b.textContent = 'Reading…';
-  const s = await call('scan_account'); b.disabled = false; b.textContent = 'Take snapshot';
+  const s = await takeSnapshot();
   if (s === null) return;  // the backend error toast already said why
   showAccount(s);
   if (!s || s.error) return;
@@ -1731,7 +2130,306 @@ async function suggestSnapshot() {
 }
 window.suggestSnapshot = suggestSnapshot;
 $('#accLog').onclick = () => call('open_account_log');
-window.addEventListener('pywebviewready', async () => showAccount(await call('account_summary')));
+
+/* ---------- What Next? (owner, 2026-12-08): ranked advice from the snapshot + hive picture + guides ---------- */
+const WN = { data: null, cat: 'all', nowOnly: false, view: { x: 30, y: 20, k: 1 }, closed: new Set() };
+const wnEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const wnNum = n => n == null ? '?' : n >= 1e12 ? (n / 1e12).toFixed(2).replace(/\.?0+$/, '') + 'T' : n >= 1e9 ? (n / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B'
+  : n >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(Math.round(n * 100) / 100);
+const wnCol = c => ((WN.data && WN.data.cats || []).find(x => x.id === c) || {}).color || 'var(--acc)';
+function wnAltTypes(types) {  // the "which kind of alt" circles; the choice is a normal setting (whatnext.altType)
+  const box = $('#wnAltTypes'), cur = null;
+  box.innerHTML = types.map((t, i) => `<label class="rad" title="${wnEsc(t.desc)}"><input type="radio" name="whatnext.altType" value="${wnEsc(t.id)}" data-key="whatnext.altType"${(cur ? cur === t.id : i === 0) ? ' checked' : ''}><div><b>${wnEsc(t.name)}</b><span>${wnEsc(t.desc)}</span></div></label>`).join('')
+    + '<div class="wnaltdesc" id="wnAltDesc"></div>';
+  wnAltDesc();
+  wnAltOn();
+}
+function wnAltDesc() {  // the chosen kind's description under the pills
+  const c = $('#wnAltTypes input:checked'), d = $('#wnAltDesc');
+  if (d) d.textContent = c ? c.closest('.rad').title : '';
+}
+document.addEventListener('change', e => { if (e.target.name === 'whatnext.altType') wnAltDesc(); });
+function wnAltOn() { $('#wnAltTypes').classList.toggle('off', !$('#wnAlt').checked); }
+$('#wnAlt').addEventListener('change', () => { wnAltOn(); if (WN.data) wnLoad(); });
+$('#wnBag').addEventListener('change', () => { if (WN.data) setTimeout(wnLoad, 50); });
+$('#wnTarget').addEventListener('change', () => { if (WN.data) setTimeout(wnLoad, 50); });
+function wnTargets(d) {  // the builds to choose from, grouped by colour; "Auto" shows which one it picked
+  const sel = $('#wnTarget'), cur = sel.value, groups = d.targets || {};
+  sel.innerHTML = `<option value="">Auto${d.target && !cur ? ` (${wnEsc(d.target)})` : ' (from your progress)'}</option>`
+    + Object.entries(groups).map(([c, names]) => `<optgroup label="${wnEsc(c)}">${names.map(n => `<option${n === cur ? ' selected' : ''}>${wnEsc(n)}</option>`).join('')}</optgroup>`).join('');
+}
+$('#wnAltTypes').addEventListener('change', () => { if (WN.data) setTimeout(wnLoad, 50); });
+async function wnLoad() {
+  if (!api()) return toast('Needs the Hive Mind backend.', 'ai');
+  const d = await refreshing($('#wnList').closest('.card'), $('#wnGo'), () => call('what_next', getSettings()));
+  if (!d) return;
+  if (d.error) return showError('Can\'t work it out yet', d.error);
+  wnShow(d);
+}
+function wnShow(d) {
+  WN.data = d;
+  const facts = [['Stage', d.stage.name], ['Hive', d.hive], ['Bees', d.bees], ['Honey', d.honey == null ? 'not read' : wnNum(d.honey)], d.alt ? ['Alt', d.alt] : null].filter(Boolean);
+  $('#wnHead').innerHTML = facts.map(([k, v]) => `<span class="wnstat"><small>${k}</small><b${k === 'Stage' ? ' class="wnstage"' : ''}>${wnEsc(v)}</b></span>`).join('')
+    + `<span class="wnwhy">${wnEsc(d.stage.why)}</span>`;
+  const warn = d.warnings || [];
+  $('#wnWarn').hidden = !warn.length; $('#wnWarn').innerHTML = warn.map(wnEsc).join('<br>');
+  $('#wnAge').textContent = d.snapshot ? 'Snapshot ' + d.snapshot : '';
+  const n = c => d.items.filter(i => (c === 'all' || i.cat === c) && (!WN.nowOnly || i.now)).length;
+  $('#wnCats').innerHTML = [{ id: 'all', name: 'All', color: 'var(--acc)' }, ...d.cats].map(c =>
+    `<button class="wnchip" data-c="${c.id}" style="--c:${c.color}" aria-pressed="${WN.cat === c.id}"><i></i>${wnEsc(c.name)} <small>${n(c.id)}</small></button>`).join('');
+  wnTargets(d);
+  wnTree(); wnList(); wnFit();
+}
+window.wnShown = () => WN.data && wnFit();
+const WN_GLYPH = { do: 'ok', gear: 'shield', amulets: 'spark', hive: 'hive', gifting: 'crown', slots: 'plus', quests: 'quest', craft: 'cog', misc: 'box' };
+window.wnShow = wnShow;  // also lets the GUI preview be filled with test data
+$('#wnCats').addEventListener('click', e => { const b = e.target.closest('.wnchip'); if (!b) return; WN.cat = b.dataset.c; wnShow(WN.data); });
+$('#wnGo').onclick = wnLoad;
+
+/* ---------- Inventory tab ---------- */
+const INV = { data: null, kind: 'All' };
+const invEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function invLoad(fromButton) {
+  const r = fromButton ? await refreshing($('#invList').closest('.card'), $('#invGo'), () => call('inventory')) : await call('inventory');
+  INV.data = r && !r.error ? r : null;
+  $('#invAge').textContent = r && r.error ? r.error : r ? `Snapshot ${r.time || ''}` + (r.beequipsRead ? '' : ' · beequips show after your next snapshot') + (r.stickersRead ? ' · stickers are recognised by their picture, so a name can be off' : ' · stickers show after a snapshot with the Sticker Book step') : '';
+  invDraw();
+}
+function invDraw() {
+  const d = INV.data; if (!d) { $('#invList').innerHTML = ''; $('#invKinds').innerHTML = ''; return; }
+  const kinds = ['All', ...new Set(d.rows.map(r => r.kind))];
+  $('#invKinds').innerHTML = kinds.map(k => `<button class="btn sm${k === INV.kind ? '' : ' ghost'}" data-k="${invEsc(k)}" aria-pressed="${k === INV.kind}">${invEsc(k)}</button>`).join('');
+  const q = $('#invQ').value.trim().toLowerCase();
+  const rows = d.rows.filter(r => (INV.kind === 'All' || r.kind === INV.kind) &&
+    (!q || r.name.toLowerCase().includes(q) || (r.lines || []).some(l => l.toLowerCase().includes(q))));
+  $('#invList').innerHTML = rows.map(r => `<li>${d.icons[r.name] ? `<img src="${d.icons[r.name]}" alt="">` : `<span class="ph">${ic('box')}</span>`}
+    <div><div class="nm">${invEsc(r.name)}</div>${r.lines && r.lines.length ? `<div class="sub">${r.lines.map(invEsc).join(' · ')}</div>` : ''}</div>
+    <span class="k">${invEsc(r.kind)}</span><span class="n" ${r.inUse ? 'title="Your one jelly is in use (its bee is in your hive)"' : r.onHive ? `title="${r.onHive} of them stuck on your hive"` : ''}>${r.inUse ? '1 (0)' : r.count === undefined ? '' : r.count === null ? '?' : Number(r.count).toLocaleString() + (r.onHive ? ` (${r.onHive} on hive)` : '')}</span></li>`).join('')
+    || '<li><span></span><span class="k">Nothing matches.</span></li>';
+}
+$('#invQ').addEventListener('input', invDraw);
+$('#invKinds').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { INV.kind = b.dataset.k; invDraw(); } });
+$('#invGo').onclick = () => invLoad(true);
+$('#wnNow').onclick = () => {
+  WN.nowOnly = !WN.nowOnly; $('#wnNow').setAttribute('aria-pressed', WN.nowOnly);
+  $('#wnNow').classList.toggle('go', WN.nowOnly);
+  if (!WN.data) return wnLoad();
+  wnShow(WN.data);
+  if (WN.nowOnly) { const k = WN.data.items.filter(i => i.now).length; toast(k ? `${k} thing(s) you can do right now, best first.` : 'Nothing you can do right this minute: see the list for what to work toward.', k ? 'ok' : 'ai'); }
+};
+const wnShownItems = () => WN.data.items.filter(i => (WN.cat === 'all' || i.cat === WN.cat) && (!WN.nowOnly || i.now))
+  .sort((a, b) => (!!a.ignored - !!b.ignored) || b.prio - a.prio);  // ignored steps greyed, at the end
+const wnIcon = i => { const src = i.icon && (WN.data.icons || {})[i.icon];
+  return `<span class="wnic">${src ? `<img src="${src}" alt="">` : `<svg viewBox="0 0 24 24">${I[i.glyph || WN_GLYPH[i.cat]] || I.info}</svg>`}</span>`; };
+function wnList() {
+  const items = wnShownItems();
+  $('#wnCount').textContent = `${items.length} of ${WN.data.items.length}`;
+  $('#wnList').innerHTML = items.map((i, k) => `<li data-id="${wnEsc(i.id)}" class="${i.ignored ? 'ign' : ''}" style="--c:${wnCol(i.cat)};animation-delay:${Math.min(k * 25, 500)}ms" tabindex="0" role="button">
+    <span class="rk">${i.ignored ? '–' : k + 1}</span>${wnIcon(i)}
+    <div class="tt"><b><span class="ct"></span>${wnEsc(i.title)}</b>${i.now ? '<small class="wnnow">NOW</small>' : ''}${i.ignored ? '<small class="wnig">IGNORED</small>' : ''}<span>${wnEsc(i.why)}</span></div>
+    <div><div class="wnbar"><i style="width:${i.prio}%"></i></div><div class="pl">Priority ${Math.round(i.prio)}</div></div>
+    <div>${i.progress == null ? `<div class="pl" title="${wnEsc(i.progressText)}">${wnEsc(i.progressText || '')}</div>` : `<div class="wnbar p"><i style="width:${Math.round(i.progress * 100)}%"></i></div><div class="pl" title="${wnEsc(i.progressText)}">${wnEsc(i.progressText || Math.round(i.progress * 100) + '%')}</div>`}</div>
+    <button class="wnx" data-ign="${wnEsc(i.id)}" title="${i.ignored ? 'Bring this step back' : 'Ignore this step'}" aria-label="${i.ignored ? 'Bring back' : 'Ignore'} ${wnEsc(i.title)}">${i.ignored ? '↺' : '✕'}</button></li>`).join('')
+    || '<li style="cursor:default"><span></span><span class="hint">Nothing here.</span></li>';
+}
+const wnFind = id => { const walk = l => { for (const i of l || []) { if (i.id === id) return i; const k = walk(i.children); if (k) return k; } }; return walk(WN.data.items); };
+$('#wnList').addEventListener('click', e => { const x = e.target.closest('[data-ign]'); if (x) { e.stopPropagation(); const i = wnFind(x.dataset.ign); return wnIgnore(i.id, !i.ignored); }
+  const li = e.target.closest('li[data-id]'); if (li) wnDetail(wnFind(li.dataset.id)); });
+async function wnIgnore(id, on) {  // per profile; the backend re-ranks (in a gear line the next step leads)
+  const r = call('whatnext_ignore', id, on); if (!r) return toast('Needs the Hive Mind backend.', 'ai');
+  await r; toast(on ? 'Ignored: the next step moves up. Bring it back with ↺.' : 'Brought back.', 'ok'); wnLoad();
+}
+$('#wnList').addEventListener('keydown', e => { const li = e.target.closest('li[data-id]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); wnDetail(wnFind(li.dataset.id)); } });
+// Tree: you -> categories -> recommendations (-> their steps). Tidy layout: leaves stacked, parents centred on their kids.
+function wnTree() {
+  const d = WN.data, svg = $('#wnSvg'), items = wnShownItems();
+  const cats = d.cats.filter(c => items.some(i => i.cat === c.id));
+  // you -> categories -> each recommendation, whose later steps run left to right after it (do this, then that)
+  const root = { id: '_root', title: d.stage.name, kind: 'root', kids: cats.map(c => ({ id: '_c_' + c.id, title: c.name, kind: 'cat', cat: c.id,
+    kids: (l => (WN.cat === 'all' && l.length > 4 ? l.slice(0, 4).concat({ id: '_more_' + c.id, kind: 'more', cat: c.id, title: `+${l.length - 4} more`, kids: [] }) : l))(
+      items.filter(i => i.cat === c.id).map(i => ({ ...i, kind: 'item', kids: [], chain: (i.children || []).map(k => ({ ...k, cat: i.cat, kind: 'item', kids: [] })) }))) })) };
+  // ("All" shows each category's top 4; "+N more" opens that category, so the map stays readable)
+  let y = 0; const ROW = 44, X = [0, 190, 420], STEP = 290;
+  (function lay(n, dep) { n.x = X[dep]; const k = WN.closed.has(n.id) ? [] : n.kids || [];
+    if (k.length) { k.forEach(c => lay(c, dep + 1)); n.y = (k[0].y + k[k.length - 1].y) / 2; } else { n.y = y; y += ROW; }
+    (n.chain || []).forEach((c, j) => { c.x = n.x + (j + 1) * STEP; c.y = n.y; });
+    if (dep === 1) y += 26;  // room for the category's name between categories
+    n.shownKids = k; })(root, 0);
+  const links = [], nodes = [];
+  (function walk(n, par) { nodes.push(n); if (par) links.push([par, n]);
+    let prev = n; (n.chain || []).forEach(c => { nodes.push(c); links.push([prev, c, 'step']); prev = c; });
+    n.shownKids.forEach(c => walk(c, n)); })(root, null);
+  const R = n => n.kind === 'root' ? 22 : n.kind === 'cat' ? 16 : n.kind === 'more' ? 9 : 11 + (n.prio || 0) / 100 * 9;
+  const col = n => n.kind === 'root' ? 'var(--acc)' : wnCol(n.cat);
+  const icons = d.icons || {};
+  // A real item picture if the wiki has one, else a drawn icon (the category's, or the item's own glyph)
+  const face = (n, r) => { const src = n.icon && icons[n.icon];
+    if (src) return `<image href="${src}" x="${-r * .78}" y="${-r * .78}" width="${r * 1.56}" height="${r * 1.56}" preserveAspectRatio="xMidYMid meet"/>`;
+    const g = n.kind === 'root' ? 'hive' : n.glyph || WN_GLYPH[n.cat] || 'info', s = r * 1.15;
+    return `<svg x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" viewBox="0 0 24 24" class="gly">${I[g] || I.info}</svg>`; };
+  let order = 0; const delay = () => Math.min(order++ * 22, 700);  // staggered pop-in, capped so big trees don't drag
+  const lk = links.map(([a, b, kind]) => `<path class="lk${kind ? ' step' : ''}" pathLength="1" data-to="${wnEsc(b.id)}" style="--c:${col(b)};animation-delay:${Math.min(links.length * 8, 300)}ms" d="M${a.x + R(a)},${a.y} C${(a.x + b.x) / 2},${a.y} ${(a.x + b.x) / 2},${b.y} ${b.x - R(b)},${b.y}"/>`).join('');
+  const nd = nodes.map(n => { const r = R(n), c = col(n);
+    const ring = n.progress == null ? '' : `<circle r="${r + 4}" fill="none" stroke="var(--line)" stroke-width="1"/>`
+      + `<circle class="ring" r="${r + 4}" stroke="${c}" pathLength="100" stroke-dasharray="${Math.round(n.progress * 100)} 100" transform="rotate(-90)"/>`;
+    const lab = n.kind === 'item' ? (n.title.length > 38 ? n.title.slice(0, 36) + '…' : n.title) : n.title;
+    const sub = n.kind === 'item' ? (n.progressText || '') : n.kind === 'cat' ? `${(n.kids || []).length}${WN.closed.has(n.id) ? ' · folded' : ''}` : (d.hive || '');
+    return `<g class="nd${n.ignored ? ' ign' : ''}" data-id="${wnEsc(n.id)}" data-kind="${n.kind}" data-cat="${n.cat || ''}" transform="translate(${n.x},${n.y})"><g class="in" style="animation-delay:${delay()}ms;--c:${c}"><g class="bub">${ring}`
+      + (n.now ? `<circle class="now" r="${r}" />` : '')
+      + `<circle class="dotc" r="${r}" fill="${c}" fill-opacity="${n.kind === 'item' ? .16 + (n.prio || 0) / 500 : .25}" stroke="${c}" stroke-width="${n.kind === 'item' ? 1.5 : 2}"/>`
+      + face(n, r) + '</g>'
+      + (n.kind === 'more' ? `<text x="${r + 9}" y="4" class="sub" style="font-size:11px">${wnEsc(n.title)} · open</text>` : n.kind === 'item' ? `<text x="${r + 9}" y="-1">${wnEsc(lab)}</text><text class="sub" x="${r + 9}" y="12">${wnEsc(sub.length > 44 ? sub.slice(0, 42) + '…' : sub)}</text>`
+        : `<text x="0" y="${-r - 7}" text-anchor="middle" style="font-weight:700">${wnEsc(lab)}</text><text class="sub" x="0" y="${r + 15}" text-anchor="middle">${wnEsc(sub)}</text>`)
+      + `<title>${wnEsc(n.title)}${n.why ? '\n' + wnEsc(n.why) : n.kind === 'cat' ? '\nClick to fold or open' : ''}</title></g></g>`; }).join('');
+  svg.innerHTML = `<g id="wnG">${lk}${nd}</g>`;
+  $('#wnTree').style.height = Math.round(Math.min(820, Math.max(440, y * 0.7 + 70))) + 'px';  // taller for big trees, so labels stay readable
+  wnView();
+}
+function wnView() { const v = WN.view, g = $('#wnG'); if (g) g.setAttribute('transform', `translate(${v.x},${v.y}) scale(${v.k})`); }
+let wnAnim = 0;  // glide the map to a new view (buttons, fit): one rAF loop, ~220 ms, eased
+function wnGlide(to) { const from = { ...WN.view }, t0 = performance.now(), id = ++wnAnim;
+  const step = t => { if (id !== wnAnim) return; const p = Math.min(1, (t - t0) / 220), e = 1 - Math.pow(1 - p, 3);
+    WN.view = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, k: from.k + (to.k - from.k) * e }; wnView(); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step); }
+function wnFit(glide) {
+  const g = $('#wnG'), box = $('#wnTree'); if (!g || !box.clientWidth) return;
+  const keep = g.getAttribute('transform'); g.removeAttribute('transform'); const b = g.getBBox(); if (keep) g.setAttribute('transform', keep); if (!b.width) return;
+  // Fit the width (labels stay readable); a tall map starts at the top and you drag down, a short one is centred
+  // never below 0.85: shrunk to fit, the labels were unreadable (owner, 2026-12-09); a wide map starts at its left
+  const k = Math.min(1.2, Math.max(0.85, (box.clientWidth - 40) / b.width));
+  const tall = b.height * k > box.clientHeight - 50, wide = b.width * k > box.clientWidth - 40;
+  const to = { k, x: wide ? 20 - b.x * k : (box.clientWidth - b.width * k) / 2 - b.x * k,
+               y: tall ? 30 - b.y * k : (box.clientHeight - b.height * k) / 2 - b.y * k };
+  if (glide) wnGlide(to); else { WN.view = to; wnView(); }
+}
+const wnZoom = (f, cx, cy, glide) => { const v = WN.view, box = $('#wnTree'); cx = cx == null ? box.clientWidth / 2 : cx; cy = cy == null ? box.clientHeight / 2 : cy;
+  const k = Math.min(3, Math.max(0.2, v.k * f)); const to = { x: cx - (cx - v.x) * k / v.k, y: cy - (cy - v.y) * k / v.k, k }; if (glide) wnGlide(to); else { WN.view = to; wnView(); } };
+$('#wnZin').onclick = () => wnZoom(1.3, null, null, true); $('#wnZout').onclick = () => wnZoom(0.77, null, null, true); $('#wnZfit').onclick = () => wnFit(true);
+$('#wnTree').addEventListener('wheel', e => { e.preventDefault(); const r = $('#wnTree').getBoundingClientRect(); wnZoom(e.deltaY < 0 ? 1.12 : 0.89, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+let wnDrag = null;
+$('#wnTree').addEventListener('pointerdown', e => { if (e.target.closest('.wnzoom')) return; wnDrag = { x: e.clientX, y: e.clientY, vx: WN.view.x, vy: WN.view.y, moved: false }; });
+window.addEventListener('pointermove', e => { if (!wnDrag) return; const dx = e.clientX - wnDrag.x, dy = e.clientY - wnDrag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) { wnDrag.moved = true; $('#wnTree').classList.add('drag'); } WN.view.x = wnDrag.vx + dx; WN.view.y = wnDrag.vy + dy; if (wnDrag.moved) wnView(); });
+window.addEventListener('pointerup', e => { const d = wnDrag; wnDrag = null; $('#wnTree').classList.remove('drag'); if (!d || d.moved) return;
+  const n = e.target.closest && e.target.closest('#wnSvg .nd'); if (!n) return;
+  if (n.dataset.kind === 'item') wnDetail(wnFind(n.dataset.id));
+  else if (n.dataset.kind === 'more') { WN.cat = n.dataset.cat; wnShow(WN.data); }
+  else if (n.dataset.kind === 'cat') { WN.closed.has(n.dataset.id) ? WN.closed.delete(n.dataset.id) : WN.closed.add(n.dataset.id); wnTree(); } });
+$('#wnSvg').addEventListener('mouseover', e => { const n = e.target.closest('.nd'); const cat = n && n.dataset.cat;
+  $$('#wnSvg .nd').forEach(x => x.classList.toggle('dim', !!cat && x.dataset.kind !== 'root' && x.dataset.cat !== cat));
+  $$('#wnSvg .lk').forEach(l => l.classList.toggle('hi', !!n && (l.dataset.to === n.dataset.id || (cat && $(`#wnSvg .nd[data-id="${CSS.escape(l.dataset.to)}"]`)?.dataset.cat === cat)))); });
+$('#wnSvg').addEventListener('mouseleave', () => { $$('#wnSvg .nd').forEach(x => x.classList.remove('dim')); $$('#wnSvg .lk').forEach(l => l.classList.remove('hi')); });
+function wnDetail(i) {
+  if (!i) return;
+  const bar = (p, cls = 'p') => `<div class="wnbar ${cls}"><i style="width:${Math.round(Math.min(1, p) * 100)}%"></i></div>`;
+  let h = `<p class="why">${wnEsc(i.why)}</p>`;
+  if (i.progress != null) h += `<p><b>How close you are:</b> <span class="st ${wnSt(i.progress)}">${wnEsc(i.progressText || Math.round(i.progress * 100) + '%')}</span></p>${bar(i.progress, wnSt(i.progress))}`;
+  if (i.tree) h += '<h4>What it takes</h4>' + wnTreeHtml(i.tree);
+  else if ((i.needs || []).length) h += '<h4>What you need</h4><table class="need">' + i.needs.map(n => { const r = n.need ? (n.have || 0) / n.need : 1, st = wnSt(r);
+    return `<tr class="${st}"><td>${wnPic(n.name)}${wnEsc(n.name)}</td><td class="num-t"><span class="st ${st}">${wnNum(n.have)}</span> / ${wnNum(n.need)}</td><td>${bar(r, st)}</td></tr>`; }).join('') + '</table>';
+  if ((i.crafts || []).length) h += '<h4>Craft these at the Blender</h4>' + i.crafts.map(wnTreeHtml).join('');
+  if (i.tree || (i.crafts || []).length) h += '<p class="src">Green: you have enough · yellow: 75%+ · red: short. Ingredients you can make yourself are broken down too.</p>';
+  if (i.compare) h += (i.compare.kind === 'hive' ? '<h4>Hive</h4>' : '<h4>Rolls</h4>') + wnCompare(i.compare);
+  if ((i.children || []).length) h += '<p><b>Then:</b> ' + i.children.map(c => `${wnEsc(c.title)}${c.progressText ? ` <span class="src">(${wnEsc(c.progressText)})</span>` : ''}`).join(' → ') + '</p>';
+  const more = (i.details || []).filter(Boolean);
+  if (more.length || i.source) h += `<details class="more"><summary>Read more</summary>${more.length ? '<ul>' + more.map(t => `<li>${wnEsc(t)}</li>`).join('') + '</ul>' : ''}${i.source ? `<p class="src">From: ${wnEsc(i.source)}</p>` : ''}</details>`;
+  h += `<p><button class="btn sm ghost" type="button" id="wnIgn">${i.ignored ? '↺ Bring this step back' : '✕ Ignore this step'}</button></p>`;
+  const body = el('div', { className: 'wnd', innerHTML: h });
+  body.querySelector('#wnIgn').onclick = () => { closeModal(); wnIgnore(i.id, !i.ignored); };
+  const ch = i.settings || [];
+  openModal(i.title, body, ch.length ? 'Change settings…' : 'OK', ch.length ? () => { setTimeout(() => wnConfirm(i), 0); } : null);
+  $('#modal .modal').classList.add('wide');
+  if (!ch.length) $('#mNo').style.display = 'none'; else $('#mNo').textContent = 'Close';
+}
+// have / need -> ok (green, done), close (yellow, 75%+), low (red)
+const wnSt = r => r >= 1 ? 'ok' : r >= 0.75 ? 'close' : 'low';
+const wnPic = n => { const src = (WN.data.icons || {})[n]; return src ? `<img src="${src}" alt="">` : ''; };
+function wnTreeHtml(t) {  // crafting: what you're making, then every ingredient (and theirs), have vs need
+  const rows = [];
+  const walk = (n, depth, last) => {
+    const st = wnSt(n.need ? (n.have + (n.craft ? Math.min(n.can, n.craft) : 0)) / n.need : 1);  // what you can make counts
+    const pre = depth ? '  '.repeat(depth - 1) + (last ? '└ ' : '├ ') : '';
+    const mk = n.craft ? `craft ${wnNum(n.craft)} · ${n.can ? `your items make ${wnNum(n.can)} now` : 'can\'t make any yet'}` : '';
+    rows.push(`<li class="${st}"><div class="nm"><span class="tw">${pre}</span>${wnPic(n.name)}<span>${wnEsc(n.name)}${mk ? `<span class="mk">${mk}</span>` : ''}</span></div>`
+      + `<div class="rt"><span class="st ${st}">${wnNum(n.have)}</span> / ${wnNum(n.need)}</div></li>`);
+    n.parts.forEach((p, k) => walk(p, depth + 1, k === n.parts.length - 1));
+  };
+  walk(t, 0, true);
+  return `<ul class="ctree">${rows.join('')}</ul>`;
+}
+function wnComb(cells, marks, cls) {  // a honeycomb like the hive picture: 5 columns x 10, slot 1 bottom left
+  const R = 17, W = R * 8 + 4, H = R * 1.732 * 10.5 + 6, hex = (cx, cy, r) => Array.from({ length: 6 }, (_, k) => `${(cx + r * Math.cos(k * Math.PI / 3)).toFixed(1)},${(cy + r * Math.sin(k * Math.PI / 3)).toFixed(1)}`).join(' ');
+  let g = '';
+  for (let slot = 1; slot <= 50; slot++) {
+    const c = Math.floor((slot - 1) / 10), row = (slot - 1) % 10, cx = R + 2 + c * 1.5 * R, cy = H - R * 0.9 - row * R * 1.732 - (c % 2 ? R * 0.866 : 0);
+    const b = cells[slot], mark = marks[slot];
+    g += `<g class="cell${b ? ' bee' : ''}" data-slot="${slot}" data-side="${cls}">`
+      + `<polygon class="hx ${b ? (b.gifted ? 'g' : 'n') : 'e'}" points="${hex(cx, cy, R - 1.5)}"><title>${b ? wnEsc(b.name + (b.gifted ? ' (gifted)' : '')) : 'Empty'}</title></polygon>`;
+    const src = b && (WN.data.icons || {})[b.name];
+    if (src) g += `<image href="${src}" x="${cx - R * 0.62}" y="${cy - R * 0.62}" width="${R * 1.24}" height="${R * 1.24}" pointer-events="none"/>`;
+    else if (b) g += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#3a2506" pointer-events="none">${wnEsc(b.name.slice(0, 2))}</text>`;
+    if (mark) g += `<polygon class="tint ${cls}" points="${hex(cx, cy, R - 1.5)}" pointer-events="none"/>`;  // the whole cell
+    g += '</g>';
+  }
+  return `<svg viewBox="0 0 ${W} ${H.toFixed(0)}">${g}</svg>`;
+}
+function wnCompare(c) {  // hive: the guide's hive next to yours; amulet: each wanted stat, best roll, yours
+  if (c.kind === 'hive') {
+    let combs = '';
+    if (c.cells && Object.keys(c.cells).length) {  // your hive, and the same hive with the swaps made
+      const mine = c.cells, after = { ...mine }, out = {}, inn = {};
+      Object.entries(c.gives || {}).forEach(([add, gone]) => gone.forEach(name => {
+        const slot = Object.keys(mine).find(k => mine[k].name === name && !out[k]);
+        if (slot) { out[slot] = 1; inn[slot] = 1; after[slot] = { name: add, gifted: false }; }
+      }));
+      WN.hive = { mine, after, why: c.why || {}, out, inn };
+      combs = `<div class="combs"><div class="comb"><b>Your hive</b>${wnComb(mine, out, 'cr')}</div><div class="comb"><b>${wnEsc(c.name)}</b>${wnComb(after, inn, 'cg')}</div></div>`
+        + `<div class="leg"><span><i style="background:var(--bad)"></i>swap out</span><span><i style="background:var(--good)"></i>swap in</span><span><i style="background:#ffc83c"></i>gifted</span></div>`
+        + `<div class="beeinfo" id="beeInfo">Click a bee to see what it is and why it stays, goes or comes in.</div>`;
+    }
+    const rows = c.rows.map(r => { const d = r.have - r.want;
+      const tag = d < 0 ? `<b class="add">+${-d} add</b>` : d > 0 ? `<b class="${r.keep ? 'opt' : 'rem'}">−${d} ${r.keep ? 'optional' : 'remove'}</b>` : '<span class="src">✓</span>';
+      return `<tr class="${d < 0 ? 'add' : d > 0 ? (r.keep ? 'opt' : 'rem') : ''}"><td>${wnEsc(r.bee.replace(' Bee', ''))}</td><td class="num-t">${r.want || '—'}</td><td class="num-t">${r.have || '—'}</td><td>${tag}</td></tr>`; }).join('');
+    return combs + `<table class="cmp"><tr><th>Bee</th><th>${wnEsc(c.name)}</th><th>Yours</th><th></th></tr>${rows}</table>`;
+  }
+  const rows = c.rows.map(r => `<tr class="${r.ok ? 'ok' : 'low rem'}"><td>${wnEsc(r.want)}</td><td class="src">${wnEsc(r.best)}</td><td>${r.ok ? '✓ ' + wnEsc(r.have) : '<b class="rem">missing</b>'}</td></tr>`).join('');
+  return `<table class="cmp"><tr><th>Ideal</th><th>Guides aim for</th><th>Yours</th></tr>${rows}</table>`
+    + (c.extra && c.extra.length ? `<p class="src">Also on yours (not needed): ${wnEsc(c.extra.join(', '))}</p>` : '');
+}
+document.addEventListener('click', e => {
+  const cell = e.target.closest('.comb .cell.bee'); if (!cell || !WN.hive) return;
+  const H = WN.hive, slot = cell.dataset.slot, mineSide = cell.dataset.side === 'cr';
+  const b = (mineSide ? H.mine : H.after)[slot]; if (!b) return;
+  $$('.comb .cell').forEach(c => c.classList.toggle('sel', c === cell));
+  const changed = mineSide ? H.out[slot] : H.inn[slot];
+  const tag = changed ? (mineSide ? '<b class="rem">Swap out</b>' : '<b class="add">Swap in</b>') : '<b class="src">Stays</b>';
+  const src = (WN.data.icons || {})[b.name];
+  $('#beeInfo').innerHTML = `${src ? `<img src="${src}" alt="">` : ''}<div><div><b>${wnEsc(b.name)}</b> · slot ${slot}`
+    + `${b.gifted ? ' · gifted' : ''}${b.level ? ' · Lv ' + b.level : ''} · ${tag}</div>`
+    + `<p>${wnEsc(H.why[b.name] || 'No notes for this bee.')}</p></div>`;
+});
+function wnConfirm(i) {  // shows exactly which settings change (old -> new) and only changes them on "Change them"
+  const cur = flatten(getSettings());
+  const show = v => typeof v === 'boolean' ? (v ? 'On' : 'Off') : Array.isArray(v) ? v.join(', ') : v == null || v === '' ? '—' : String(v);
+  const rows = i.settings.map(c => `<tr><td>${wnEsc(c.label)}</td><td>${wnEsc(show(cur[c.key]))}</td><td>→ ${wnEsc(show(c.value))}</td></tr>`).join('');
+  const body = el('div', { className: 'wnd', innerHTML: `<p>These settings will change:</p><table class="chg">${rows}</table><p class="src">Nothing in the game is used or spent. You can change them back any time.</p>` });
+  openModal('Change settings?', body, 'Change them', () => {
+    const s = getSettings(); i.settings.forEach(c => setPath(s, c.key, c.value)); applySettings(s); scheduleSave();
+    toast(`${i.settings.length} setting(s) changed for "${i.title}".`, 'ok');
+  });
+  $('#modal .modal').classList.add('wide');
+}
+// Kinds of alt (ids match hivemind/whatnext.py ALT_TYPES). Drawn now, before the saved settings are applied.
+const WN_ALTS = [
+  ["tad", "Tadpole alt", "Blue main: bubbles for Pop Star, frogs, pollination, tad sync"],
+  ["guiding", "Guiding alt", "Any main: Guiding Stars (x1.25 pollen/convert/capacity) and clouds in your main's field"],
+  ["fuzzy", "Fuzzy alt", "Red/white main or RBC: keeps the boost field pollinated, gumdrops, clouds"],
+  ["aura", "Balloon / Aura alt", "Buoyant balloons: Balloon Aura (x1.2 pollen) and Surprise Parties"],
+  ["hybrid", "Hybrid alt", "Red/white boosting: fuzzy + buoyant + boost producers with Guiding Star"],
+  ["attack", "Attack alt", "Late blue: kills Mondo Chick for 8-9x Mondo Blessing (needs custom macro code)"]];
+wnAltTypes(WN_ALTS.map(([id, name, desc]) => ({ id, name, desc })));
+const loadObjectives = async () => { const r = call('objectives'); if (r) _setObjectives(await r); };  // from the snapshot
+window.addEventListener('pywebviewready', async () => { showAccount(await call('account_summary')); loadObjectives(); });
 })();
 </script>
 </body>

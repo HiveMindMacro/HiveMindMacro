@@ -240,8 +240,8 @@ def _search(g, ctl, words):
 def collect(g, ctl, name):
     """Reset, walk Natro's path, press E if the prompt is the right free machine. Two tries, as Natro."""
     label, cooldown, words, path = COLLECT[name]
-    if (name in COLLECT_CANNON and ctl.cfg("settings.moveMethod", "Walk") == "Cannon"
-            and ctl.cfg("settings.glider", "Parachute") != "None"):
+    if (name in COLLECT_CANNON and ctl.cfg("settings.moveMethod", "Cannon") == "Cannon"
+            and ctl.cfg("settings.glider", "Glider") != "None"):
         path = COLLECT_CANNON[name]
     for attempt in (1, 2):
         ctl.status(f"Collecting {label}" + (" (try 2)" if attempt > 1 else ""))
@@ -283,7 +283,7 @@ def collect(g, ctl, name):
 
 def collect_due(g, ctl):
     for name, (label, cooldown, _, _) in COLLECT.items():
-        if not ctl.cfg(COLLECT_KEY[name], True):
+        if not ctl.cfg(COLLECT_KEY[name], not name.endswith("boost")):  # field boosters off unless chosen
             continue
         if due(name, cooldown):
             collect(g, ctl, name)
@@ -426,7 +426,7 @@ def _wait_baby_love(g, ctl, boss):
     ctl.status("Waiting for Baby Love")
     ctl.sleep(1.5)
     for _ in range(30):  # Natro: up to 30 s
-        row = g.shot(0, g.offset() + V.ICON_ROW, min(g.w, V.ICON * 16), V.ICON)
+        row = g.shot(0, g.offset() + V.ICON_ROW, g.w // 2, V.ICON)
         if V.has_buff(row, "baby_love"):
             ctl.log("Baby Love is up", "ok")
             return
@@ -518,7 +518,7 @@ def tunnel_bear(g, ctl):
     for attempt in (1, 2):
         ctl.status("Tunnel Bear" + (" (try 2)" if attempt > 1 else ""))
         g.reset()
-        cannon = ctl.cfg("settings.moveMethod", "Walk") == "Cannon" and ctl.cfg("settings.glider", "Parachute") != "None"
+        cannon = ctl.cfg("settings.moveMethod", "Cannon") == "Cannon" and ctl.cfg("settings.glider", "Glider") != "None"
         g.run_path((_TB_CANNON if cannon else _TB_WALK) + _TB_END)
         top = g.shot(0, 0, g.w, g.h // 2)
         # Natro's three tunnel colours (grey stone now, green walls, old light grey); measured 2026-12-07: walls
@@ -637,7 +637,7 @@ def upcoming(ctl):
     """[{name, type, eta seconds}] of enabled collectibles and bug runs, soonest first (dashboard Up next)."""
     now, t, out = time.time(), _load(), []
     for name, (label, cooldown, _, _) in COLLECT.items():
-        if ctl.cfg(COLLECT_KEY[name], True):
+        if ctl.cfg(COLLECT_KEY[name], not name.endswith("boost")):
             out.append({"name": label, "type": "collect", "eta": max(0, t.get(name, 0) + cooldown - now)})
     for m in BUGS:
         if ctl.cfg(f"kill.bugs.{m}", True):
@@ -647,15 +647,27 @@ def upcoming(ctl):
 
 
 def run_due(g, ctl):
-    """Called by the main loop between gathering rounds."""
+    """Called by the main loop between gathering rounds, in the order of Settings › Task priority. Planters go
+    first whenever one is ready to harvest or a planter slot is empty (owner, 2026-12-08)."""
     from . import planters, quests
-    if ctl.cfg("collect.enabled", True):
-        collect_due(g, ctl)
-    quests.run_due(g, ctl)  # first: it can make mobs due for the bug run
-    if ctl.cfg("kill.enabled", True):
-        bug_run(g, ctl)
-        bosses_due(g, ctl)
-    planters.run_due(g, ctl)
+
+    def kill():
+        if ctl.cfg("kill.enabled", True):
+            bug_run(g, ctl)
+            bosses_due(g, ctl)
+
+    steps = {"Planters": lambda: planters.run_due(g, ctl), "Quests": lambda: quests.run_due(g, ctl),
+             "Bug run": kill, "Collect": lambda: ctl.cfg("collect.enabled", True) and collect_due(g, ctl)}
+    order = [k for k in (ctl.cfg("settings.priority") or []) if k in steps]
+    order += [k for k in ("Collect", "Quests", "Bug run", "Planters") if k not in order]
+    if "Quests" in order and "Bug run" in order and order.index("Quests") > order.index("Bug run"):
+        order.remove("Quests")  # quests first: they can make mobs due for the bug run
+        order.insert(order.index("Bug run"), "Quests")
+    if planters.needs_work(ctl):
+        order.remove("Planters")
+        order.insert(0, "Planters")
+    for k in order:
+        steps[k]()
     from . import misc
     if ctl.cfg("boost.windShrine", False) and due("windshrine", float(ctl.cfg("boost.windShrineHours", 1)) * 3600):
         misc.wind_shrine(g, ctl)
