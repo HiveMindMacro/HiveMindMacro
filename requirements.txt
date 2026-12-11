@@ -8,4 +8,6 @@ winrt-Windows.Storage.Streams
 winrt-Windows.Globalization
 winrt-Windows.Foundation
 winrt-Windows.Foundation.Collections
-onnxruntime-directml
+# Zephyr: Duped's AI models (graphics card only). Only published for 64-bit Intel/AMD Windows, Python 3.11-3.14:
+# elsewhere it's skipped (pip would otherwise fail the whole install) and Hive Mind gathers plain Zephyr.
+onnxruntime-directml; platform_machine == "AMD64" and python_version >= "3.11" and python_version < "3.15"

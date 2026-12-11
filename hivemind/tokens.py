@@ -77,7 +77,8 @@ def load(log):
     try:
         import onnxruntime as ort
     except ImportError:
-        log("Zephyr: Duped needs onnxruntime-directml (pip install onnxruntime-directml); gathering plain Zephyr.")
+        log("Zephyr: Duped needs onnxruntime-directml, which only exists for 64-bit Windows on Intel/AMD with Python "
+            "3.11-3.14 (pip install onnxruntime-directml); gathering plain Zephyr.")
         return None
     model = next((m for m in MODELS if m.exists()), None)
     if model is None:
