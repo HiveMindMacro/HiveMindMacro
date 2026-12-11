@@ -14,6 +14,7 @@
 !/Python_Fix.bat
 !/WHAT_GETS_INSTALLED.txt
 !/.gitignore
+!/.gitattributes
 !/models/
 /models/*
 !/models/tokens_hivemind.onnx
