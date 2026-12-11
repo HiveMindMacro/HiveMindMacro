@@ -206,11 +206,15 @@ def rejoin(g, ctl, attempts=5):
             ctl.sleep(1)
         if not win.find_roblox():
             continue
+        # The new Roblox window is maximized (owner, 2026-12-10/11: only after a rejoin, never otherwise; a
+        # rejoined Roblox could open minimized or small)
+        win.user32.ShowWindow(win.find_roblox(), 3)
         t0 = time.time()
         while time.time() - t0 < 180:
             ctl.sleep(2)
             if loaded(g):
                 ctl.sleep(3)  # let the character finish spawning
+                win.user32.ShowWindow(win.find_roblox(), 3)  # still maximized once loaded (Roblox can resize itself)
                 win.activate(win.find_roblox())
                 ctl.log(f"Rejoined after {attempt} {'try' if attempt == 1 else 'tries'}", "ok")
                 return True

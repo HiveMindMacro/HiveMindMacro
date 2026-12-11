@@ -5,6 +5,8 @@ import threading
 from pathlib import Path
 
 import mss
+import time
+
 import numpy as np
 from PIL import Image
 
@@ -401,13 +403,47 @@ def speed_buffs(row, threshold=0.75):
     return found
 
 
-def haste_stacks(row):
-    """Haste stacks from the buff row image (height ICON). 0 if there's no Haste icon."""
-    for i in range(row.shape[1] // ICON):
+def _grey_figure(cell):
+    """Where an icon's upper part is plain mid-grey. The see-through Haste icon takes the colour of whatever is
+    behind it (balloons, sky), but its running figure stays plain grey."""
+    r = cell[2:26, 4:34].astype(int)
+    v = r.mean(2)
+    return (r.max(2) - r.min(2) < 18) & (v >= 95) & (v <= 200)
+
+
+def _stacks(cell):
+    d = read_stack_digit(cell)
+    return 1 if d is None else 10 if d == 0 else d
+
+
+HASTE_MEMORY = 20.0  # seconds a clear sighting is trusted for (a Haste stack lasts 20 s)
+
+
+def haste_stacks(row, seen=None, now=None):
+    """Haste stacks from the buff row image (height ICON). 0 if there's no Haste icon.
+    seen: a dict kept between calls. With balloons or the buff timer's shading behind the see-through icon it
+    isn't light grey any more and is_haste() missed Haste x10 (read 0 = half speed: walks went far too far and
+    missed the hive, 2026-12-11). So the last clear sighting's grey figure and place are kept for HASTE_MEMORY
+    seconds; when is_haste() finds nothing, that place (or a neighbour: buffs come and go) still counts if its
+    plain-grey figure overlaps the remembered one enough and it has a stack number."""
+    n = row.shape[1] // ICON
+    now = time.time() if now is None else now
+    for i in range(n):
         cell = row[:, i * ICON:(i + 1) * ICON]
         if is_haste(cell):
-            d = read_stack_digit(cell)
-            return 1 if d is None else 10 if d == 0 else d
+            if seen is not None:
+                seen.update(fig=_grey_figure(cell), at=i, t=now)
+            return _stacks(cell)
+    if seen and now - seen.get("t", 0) <= HASTE_MEMORY:
+        best, score = None, 0.0
+        for i in range(max(0, seen["at"] - 1), min(n, seen["at"] + 2)):
+            cell = row[:, i * ICON:(i + 1) * ICON]
+            m = _grey_figure(cell)
+            sc = (m & seen["fig"]).sum() / max(1, (m | seen["fig"]).sum())
+            if sc > score:
+                best, score = cell, sc
+        if best is not None and score >= 0.35 and read_stack_digit(best) is not None:
+            return _stacks(best)
     return 0
 
 

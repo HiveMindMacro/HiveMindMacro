@@ -303,8 +303,8 @@ class Game:
         self.hwnd = win.find_roblox()
         if not self.hwnd:
             raise NoRoblox("Roblox window not found")
-        if win.user32.IsIconic(self.hwnd):  # minimized (a rejoined Roblox can open that way): maximize it (owner)
-            win.user32.ShowWindow(self.hwnd, 3)
+        if win.user32.IsIconic(self.hwnd):  # minimized: screenshots need it on screen; restore its own size
+            win.user32.ShowWindow(self.hwnd, 9)  # (only a rejoin maximizes Roblox: reconnect.rejoin, owner 2026-12-11)
             self.ctl.sleep(0.5)
         self.x, self.y, self.w, self.h = win.client_rect(self.hwnd)
         if self.size != (self.w, self.h):  # resized: the bar may have moved, start the vote again
@@ -447,7 +447,9 @@ class Game:
             self._buff_t = now
             try:
                 row = self.shot(0, self.offset() + V.ICON_ROW, self.w // 2, V.ICON)
-                self._buff = (V.haste_stacks(row), V.bear_morph(row), V.speed_buffs(row))
+                if not hasattr(self, "_haste_seen"):
+                    self._haste_seen = {}  # the last clearly seen Haste icon (see V.haste_stacks)
+                self._buff = (V.haste_stacks(row, self._haste_seen), V.bear_morph(row), V.speed_buffs(row))
             except Exception:
                 pass
         return getattr(self, "_buff", (0, None, set()))
@@ -985,7 +987,7 @@ class Game:
         6 5 4 3 2 1 from left to right, 1 = the hive next to the ramp and red cannon)."""
         return max(1, min(6, int(self.ctl.cfg("settings.hiveSlot", 3))))
 
-    def run_path(self, text):
+    def run_path(self, text, glide=True):
         self.moved = True  # routes also move by held keys and jumps, not only walk legs
         self.at_home = False
         slot = self.route_slot()
@@ -1004,7 +1006,7 @@ class Game:
                 if op == "w":  # straight legs glide; diagonal ones slide along walls on purpose, so they walk
                     hops = [int(t[4:]) for t in a[1:] if t.startswith("hops")]
                     keys = [t for t in a[1:] if not t.startswith("hops")]
-                    self.walk(float(a[0]), keys, glide=len(keys) == 1, max_hops=hops[0] if hops else 99)
+                    self.walk(float(a[0]), keys, glide=glide and len(keys) == 1, max_hops=hops[0] if hops else 99)
                 elif op == "go":
                     self.travel(float(a[0]))
                 elif op == "down":
@@ -1576,7 +1578,9 @@ class Game:
         self.leave_shop()
         self.close_menus()
         self.shift_lock(False)
-        self.run_path(step_out(route, self.ctl.cfg("planters.stepOut", 2)))
+        # No gliding: planter spots are found by walking into a wall or corner, and a hop clears it (Blue Flower,
+        # 2026-12-11: glided into the Blue HQ in the corner, "You must be standing in a field" 4 times)
+        self.run_path(step_out(route, self.ctl.cfg("planters.stepOut", 2)), glide=False)
 
     def walk_home(self, field):
         # Zephyr walks home too when "Return" is Walk (owner, 2026-12-10: resetting with a big bag wastes honey).
