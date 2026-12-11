@@ -13,6 +13,10 @@
 !/Uninstall.bat
 !/WHAT_GETS_INSTALLED.txt
 !/.gitignore
+!/models/
+/models/*
+!/models/tokens_hivemind.onnx
+!/models/field_hivemind.onnx
 __pycache__/
 hivemind/data/gifted.json
 hivemind/data/bees/faces/gifted.json

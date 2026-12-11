@@ -474,7 +474,8 @@ class Macro:
                     try:
                         self.check_connection()
                         g.refresh()  # a resized window restarts the bar-height vote
-                        g.reset()
+                        if not g.at_home:  # just walked home: a cannon route goes from there (from_hive)
+                            g.reset()
                     except NoRoblox:
                         if self.check_connection():
                             continue
@@ -578,6 +579,7 @@ class Api:
             self._app.settings = obj
             write_json(SETTINGS / "settings.json", obj)
             self._app.apply_hotkeys()
+            self._app.sync_startup()
 
     def start(self):
         self._app.macro.start()
@@ -1217,6 +1219,33 @@ class App:
             except Exception:
                 pass
 
+    STARTUP_LNK = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / \
+        "Startup" / "Hive Mind.lnk"
+
+    def sync_startup(self):
+        """Settings > Windows: "Open when Windows starts" keeps a shortcut in the user's Startup folder (removed when
+        it's turned off, and by Uninstall.bat); "Start minimized" makes that shortcut start Hive Mind minimized to
+        the taskbar, so it tracks the pickup feed in the background (owner, 2026-12-10). No admin rights needed."""
+        cfg = (self.settings.get("settings") or {}).get("startup") or {}
+        want, mini = bool(cfg.get("withWindows")), bool(cfg.get("minimized"))
+        if getattr(self, "_startup_state", None) == (want, mini):
+            return
+        self._startup_state = (want, mini)
+        lnk = self.STARTUP_LNK
+        try:
+            if not want:
+                lnk.unlink(missing_ok=True)
+                return
+            exe = Path(sys.executable).with_name("pythonw.exe")
+            q = lambda v: str(v).replace("'", "''")
+            ps = (f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{q(lnk)}');"
+                  f"$s.TargetPath='{q(exe)}';$s.Arguments='main.py{' --minimized' if mini else ''}';"
+                  f"$s.WorkingDirectory='{q(BASE)}';$s.IconLocation='{q(BASE / 'gui' / 'hivemind.ico')}';$s.Save()")
+            subprocess.run(["powershell", "-NoProfile", "-Command", ps], creationflags=0x08000000, timeout=20,
+                           check=True)
+        except Exception as e:
+            self.macro.log(f"Couldn't update the Windows startup shortcut: {e}", "warn")
+
     def apply_hotkeys(self):
         hk = self.settings.get("hotkeys", {})
         self.hotkeys.set({hk.get("start", "F3"): self.macro.start, hk.get("pause", "F4"): self.macro.pause,
@@ -1362,7 +1391,8 @@ class App:
         height = min(760, int((r.bottom - r.top) / scale) - 40)
         self.window = webview.create_window("Hive Mind", str(BASE / "gui" / "index.html"), js_api=api,
                                             width=width, height=height, min_size=(360, 200),
-                                            background_color="#120D05")
+                                            background_color="#120D05",
+                                            minimized="--minimized" in sys.argv)  # see sync_startup
         self.apply_hotkeys()
 
         def ready():

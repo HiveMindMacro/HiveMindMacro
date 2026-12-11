@@ -418,6 +418,16 @@ def bar_top(column):
     ok = is_cream(column)
     for y in range(len(ok) - 5):
         if ok[y:y + 5].all():
+            # The bar's light top edge is ~14 px thick with its dark inside right below. Something bright
+            # above the see-through bar (a white balloon) makes the light run start higher, even at 0: then
+            # the bag read empty and the macro skipped making honey after a reset (2026-12-10). So count back
+            # from where the light meets the dark inside when the run is much longer than the edge.
+            end = y
+            while end < len(ok) and ok[end]:
+                end += 1
+            dark = column[end:end + 5, :3].astype(int).max(-1) < 170 if end + 5 <= len(ok) else None
+            if dark is not None and dark.all() and end - y > 20:
+                return end - 14
             return y
     return None
 

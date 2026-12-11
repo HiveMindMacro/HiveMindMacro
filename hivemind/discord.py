@@ -68,7 +68,8 @@ HELP = [("?ss", "Screenshot of the game"), ("?start", "Start the macro"), ("?sto
         ("?status", "Current task and stats"), ("?field <name>", "Switch gather slot 1's field"),
         ("?set <key> <value>", "Change a setting, e.g. ?set gather.slot1.maxMinutes 15"),
         ("?players", "Player list, hive slots + a picture of each hive"), ("?kick", "Kick a player (pick from a list)"),
-        ("?ban", "Ban a player from the server (pick from a list)"), ("?timers", "Planter and collect timers"), ("?report", "Report for the last 60 minutes, right now"), ("?help", "List commands")]
+        ("?ban", "Ban a player from the server (pick from a list)"), ("?timers", "Planter and collect timers"), ("?report", "Report for the last 60 minutes, right now"),
+        ("?hive", "The most recent hive list picture (from Misc > hive picture)"), ("?help", "List commands")]
 
 
 def _dur(s):
@@ -235,6 +236,13 @@ class Bot:
                 return "Needs a number", f"`{key}` is {old}.", "warn", None
             mac.set_setting(key, val)
             return "Setting changed", f"`{key}`: {old} → {val}", "ok", None
+        if cmd in ("hive", "hivelist"):
+            from .scan import folder
+            path = folder() / "hive.png"  # misc.hive_picture saves the latest export here
+            if not path.exists():
+                return "No hive list yet", "Make one in Hive Mind: Misc > hive picture.", "warn", None
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(path.stat().st_mtime))
+            return "Hive list", f"Exported {when}.", "info", path.read_bytes()
         if cmd == "report":
             now = time.time()
             span = time.strftime("%H:%M", time.localtime(now - 3600)) + "-" + time.strftime("%H:%M", time.localtime(now))

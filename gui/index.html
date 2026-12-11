@@ -948,6 +948,7 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
             <input type="radio" name="theme" id="th-midnight" value="midnight" data-key="settings.theme"><label for="th-midnight"><span class="sw"><i style="background:#0a0e1a"></i><i style="background:#8a96ff"></i><i style="background:#a66bff"></i></span>Midnight</label>
             <input type="radio" name="theme" id="th-frost" value="frost" data-key="settings.theme"><label for="th-frost"><span class="sw"><i style="background:#e9f0f5"></i><i style="background:#0ea5c6"></i><i style="background:#2f6fe0"></i></span>Frost</label>
           </div></div>
+        <div class="card"><div class="ch" data-i="refresh"><h3>Windows</h3></div><div id="sWin"></div></div>
         <div class="card"><div class="ch" data-i="mini"><h3>Mini mode</h3></div><div id="sMini"></div>
           <div class="prow"><button class="btn sm" id="miniGo" data-i="mini">Enter mini mode</button></div></div>
       </div>
@@ -1169,7 +1170,8 @@ fill('slots', SLOTDEF.map(([f, p, en], i) => { const n = i + 1, k = `gather.slot
       ${R('Sprinkler distance', NUM(k + '.sprinklerDist', 0, 0, 10), 'How far toward that side, 1-10 (10 = all the way). 0 stays where the route lands.')}</div>
     <div class="grp"><h5>Camera &amp; correction</h5>
       ${R('Drift correction', TG(k + '.drift', true), 'Re-centres on your sprinkler after each pattern loop.')}
-      ${R('Camera turns', NUM(k + '.cameraTurns', 0, -4, 4), 'Rotates the camera after placing the sprinkler (45° each). Negative turns left.')}</div>
+      ${R('Camera turns', NUM(k + '.cameraTurns', 0, -4, 4), 'Rotates the camera after placing the sprinkler (45° each). Negative turns left.')}
+      ${R('Look down at the field', TG(k + '.topDown', false), 'Tilts the camera down while gathering, so you see the field (and its tokens) instead of trees and walls. Returns by resetting, which puts the camera back. For Pine Tree, pick the Zephyr pattern instead: it turns this on by itself, re-aligns on the field\'s wall and edge every loop and ignores the size, width, invert, camera and drift settings here (Zephyr: Duped also walks onto Digital Bee\'s duped tokens).')}</div>
   </article>`; }).join(''));
 
 const patSvg = d => `<svg viewBox="0 0 60 44" aria-hidden="true"><path class="gr" d="M0 11H60M0 22H60M0 33H60M15 0V44M30 0V44M45 0V44"/><path class="pp" d="${d}"/><circle class="st" cx="${(/M([\d.]+) ([\d.]+)/.exec(d) || [0, 30, 22])[1]}" cy="${(/M([\d.]+) ([\d.]+)/.exec(d) || [0, 30, 22])[2]}" r="2.4"/></svg>`;
@@ -1268,7 +1270,7 @@ fill('sHive', R('Hive slot', SEG('settings.hiveSlot', [6,5,4,3,2,1], 3, 'Hive sl
   R('Empty balloon', SEL('settings.balloon', ['Never', 'After gathering', 'Every N min', 'Always'], 'After gathering'), 'Stay at the hive until the balloon is converted. "After gathering" also runs at least every 45 minutes.') +
   R('Balloon every (min)', NUM('settings.balloonMinutes', 30, 5, 240, 5), 'Used by "Every N min".') +
   R('Empty balloon at start', TG('settings.balloonAtStart', false), 'Empty the balloon right after pressing Start, before the first trip out. Off: wait until after the first gathering.'));
-fill('sMove', R('Move speed', NUM('settings.moveSpeed', 28, 10, 60, 0.1), 'Your base speed without Haste, as shown in the stats menu. Haste stacks are read from your buff icons and always counted.') + R('Lost check (s)', NUM('settings.lostCheckSecs', 60, 0, 600, 10), 'If gathering adds no pollen for this long, reset and walk back to the field. 0 turns it off.') + R('Travel', SEG('settings.moveMethod', ['Walk','Cannon'], 'Cannon', 'Travel method'), 'Cannon is used for the 12 fields it reaches; Sunflower, Dandelion, Mushroom, Coconut and Pepper always walk.') + R('Gliding tool', SEL('settings.glider', ['None', 'Parachute', 'Glider'], 'Glider'), 'Cannon flights glide by double-jumping in the air, which needs a Parachute (Pro Shop) or Glider (Mountain Top Shop). With None, every field walks.') +R('Sprinkler', SEL('settings.sprinkler', ['Basic','Silver','Golden','Diamond','Supreme'], 'Diamond')) + R('Key delay (ms)', NUM('settings.keyDelay', 20, 0, 200, 5)));
+fill('sMove', R('Move speed', NUM('settings.moveSpeed', 28, 10, 60, 0.1), 'Your base speed without Haste, as shown in the stats menu. Haste stacks are read from your buff icons and always counted.') + R('Lost check (s)', NUM('settings.lostCheckSecs', 60, 0, 600, 10), 'If gathering adds no pollen for this long, reset and walk back to the field. 0 turns it off.') + R('Travel', SEG('settings.moveMethod', ['Walk','Cannon'], 'Cannon', 'Travel method'), 'Cannon is used for the 12 fields it reaches; Sunflower, Dandelion, Mushroom, Coconut and Pepper always walk.') + R('Gliding tool', SEL('settings.glider', ['None', 'Parachute', 'Glider'], 'Glider'), 'Cannon flights glide by double-jumping in the air, which needs a Parachute (Pro Shop) or Glider (Mountain Top Shop). With None, every field walks.') +R('Glide on straights', TG('settings.glideStraights', 1), 'Long straight parts of every route jump and open the Glider (about 1.7x faster than walking). The last few tiles of each straight are walked. Glider only.') +R('Sprinkler', SEL('settings.sprinkler', ['Basic','Silver','Golden','Diamond','Supreme'], 'Diamond')) + R('Key delay (ms)', NUM('settings.keyDelay', 20, 0, 200, 5)));
 fill('sRec', R('Auto reconnect', TG('settings.autoReconnect', true)) + R('Join with', SEG('settings.joinMethod', ['Deeplink','Browser'], 'Deeplink', 'Join method'), 'Deeplink starts Roblox straight into the server (fastest, needs nothing else open). Browser opens the link in your web browser, which then opens Roblox.') + R('Public fallback', TG('settings.publicFallback', true), 'If your private server can\'t be joined 3 times in a row, join a public server instead. The next reconnect tries your private server first again.') + `<div class="fld" style="margin:8px 0"><label for="k-settings-privateServer">Private server link</label><input class="txt" id="k-settings-privateServer" data-key="settings.privateServer" placeholder="https://www.roblox.com/share?code=…" spellcheck="false"></div>` + R('Daily rejoin', TG('settings.dailyRejoin', false), 'Rejoins once a day to clear memory leaks.'));
 const HARVESTERS = ['Scooper','Rake','Clippers','Magnet','Vacuum','Super-Scooper','Pulsar','Electro-Magnet','Scissors','Honey Dipper','Bubble Wand','Scythe','Sticker-Seeker','Golden Rake','Spark Staff','Porcelain Dipper','Petal Wand','Tide Popper','Dark Scythe','Gummyballer'];
 const HIVETYPES = ['Auto-detect','Blue','Red','White','Mixed','Don\'t know'];
@@ -1278,6 +1280,8 @@ fill('sPlayer', R('Harvester', SEL('settings.harvester', HARVESTERS, 'Porcelain 
   R('Monster respawn time', `<span class="affix"><b>&minus;</b>${NUM('settings.monsterRespawn', 0, 0, 50)}<b>%</b></span>`, 'Your total Monster Respawn Time reduction, so the macro knows when bugs come back. Sources: Gifted Vicious Bee hive bonus -15%, Stick Bug Amulet (rolls -1% to -3%), Icicles beequips. Auto-fill (Player Snapshot) reads all three.') +
   R('Amulet prompts: keep old', TG('settings.amuletKeepOld', true), 'When the game asks whether to keep your old amulet or take the new one, keep the old one automatically. Use Misc > Keep or replace amulet to get advice first.'));
 fill('sKeys', [['start','Start','F3'],['pause','Pause','F4'],['stop','Stop','F5']].map(([k, n, v]) => `<div class="row"><label for="${kid('hotkeys.' + k)}">${n}</label><button type="button" class="hk" id="${kid('hotkeys.' + k)}" data-key="hotkeys.${k}" value="${v}">${v}</button></div>`).join(''));
+fill('sWin', R('Open when Windows starts', TG('settings.startup.withWindows', false), 'Hive Mind opens when you log in to Windows, so it tracks your pickups (Inventory) even when you play without the macro. Planter timers are kept either way.') +
+  R('Start minimized', TG('settings.startup.minimized', false), 'When it opens with Windows, start minimized to the taskbar instead of on screen.'));
 fill('sMini', R('Always on top', TG('settings.mini.onTop', true)) + R('Opacity', RNG('settings.mini.opacity', 95, 50, 100, 5)) + R('Show backpack bar', TG('settings.mini.showBag', true)));
 
 /* ---------- decorate data-i headers ---------- */
@@ -1380,6 +1384,11 @@ function refreshDerived() {
     const ctl = $(`[data-key="${k}"]:checked`) || $(`[data-key="${k}"]`); if (!ctl) return;
     const v = ctl.type === 'checkbox' ? ctl.checked : ctl.value;
     el.classList.toggle('dep-off', want === undefined ? !v : !want.split('|').includes(String(v))); });
+  // Zephyr routes set these themselves (game.gather): grey them out so it's clear they don't apply (owner)
+  $$('.slot').forEach(s => { const n = s.dataset.slot, pat = ($(`[data-key="gather.slot${n}.pattern"]`, s) || {}).value || '';
+    ['size','width','invertFB','invertLR','sprinkler','sprinklerDist','drift','cameraTurns','topDown','shiftLock'].forEach(k => {
+      const el = $(`[data-key="gather.slot${n}.${k}"]`, s) || $(`[name="gather.slot${n}.${k}"]`, s), row = el && el.closest('.row');
+      if (row) row.classList.toggle('dep-off', pat.startsWith('Zephyr')); }); });
   $$('[data-show]').forEach(el => { const [k, want] = el.dataset.show.split('=');
     const ctl = $(`[data-key="${k}"]:checked`) || $(`[data-key="${k}"]`); if (ctl) el.hidden = !want.split('|').includes(String(ctl.type === 'checkbox' ? ctl.checked : ctl.value)); });
   // Mini mode opacity is the whole window's (set_mini_mode makes it see-through), not the panel's.

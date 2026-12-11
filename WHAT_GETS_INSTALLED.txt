@@ -33,6 +33,11 @@ winrt-Windows.Media.Ocr (and the other winrt-Windows.* packages)
     The other winrt packages (Graphics.Imaging, Storage.Streams, Globalization, Foundation,
     Foundation.Collections) are small parts that OCR needs to work.
 
+onnxruntime-directml
+    Runs Hive Mind's two small AI models (models/ folder) on your graphics card through DirectX:
+    one spots duped tokens for "Zephyr: Duped", one outlines the field you're gathering in. They
+    run on your PC; nothing is sent online.
+
 pip may also add a few helper packages these need (for example "typing_extensions", "proxy_tools",
 "bottle"). They come with the packages above.
 

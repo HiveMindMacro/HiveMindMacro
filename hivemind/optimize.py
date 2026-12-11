@@ -157,7 +157,17 @@ def optimize_gather(field, harvester, hive, acc=None):
     corner, invert: these keep the pattern inside the field), then adjusted for your harvester and hive.
     Returns {pattern, size, width, untilBag, maxMinutes, invertFB, invertLR, cameraTurns, sprinkler,
     sprinklerDist, reason}."""
-    from .game import field_data
+    from .game import EDGE_ANCHOR, field_data
+    if field in EDGE_ANCHOR:
+        # Zephyr knows this field's shape (its own re-align), so it's the pick (owner, 2026-12-10): it beat Kettle
+        # by a third in honey per hour in the A/B, and Zephyr: Duped also walks onto Digital Bee's duped tokens
+        # (plain Zephyr if the token model can't run). It sets its own size, camera, sprinkler spot and drift.
+        return {"pattern": "Zephyr: Duped", "size": "M", "width": 2, "untilBag": 95, "maxMinutes": 10,
+                "invertFB": False, "invertLR": False, "cameraTurns": 0, "sprinkler": "Center", "sprinklerDist": 0,
+                "shiftLock": True,
+                "reason": f"Auto: Zephyr: Duped, Hive Mind's own {field} route: it looks down at the field, keeps "
+                          "itself inside with the field model and walks onto duped tokens (Digital Bee). Its size, "
+                          "camera, sprinkler spot and drift are set by the route itself."}
     best = field in BEST
     d = BEST.get(field) or field_data()["defaults"].get(field, {})
     tool = TOOLS.get(harvester or "", {})

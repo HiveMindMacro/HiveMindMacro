@@ -18,6 +18,8 @@ if /i not "%ok%"=="YES" (
   pause
   exit /b 0
 )
+rem "Open when Windows starts" (Settings > Windows) left a shortcut in the Startup folder
+del "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Hive Mind.lnk" 2>nul
 set "dir=%~dp0"
 cd /d "%TEMP%"
 rem The folder can't delete itself while this script runs from it, so a second window finishes the job.

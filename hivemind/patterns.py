@@ -19,7 +19,10 @@ _FUNCS = {"sqrt": math.sqrt, "Sqrt": math.sqrt, "Abs": abs, "Min": min, "Max": m
 
 
 def names():
-    return sorted((p.stem for p in DIR.glob("*.ahk")), key=lambda n: (n != "Snake", n.lower()))
+    out = sorted((p.stem for p in DIR.glob("*.ahk")), key=lambda n: (n != "Snake", n.lower()))
+    if "Zephyr" in out:  # same path, also chases duped tokens; ":" can't be in a file name, so it shares Zephyr's
+        out.insert(out.index("Zephyr") + 1, "Zephyr: Duped")
+    return out
 
 
 def _lines(src):
@@ -200,7 +203,7 @@ def _exec(r, lines, a, b):
 
 def run(name, size="M", reps=3, fb=("w", "s"), lr=("a", "d"), facing_corner=False, src=None):
     if src is None:
-        src = (DIR / f"{name}.ahk").read_text(encoding="utf-8-sig")
+        src = (DIR / f"{name.split(':')[0]}.ahk").read_text(encoding="utf-8-sig")  # "Zephyr: Duped" -> Zephyr
     env = {"size": SIZE.get(size, size if isinstance(size, (int, float)) else 1), "reps": int(reps),
            "facingcorner": int(bool(facing_corner)), "A_Index": 0,
            "TCFBKey": fb[0], "AFCFBKey": fb[1], "TCLRKey": lr[0], "AFCLRKey": lr[1],

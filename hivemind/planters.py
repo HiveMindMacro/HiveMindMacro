@@ -240,6 +240,10 @@ def _tooltip_time(box):
 
 
 NECTAR_FULL = 24 * 3600  # a nectar buff lasts up to 24 hours: its time left / 24 h is its % (BSS wiki "Nectar")
+# Nectar is read only when a planter is about to go out, and a reading this recent is reused (owner, 2026-12-11:
+# it was hovered every round between gathers). A 24 h buff barely moves in 30 min.
+NECTAR_EVERY = 30 * 60
+_nectar_read = [0.0, {}]  # [when, {nectar: %}]
 
 
 def nectar_by_hover(g, ctl):
@@ -271,41 +275,54 @@ def nectar_by_hover(g, ctl):
         y = oy + V.ICON_ROW + V.ICON // 2
 
         def read_once(name, rgb):  # one hover of the icon: (seconds left or None, text, icon gone)
-            win.mouse_move(g.x + g.w // 2, g.y + y + 160)  # off every icon first
-            ctl.sleep(0.25)
-            x = locate(rgb)
+            x = locate(rgb)  # the mouse is off the icons already (below the row): no trip across the screen
             if x is None:
                 return None, "", True
             win.mouse_move(g.x + x - 6, g.y + y - 4)
             ctl.sleep(0.05)
             win.mouse_glide(g.x + x, g.y + y)
-            text = ""
+            text, secs = "", None
             for _ in range(6):  # the tooltip shows a moment after the mouse arrives
                 ctl.sleep(0.25)
-                box = _tooltip_box(g.shot(*area), before)  # just the dark tooltip that appeared, however tall
+                shot = g.shot(*area)
+                box = _tooltip_box(shot, before)  # just the dark tooltip that appeared, however tall
                 if box is None:
-                    continue
+                    # Over dark scenery the see-through tooltip barely changes the picture (Pine Tree's trees,
+                    # 2026-12-11: shown on screen, found 0 times): read the spot under the icon where it shows.
+                    # The time reader only looks at white lettering, so the scenery behind doesn't matter.
+                    top = y + V.ICON // 2 - area[1]
+                    box = shot[max(0, top):top + 150, max(0, x - 170):x + 170]
                 secs, text = _tooltip_time(box)
                 if secs is not None and not _title_is(text, name):
-                    return None, text, False  # another buff's tooltip ("Puppy Love"): the row moved under the mouse
+                    secs = None  # another buff's tooltip ("Puppy Love"): the row moved under the mouse
+                    break
                 if secs is not None:
-                    return secs, text, False
-            return None, text, False
+                    break
+            # straight down off the icon, past the menu buttons under the buff row (their labels pop up on hover)
+            win.mouse_move(g.x + x, g.y + y + V.ICON * 3)
+            ctl.sleep(0.2)
+            return secs, text, False
 
         for name, rgb in NECTAR_RGB.items():
-            # OCR misreads a digit now and then (8:50 as 9:50): two separate hovers must agree within 2 minutes
+            # Each icon is hovered twice, then on to the next (owner, 2026-12-11: it kept going back to the same
+            # icon up to 4 times). OCR misreads a digit now and then (8:50 as 9:50, 66% as 21%): only when the two
+            # reads disagree by more than 2 minutes is there a third hover, and the two that agree win.
             reads, secs, text, gone = [], None, "", False
-            for _ in range(4):
+            for i in range(3):
+                if i == 2 and len(reads) < 2:
+                    break  # the third hover is only for settling two reads that disagree
                 r, text, gone = read_once(name, rgb)
                 if gone:
                     break
                 if r is None:
                     continue
-                agree = [x for x in reads if abs(x - r) <= 120]
+                agree = [v for v in reads if abs(v - r) <= 120]
                 reads.append(r)
                 if agree:
                     secs = (agree[0] + r) // 2
                     break
+            if secs is None and reads:
+                secs = sorted(reads)[(len(reads) - 1) // 2]  # one read: it; none agree: the middle (or lower) one
             if gone and not reads:
                 continue  # no icon (looked three times): none of that nectar
             if secs is not None:
@@ -700,14 +717,18 @@ def run_due(g, ctl):
         if now >= e.get("harvest_at", 0):
             _retry(g, ctl, f"Harvesting the {e['type']} planter in {e['field']}",
                    lambda g, ctl, e=e, done=harvested: harvest(g, ctl, e, on_harvested=done))
-    levels = {}
-    if not manual:
+    levels = _nectar_read[1]
+    free = len(state["planted"]) < int(ctl.cfg("planters.maxPlanters", 3) or 3)
+    if not manual and free and (not levels or time.time() - _nectar_read[0] > NECTAR_EVERY):
         try:  # hovering each nectar icon: its time left (the colour bar under the icons read 3% for 38%)
             levels = {k: (v or 0) for k, v in nectar_by_hover(g, ctl).items()}
         except Exception:
             levels = nectar_levels(g)
+        _nectar_read[:] = [time.time(), levels]
         if hasattr(ctl, "nectar"):
             ctl.nectar = levels  # the Dashboard's tubes
+    if not free:
+        return  # every planter is out and growing: nothing to plan
     state["skip"] = {p: t for p, t in state["skip"].items() if now - t < 3600}
     plans = plan_manual(ctl, state) if manual else plan_auto(ctl, state, levels)
     for slot, row, field, nectar in plans:

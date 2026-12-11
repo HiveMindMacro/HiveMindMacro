@@ -155,8 +155,10 @@ def is_open(g):
     button right where the book's title goes, so reading the title alone said "open" when it wasn't.)"""
     img = g.shot(0, g.offset() + 215, 300, 300)[..., :3].astype(int)
     share = lambda c: float((np.abs(img - c).sum(-1) < 60).mean())
-    # both its yellow and the slots' olive: a yellow field (Sunflower) behind the screen's left side has no olive
-    return share(PANEL) > 0.12 and share(SLOT) > 0.08
+    # both its yellow and the slots' olive: a yellow field (Sunflower) behind the screen's left side has no olive.
+    # And its grid of slots: yellow balloons in a field passed the colour test, so closing "the book" scrolled
+    # the 3D view and zoomed the camera all the way in mid-gather (2026-12-09).
+    return share(PANEL) > 0.12 and share(SLOT) > 0.08 and len(cells(img)) >= 4
 
 
 def _glide_click(g, ctl, x, y):

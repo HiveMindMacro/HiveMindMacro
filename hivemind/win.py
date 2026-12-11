@@ -56,7 +56,7 @@ def activate(hwnd):
     if user32.GetForegroundWindow() == hwnd:
         return
     if user32.IsIconic(hwnd):
-        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        user32.ShowWindow(hwnd, 3)  # SW_MAXIMIZE: a minimized Roblox comes back maximized (owner, 2026-12-10)
     # Windows only lets the foreground process change focus; a synthetic Alt tap lifts that lock.
     user32.keybd_event(0x12, 0, 0, 0)
     user32.keybd_event(0x12, 0, 2, 0)
