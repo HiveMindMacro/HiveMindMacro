@@ -428,12 +428,16 @@ def haste_stacks(row, seen=None, now=None):
     plain-grey figure overlaps the remembered one enough and it has a stack number."""
     n = row.shape[1] // ICON
     now = time.time() if now is None else now
-    for i in range(n):
-        cell = row[:, i * ICON:(i + 1) * ICON]
-        if is_haste(cell):
-            if seen is not None:
-                seen.update(fig=_grey_figure(cell), at=i, t=now)
-            return _stacks(cell)
+    # Coconut Haste Surge (Coconut Clogs / Gummy Boots) shows the very same icon with no number, next to the real
+    # Haste: every Haste icon is read and the highest count wins (the first one alone read x1 next to Haste x10).
+    found = [(_stacks(row[:, i * ICON:(i + 1) * ICON]), i) for i in range(n) if is_haste(row[:, i * ICON:(i + 1) * ICON])]
+    if seen is not None:
+        seen["icons"] = len(found)
+    if found:
+        stacks, i = max(found)
+        if seen is not None:
+            seen.update(fig=_grey_figure(row[:, i * ICON:(i + 1) * ICON]), at=i, t=now)
+        return stacks
     if seen and now - seen.get("t", 0) <= HASTE_MEMORY:
         best, score = None, 0.0
         for i in range(max(0, seen["at"] - 1), min(n, seen["at"] + 2)):

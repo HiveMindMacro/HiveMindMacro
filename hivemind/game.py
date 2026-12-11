@@ -56,7 +56,12 @@ PLAYER_SPOT, TILE_PX = (0.489, 0.572), 0.044
 # their bottom at y ~582 (feet 577) and their middle ~24 px right of it (2026-12-10). Owner, watching the test with
 # the feet on the ring's bottom: line the HEAD up with it instead (head ~y 510 at 1009 high = 1.5 tiles up).
 UNDER = (0.5, -1.5)
+CHASE_ALL = 25  # seconds one stop may spend chasing token after token (8 s at most for each)
 CHASE_CONF = 0.5  # model confidence for a token to chase (0.6 missed too many, owner 2026-12-10)
+# how close counts as "under it": the owner's 210 Collected? answers (2026-12-11) had the token being collected in 95%
+# of the frames where it was within 1.5 tiles of the aim (139/146), and often even 2-3 tiles off. It used to step on
+# until within 1 tile, and that fine-tuning ended in "couldn't get closer" (301 times overnight).
+UNDER_R = 1.5
 STAND_SECS = 1.6  # under a duped token for 1 s activates it (wiki, Digital Bee); 1.6 s = the owner's pick
 # Jump + glide on straight route legs (owner 2026-12-11). Measured with the Glider at move speed 32 on the hive row
 # (ramp end -> the step by the Clubhouse, ~50 tiles; walking 6.3-6.9 s; times from recorded frames,
@@ -299,10 +304,14 @@ class Game:
         self.at_home = False  # just walked home to the hive: a cannon route can start without a reset
 
     # ---------------------------------------------------------- window and screen
-    def refresh(self):
+    def refresh(self, restore=True):
+        """restore=False for background reads (the Dashboard's status, What Next?'s honey): a minimized Roblox is
+        left alone (raises NoRoblox) instead of popping back up (owner, 2026-12-11)."""
         self.hwnd = win.find_roblox()
         if not self.hwnd:
             raise NoRoblox("Roblox window not found")
+        if win.user32.IsIconic(self.hwnd) and not restore:
+            raise NoRoblox("Roblox is minimized")
         if win.user32.IsIconic(self.hwnd):  # minimized: screenshots need it on screen; restore its own size
             win.user32.ShowWindow(self.hwnd, 9)  # (only a rejoin maximizes Roblox: reconnect.rejoin, owner 2026-12-11)
             self.ctl.sleep(0.5)
@@ -476,6 +485,9 @@ class Game:
         bear = self.bear()
         others = self.other_speed_buffs()
         add = 24 if bear == "Gummy" or "gummy_bear_morph" in others else 4 if bear else 0
+        # Coconut Haste Surge: +10 player movespeed for 2 s, shown as a second Haste icon (BSS wiki, Buffs & Debuffs)
+        if getattr(self, "_haste_seen", {}).get("icons", 0) >= 2:
+            add += 10
         mult = 1 + 0.1 * self.haste()
         for name in others:
             kind, value = V.SPEED_BUFFS[name]
@@ -498,7 +510,7 @@ class Game:
         timings below were measured with it; a Parachute's hop is untested."""
         return self.ctl.cfg("settings.glideStraights", True) and self.ctl.cfg("settings.glider", "Glider") == "Glider"
 
-    def travel(self, tiles, may_skip=False, glide=False, max_hops=99):
+    def travel(self, tiles, may_skip=False, glide=False, max_hops=99, interruptible=False):
         """Keep whatever keys are held down until `tiles` (1 tile = 4 studs) are covered, re-checking
         speed as it goes so Haste gained or lost mid-walk is accounted for.
         With may_skip (straight one-key legs only: diagonal legs slide along walls on purpose to line
@@ -519,6 +531,7 @@ class Game:
                 now = time.time()
                 if glide and hop is None and max_hops > 0 and need - done >= GLIDE_X * GLIDE_HOP * v + GLIDE_END * 4:
                     hop, phase, max_hops = now, 0, max_hops - 1
+                    self.hops = getattr(self, "hops", 0) + 1
                     win.key_down("space")  # jump
                     keys.add("space")
                 if hop is not None:
@@ -545,6 +558,9 @@ class Game:
                 # Backpack full while gathering: stop mid-pattern (Natro checks every second). Only while gathering
                 # (_bag_watch set): the flag stays set after it, and checking it then cut every walk home to nothing.
                 if self._bag_watch is not None and self._bag_full:
+                    return done / 4
+                stop = interruptible and getattr(self, "_leg_stop", None)
+                if stop and stop():  # Zephyr: Duped saw a token mid-leg: go for it now, not at the leg's end
                     return done / 4
                 if watch and hop is None and now >= next_look:  # mid-hop the ground moves up and down anyway
                     next_look = now + 0.25
@@ -746,19 +762,28 @@ class Game:
         held, since = set(), time.time()
         got, target, misses, t0, first, why = 0, None, 0, time.time(), None, "time up"
         x0, y0 = x, y
+        # Keep going for the next token in view after each one (owner, 2026-12-11: "it ignores them a bunch": one
+        # token per stop, then a walk back to the pattern, and the rest were gone by the next stop). 8 s per token,
+        # CHASE_ALL s for the whole run; a token just taken is ignored for 2 s while it fades.
+        t_one, taken = time.time(), []
 
         last = {}
+        fm_on = self.field_model() is not None
 
         def look():
             out = []
             last["img"] = self.shot(0, 0, self.w, self.h)
             last["boxes"] = det(last["img"], CHASE_CONF)
+            last["n"] = sum(n == "Smiley" or n.startswith("Duped") for _, n, _ in last["boxes"])
             for (x1, y1, x2, y2), name, _ in last["boxes"]:
                 sx, sy = (x1 + x2) / 2, y2  # its bottom: you must be lined up with it to be under it (owner)
                 tx, ty = x + (sx - ax) / tile, y + (sy - ay) / tile  # rough: perspective shrinks far tiles
                 # anywhere on screen inside the field (owner, 2026-12-10)
+                # the rough field box only without the field model: with it, the spot under each token is checked
+                # on the field picture below (the box threw out tokens still in the field: "2 on screen, 0 in its
+                # field area", 2026-12-11)
                 if (name == "Smiley" or name.startswith("Duped") and not getattr(self, "smiley_only", False)) \
-                        and box[0] <= tx <= box[1] and box[2] <= ty <= box[3]:
+                        and (fm_on or box[0] <= tx <= box[1] and box[2] <= ty <= box[3]):
                     out.append((sx, sy, name))
             return out
 
@@ -781,10 +806,9 @@ class Game:
 
         dist = lambda p, q: math.hypot(p[0] - q[0], p[1] - q[1])
         best, best_t = None, time.time()  # closest it got, and when: no closer for 1.5 s = can't reach it
-        near_since = None  # when it first got within 1.5 tiles: fine-tuning there is capped (see below)
         cap = getattr(self, "_capture", None)  # "Capture training frames": chase frames too, for the aim (owner)
         try:
-            while time.time() - t0 < 8:  # one chase can't take the trip over
+            while time.time() - t_one < 8 and time.time() - t0 < CHASE_ALL:  # chasing can't take the trip over
                 if held and self.off_field():  # its field box is a rough guess: never follow a token off the field
                     why = "it was off the field"
                     break
@@ -805,6 +829,11 @@ class Game:
                 smileys = [q for q in pts if q[2] == "Smiley"]
                 if target is not None and target[2] != "Smiley" and smileys:
                     target, misses = min(smileys, key=lambda q: dist(q, (ax, ay))), 0  # switch: it collects them all
+                look_box = pts
+                if target is None and taken:
+                    # the one just taken stays on screen a moment (turning pink) where you stand: not again
+                    pts = [q for q in pts if not any(time.time() - t < 2 and dist(q, (ax, ay)) < 1.5 * tile
+                                                     for t in taken)]
                 if target is None:
                     fm = self.field_model()
                     if pts and fm:
@@ -818,6 +847,8 @@ class Game:
                         if not pts:
                             why = why if first else "only ones over trees or off the field"
                     if not pts:
+                        if got:  # why the chain stopped: nothing left, or tokens it wouldn't go for
+                            why += f"; then {last.get('n', 0)} on screen, {len(look_box)} in its field area"
                         break
                     # a duped Smiley first: claiming it collects every other duped token at once (owner,
                     # 2026-12-10), like a Token Link for duped tokens
@@ -826,7 +857,7 @@ class Game:
                         first = target[2], dist(target, (ax, ay)) / tile
                 dx, dy = target[0] - ax, target[1] - ay
                 d = math.hypot(dx, dy)
-                if best is None or d < best - tile * 0.5:
+                if best is None or d < best - tile * 0.5:  # (closest so far: progress)
                     best, best_t = d, time.time()
                 elif d > tile * 2 and time.time() - best_t > 1.5:
                     # a Smiley behind the tree at the field's top kept it 4.3 tiles off for 8 s (2026-12-10)
@@ -839,11 +870,7 @@ class Game:
                     cap["q"].append((last["img"], {"target": [round(target[0]), round(target[1])], "kind": target[2],
                                                    "aim": [round(ax), round(ay)], "d_tiles": round(d / tile, 2),
                                                    "boxes": [[round(v) for v in b] + [n] for b, n, _ in last["boxes"]]}))
-                near_since = (near_since or time.time()) if d < tile * 1.5 else None
-                if near_since and d >= tile and time.time() - near_since > 1.0:
-                    d = 0  # within 1.5 tiles for 1 s: as close as the aim gets it, so stand now. Fine-tuning on and
-                    # on right under it (the aim a little off) was most of the "stuck standing" time (owner)
-                if d < tile:
+                if d < tile * UNDER_R:
                     # Under it (seen, or where it was reckoned to be: up close you and your bees cover it): let go,
                     # stand STAND_SECS, count it as collected and go on (owner, 2026-12-10: "wait till it's under then
                     # wait 1.6 sec then mark that token as collected")
@@ -861,7 +888,9 @@ class Game:
                             why = f"turned pink after {time.time() - t_s:.1f}s"
                             break
                     got += 1
-                    break
+                    taken.append(time.time())
+                    target, best, misses, t_one = None, None, 0, time.time()
+                    continue
                 if d > 3 * tile:  # far: keep walking toward it, steering at every look
                     # sideways only when it's over a tile off: with the camera's lag a half-tile dead zone swung you
                     # 2 tiles right, 4 left and back on the way to a far token (2026-12-10); the near steps finish it
@@ -952,14 +981,15 @@ class Game:
                 win.key_up(k)
         return start, p, round(time.time() - t0, 1)
 
-    def walk(self, tiles, keys, glide=False, max_hops=99):
+    def walk(self, tiles, keys, glide=False, max_hops=99, interruptible=False):
         """Walk `tiles` holding `keys`; returns the tiles actually covered (less if gathering stopped for a full
         bag partway). glide: hop along it (route legs only, see travel)."""
         keys = [k for k in keys if k]
         for k in keys:
             win.key_down(k)
         try:
-            return self.travel(tiles, may_skip=len(keys) == 1, glide=glide and self.glides(), max_hops=max_hops)
+            return self.travel(tiles, may_skip=len(keys) == 1, glide=glide and self.glides(), max_hops=max_hops,
+                               interruptible=interruptible)
         finally:
             for k in keys:
                 win.key_up(k)
@@ -1588,7 +1618,18 @@ class Game:
         # top-right corner (walls stop it, so it works from anywhere in the field), and the next reset puts the
         # tilt back (self.tilted stays set until then).
         self.ctl.status("Walking back to hive")
+        if field in EDGE_ANCHOR and self.field_model() and self.off_field():
+            # The route home starts by walking into the field's corner, so it only works from inside the field.
+            # Off it (a speed burst carried you out as the bag filled: owner's idea for the 24 misses, 2026-12-11)
+            # it ends somewhere else at the hive: reset instead (a reset converts too).
+            self.ctl.log(f"Off {field} when the bag filled; resetting instead of walking home", "info")
+            self.reset()
+            return True
         self.shift_lock(False)
+        # what the walk was timed with, for checking misses at high speed (owner 2026-12-11: missed the hive 24
+        # times overnight, thought to be speed buffs)
+        self.hops, v0, t0 = 0, self.speed(), time.time()
+        buffs = f"Haste x{self.haste()}, bear {self.bear() or 'none'}, other {', '.join(sorted(self.other_speed_buffs())) or 'none'}"
         route = TO_HIVE[field]
         if self.ctl.cfg("settings.glider", "Glider") != "None" and field in GLIDE_HOME:
             route = GLIDE_HOME[field]
@@ -1600,6 +1641,8 @@ class Game:
         if self.leave_shop():  # ended up in a shop anyway: this trip is lost
             return False
         self.at_home = self.at_hive() or self.find_hive_slot()
+        self.ctl.log(f"Walk home: {'found the hive' if self.at_home else 'hive NOT found'} in {time.time() - t0:.0f}s; "
+                     f"speed {v0:.1f} at the start ({buffs}), {self.speed():.1f} at the end, {self.hops} glide hops", "info")
         return self.at_home
 
     def _start_capture(self):
@@ -1792,6 +1835,10 @@ class Game:
                     except Exception:
                         time.sleep(0.5)
             threading.Thread(target=looker, daemon=True).start()
+        # a pattern leg stops as soon as the looker sees a token it may chase (not during a chase: its own walks)
+        self._leg_stop = lambda: (chase and pos is not None and not getattr(self, "_chasing", False)
+                                  and time.time() - seen[0] < 0.4 and time.time() > quiet)
+        pos = None
         try:
             while True:
                 if self._bag_full:
@@ -1834,31 +1881,39 @@ class Game:
                     if op[0] == "wait":
                         self.ctl.sleep(op[1])
                         continue
-                    done.append(("walk", self.walk(op[1], op[2]) or 0, op[2]))
-                    if self._bag_full:
-                        break  # the loop top returns "Backpack N%"
-                    if top_down and self.off_field():
-                        # walked off the field (a diagonal swing past a corner, 2026-12-09): undo that leg and one
-                        # tile more, inward. Uses only the field's edge, not the sprinkler (a second Supreme
-                        # Saturator in the field looks the same as yours).
-                        back = [{"w": "s", "s": "w", "a": "d", "d": "a"}.get(k, k) for k in op[2]]
-                        self.walk(done[-1][1] + 1, back)
-                        self.ctl.log(f"Left the field; walked back in ({'+'.join(back)})", "warn")
-                        # pos stays where it was before that leg (the leg was walked back): chasing goes on
-                    elif pos is not None:
-                        n = len([k for k in op[2] if k in DIRS]) ** -0.5 if op[2] else 0
-                        pos[0] += sum(DIRS[k][0] for k in op[2] if k in DIRS) * done[-1][1] * n
-                        pos[1] += sum(DIRS[k][1] for k in op[2] if k in DIRS) * done[-1][1] * n
-                    if chase and pos is not None and time.time() - seen[0] < 0.4 and time.time() > quiet:
-                        self._chasing = True
-                        try:
-                            chased += self.chase_duped(pos[0], pos[1], box)
-                        finally:
-                            self._chasing, seen[0] = False, 0.0
-                        if not self.chase_found:  # only ones it won't chase (off the field, too far): don't
-                            quiet = time.time() + 2  # stop for them again at every leg
+                    left = op[1]  # a token seen mid-leg cuts it short; the rest is walked after the chase
+                    while True:
+                        done.append(("walk", self.walk(left, op[2], interruptible=True) or 0, op[2]))
+                        left -= done[-1][1]
                         if self._bag_full:
                             break
+                        if top_down and self.off_field():
+                            # walked off the field (a diagonal swing past a corner, 2026-12-09): undo that leg and one
+                            # tile more, inward. Uses only the field's edge, not the sprinkler (a second Supreme
+                            # Saturator in the field looks the same as yours).
+                            back = [{"w": "s", "s": "w", "a": "d", "d": "a"}.get(k, k) for k in op[2]]
+                            self.walk(done[-1][1] + 1, back)
+                            self.ctl.log(f"Left the field; walked back in ({'+'.join(back)})", "warn")
+                            left = 0  # the leg was walked back: the rest of it is dropped
+                            # pos stays where it was before that leg (the leg was walked back): chasing goes on
+                        elif pos is not None:
+                            n = len([k for k in op[2] if k in DIRS]) ** -0.5 if op[2] else 0
+                            pos[0] += sum(DIRS[k][0] for k in op[2] if k in DIRS) * done[-1][1] * n
+                            pos[1] += sum(DIRS[k][1] for k in op[2] if k in DIRS) * done[-1][1] * n
+                        if chase and pos is not None and time.time() - seen[0] < 0.4 and time.time() > quiet:
+                            self._chasing = True
+                            try:
+                                chased += self.chase_duped(pos[0], pos[1], box)
+                            finally:
+                                self._chasing, seen[0] = False, 0.0
+                            if not self.chase_found:  # only ones it won't chase (off the field, too far): don't
+                                quiet = time.time() + 2  # stop for them again at every leg
+                            if self._bag_full:
+                                break
+                        if self._bag_full or left < 0.3:
+                            break
+                    if self._bag_full:
+                        break  # the loop top returns "Backpack N%"
                     now = time.time()
                     if now - last_check < 5:
                         continue  # keep moving: the checks below cost screenshots, so run them every 5 s at most
@@ -1883,6 +1938,7 @@ class Game:
                                  f"from the middle; walked back for {secs:g}s", "info")
         finally:
             self._bag_watch = None  # stop sampling: walks outside gathering never stop for the bag
+            self._leg_stop = None
             looking.clear()
             capturing.clear()
             self._capture = None

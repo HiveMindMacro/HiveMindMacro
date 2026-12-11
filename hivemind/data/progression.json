@@ -1,5 +1,5 @@
 {
- "sources": "Owner's 7 BSS Google Doc guides (Early Game Hive Guide, Early-game Guide 101, ALL Early Colour Guide, Planter & Nectar Guide, White Hive Guide 3.0, Red Hive Guide v5.0, Blue Hive Guide v1.1.1), 33 YouTube guides (progression, hive colours, alts; 2024-2026) and the BSS Fandom wiki, researched 2026-12-08. Notes in research/notes (local only).",
+ "sources": "Owner's 7 BSS Google Doc guides (Early Game Hive Guide, Early-game Guide 101, ALL Early Colour Guide, Planter & Nectar Guide, White Hive Guide 3.0, Red Hive Guide v5.0, Blue Hive Guide v1.1.1), 34 YouTube guides (progression, hive colours, alts; 2024-2026, newest 2026-12-11) and the BSS Fandom wiki, researched 2026-12-08. Notes in research/notes (local only).",
  "stages": [
   {
    "id": "start",
@@ -348,7 +348,7 @@
   "Demon Mask": 70,
   "Gummyballer": 85,
   "Gummy Mask": 75,
-  "Petal Wand": 35,
+  "Petal Wand": 60,
   "Pesticide Planter": 70,
   "Tacky Planter": 66
  },
@@ -375,7 +375,8 @@
   "Planter of Plenty": "Low priority",
   "Dark Scythe": "The core of a red hive",
   "Gummyballer": "Needed for white (1,500 Glue)",
-  "Gummy Mask": "White endgame mask"
+  "Gummy Mask": "White endgame mask",
+  "Petal Wand": "Spirit petal #2: a small, sure step up from the Porcelain Dipper (Windy Bee from the Wind Shrine is luck)"
  },
  "gear": [
   {

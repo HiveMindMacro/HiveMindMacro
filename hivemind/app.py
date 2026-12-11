@@ -1123,7 +1123,7 @@ class Api:
         cells = read_json(scan.folder() / "hive.json", None)
         honey, m = None, self._app.macro
         try:
-            h1, h2 = m.game.refresh().honey(), m.game.honey()
+            h1, h2 = m.game.refresh(restore=False).honey(), m.game.honey()
             honey = h1 if h1 and h1 == h2 else None
         except Exception:
             pass
@@ -1314,7 +1314,7 @@ class App:
                 stats["runtime"] = time.time() - self.macro.started
             if hwnd:
                 try:
-                    g = Game(self.macro).refresh()
+                    g = Game(self.macro).refresh(restore=False)  # never un-minimize Roblox for the status
                     g.oy = self.macro.game.oy
                     if g.oy is None:
                         g.oy = V.bar_top(g.shot(g.w // 2 + 30, 0, 1, 140)[:, 0]) or 21
