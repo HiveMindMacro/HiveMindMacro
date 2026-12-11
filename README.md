@@ -9,6 +9,10 @@ Setup
 4. Take a Player Snapshot (Settings) so it learns your own items, bees and planters.
 5. Optional: Discord tab - paste your own webhook or bot token.
 
+AI models not working? (the log says Zephyr: Duped needs onnxruntime-directml)
+Close Hive Mind and double-click Python_Fix.bat. It installs Python 3.14 if needed and sets Hive Mind up with it
+(the AI package isn't made for Python 3.15 yet).
+
 Updating
 Double-click Update.bat (with Hive Mind closed) to get the newest version. Your settings and
 imported patterns are kept.
