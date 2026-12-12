@@ -3,6 +3,7 @@ cd /d "%~dp0"
 title Hive Mind - Python fix
 echo Hive Mind's AI models (Zephyr: Duped's token finder and the field outline) need Python 3.14.
 echo Newer Python (3.15) can't run them yet. This makes Hive Mind use Python 3.14:
+echo   0. checks first: if they already work, nothing is changed
 echo   1. installs the latest Python 3.14 if you don't have it (skipped if you do)
 echo   2. rebuilds Hive Mind's own Python folder (.venv) with 3.14 and installs what it needs
 echo Your settings are not touched.
@@ -22,6 +23,15 @@ tasklist /fi "WINDOWTITLE eq Hive Mind" | find /i "pythonw" >nul && (
   echo Hive Mind is still open. Close it first, then run this again.
   pause
   exit /b 1
+)
+
+rem ---- 0. Already working? Then nothing to fix (no Python 3.14 install, no rebuild)
+if exist .venv\Scripts\python.exe (
+  .venv\Scripts\python.exe -c "import onnxruntime as o, sys; sys.exit(0 if 'DmlExecutionProvider' in o.get_available_providers() else 1)" >nul 2>&1 && (
+    echo The AI models already work with the Python Hive Mind uses. Nothing to fix.
+    pause
+    exit /b 0
+  )
 )
 
 rem ---- 1. Python 3.14 (64-bit)

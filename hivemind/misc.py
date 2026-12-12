@@ -303,6 +303,9 @@ def _card_x(g, near=None):
     return None if not hit else (g.w // 2 - 300 + hit[0], top + hit[1])
 
 
+_LEVEL_LOOKALIKE = str.maketrans({"I": "1", "l": "1", "|": "1", "O": "0", "o": "0"})  # level digits misread as letters
+
+
 def read_bee_card(g, at=None, lines=None):
     """The bee info card (after clicking a hive cell): {name, level, rarity, gifted} or None. With `at` (the
     card's X button), only the card's top strip is read: far faster than OCR over most of the screen. With
@@ -316,8 +319,12 @@ def read_bee_card(g, at=None, lines=None):
     # The title is "Buoyant Bee (Lvl 20)", but OCR drops the ")" ("(Lvi 20"), splits "Fuzzy" / "Bee" over two
     # lines, or turns letters into symbols ("Nin•a"): match loosely (any non-space name, line breaks allowed,
     # bracket optional) and let bee_name() snap the name to a real bee type.
-    m = re.search(r"(\S+)\s*(?:\|\s*)?Bee\s*\(\s*L\w*\s*(\d+)", text)
-    if not m:
+    # The level's digits come out as look-alike letters at times: "(LVI IO)" for 10, "(Lvi II)" for 11 (a level-10/11
+    # hive read 10 of 45 bees, 2026-12-11), so I/l/| count as 1 and O/o as 0 there.
+    # A stray short line can sit between the name and "Bee" too: "x Rile | Speed: | Bee (Lvi IO)" (Riley Bee read as
+    # empty in every run, 2026-12-11), so one short "| word |" chunk in between is allowed.
+    m = re.search(r"(\S+)\s*(?:\|\s*[^|]{1,12}?\s*)?(?:\|\s*)?Bee\s*\(\s*L\w{0,2}\s*([0-9IlOo|]{1,3})", text)
+    if not m or not re.fullmatch(r"\d+", m.group(2).translate(_LEVEL_LOOKALIKE)):
         return None
     from .scan import bee_name
     # rarity line, matched on word endings too (OCR read "Mythic" as "ythic"), named in full
@@ -327,15 +334,15 @@ def read_bee_card(g, at=None, lines=None):
     name = bee_name(m.group(1) + " Bee", rarity or None)  # the rarity narrows the name (a gifted Fuzzy read as Lion)
     if not name:  # misread ("a Bee"): treat as a miss so the cell is clicked again on the next pass
         return None
-    return {"name": name, "level": int(m.group(2)), "rarity": rarity.strip(), "gifted": "gifted" in text.lower()}
+    return {"name": name, "level": int(m.group(2).translate(_LEVEL_LOOKALIKE)), "rarity": rarity.strip(),
+            "gifted": "gifted" in text.lower()}
 
 
 # Click spots tried per cell, in order: the middle, then a little off it (a bee flying past blocks the click,
 # the balloon doesn't). The top cell of columns 2 and 4 sits half under the Make Honey banner: its lower half.
-_TRIES = ((0, 0), (0, 9), (-9, 4), (9, -4), (0, -9))
 
 
-def hive_picture(g, ctl):
+def hive_picture(g, ctl, bees_total=None):
     """Reset to your hive, click each cell, read its bee card, close it, and save hive.json + hive.png in your
     profile folder. Missed cells are retried at other spots in the cell over a few passes. Gifted comes from
     the Bees menu (filled star = you own the gifted version of that type)."""
@@ -356,46 +363,59 @@ def hive_picture(g, ctl):
     k = g.h / 1009
     # How many bees you have: unbought slots are empty, and clicking them never opens a card, so without this
     # the reader kept retrying them until its time limit (owner, 2026-12-08)
+    # bees_total: the count the Player Snapshot just read (owner, 2026-12-11: the saved snapshot still said 50 after
+    # going to 45, so it kept clicking the 5 empty top slots); otherwise the last saved snapshot
     try:
-        want = int(json.loads((folder() / "account.json").read_text(encoding="utf-8")).get("beeTotal") or 0)
+        want = int(bees_total or json.loads((folder() / "account.json").read_text(encoding="utf-8")).get("beeTotal") or 0)
     except (OSError, ValueError, TypeError):
         want = 0
     want = want or int(ctl.cfg("settings.beeCount", 0) or 0)
     want = want if 0 < want <= 50 else 50
-    cells, t0, limit, last, near = {}, time.time(), 180, None, None  # 3 minutes at most
-    for attempt in range(3):
-        for slot, x, y in hive_cells_side(g, shift, side):
-            if slot in cells:
-                continue
-            if time.time() - t0 > limit or len(cells) >= want:
-                break
-            ctl.status(f"Reading your hive · {len(cells)}/50 bees (pass {attempt + 1})")
-            dx, dy = _TRIES[attempt]
-            g.quick_click(int(x + dx * k), int(y + dy * k))
-            ctl.sleep(0.25)  # the card opens or switches to this bee
-            at = _card_x(g, near) or (ctl.sleep(0.2) or _card_x(g, near))
-            near = at or near
-            if not at:
-                continue
-            # Did the card switch to this bee? Its bond number says (names alone skipped every second Buoyant
-            # Bee: same type and level read the same; the card's picture changes anyway as its bars animate).
+    cells, t0, last, near = {}, time.time(), None, None
+    # ONE pass over the slots and ONE click per slot, never more (owner, 2026-12-11: going back over them re-clicked
+    # the empty top slots and broke). No new bee card after the click = an empty or unbought slot: on to the next.
+    bees = lambda: sum(1 for c in cells.values() if c.get("name"))
+    # Unbought slots are whole rows at the TOP (the hive grows a row of 5 at a time from the bottom; owner,
+    # 2026-12-11: with 45 bees the top cell of every column is empty): never clicked. Row from the top r = 10 - (slot
+    # - 1) % 10 - 1, so with 45 bees row 0 (slots 10, 20, 30, 40, 50) is skipped.
+    top_rows = (50 - want) // 5
+    unbought = {c * 10 + 10 - r for c in range(5) for r in range(top_rows)}
+    for slot, x, y in hive_cells_side(g, shift, side):
+        if bees() >= want:
+            break  # every bee you own is read: the rest are empty (below)
+        if slot in unbought:
+            continue
+        ctl.status(f"Reading your hive · {bees()}/{want} bees · slot {slot}")
+        cells[slot] = {"empty": True}
+        g.quick_click(int(x), int(y))
+        ctl.sleep(0.25)  # the card opens or switches to this bee
+        at = _card_x(g, near) or (ctl.sleep(0.2) or _card_x(g, near))
+        near = at or near
+        if not at:
+            continue  # no card: an empty or unbought slot
+        # Did the card switch to this bee? Its bond number says (names alone skipped every second Buoyant
+        # Bee: same type and level read the same; the card's picture changes anyway as its bars animate).
+        lines = _card_text(g, at)
+        bond = _bond(lines)
+        if bond is not None and bond == last:
+            # Still the last bee: a late card, or an empty slot. One more look before deciding: a late card read
+            # as empty here put the next slot's click onto this bee and shifted the rest (2026-12-11).
+            ctl.sleep(0.3)
             lines = _card_text(g, at)
             bond = _bond(lines)
-            if bond is not None and bond == last:
-                continue  # unchanged: the click missed this cell
-            card = read_bee_card(g, lines=lines)
-            if card:
-                card["gifted"] = card["gifted"] or bool(gifted_types.get(card["name"]))
-                cells[slot] = card
-                last = bond
-        if len(cells) >= want or time.time() - t0 > limit:
-            break
+        if bond is not None and bond == last:
+            continue  # unchanged: the click missed this cell, or it's empty
+        card = read_bee_card(g, lines=lines)
+        if card:
+            card["gifted"] = card["gifted"] or bool(gifted_types.get(card["name"]))
+            cells[slot] = card
+            last = bond
+
     at = _card_x(g)
     if at:  # close the card at the end
         g.quick_click(at[0] + 22, at[1] + 20)
-    if len(cells) >= want:  # every bee you own was found: the cells left over are unbought (empty) slots
-        for slot in range(1, 51):
-            cells.setdefault(slot, {"empty": True})
+    for slot in range(1, 51):  # slots after the last bee read: unbought (empty)
+        cells.setdefault(slot, {"empty": True})
     cells = dict(sorted(cells.items()))
     out = folder()
     (out / "hive.json").write_text(json.dumps(cells, indent=1), encoding="utf-8")

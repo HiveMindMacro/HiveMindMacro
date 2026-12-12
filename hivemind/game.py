@@ -508,6 +508,8 @@ class Game:
     def glides(self):
         """Jump + glide along long straight route legs (Settings > Movement). Only with the Glider: the
         timings below were measured with it; a Parachute's hop is untested."""
+        if getattr(self, "no_glide", False):  # the Player Snapshot walks without gliding (owner, 2026-12-11)
+            return False
         return self.ctl.cfg("settings.glideStraights", True) and self.ctl.cfg("settings.glider", "Glider") == "Glider"
 
     def travel(self, tiles, may_skip=False, glide=False, max_hops=99, interruptible=False):
@@ -638,6 +640,16 @@ class Game:
             return float(((b > g + 25) & (b > r + 45)).mean()) < 0.02 and \
                 float(((g > r + 25) & (g > b + 25) & (g < 220) & leafless).mean()) > 0.4
         seen = getattr(self, "_field", None)  # (time, label map) from the field model, kept fresh while gathering
+        if not lawn and seen and time.time() - seen[0] >= 0.4:
+            # The model is running but its last look is old (the graphics card shared with a second Roblox: 135 ms a
+            # look, 2026-12-11): wait for a fresh one instead of the colour check, which bubbles and night fool
+            # (the "Left the field" walks). None at all = assume still on the field.
+            t0 = time.time()
+            while time.time() - t0 < 0.6 and self._field is not None and time.time() - self._field[0] >= 0.4:
+                self.ctl.sleep(0.03)
+            seen = self._field
+            if not seen or time.time() - seen[0] >= 0.4:
+                return False
         if not lawn and seen and time.time() - seen[0] < 0.4:
             # The field model (trained on the owner's outlines): mostly "outside" under you = off. A tree in front
             # hides you and is NOT "off" (the colour check read leaves as grass: most of its false exits, 2026-12-10);
@@ -1015,7 +1027,10 @@ class Game:
     def route_slot(self):
         """Hive slot (Natro's numbering, the same in the GUI: facing the hives with the fields behind you,
         6 5 4 3 2 1 from left to right, 1 = the hive next to the ramp and red cannon)."""
-        return max(1, min(6, int(self.ctl.cfg("settings.hiveSlot", 3))))
+        # the Player Snapshot's detected slot, for its own remaining steps (owner, 2026-12-11: the sprinkler step
+        # walked from the old slot); settings change only with Auto-fill
+        override = getattr(self, "slot_override", None)
+        return override or max(1, min(6, int(self.ctl.cfg("settings.hiveSlot", 3))))
 
     def run_path(self, text, glide=True):
         self.moved = True  # routes also move by held keys and jumps, not only walk legs
@@ -1939,6 +1954,8 @@ class Game:
         finally:
             self._bag_watch = None  # stop sampling: walks outside gathering never stop for the bag
             self._leg_stop = None
+            looking.clear()
+            self._field = None  # no model looks after gathering: off_field() goes back to the colour check
             looking.clear()
             capturing.clear()
             self._capture = None

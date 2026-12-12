@@ -933,6 +933,16 @@ PART_OF = {"beequips": "Monster respawn time"}  # the name its problems are logg
 
 
 def scan(g, ctl, only=None):
+    """The Player Snapshot (see _scan). Walks without gliding, and uses the hive slot it detects for its own later
+    steps; both are undone at the end, however it ends."""
+    g.no_glide, g.slot_override = True, None
+    try:
+        return _scan(g, ctl, only)
+    finally:
+        g.no_glide, g.slot_override = False, None
+
+
+def _scan(g, ctl, only=None):
     """Read inventory, bees and quests; save and return the result. only: a list of STEPS keys to run just
     those (owner, 2026-12-09: re-check only the inventory, the sprinkler or the hive slot); everything else
     keeps what the last snapshot read."""
@@ -1071,6 +1081,8 @@ def _scan_detect(g, ctl, acc, part, run):
 
     def detect_slot():
         det["hiveSlot"], det["hiveSlotWhy"] = players.detect_hive_slot(g, ctl)
+        if det["hiveSlot"]:
+            g.slot_override = int(det["hiveSlot"])  # the rest of this snapshot walks from the slot just found
         g.reset()
 
     if run("slot"):
@@ -1086,7 +1098,7 @@ def _scan_detect(g, ctl, acc, part, run):
 
     def hive_picture():  # the same as Misc › Hive picture (owner, 2026-12-09: also a snapshot step)
         from . import misc
-        msg = misc.hive_picture(g, ctl).get("msg", "")
+        msg = misc.hive_picture(g, ctl, bees_total=acc.get("beeTotal")).get("msg", "")
         if msg.startswith("Couldn't"):
             raise RuntimeError(msg)
 
