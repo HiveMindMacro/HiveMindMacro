@@ -668,6 +668,15 @@ def run_due(g, ctl):
         order.insert(0, "Planters")
     for k in order:
         steps[k]()
+    if ctl.cfg("rbc.auto", False) and due("rbc", float(ctl.cfg("rbc.everyHours", 22) or 22) * 3600):
+        from . import rbc
+        ok, missing = rbc.ready(g, ctl)
+        if ok:
+            mark("rbc")  # before it starts: a run that goes wrong isn't tried again (and no second pass) until next time
+            rbc.run_all(g, ctl)
+        elif due("rbc_waiting", 1800):  # the macro goes on gathering, which builds both up
+            mark("rbc_waiting")
+            ctl.log(f"Robo Bear Challenge is due; waiting for {missing}", "info")
     from . import misc
     if ctl.cfg("boost.windShrine", False) and due("windshrine", float(ctl.cfg("boost.windShrineHours", 1)) * 3600):
         misc.wind_shrine(g, ctl)

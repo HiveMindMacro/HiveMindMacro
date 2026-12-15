@@ -827,6 +827,19 @@ class Api:
             win.release_all()
             return {"msg": f"Failed: {e}"}
 
+    @_one_at_a_time("playing the Robo Bear Challenge")
+    def rbc_play(self):
+        """Robo Bear > Play now."""
+        from . import rbc
+        m = self._app.macro
+        if m.thread and m.thread.is_alive():
+            return {"msg": "Stop the macro first (it uses the mouse)."}
+        try:
+            return self._on_roblox(lambda g: rbc.run_all(g, m))
+        except Exception as e:
+            win.release_all()
+            return {"msg": f"Stopped: {e}" if str(e) else "Stopped."}
+
     def hive_image(self):
         """The profile's latest hive picture as a data: URL (for the GUI), with when it was made, or None."""
         import base64
@@ -1262,6 +1275,10 @@ class Api:
         from . import scan
         if scan.log_file().exists():
             os.startfile(scan.log_file())
+
+    def version(self):
+        """The installed version, for the top left corner."""
+        return (read_json(Path(__file__).resolve().parent / "version.json", {}) or {}).get("version", "?")
 
     def check_update(self):
         """{installed, version, changes: [[version, notes]]} when a newer Hive Mind is out, else None."""

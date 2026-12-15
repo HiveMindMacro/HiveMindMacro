@@ -119,6 +119,7 @@ footer b{color:var(--dim);font-weight:600}
 footer .ok{color:var(--good)}footer .wn{color:var(--warn)}footer .er{color:var(--bad)}footer .ai{color:var(--ai)}
 footer .fdot{width:6px;height:6px;border-radius:50%;background:currentColor}
 footer .mockb{margin-left:auto;border:0;color:var(--ai)}
+footer .mockb[hidden]{display:none}
 
 /* ===================== LAYOUT ===================== */
 .g{display:grid;gap:12px;min-width:0}.g>*{min-width:0}
@@ -857,6 +858,20 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
       <div class="card mt"><div class="ch" data-i="quest"><h3>Current objectives</h3><div class="r" id="objSrc">Waiting for quest log</div></div><div id="objs"></div></div>
     </section>
 
+    <!-- ROBO BEAR -->
+    <section class="panel" id="p-rbc" role="tabpanel" aria-labelledby="t-rbc">
+      <div class="th"><div><h1>Robo Bear Challenge</h1><p>Plays short challenges for drives: picks the quest, bees and upgrades, gathers, then quits for the rewards</p></div></div>
+      <div class="g g3 rs">
+        <div class="card"><div class="ch" data-i="ticket"><h3>Play</h3><span class="tag">Uses Robo Passes</span></div><div id="rbSet"></div>
+          <div class="vmeta" id="rbRes">Carries on a challenge you already started, without a new pass.</div>
+          <div class="prow"><button class="btn sm" id="rbGo" data-i="ticket">Play now</button></div></div>
+        <div class="card"><div class="ch" data-i="clock"><h3>While the macro runs</h3></div><div id="rbAuto"></div>
+          <p class="hint">F5 stops it at any time. Hatching a bee or using Royal Jelly ends a challenge, so don't do that while one is open.</p></div>
+        <div class="card"><div class="ch" data-i="spark"><h3>Items during a challenge</h3><span class="tag">Uses items</span></div><div id="rbItems"></div>
+          <p class="hint">Taken straight from your Inventory. They're only used when they help: nothing in a round it's winning anyway, nothing in one that's lost, and Super Smoothie and Purple Potion only in a close late round. Not tested in game yet.</p></div>
+      </div>
+    </section>
+
     <!-- MISC -->
     <section class="panel" id="p-misc" role="tabpanel" aria-labelledby="t-misc">
       <div class="th"><div><h1>Misc</h1><p>Hatching, a picture of your hive, and help deciding on new amulets</p></div></div>
@@ -1128,7 +1143,7 @@ const PATTERNS = {
 };
 let patNames = Object.keys(PATTERNS);
 const SIZES = ['XS','S','M','L','XL'];
-const NAV = [['dash','Dashboard','dash'],['next','What Next?','compass'],['inv','Inventory','bag'],['gather','Gather','gather'],['collect','Collect','collect'],['kill','Kill & Vicious','kill'],['boost','Boost','boost'],['planters','Planters','planters'],['quests','Quests','quest'],['misc','Misc','spark'],0,['discord','Discord','discord'],['vision','Vision / AI','vision'],['settings','Settings','settings']];
+const NAV = [['dash','Dashboard','dash'],['next','What Next?','compass'],['inv','Inventory','bag'],['gather','Gather','gather'],['collect','Collect','collect'],['kill','Kill & Vicious','kill'],['boost','Boost','boost'],['planters','Planters','planters'],['quests','Quests','quest'],['rbc','Robo Bear','ticket'],['misc','Misc','spark'],0,['discord','Discord','discord'],['vision','Vision / AI','vision'],['settings','Settings','settings']];
 
 /* ---------- control builders (trusted constants only) ---------- */
 const kid = k => 'k-' + k.replace(/\./g, '-');
@@ -1255,6 +1270,20 @@ fill('qGivers', QG.map(([k, n, c, on]) => `<div class="card qg"><div class="qn">
   ${R('Allow gather interrupt', TG('quests.' + k + '.interrupt', true), 'When a mob this quest needs respawns, stop gathering early to go defeat it.')}</div>`).join(''));
 
 /* ---------- build: misc ---------- */
+fill('rbSet', R('Stop after round', NUM('rbc.stopRound', 9, 1, 25), 'It quits the challenge for its rewards after this round. Guides: 9 is quickest for drives, 14 balances drives and passes. Round 10 and up also needs Cogmowers killed, which is harder.') + R('Robo Passes it may use', NUM('rbc.passes', 1, 0, 10), 'For each press of Play now, and for each automatic run. 0 = only carry on a challenge that is already open.'));
+$('#rbSet').insertAdjacentHTML('beforeend', R('Save cogs', TG('rbc.saveCogs', true), 'Only buys upgrades that earn more cogs than they cost, and at most one strong one a round.')
+  + R('Buy drives with the cogs', TG('rbc.buyDrives', false), 'Between rounds, and when a round can no longer be won. Each drive costs 50 cogs plus tens of millions of honey.')
+  + R('Which drives', SEL('rbc.driveColours', ['White, then Red','White','Red','Blue','Red + White'], 'White, then Red'), 'White, then Red: White until your Digital Bee has 500 (from your last hive picture), then Red. Red + White takes turns.').replace('class="row"', 'class="row" data-needs="rbc.buyDrives"')
+  + R('Goo quests', TG('rbc.gooQuests', true), 'Takes Collect Goo quests and uses Gumdrops for them in Pine Tree. They come from your Inventory, about 10 every half minute.')
+  + R('Use drives on your Digital Bee', TG('rbc.useDrives', true), 'Makes your Digital Bee stronger for good. The game only allows it during a challenge where the Digital Bee was picked, so it happens at the start of a round. Drives left over stay in your Inventory.'));
+fill('rbAuto', R('Play by itself', TG('rbc.auto', false), 'Between gathering rounds, when the time below has passed. Each run uses Robo Passes.') + R('Every (hours)', NUM('rbc.everyHours', 22, 1, 72), 'Counted from the last automatic run.'));
+$('#rbAuto').insertAdjacentHTML('beforeend', R('Wait for Bubble Bloat', TG('rbc.waitBloat', true), 'Blue hives: the run only starts once your Bubble Bloat is high enough. The macro keeps gathering until then.')
+  + SUB('rbc.waitBloat', 'At least (x)', NUM('rbc.minBloat', 6, 1, 6, 0.5), 'x6 is the most it can be.')
+  + R('Wait for the balloon blessing', TG('rbc.waitBlessing', true), 'The run only starts once your Balloon Blessing is high enough.')
+  + SUB('rbc.waitBlessing', 'At least (x)', NUM('rbc.minBlessing', 40, 1, 100)));
+fill('rbItems', R('Use items', TG('rbc.items.enabled', false), 'The main switch. Each item below also has its own.')
+  + [['blueExtract','Blue Extract'],['redExtract','Red Extract'],['oil','Oil'],['glue','Glue'],['enzymes','Enzymes'],['tropicalDrink','Tropical Drink'],['stinger','Stinger'],['coconut','Coconut'],['jellyBeans','Jelly Beans'],['microConverter','Micro-Converter'],['purplePotion','Purple Potion'],['superSmoothie','Super Smoothie']]
+    .map(([k, n]) => SUB('rbc.items.enabled', n, TG('rbc.items.' + k, false))).join(''));
 fill('mHatch', R('Max eggs', NUM('misc.hatcher.maxEggs', 50, 1, 1000)) + R('Stop on gifted', TG('misc.hatcher.stopGifted', true)));
 
 /* ---------- build: discord ---------- */
@@ -1940,7 +1969,7 @@ setInterval(() => { if (upnext.length) renderUpNext(); }, 1000);
 /* ==========================================================================
    INIT
    ========================================================================== */
-$('#ver').textContent = 'v0.1.0';
+window.addEventListener('pywebviewready', async () => { const r = call('version'); if (r) $('#ver').textContent = 'v' + await r; });
 const savedTheme = LS.get('hm.theme', 'honey'); const thEl = $(`[name=theme][value="${savedTheme}"]`); if (thEl) thEl.checked = true;
 _setChecklist(); _setObjectives([]); _setUpNext([]);
 const MOCK = !window.pywebview && new URLSearchParams(location.search).get('mock') !== 'false';
@@ -2047,6 +2076,8 @@ function confirmHatch(slot, b, what) {
 }
 $('#mHiveGo').onclick = async () => { const b = $('#mHiveGo'); b.disabled = true; b.textContent = 'Reading hive…'; const r = call('hive_picture'); const res = r ? await r : null; b.disabled = false; b.textContent = 'Make hive picture';
   if (!r) return toast('Needs the Hive Mind backend.', 'ai'); $('#mHiveRes').textContent = res && res.msg || 'Failed.'; showHive(); };
+$('#rbGo').onclick = async () => { const b = $('#rbGo'); b.disabled = true; const t = b.textContent; b.textContent = 'Playing… F5 stops'; const r = call('rbc_play'); const res = r ? await r : null; b.disabled = false; b.textContent = t;
+  if (!r) return toast('Needs the Hive Mind backend.', 'ai'); $('#rbRes').textContent = res && (res.msg || res.error) || 'Failed.'; };
 $('#mHiveOpen').onclick = () => call('open_hive_folder');
 // The latest hive picture: preview in the card, click for full size; Save picks a place, Copy puts it on the clipboard
 async function showHive() {

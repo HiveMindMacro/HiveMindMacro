@@ -1305,6 +1305,7 @@ class Game:
             self.leave_shop()
             self.close_menus()
             self.shift_lock(False)
+            self.close_chat()
             for k in ("esc", "r", "enter"):
                 # Enter held 0.15 s: like the chat box, the respawn box sometimes ignores a 0.05 s tap (it sat
                 # open for 11 s, 2026-12-07).
@@ -1383,6 +1384,21 @@ class Game:
                 self.ctl.sleep(0.15)  # let its rows finish drawing
                 return
             self.ctl.sleep(0.1)
+
+    def chat_open(self):
+        """The Roblox chat is showing: its top-bar button is filled white (an outline when hidden)."""
+        return float(self.shot(130, 26, 16, 10)[..., :3].mean()) > 150
+
+    def close_chat(self):
+        """Hide the chat when it's open: it covers the right side of the screen, where shops and menus show their
+        text (owner, 2026-12-15; a White Drive was skipped because of it). Commands that need it open it themselves
+        (players.send_chat)."""
+        if not self.chat_open():
+            return False
+        self.click_at(138, 33)
+        self.ctl.sleep(0.2)
+        self.ctl.log("Closed the chat", "info")
+        return True
 
     def close_menus(self):
         """If one of the game's menu tabs (Inventory, Quests, Bees, Badges, Settings, Shop) is open,
@@ -1770,7 +1786,9 @@ class Game:
         fb = ("s", "w") if inv_fb else ("w", "s")
         lr = ("d", "a") if inv_lr else ("a", "d")
         from . import patterns
-        if pat in patterns.names():
+        if c("ops"):  # a ready-made loop of legs (rbc.zigzag)
+            ops = c("ops")
+        elif pat in patterns.names():
             ops = patterns.run(pat, size, width, fb, lr)
         else:
             self.ctl.log(f"No pattern file for {pat}; using Snake.", "warn")
