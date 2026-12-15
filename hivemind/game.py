@@ -411,10 +411,11 @@ class Game:
         # The whole top band rather than the box at offset(): a wrong bar-height guess can't shift it away.
         return ocr.bar_number(self.shot(self.w // 2 - 242, 0, 222, 80))
 
-    def prompt_text(self, paddle=False):
+    def prompt_text(self, paddle=False, second=False):
         """What the E prompt says ("Make Honey", "Claim Hive", "Fire the Red Cannon"...), read with OCR;
         "" if there's no E prompt. The banner sits under the top bar, so the band below it is read.
-        paddle=True: read with the Text reading setting (slower; for usernames)."""
+        paddle=True: read with the Text reading setting (slower; for usernames). second=True: with another reader
+        than the one in that setting, for a prompt the first one couldn't make sense of."""
         from . import ocr
         img = self.shot(self.w // 2 - 250, 0, 500, 200)
         hit = V.find(img, "e_button", 2)
@@ -423,7 +424,12 @@ class Game:
         x, y = hit
         # Lettering starts ~84px right of the key. 75px tall: long prompts wrap onto a 2nd line ("Use the Blue
         # Field" / "Booster"), which a 50px band cut off, so the booster was never recognised (2026-12-07).
-        lines = ocr.read(img[max(0, y - 4):y + 75, x + 74:], scale=2, paddle=paddle)
+        # With a long buff row its icons reach the key and only the key's bottom edge is found: the text below that was
+        # read, so a planter's prompt came out empty and the harvest walked past it (owner, 2026-12-15). The banner
+        # never sits lower than this under the top bar.
+        top = max(0, min(y - 4, self.offset() + 45))
+        band = img[top:top + 80, x + 74:]
+        lines = ocr.read_other(band, scale=2) if second else ocr.read(band, scale=2, paddle=paddle)
         return " ".join(t for t, _ in lines).strip()
 
     def banner_text(self, paddle=False):

@@ -85,6 +85,19 @@ def read(img, scale=2.0, invert=False, words=False, paddle=False):
     return _windows(img, scale, words)
 
 
+def read_other(img, scale=2.0):
+    """The same area with a different reader than the Text reading setting uses: Windows for the AI readers, Paddle for
+    Windows. For text that's surely there but wasn't understood."""
+    img = np.asarray(img).astype(np.uint8)
+    if img.ndim < 2 or min(img.shape[:2]) < 2:
+        return []
+    if MODE() in ("Windows", "Optimized", "Compare"):
+        from . import paddle
+        if paddle.load():
+            return paddle.read(img, scale)
+    return _windows(img, scale, False)
+
+
 def _log(img, scale, words, win, pad, s_win, s_pad, own=(), s_own=0.0):
     """Compare mode: one line per read in LOG_DIR/<date>/log.jsonl; the crop is saved (first 3 times per
     caller + answers) when the readers differ, and 1 read in 20 when they agree (to spot all of them wrong)."""

@@ -544,6 +544,46 @@ def gui_list():
     return [dict(e, **growth(e, now)) for e in status()]
 
 
+USED_UP = ("Paper", "Ticket", "Sticker", "Festive")  # these don't come back to the Inventory when harvested
+
+
+def back_in_inventory(g, ctl, ptype):
+    """Is this planter in your Inventory again? While it's out in a field it isn't in the list, so this is the proof of
+    a harvest. True / False, or None when it can't tell (the menu didn't open, the planters weren't found)."""
+    import json
+    from . import scan
+    from .rbc import _open_inventory, _rows_now
+    name = f"{ptype} Planter"
+    try:
+        box = _open_inventory(g, ctl)
+        if not box:
+            return None
+        try:
+            items = list(json.loads(scan.account_file().read_text(encoding="utf-8"))["items"])
+        except (OSError, ValueError, KeyError):
+            items = []
+        first = next((i for i, n in enumerate(items) if n.endswith("Planter")), 0)
+        if first > 6:  # jump to just above the planters (90 px a row, 100 px a notch)
+            scan.scroll(g, -(int(first * 0.9) - 5), *box)
+            ctl.sleep(0.45)
+        seen, before = False, None
+        for _ in range(40):
+            titles = [t for t, _, _ in _rows_now(g)]
+            if any(ocr.similar(t, name, 0.85) for t in titles):
+                return True
+            here = any("planter" in t.lower() for t in titles)
+            if seen and not here:
+                return False  # past all of them
+            if titles == before:
+                return False if seen else None
+            seen, before = seen or here, titles
+            scan.scroll(g, -3, *box)
+            ctl.sleep(0.4)
+        return None
+    finally:
+        g.close_menus()
+
+
 def harvest(g, ctl, entry, travel=True, on_harvested=None):
     """Walk to the planter's field and press E on its prompt. If the game asks whether to harvest before
     it's full grown, answer Yes: harvest() is only called once the planter is due by your harvest rule."""
@@ -557,7 +597,7 @@ def harvest(g, ctl, entry, travel=True, on_harvested=None):
     if not (_look(g, ctl, ("harvest",)) or _spiral(g, ctl)):
         ctl.log(f"No planter prompt in {entry['field']}", "warn")
         return False
-    for _ in range(2):
+    for _ in range(4):
         g.tap("e")
         ctl.sleep(0.8)
         _click_word(g, ctl, ("yes",), (g.w // 2 - 250, g.h // 2 - 80, 500, 200))
@@ -568,8 +608,17 @@ def harvest(g, ctl, entry, travel=True, on_harvested=None):
             ctl.log(f"Died before harvesting the {entry['type']} planter in {entry['field']}", "warn")
             _notify(ctl, "deaths", "Died", f"Before harvesting the {entry['type']} planter in {entry['field']}", "warn")
             return False
-        if not _look(g, ctl, ("harvest",), tries=2):
+        if _look(g, ctl, ("harvest",), tries=2):
+            continue  # still there: press again
+        # The prompt going away isn't proof: with a Coconut Haste the character slid past the planter, that counted as
+        # harvested, and the planter still standing there then blocked planting (owner, 2026-12-15).
+        back = None if entry["type"] in USED_UP else back_in_inventory(g, ctl, entry["type"])
+        if back or back is None and not _spiral(g, ctl, 2):
             break
+        if back is False:
+            ctl.log(f"The {entry['type']} planter isn't back in your Inventory: not harvested yet, looking for it", "warn")
+            if not _spiral(g, ctl):
+                return False  # reset, walk there again (_retry); it stays listed as planted
     else:
         ctl.log(f"The {entry['type']} planter in {entry['field']} didn't harvest", "warn")
         return False
@@ -602,11 +651,11 @@ def _loot(g, ctl, field):
     g.walk(r, ["a" if rows % 2 == 0 else "d"])
 
 
-def _spiral(g, ctl):
+def _spiral(g, ctl, rounds=8):
     """Natro's nm_searchForE: walk a growing square (3, 3, 6, 6, 9, 9 ... tiles, turning 90 degrees after each
     leg) until the planter's prompt shows, then step back if we overran it."""
     from .tasks import _look
-    for i in range(1, 9):
+    for i in range(1, rounds + 1):
         for _ in range(2):
             for _ in range(3 * i):
                 g.walk(1, ["w"])

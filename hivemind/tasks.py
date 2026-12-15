@@ -217,10 +217,16 @@ def prompt_ok(text, words):
 
 def _look(g, ctl, words, tries=3):
     """The prompt banner's text if it names one of `words` (E prompt, or a red on-cooldown banner)."""
+    says = lambda t: any(w in t.lower() or len(w) > 6 and any(ocr.similar(p, w, 0.75) for p in t.lower().split()) for w in words)
     for _ in range(tries):
-        text = g.prompt_text() if g.e_key() else g.banner_text()
-        if text and any(w in text.lower() for w in words):
+        key = g.e_key()
+        text = g.prompt_text() if key else g.banner_text()
+        if text and says(text):
             return text
+        if key:  # a prompt is up, but not understood: another reader before walking on ("Harvest the Hydroponic Planter"
+            text = g.prompt_text(second=True)  # read as "Planter", and the search went past it; 2026-12-15)
+            if text and says(text):
+                return text
         ctl.sleep(0.25)
     return ""
 
