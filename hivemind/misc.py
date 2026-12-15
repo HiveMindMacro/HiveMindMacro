@@ -274,11 +274,27 @@ def find_cells(g, debug=None):
     return sorted(out)
 
 
-def _card_text(g, at):
-    """OCR of the open card from its X button down (name, rarity, bond, energy...). ~0.2 s."""
+def _card_text(g, at, paddle=False):
+    """OCR of the open card from its X button down (name, rarity, bond, energy...). ~0.2 s with Windows OCR;
+    paddle=True (~1.4 s on a busy PC) is for a card Windows' reading couldn't be parsed from."""
     k = g.h / 1009
     return [t for t, _ in ocr.read(g.shot(max(0, at[0] - 10), max(0, at[1] - 10), int(320 * k), int(340 * k)),
-                                   scale=2.5)]
+                                   scale=2.5, paddle=paddle)]
+
+
+def _card_lines(g, at):
+    """_card_text, read again when the first reading isn't a card: with Paddle (Text reading: Optimized), or with
+    Windows OCR (Text reading: Hive Mind; its own reader missed 2 of 50 bees in a hive picture, 2026-12-14)."""
+    lines = _card_text(g, at)
+    if read_bee_card(g, lines=lines):
+        return lines
+    if ocr.MODE() == "Optimized":
+        return _card_text(g, at, paddle=True)
+    if ocr.MODE() == "Hive Mind":
+        k = g.h / 1009
+        return [t for t, _ in ocr._windows(np.clip(g.shot(max(0, at[0] - 10), max(0, at[1] - 10), int(320 * k),
+                                                          int(340 * k)), 0, 255).astype(np.uint8), 2.5, False)]
+    return lines
 
 
 def _bond(lines):
@@ -312,7 +328,7 @@ def read_bee_card(g, at=None, lines=None):
     `lines`, those OCR lines are parsed instead of reading again."""
     if lines is None:
         if at:
-            lines = _card_text(g, at)
+            lines = _card_lines(g, at)
         else:
             lines = [t for t, _ in ocr.read(g.shot(g.w // 2 - 260, 0, 520, int(g.h * 0.65)), scale=1.5)]
     text = " | ".join(lines)
@@ -323,7 +339,10 @@ def read_bee_card(g, at=None, lines=None):
     # hive read 10 of 45 bees, 2026-12-11), so I/l/| count as 1 and O/o as 0 there.
     # A stray short line can sit between the name and "Bee" too: "x Rile | Speed: | Bee (Lvi IO)" (Riley Bee read as
     # empty in every run, 2026-12-11), so one short "| word |" chunk in between is allowed.
-    m = re.search(r"(\S+)\s*(?:\|\s*[^|]{1,12}?\s*)?(?:\|\s*)?Bee\s*\(\s*L\w{0,2}\s*([0-9IlOo|]{1,3})", text)
+    # The plain "Name Bee (Lvl" first: with the stray-chunk allowance first, a close button read as its own line
+    # ate the name ("X | Commander Bee (LVI 20)" -> "X Bee", slot 5 missed in every hive picture, 2026-12-14)
+    m = (re.search(r"([^\s|]*[A-Za-z][^\s|]*)\s*Bee\s*\(\s*L\w{0,2}\s*([0-9IlOo|]{1,3})", text)
+         or re.search(r"(\S+)\s*(?:\|\s*[^|]{1,12}?\s*)?(?:\|\s*)?Bee\s*\(\s*L\w{0,2}\s*([0-9IlOo|]{1,3})", text))
     if not m or not re.fullmatch(r"\d+", m.group(2).translate(_LEVEL_LOOKALIKE)):
         return None
     from .scan import bee_name
@@ -340,6 +359,58 @@ def read_bee_card(g, at=None, lines=None):
 
 # Click spots tried per cell, in order: the middle, then a little off it (a bee flying past blocks the click,
 # the balloon doesn't). The top cell of columns 2 and 4 sits half under the Make Honey banner: its lower half.
+
+
+DRIVES = ("Red", "White", "Blue", "Glitched")  # the drive icons beside the Digital Bee's card, top to bottom
+
+
+def drive_counts(img):
+    """{Red, White, Blue, Glitched: count} from the column of drive icons right of the Digital Bee's card, or {}
+    when any of the four wasn't read. The counts are YELLOW with a dark outline ("x3"), at the bottom right of each
+    icon (51 px apart at 1009 px tall). The line finders miss numbers this short in the whole column, so each one is
+    cut out, only its yellow kept (black on white), and read on its own in a few ways; the most-read number wins.
+    The mix was picked on 2026-12-14 from what read the game's own digits best."""
+    from collections import Counter
+    from . import paddle
+    try:
+        paddle.load()
+    except Exception:
+        return {}
+    a = np.clip(np.asarray(img)[..., :3], 0, 255).astype(np.uint8)
+    n = a.astype(int)
+    yellow = np.clip((n[..., :2].min(-1) - 140) / 90, 0, 1) * np.clip((170 - n[..., 2]) / 60, 0, 1)
+    clean = np.dstack([(255 - yellow * 255).astype(np.uint8)] * 3)
+    k, out = a.shape[0] / 280, {}
+    for i, drive in enumerate(DRIVES):
+        votes, yc = Counter(), 83.5 + 51.2 * i
+
+        def cut(src, half, zoom):
+            c = src[int((yc - half) * k):int((yc + half) * k), int(34 * k):int(88 * k)]
+            return np.asarray(Image.fromarray(c).resize((54 * zoom, 2 * half * zoom), Image.LANCZOS))
+        reads = [paddle.read(cut(clean, 11, z), 1) for z in (2, 3, 4)]
+        reads += [paddle.read(cut(a, 11, z), 1) for z in (3, 4)]
+        reads += [paddle.read(cut(clean, 11, 2), 1, own=True), paddle.read(cut(a, 11, 3), 1, own=True)]
+        reads += [paddle.read_whole(cut(clean, 14, z)) for z in (2, 3)]
+        for t, _ in (r for rs in reads for r in rs):
+            m = re.fullmatch(r"([xX×]?)\s*([0-9OoIl|]{1,3})", t.strip())
+            if m:  # with its x it's surely the whole number: counts double
+                votes[int(m.group(2).translate(str.maketrans("OoIl|", "00111")))] += 2 if m.group(1) else 1
+        if not votes:
+            return {}
+        out[drive] = votes.most_common(1)[0][0]
+    return out
+
+
+def read_drives(g, at):
+    """The Digital Bee's drive counts beside its open card (at = the card's X button), {} if unreadable."""
+    k = g.h / 1009
+    img = g.shot(int(at[0] + 290 * k), int(at[1] + 130 * k), int(115 * k), int(280 * k))
+    try:  # the last crop, to check where the icons sat if a reading is off
+        from .scan import folder
+        Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)[..., :3]).save(folder() / "digital_drives.png")
+    except Exception:
+        pass
+    return drive_counts(img)
 
 
 def hive_picture(g, ctl, bees_total=None):
@@ -395,19 +466,26 @@ def hive_picture(g, ctl, bees_total=None):
             continue  # no card: an empty or unbought slot
         # Did the card switch to this bee? Its bond number says (names alone skipped every second Buoyant
         # Bee: same type and level read the same; the card's picture changes anyway as its bars animate).
-        lines = _card_text(g, at)
+        lines = _card_lines(g, at)
         bond = _bond(lines)
         if bond is not None and bond == last:
             # Still the last bee: a late card, or an empty slot. One more look before deciding: a late card read
             # as empty here put the next slot's click onto this bee and shifted the rest (2026-12-11).
             ctl.sleep(0.3)
-            lines = _card_text(g, at)
+            lines = _card_lines(g, at)
             bond = _bond(lines)
         if bond is not None and bond == last:
+            ctl.log(f"Hive picture: slot {slot} still showed the last bee's card (bond {bond}): counted empty")
             continue  # unchanged: the click missed this cell, or it's empty
         card = read_bee_card(g, lines=lines)
+        if not card:
+            ctl.log(f"Hive picture: slot {slot}'s card wasn't readable: {' | '.join(lines)[:160]!r}")
         if card:
             card["gifted"] = card["gifted"] or bool(gifted_types.get(card["name"]))
+            if card["name"] == "Digital Bee":
+                card["drives"] = read_drives(g, at)
+                ctl.log("Digital Bee drives: " + (", ".join(f"{k} {v}" for k, v in card["drives"].items())
+                                                  if card["drives"] else "couldn't read them"))
             cells[slot] = card
             last = bond
 
@@ -446,6 +524,19 @@ def _star(d, sx, sy, R, fill, outline):
     d.polygon(pts, fill=fill, outline=outline)
 
 
+DRIVE_COL = {"Red": (229, 60, 60), "White": (238, 238, 238), "Blue": (74, 110, 255), "Glitched": (180, 140, 255)}
+
+
+def _drive(d, x, y, R, drive):
+    """A drive's disc, like its game icon: a coloured disc with a hole (the Glitched one in several colours)."""
+    box = [x - R, y - R, x + R, y + R]
+    d.ellipse(box, fill=DRIVE_COL[drive] + (255,))
+    if drive == "Glitched":
+        for a, c in ((-60, (235, 225, 40)), (60, (240, 110, 235)), (180, (130, 225, 235))):
+            d.pieslice(box, a, a + 120, fill=c + (255,))
+    d.ellipse([x - R * 0.3, y - R * 0.3, x + R * 0.3, y + R * 0.3], fill=(40, 26, 6, 255))
+
+
 def render_hive(cells):
     """The hive as a honeycomb (5 columns x 10, like the game): bee face, a rim in its rarity colour, a level
     badge and a star for gifted; a title bar with the counts and a Hive Mind watermark. Drawn at 2x and
@@ -459,7 +550,7 @@ def render_hive(cells):
     h = int(10.5 * r * 1.732) + head + foot
     img = Image.new("RGBA", (w, h), (24, 16, 5, 255))
     d = ImageDraw.Draw(img)
-    big, mid, small = _font(22 * S, True), _font(14 * S, True), _font(11 * S, True)
+    big, mid, small, tiny = (_font(n * S, True) for n in (22, 14, 11, 9))
     bees = [cells.get(s) or cells.get(str(s)) for s in range(1, 51)]
     bees = [b if b and b.get("name") else None for b in bees]  # {"empty": True} = an unbought slot
     n, gifted_n = sum(1 for b in bees if b), sum(1 for b in bees if b and b.get("gifted"))
@@ -488,12 +579,21 @@ def render_hive(cells):
             p = BEES / "faces" / f"{key}.png"
             p = p if p.exists() else BEES / f"{key}.png"
             icons[key] = Image.open(p).convert("RGBA").resize((46 * S, 46 * S), Image.LANCZOS) if p.exists() else None
-        if icons[key]:
+        drives = bee.get("drives")  # the Digital Bee's: a smaller face, its four drive counts under it
+        if icons[key] and drives:
+            img.alpha_composite(icons[key].resize((28 * S, 28 * S), Image.LANCZOS), (int(cx - 14 * S), int(cy - 34 * S)))
+        elif icons[key]:
             img.alpha_composite(icons[key], (int(cx - 23 * S), int(cy - 31 * S)))
         else:  # no picture for this bee: its name's initials instead of an empty cell
             d.text((cx, cy - 8 * S), "".join(p[0] for p in key.split())[:2].upper(), fill=(60, 38, 6, 255), font=big,
                    anchor="mm")
-        bx, by = cx, cy + 25 * S  # level badge
+        if drives:
+            d.rounded_rectangle([cx - 31 * S, cy - 5 * S, cx + 31 * S, cy + 17 * S], 5 * S, fill=(40, 26, 6, 235))
+            for j, k in enumerate(DRIVES):
+                x, y = cx + (-24 if j % 2 == 0 else 6) * S, cy + (0.5 + 11 * (j // 2)) * S
+                _drive(d, x, y, 4 * S, k)
+                d.text((x + 6 * S, y), str(drives.get(k, "?")), fill=(255, 235, 190, 255), font=tiny, anchor="lm")
+        bx, by = cx, cy + (27 if drives else 25) * S  # level badge
         d.rounded_rectangle([bx - 21 * S, by - 9 * S, bx + 21 * S, by + 9 * S], 8 * S, fill=(40, 26, 6, 235))
         d.text((bx, by), f"Lv {bee['level']}", fill=(255, 235, 190, 255), font=small, anchor="mm")
         if bee.get("gifted"):
@@ -505,11 +605,20 @@ def render_hive(cells):
     sx, top = comb_w + 6 * S, head + 14 * S
     d.rounded_rectangle([sx, top - 6 * S, w - 12 * S, h - foot - 6 * S], 12 * S, fill=(34, 23, 7, 255))
     rows = counts.most_common()
+    drives = next((b["drives"] for b in bees if b and b.get("drives")), None)
+    if drives:  # a line of drive counts right under the Digital Bee
+        rows.insert(next(i for i, (nm, _) in enumerate(rows) if nm == "Digital Bee") + 1, ("drives", 0))
     row_h = min(34 * S, (h - foot - top - 20 * S) / max(1, len(rows)))
     ic = int(min(26 * S, row_h - 4 * S))
     name_f = _font(int(min(14, row_h / S * 0.45)) * S, True)
     for i, (name, n_) in enumerate(rows):
         y = top + 6 * S + i * row_h + row_h / 2
+        if name == "drives":
+            for j, k in enumerate(DRIVES):
+                x = sx + 24 * S + ic + j * 46 * S
+                _drive(d, x, y - 3 * S, 6 * S, k)
+                d.text((x + 9 * S, y - 3 * S), str(drives.get(k, "?")), fill=(240, 225, 190, 255), font=small, anchor="lm")
+            continue
         key = name.replace(" Bee", "")
         if key not in icons:
             p = BEES / "faces" / f"{key}.png"

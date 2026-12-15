@@ -37,6 +37,7 @@ PRESETS = {  # Blue = the user's own setup (2026-12-06); Red/White are Natro's
               ("Sunflower", "Pineapple", "Spider", "Rose", "Blue Flower", "Strawberry", "Dandelion", "Bamboo",
                "Pine Tree", "Clover", "Cactus", "Pepper")),
 }
+FIELD_RECOVERY = 12 * 3600  # default rest for a field after a planter (setting planters.avoidHours; guides say ~48 h)
 PRESET_MIN = (80, 90, 90, 90, 40)  # Blue; the 5th (Invigorating) is off by default
 DEFAULT_ALLOW = ("Plastic", "Candy", "Blue Clay", "Red Clay", "Tacky", "Pesticide")  # Natro's defaults
 # Natro: nectar buff icon colours; the icon fills from the top, 38 px = 100%.
@@ -216,10 +217,13 @@ def _tooltip_time(box):
         shaped = _time_by_shapes(box)
     except Exception:
         shaped = None
-    for thr, zoom in ((225, 2), (225, 3), (200, 3), (240, 2), (170, 2)):
+    # the last try is Paddle's (Text reading: Optimized), only when Windows read no time at all
+    for thr, zoom, pad in ((225, 2, 0), (225, 3, 0), (200, 3, 0), (240, 2, 0), (170, 2, 0), (225, 2, 1)):
+        if pad and (votes or ocr.MODE() != "Optimized"):
+            break
         b = np.where(box[..., :3].min(-1) >= thr, 0, 255).astype(np.uint8)
         lines = [t for t, _ in ocr.read(np.pad(np.dstack([b] * 3), ((10, 10), (10, 10), (0, 0)), constant_values=255),
-                                        scale=zoom)]
+                                        scale=zoom, paddle=bool(pad))]
         text = text or " | ".join(lines)
         for line in reversed(lines):
             # an hour read as a look-alike letter ("a 51:56" for 8:51:56): only a lone letter right before mm:ss
@@ -381,15 +385,27 @@ def harvest_hours(row, ctl, now_pct=0.0, min_pct=80.0):
 def plan_auto(ctl, state, levels):
     """Next planters to place: [(slot, row, field, nectar)]. Nectars below their minimum come first (in priority
     order), then the lowest; for each, the allowed field + allowed planter pair that makes the most nectar.
-    Planter types and fields already in use are skipped, and the field used last time for that nectar is only
-    picked again if it's clearly better (planters grow slower in a field that was just used)."""
+    Planter types and fields already in use are skipped. Guides (bssmeta planters, Blue Hive Guide): never replant a
+    field back to back (Planters › Rest fields between planters, 12 h by default) and keep planters out of the fields you gather in (your bees sip
+    from them), so those are only picked when the nectar has no other field; among recently used ones, the oldest.
+    Above their minimums, nectars go by need: (1 - (% / 100) ** 0.7) weighted by priority (the nectar bonus
+    grows like (hours left / 24) ** 0.7, so a low nectar gains the most)."""
     pr, fields, allow = _priority(ctl), _allowed_fields(ctl), _allowed_planters(ctl)
     used_types = {e["type"] for e in state.get("planted", {}).values()}
     used_fields = {e["field"] for e in state.get("planted", {}).values()}
     est = {n: (levels.get(n) or 0) + sum(e.get("est", 0) for e in state.get("planted", {}).values()
                                             if e.get("nectar") == n) for n in NECTARS}
     order = [n for i, n in enumerate(pr) if est[n] < _min(ctl, n, i)]
-    order += sorted((n for n in pr if n not in order), key=lambda n: est[n])
+    need = {n: (1 - i * 0.1) * (1 - (min(100.0, est[n]) / 100) ** 0.7) for i, n in enumerate(pr)}
+    order += sorted((n for n in pr if n not in order), key=lambda n: -need[n])
+    now = time.time()
+    gathering = {ctl.cfg(f"gather.slot{k}.field") for k in (1, 2, 3) if ctl.cfg(f"gather.slot{k}.enabled")}
+    used_at = dict(state.get("fieldUsed", {}))
+    for n, f in state.get("last", {}).items():  # older state files only kept the last field per nectar
+        used_at.setdefault(f, now - 1)
+    rest = float(ctl.cfg("planters.avoidHours", FIELD_RECOVERY / 3600) or 0) * 3600 \
+        if ctl.cfg("planters.avoidRecent", True) else 0.0  # Planters › Rest fields between planters
+    recent = lambda f: max(0.0, rest - (now - used_at[f])) if f in used_at else 0.0  # rest left
     free = [s for s in range(1, int(ctl.cfg("planters.maxPlanters", 3)) + 1)
             if str(s) not in state.get("planted", {})]
     out = []
@@ -402,9 +418,9 @@ def plan_auto(ctl, state, levels):
                 continue
             for row in options(f):
                 if row["planter"] in allow and row["planter"] not in used_types:
-                    sc = score(row) * (0.9 if state.get("last", {}).get(nectar) == f else 1)
-                    if best is None or sc > best[0]:
-                        best = (sc, row, f)
+                    key = (f in gathering, recent(f), -score(row))  # smallest wins
+                    if best is None or key < best[0]:
+                        best = (key, row, f)
                     break  # options are best first: the first allowed one is this field's best
         if best:
             _, row, f = best
@@ -749,6 +765,7 @@ def run_due(g, ctl):
             state["owned"] = sorted(set(state.get("owned", [])) | {row["planter"]})  # for Auto-fill
             if nectar:
                 state["last"][nectar] = field
+            state.setdefault("fieldUsed", {})[field] = time.time()
             save(state)
 
         def refused(slot=slot):  # the game said no after the Yes: it isn't out after all

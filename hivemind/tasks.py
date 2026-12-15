@@ -134,7 +134,7 @@ COLLECT_CANNON = {
     # A lone {space} after the flight closes the glider = "tap space". "wait 0.1" after a turn before E: turning
     # time comes off the next wait, which would otherwise cut the E press to nothing.
     "gluedis": "cannon\ndown e\nwait 0.1\nup e\ndown w\nwait 1.17\nglide\nup w\nwait 6.75\n"
-               "w 18 w\nw 8.5 a\nw 3 a w\nwait 1.5",
+               "w 19.5 w\nw 8.5 a\nw 3 a w\nwait 1.5",  # W was 18: a little longer before the Gummy Bear (owner, 2026-12-14)
     "clock": _FIRE + "\ndown w a\nwait 1.5\nglide\nwait 8\nup w a\nw 15 s\nw 3.5 d\nw 2 d s\nw 1 s",
     "treatdis": _FIRE + "\ndown a\nwait 1.81\nglide\nwait 1.925\nup a\ntap space\nrot r 4\nwait 1.5",
     # Natro's last jump sends "{FwdKey down}" as plain text (a bug), so it jumps on the spot: kept as it works.

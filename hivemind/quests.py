@@ -2,8 +2,10 @@
 pollen colour, kill mobs), and walk to the quest giver to turn it in once every objective is done.
 
 Quest giver paths are Natro Macro's gtq paths (GPL-3.0, see NOTICE.md), walking versions."""
+import json
 import re
 import time
+from pathlib import Path
 
 from . import ocr, tasks, vision as V, win
 
@@ -89,15 +91,35 @@ def objective(line):
     return o
 
 
+# Words a quest objective starts with (the BSS wiki's Quests page, 2026-12-11: "Obtain 1 Red Drive" was glued onto
+# the line above). "Complete" only with a word after it: the log's own "Complete!" ends an objective.
 _VERB = re.compile(r"^\W*(c?ollect|catch|defeat|kill|use|pop|give|find|feed|craft|claim|talk|make|earn|"
-                   r"gather|plant|harvest|hatch|open|buy|travel|visit|donate|score|reach)\b", re.I)
+                   r"gather|plant|harvest|hatch|open|buy|travel|visit|donate|score|reach|discover|raise|obtain|"
+                   r"purchase|share|match|deliver|put|choose|discard|get|equip|grant|spawn|add|print|help|reroll|"
+                   r"complete(?=\s+\w))\b", re.I)
 
 
-# Givers Hive Mind doesn't run quests for, recognised only when a Player Snapshot reads the log (What Next?
-# says which quest of each line you're on)
+# Givers Hive Mind doesn't run quests for: shown in the Quests tab, and What Next? says which quest of each line
+# you're on
 OTHER_GIVERS = {"motherBear": "Mother Bear", "pandaBear": "Panda Bear", "scienceBear": "Science Bear",
                 "spiritBear": "Spirit Bear", "dapperBear": "Dapper Bear", "onett": "Onett", "stickBug": "Stick Bug",
-                "roboBear": "Robo Bear", "gummyBear": "Gummy Bear", "beeBear": "Bee Bear"}
+                "roboBear": "Robo Bear", "gummyBear": "Gummy Bear", "beeBear": "Bee Bear", "sunBear": "Sun Bear",
+                "bubbleBeeMan": "Bubble Bee Man"}
+# Story quests show in the log as just their title ("Subsidized Agriculture", no "Science Bear:" in front), so
+# whose they are comes from every giver's quest names (the BSS wiki's Quests page, 2026-12-11)
+QUEST_TITLES = json.loads((Path(__file__).parent / "data" / "quest_titles.json").read_text(encoding="utf-8"))
+
+
+def _title_giver(line, names):
+    """The giver whose quest is titled `line` (OCR typos allowed), among `names`; None if it's no known title."""
+    t = line.strip()
+    return next((k for k, titles in QUEST_TITLES.items() if k in names
+                 for title in titles if ocr.similar(t, title, 0.85) and len(_norm(t)) <= len(_norm(title)) + 3),
+                None)
+
+
+def _norm(s):
+    return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
 def parse(lines, all_givers=False, titles=None):
@@ -113,12 +135,13 @@ def parse(lines, all_givers=False, titles=None):
     for item in lines:
         line, kind = item if isinstance(item, tuple) else (item, None)
         giver = next((k for k, name in names.items() if ocr.similar(line.split(":")[0], name, 0.85)), None)
-        if kind == "h" or (kind is None and giver and not _VERB.match(line)):
-            cur = giver
+        titled = None if giver or _VERB.match(line) else _title_giver(line, names)
+        if kind == "h" or (kind is None and (giver or titled) and not _VERB.match(line)):
+            cur = giver or titled
             if cur:
                 out.setdefault(cur, [])
-                if titles is not None and ":" in line:
-                    titles[cur] = line.split(":", 1)[1].strip()
+                if titles is not None:
+                    titles[cur] = line.split(":", 1)[1].strip() if giver and ":" in line else line.strip()
             continue
         if not cur:
             continue
@@ -146,7 +169,7 @@ def read_log(g, ctl):
             if dy == 0:
                 break  # didn't move: the end of the log
             new_from = img.shape[0] - dy - 4  # only rows that scrolled into view are new
-        for t, (x, y, w, h) in ocr.read(img, scale=1.5):
+        for t, (x, y, w, h) in ocr.read(img, scale=1.5, paddle=True):  # Windows dropped digits: ".000.000 Goo"
             if y + h // 2 >= new_from:
                 lines.append((t, _kind(img, y + h // 2)))
         prev = img
@@ -232,7 +255,7 @@ def state(g, ctl, max_age=300):
     cached = getattr(g, "_quests", None)
     if cached and time.time() - cached[0] < max_age:
         return cached[1]
-    q = parse(read_log(g, ctl))
+    q = parse(read_log(g, ctl), all_givers=True)  # every giver for the Quests tab; runs only use the enabled ones
     g._quests = (time.time(), q)
     app = getattr(ctl, "app", None)
     if app:  # Quests tab: each objective with its progress
@@ -243,10 +266,10 @@ def state(g, ctl, max_age=300):
 def for_gui(q):
     """The Quests tab's objectives from a parsed quest log (a live read or the Player Snapshot's): giver, the
     objective's words, and its progress from the "164/292" at the end (done = full)."""
-    import re
+    names = {**{k: n for k, (n, _) in GIVERS.items()}, **OTHER_GIVERS}
     out = []
     for k, objs in (q or {}).items():
-        if k not in GIVERS:
+        if k not in names:
             continue
         for o in objs:
             text = o.get("text", "")
@@ -258,7 +281,7 @@ def for_gui(q):
             have = _num(m.group(1)) if m else 0
             if o.get("done") or not need:
                 have = need = said or need or 1
-            out.append({"giver": GIVERS[k][0], "giverKey": k, "text": words or text, "current": min(have, need),
+            out.append({"giver": names[k], "giverKey": k, "text": words or text, "current": min(have, need),
                         "required": need})
     return out
 

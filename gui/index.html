@@ -539,13 +539,13 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
 .wntree{position:relative;height:440px;border-radius:10px;background:var(--input);border:1px solid var(--line);overflow:hidden;cursor:grab;margin-top:10px}
 .wntree.drag{cursor:grabbing}
 .wntree svg{width:100%;height:100%;display:block}
-.wntree .lk{fill:none;stroke:var(--line2);stroke-width:1.4;transition:stroke .15s,stroke-width .15s}
+.wntree .lk{fill:none;stroke:color-mix(in srgb,var(--c,var(--line2)) 60%,transparent);stroke-width:1.7;transition:stroke .15s,stroke-width .15s}
 .wntree .lk.hi{stroke:var(--c);stroke-width:2.4}
 .wntree .nd{cursor:pointer}
 .wntree .nd text{fill:var(--text);font-size:11.5px;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 .wntree .nd text.sub{fill:var(--faint);font-size:10px}
-.wntree .lk{stroke-dasharray:1;stroke-dashoffset:1;animation:wndraw .6s cubic-bezier(.3,.7,.4,1) forwards}
-@keyframes wndraw{to{stroke-dashoffset:0}}
+.wntree .lk{animation:wnfade .6s ease-out backwards}  /* a fade, not a draw-in: lines never stay hidden if it doesn't run */
+@keyframes wnfade{from{opacity:0}}
 .wntree .in{animation:wnpop .38s cubic-bezier(.3,1.5,.5,1) backwards}
 .wntree .bub{transition:transform .18s cubic-bezier(.3,1.4,.5,1)}
 @keyframes wnpop{from{opacity:0;transform:scale(.35)}}
@@ -558,6 +558,7 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
 .wntree .now{fill:none;stroke:var(--good);stroke-width:2;animation:wnpulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes wnpulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
 .wnzoom{position:absolute;right:8px;top:8px;display:flex;gap:4px}
+.wnback{position:absolute;left:8px;top:8px}
 .wnzoom .btn{width:28px;padding:0;justify-content:center}
 .wnhelp{position:absolute;left:10px;bottom:8px;color:var(--faint);font-size:10.5px;pointer-events:none}
 .wnlist{list-style:none;margin-top:6px}
@@ -769,6 +770,7 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
       <div class="card mt"><div class="ch" data-i="spark"><h3>Map</h3><div class="r">Bigger dot = higher priority · ring = how close you are · <span style="color:var(--good)">pulse</span> = do it now</div></div>
         <div class="wntree" id="wnTree"><svg id="wnSvg" role="img" aria-label="Tree of recommendations by category"></svg>
           <div class="wnzoom"><button class="btn sm ghost" id="wnZin" aria-label="Zoom in">+</button><button class="btn sm ghost" id="wnZout" aria-label="Zoom out">−</button><button class="btn sm ghost" id="wnZfit" aria-label="Fit to view">⤢</button></div>
+          <button class="btn sm wnback" id="wnBack" type="button" hidden>← Back to everything</button>
           <div class="wnhelp">Drag to move · wheel to zoom · click a bubble for details · ⤢ fits it again</div></div></div>
     </section>
 
@@ -910,6 +912,9 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
           <div class="row"><span class="lbl">Frames captured</span><span class="bign" id="vFrames">0</span></div>
           <div class="prow"><button class="btn sm" id="openDs" data-i="folder">Open dataset folder</button></div></div>
       </div>
+      <div class="card ai-card mt"><div class="ch" data-i="list"><h3>Text reading</h3><div class="r">Which reader reads the game's text, and screenshots for training Hive Mind's own</div></div><div id="vText"></div>
+        <p class="hint">Record menus: press it, then open menus yourself in Roblox (bee cards, Inventory, Bees, Quests, shops, Settings, tooltips). Only pictures that changed are kept. <b>F5</b> stops it. Saved to settings/captures/&lt;date&gt;/menus.</p>
+        <div class="prow"><button class="btn sm" id="recMenus" data-i="import">Record menus</button></div></div>
       <div class="card ai-card mt"><div class="ch" data-i="target"><h3>Recapture templates</h3><div class="r">Use after a Roblox update changes how something looks</div></div>
         <div class="rcp" id="rcp"></div></div>
     </section>
@@ -1229,6 +1234,8 @@ fill('plHarvest', R('Harvest', SEG('planters.harvestRule', ['Full grown','Every 
   R('Every (hours)', NUM('planters.harvestHours', 2, 1, 24)).replace('class="row"', 'class="row" data-needs="planters.harvestRule=Every X hours"') +
   R('Offline Voucher redeemed', TG('planters.offlineVoucher', false), 'Planters grow while you are offline too (up to 24 h). Found by itself when the Sticker Book shows the voucher faded (redeemed).') +
   R('Max planters', NUM('planters.maxPlanters', 3, 1, 3)) +
+  R('Rest fields between planters', TG('planters.avoidRecent', true), 'Auto-nectar: don\'t plant in a field that had a planter recently (guides: a field needs time to recover, ~48 h for full growth). It still uses one if the nectar has no other field.') +
+  R('Rest for (hours)', NUM('planters.avoidHours', 12, 1, 48)).replace('class="row"', 'class="row" data-needs="planters.avoidRecent"') +
   R('Pick up loot', TG('planters.gatherLoot', true), 'Walks a small square around the planter after harvesting to grab its tokens.') +
   R('Convert full bag first', TG('planters.convertFull', false), 'If your bag is nearly full when a planter is due, make honey at the hive before going to harvest (so the loot fits).'));
 fill('plAllow', PTYPES.map(t => { const k = 'planters.allow.' + t; return `<span class="chip"><input type="checkbox" id="${kid(k)}" data-key="${k}"${PDEFAULT.includes(t) ? ' checked' : ''}><label for="${kid(k)}">${t}${ONE_TIME.includes(t) ? ' (one-time)' : ''}</label></span>`; }).join(''));
@@ -1262,6 +1269,8 @@ fill('vSet', ITEM('vision.enabled', 'Enable vision', 'vision', 1) +
   R('Confidence', RNG('vision.confidence', 0.5, 0.1, 0.95, 0.05), 'Detections below this score are ignored.') +
   ITEM('vision.tokenTargeting', 'Token targeting', 'target', 0, 'Experimental'));
 fill('vData', ITEM('vision.capture', 'Capture training frames', 'import', 0) + R('Capture every', SEL('vision.captureEvery', ['1s','2s','5s','10s'], '2s')));
+fill('vText', R('Record every', SEL('vision.recordEvery', ['0.5s','1s','2s','5s'], '1s'), 'How often Record menus takes a screenshot.') +
+  R('Text reading', SEG('vision.ocr', ['Windows','Optimized','Paddle','Hive Mind','Compare'], 'Windows', 'Text reading engine'), 'Windows: Windows OCR for everything (fastest). Optimized: Windows OCR, plus Paddle where Windows gets it wrong (quest log, player usernames) or can\'t read it (bee cards, honey, planter timers). Paddle: Paddle for everything. Hive Mind: Hive Mind\'s own line finder and reader for everything (about Windows speed, no Paddle), trained on your BSS screenshots and checked text. Compare: reads everything with all three, acts on Windows, and saves the crops where they differ to settings/ocr_compare.'));
 fill('rcp', [['convert','Make Honey prompt','hive'],['eButton','E button','button'],['fire_yellow','Yellow cannon prompt','target'],['shiftlock','Shift lock icon','button'],['beecard_x','Bee card X','button']].map(([k, n, i]) => `<button type="button" data-rcp="${k}">${ic(i, 's')}${n}</button>`).join(''));
 
 /* ---------- build: settings ---------- */
@@ -1486,6 +1495,7 @@ $('#dTest').addEventListener('click', () => { const r = call('send_discord_test'
 /* ---------- vision ---------- */
 $('#pickModel').addEventListener('click', async () => { const r = call('pick_model'); if (!r) return toast('Choosing a model file needs the backend.', 'ai'); const p = await r; if (p) { const s = $('#k-vision-model'); writeEl(s, p); s.dispatchEvent(new Event('change', { bubbles: true })); } });
 $('#openDs').addEventListener('click', () => { if (!call('open_dataset_folder')) toast('Mock mode: the dataset folder opens when the backend is running.', 'ai'); });
+$('#recMenus').addEventListener('click', async () => { const r = call('record_menus'); if (!r) return toast('Mock mode: recording needs the Hive Mind backend.', 'ai'); const res = await r; if (res && res.msg) toast(res.msg, 'ai'); });
 window.setFramesCaptured = n => { $('#vFrames').textContent = Number(n || 0).toLocaleString(); };
 $('#rcp').addEventListener('click', e => { const b = e.target.closest('[data-rcp]'); if (!b) return; if (!call('start_recapture', b.dataset.rcp)) toast('Recapturing needs the Hive Mind backend.', 'ai'); });
 
@@ -2187,6 +2197,7 @@ function wnShow(d) {
   $('#wnCats').innerHTML = [{ id: 'all', name: 'All', color: 'var(--acc)' }, ...d.cats].map(c =>
     `<button class="wnchip" data-c="${c.id}" style="--c:${c.color}" aria-pressed="${WN.cat === c.id}"><i></i>${wnEsc(c.name)} <small>${n(c.id)}</small></button>`).join('');
   wnTargets(d);
+  $('#wnBack').hidden = WN.cat === 'all';  // after opening a "+N more" (or a category chip): one click back
   wnTree(); wnList(); wnFit();
 }
 window.wnShown = () => WN.data && wnFit();
@@ -2194,6 +2205,7 @@ const WN_GLYPH = { do: 'ok', gear: 'shield', amulets: 'spark', hive: 'hive', gif
 window.wnShow = wnShow;  // also lets the GUI preview be filled with test data
 $('#wnCats').addEventListener('click', e => { const b = e.target.closest('.wnchip'); if (!b) return; WN.cat = b.dataset.c; wnShow(WN.data); });
 $('#wnGo').onclick = wnLoad;
+$('#wnBack').onclick = () => { WN.cat = 'all'; wnShow(WN.data); };
 
 /* ---------- Inventory tab ---------- */
 const INV = { data: null, kind: 'All' };
@@ -2249,21 +2261,29 @@ async function wnIgnore(id, on) {  // per profile; the backend re-ranks (in a ge
   await r; toast(on ? 'Ignored: the next step moves up. Bring it back with ↺.' : 'Brought back.', 'ok'); wnLoad();
 }
 $('#wnList').addEventListener('keydown', e => { const li = e.target.closest('li[data-id]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); wnDetail(wnFind(li.dataset.id)); } });
-// Tree: you -> categories -> recommendations (-> their steps). Tidy layout: leaves stacked, parents centred on their kids.
+// Map: a web: you in the middle -> categories around you -> their recommendations (-> their steps) further out.
 function wnTree() {
   const d = WN.data, svg = $('#wnSvg'), items = wnShownItems();
   const cats = d.cats.filter(c => items.some(i => i.cat === c.id));
-  // you -> categories -> each recommendation, whose later steps run left to right after it (do this, then that)
   const root = { id: '_root', title: d.stage.name, kind: 'root', kids: cats.map(c => ({ id: '_c_' + c.id, title: c.name, kind: 'cat', cat: c.id,
     kids: (l => (WN.cat === 'all' && l.length > 4 ? l.slice(0, 4).concat({ id: '_more_' + c.id, kind: 'more', cat: c.id, title: `+${l.length - 4} more`, kids: [] }) : l))(
       items.filter(i => i.cat === c.id).map(i => ({ ...i, kind: 'item', kids: [], chain: (i.children || []).map(k => ({ ...k, cat: i.cat, kind: 'item', kids: [] })) }))) })) };
   // ("All" shows each category's top 4; "+N more" opens that category, so the map stays readable)
-  let y = 0; const ROW = 44, X = [0, 190, 420], STEP = 290;
-  (function lay(n, dep) { n.x = X[dep]; const k = WN.closed.has(n.id) ? [] : n.kids || [];
-    if (k.length) { k.forEach(c => lay(c, dep + 1)); n.y = (k[0].y + k[k.length - 1].y) / 2; } else { n.y = y; y += ROW; }
-    (n.chain || []).forEach((c, j) => { c.x = n.x + (j + 1) * STEP; c.y = n.y; });
-    if (dep === 1) y += 26;  // room for the category's name between categories
-    n.shownKids = k; })(root, 0);
+  // Web (owner 2026-12-14): your stage in the middle, categories around it, each category's steps fanned out
+  // beyond it inside its own slice of the circle (a slice as wide as its number of steps), later steps further out.
+  const cs = root.kids; cs.forEach(c => { c.shownKids = WN.closed.has(c.id) ? [] : c.kids; c.shownKids.forEach(it => { it.shownKids = []; }); });
+  const total = cs.reduce((t, c) => t + Math.max(1.5, c.shownKids.length), 0) || 1;
+  const R1 = Math.max(170, cs.length * 34), R2 = Math.max(R1 + 170, total * 36 / (2 * Math.PI)), STEP = 250;
+  const at = (n, a, rad) => { n.a = a; n.x = Math.cos(a) * rad; n.y = Math.sin(a) * rad; };
+  root.x = root.y = 0; root.shownKids = cs;
+  let ang = -Math.PI / 2;
+  cs.forEach(c => { const share = Math.max(1.5, c.shownKids.length) / total * 2 * Math.PI;
+    at(c, ang + share / 2, R1);
+    c.shownKids.forEach((it, j) => { at(it, ang + share * (j + 0.5) / c.shownKids.length, R2);
+      (it.chain || []).forEach((k, m) => at(k, it.a, R2 + (m + 1) * STEP)); });
+    ang += share; });
+  const outer = R2 + STEP * Math.max(0, ...cs.flatMap(c => c.shownKids.map(it => (it.chain || []).length))) + 230;
+  const y = outer * 2;
   const links = [], nodes = [];
   (function walk(n, par) { nodes.push(n); if (par) links.push([par, n]);
     let prev = n; (n.chain || []).forEach(c => { nodes.push(c); links.push([prev, c, 'step']); prev = c; });
@@ -2277,22 +2297,37 @@ function wnTree() {
     const g = n.kind === 'root' ? 'hive' : n.glyph || WN_GLYPH[n.cat] || 'info', s = r * 1.15;
     return `<svg x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" viewBox="0 0 24 24" class="gly">${I[g] || I.info}</svg>`; };
   let order = 0; const delay = () => Math.min(order++ * 22, 700);  // staggered pop-in, capped so big trees don't drag
-  const lk = links.map(([a, b, kind]) => `<path class="lk${kind ? ' step' : ''}" pathLength="1" data-to="${wnEsc(b.id)}" style="--c:${col(b)};animation-delay:${Math.min(links.length * 8, 300)}ms" d="M${a.x + R(a)},${a.y} C${(a.x + b.x) / 2},${a.y} ${(a.x + b.x) / 2},${b.y} ${b.x - R(b)},${b.y}"/>`).join('');
+  const path = (a, b) => { const ra = Math.hypot(a.x, a.y), rb = Math.hypot(b.x, b.y), m = (ra + rb) / 2;
+    const ba = b.a ?? 0, cx = ra ? Math.cos(ba) * m : (a.x + b.x) / 2, cy = ra ? Math.sin(ba) * m : (a.y + b.y) / 2;
+    const u = Math.hypot(b.x - cx, b.y - cy) || 1;  // stop at the edge of b's dot
+    return `M${a.x},${a.y} Q${cx},${cy} ${b.x - (b.x - cx) / u * R(b)},${b.y - (b.y - cy) / u * R(b)}`; };
+  const lk = links.map(([a, b, kind]) => `<path class="lk${kind ? ' step' : ''}" pathLength="1" data-to="${wnEsc(b.id)}" style="--c:${col(b)};animation-delay:${Math.min(links.length * 8, 300)}ms" d="${path(a, b)}"/>`).join('');
   const nd = nodes.map(n => { const r = R(n), c = col(n);
     const ring = n.progress == null ? '' : `<circle r="${r + 4}" fill="none" stroke="var(--line)" stroke-width="1"/>`
       + `<circle class="ring" r="${r + 4}" stroke="${c}" pathLength="100" stroke-dasharray="${Math.round(n.progress * 100)} 100" transform="rotate(-90)"/>`;
-    const lab = n.kind === 'item' ? (n.title.length > 38 ? n.title.slice(0, 36) + '…' : n.title) : n.title;
+    const lab = n.kind === 'item' ? (n.title.length > 34 ? n.title.slice(0, 32) + '…' : n.title) : n.title;
     const sub = n.kind === 'item' ? (n.progressText || '') : n.kind === 'cat' ? `${(n.kids || []).length}${WN.closed.has(n.id) ? ' · folded' : ''}` : (d.hive || '');
     return `<g class="nd${n.ignored ? ' ign' : ''}" data-id="${wnEsc(n.id)}" data-kind="${n.kind}" data-cat="${n.cat || ''}" transform="translate(${n.x},${n.y})"><g class="in" style="animation-delay:${delay()}ms;--c:${c}"><g class="bub">${ring}`
       + (n.now ? `<circle class="now" r="${r}" />` : '')
       + `<circle class="dotc" r="${r}" fill="${c}" fill-opacity="${n.kind === 'item' ? .16 + (n.prio || 0) / 500 : .25}" stroke="${c}" stroke-width="${n.kind === 'item' ? 1.5 : 2}"/>`
       + face(n, r) + '</g>'
-      + (n.kind === 'more' ? `<text x="${r + 9}" y="4" class="sub" style="font-size:11px">${wnEsc(n.title)} · open</text>` : n.kind === 'item' ? `<text x="${r + 9}" y="-1">${wnEsc(lab)}</text><text class="sub" x="${r + 9}" y="12">${wnEsc(sub.length > 44 ? sub.slice(0, 42) + '…' : sub)}</text>`
+      + (n.kind === 'more' ? wnSpoke(n, r, `<tspan class="sub" style="font-size:11px">${wnEsc(n.title)} · open</tspan>`, '') : n.kind === 'item' ? wnSpoke(n, r, `<tspan x="0" dy="-1">${wnEsc(lab)}</tspan>`, sub.length > 40 ? sub.slice(0, 38) + '…' : sub)
         : `<text x="0" y="${-r - 7}" text-anchor="middle" style="font-weight:700">${wnEsc(lab)}</text><text class="sub" x="0" y="${r + 15}" text-anchor="middle">${wnEsc(sub)}</text>`)
+      + (n.kind === 'cat' && n.cat === 'hive' && d.drives ? wnDrives(d.drives, r) : '')
       + `<title>${wnEsc(n.title)}${n.why ? '\n' + wnEsc(n.why) : n.kind === 'cat' ? '\nClick to fold or open' : ''}</title></g></g>`; }).join('');
   svg.innerHTML = `<g id="wnG">${lk}${nd}</g>`;
-  $('#wnTree').style.height = Math.round(Math.min(820, Math.max(440, y * 0.7 + 70))) + 'px';  // taller for big trees, so labels stay readable
+  $('#wnTree').style.height = Math.round(Math.min(820, Math.max(560, y * 0.5))) + 'px';  // the web needs room  // taller for big trees, so labels stay readable
   wnView();
+}
+// Digital Bee drive counts beside the Hive bees dot (from the hive picture; owner 2026-12-14)
+const WN_DRIVE = { Red: '#e5484d', White: '#eeeeee', Blue: '#4a7dff', Glitched: '#b48cff' };
+const wnDrives = (dr, r) => Object.entries(WN_DRIVE).map(([k, c], i) => `<g transform="translate(${r + 12 + i * 46},-9)"><rect width="42" height="18" rx="9" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-opacity=".7"/>`
+  + `<circle cx="9" cy="9" r="4" fill="${c}"/><text x="17" y="13" style="font-size:10.5px;font-weight:700">${wnEsc(dr[k] ?? '?')}</text><title>${k} Drives: ${wnEsc(dr[k] ?? '?')}</title></g>`).join('');
+// A label along a node's spoke: outward from the dot, flipped on the left half so it never reads upside down
+function wnSpoke(n, r, main, sub) {
+  const deg = (n.a || 0) * 180 / Math.PI, left = Math.cos(n.a || 0) < 0, x = left ? -(r + 8) : r + 8, anc = left ? 'end' : 'start';
+  return `<g transform="rotate(${left ? deg + 180 : deg})"><text x="${x}" y="-1" text-anchor="${anc}">${main.replace('x="0"', `x="${x}"`)}</text>`
+    + (sub ? `<text class="sub" x="${x}" y="12" text-anchor="${anc}">${wnEsc(sub)}</text>` : '') + '</g>';
 }
 function wnView() { const v = WN.view, g = $('#wnG'); if (g) g.setAttribute('transform', `translate(${v.x},${v.y}) scale(${v.k})`); }
 let wnAnim = 0;  // glide the map to a new view (buttons, fit): one rAF loop, ~220 ms, eased
@@ -2307,8 +2342,9 @@ function wnFit(glide) {
   // never below 0.85: shrunk to fit, the labels were unreadable (owner, 2026-12-09); a wide map starts at its left
   const k = Math.min(1.2, Math.max(0.85, (box.clientWidth - 40) / b.width));
   const tall = b.height * k > box.clientHeight - 50, wide = b.width * k > box.clientWidth - 40;
-  const to = { k, x: wide ? 20 - b.x * k : (box.clientWidth - b.width * k) / 2 - b.x * k,
-               y: tall ? 30 - b.y * k : (box.clientHeight - b.height * k) / 2 - b.y * k };
+  // the web grows from your stage at (0, 0): when it doesn't fit, keep that in the middle and drag out from it
+  const to = { k, x: wide ? box.clientWidth / 2 : (box.clientWidth - b.width * k) / 2 - b.x * k,
+               y: tall ? box.clientHeight / 2 : (box.clientHeight - b.height * k) / 2 - b.y * k };
   if (glide) wnGlide(to); else { WN.view = to; wnView(); }
 }
 const wnZoom = (f, cx, cy, glide) => { const v = WN.view, box = $('#wnTree'); cx = cx == null ? box.clientWidth / 2 : cx; cy = cy == null ? box.clientHeight / 2 : cy;
@@ -2316,7 +2352,7 @@ const wnZoom = (f, cx, cy, glide) => { const v = WN.view, box = $('#wnTree'); cx
 $('#wnZin').onclick = () => wnZoom(1.3, null, null, true); $('#wnZout').onclick = () => wnZoom(0.77, null, null, true); $('#wnZfit').onclick = () => wnFit(true);
 $('#wnTree').addEventListener('wheel', e => { e.preventDefault(); const r = $('#wnTree').getBoundingClientRect(); wnZoom(e.deltaY < 0 ? 1.12 : 0.89, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 let wnDrag = null;
-$('#wnTree').addEventListener('pointerdown', e => { if (e.target.closest('.wnzoom')) return; wnDrag = { x: e.clientX, y: e.clientY, vx: WN.view.x, vy: WN.view.y, moved: false }; });
+$('#wnTree').addEventListener('pointerdown', e => { if (e.target.closest('.wnzoom, .wnback')) return; wnDrag = { x: e.clientX, y: e.clientY, vx: WN.view.x, vy: WN.view.y, moved: false }; });
 window.addEventListener('pointermove', e => { if (!wnDrag) return; const dx = e.clientX - wnDrag.x, dy = e.clientY - wnDrag.y;
   if (Math.abs(dx) + Math.abs(dy) > 4) { wnDrag.moved = true; $('#wnTree').classList.add('drag'); } WN.view.x = wnDrag.vx + dx; WN.view.y = wnDrag.vy + dy; if (wnDrag.moved) wnView(); });
 window.addEventListener('pointerup', e => { const d = wnDrag; wnDrag = null; $('#wnTree').classList.remove('drag'); if (!d || d.moved) return;
@@ -2332,6 +2368,8 @@ function wnDetail(i) {
   if (!i) return;
   const bar = (p, cls = 'p') => `<div class="wnbar ${cls}"><i style="width:${Math.round(Math.min(1, p) * 100)}%"></i></div>`;
   let h = `<p class="why">${wnEsc(i.why)}</p>`;
+  if ((i.uses || []).length) h += '<h4>Needed for</h4><table class="need">' + i.uses.map(u => { const r = u.need ? (u.have || 0) / u.need : 1, st = wnSt(r);
+    return `<tr class="${st}"><td>${wnPic(u.icon)}${wnEsc(u.name)}</td><td class="num-t">needs <b>${wnNum(u.need)}</b> · you have <span class="st ${st}">${wnNum(u.have)}</span></td><td>${bar(r, st)}</td></tr>`; }).join('') + '</table>';
   if (i.progress != null) h += `<p><b>How close you are:</b> <span class="st ${wnSt(i.progress)}">${wnEsc(i.progressText || Math.round(i.progress * 100) + '%')}</span></p>${bar(i.progress, wnSt(i.progress))}`;
   if (i.tree) h += '<h4>What it takes</h4>' + wnTreeHtml(i.tree);
   else if ((i.needs || []).length) h += '<h4>What you need</h4><table class="need">' + i.needs.map(n => { const r = n.need ? (n.have || 0) / n.need : 1, st = wnSt(r);

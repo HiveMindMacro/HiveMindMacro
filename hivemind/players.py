@@ -36,7 +36,7 @@ def _fill_missed_usernames(img, lines):
             continue
         bw = np.where(strip >= 120, 0, 255).astype(np.uint8)
         rgb = np.pad(np.dstack([bw] * 3), ((8, 8), (8, 8), (0, 0)), constant_values=255)
-        got = " ".join(tt for tt, _ in ocr.read(rgb, scale=3)).replace(" ", "")
+        got = " ".join(tt for tt, _ in ocr.read(rgb, scale=3, paddle=True)).replace(" ", "")
         if got and not got.startswith("@"):
             got = "@" + got.lstrip("©®")
         if NAME.fullmatch(got.replace("-", "_")):
@@ -62,7 +62,7 @@ def player_list(g, ctl):
         for _ in range(4):  # 16 players at most: a few scrolls cover the list
             img = _menu_crop(g)
             pngs.append(V.to_png(img))
-            lines = ocr.read(img, scale=2)
+            lines = ocr.read(img, scale=2, paddle=True)  # usernames: Paddle tells l from 1 better
             # only the rows under "In this server" (the tab bar above has a gear icon OCR reads as "@")
             top = next((b[1] for t, b in lines if "server" in t.lower()), -1)
             lines = [(t, b) for t, b in lines if b[1] > top]
@@ -202,6 +202,8 @@ def hive_owners(g, ctl, usernames, own=None, shots=None):
 
     def read_pad(here):
         text = g.prompt_text() if g.e_key() else g.banner_text()
+        if re.search(r"trade|reques", text, re.I):  # a name to read: once more with Paddle ("loveaxe11070")
+            text = (g.prompt_text(paddle=True) if g.e_key() else g.banner_text(paddle=True)) or text
         u = pad_owner(text, usernames)
         if text and "honey" not in text.lower():
             ctl.log(f"Hive walk {here:+.1f} tiles: read {text!r} -> {u}")

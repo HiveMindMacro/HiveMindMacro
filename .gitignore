@@ -19,6 +19,10 @@
 /models/*
 !/models/tokens_hivemind.onnx
 !/models/field_hivemind.onnx
+!/models/PP-OCRv6_det_small.onnx
+!/models/PP-OCRv6_rec_small_en.onnx
+!/models/bss_rec.onnx
+!/models/bss_det.onnx
 __pycache__/
 hivemind/data/gifted.json
 hivemind/data/bees/faces/gifted.json

@@ -126,7 +126,9 @@ TO_HIVE = {
     "Pine Tree": "w 31 w\nw 75 d hops4\nrot l 4\nwait 0.05\nw 20 w\nw 3 w a\nw 18 w\nw 6 w d\nw 10 d\nw 2 a\ndown w\ngo 6\njump 0.2\ngo 108\nup w\n" + HOME,
     "Pumpkin": "w 9 d\nrot l 4\nw 9 s\ndown s a\nwait 2\njump 0.2\nwait 2\nup s a\nw 36 w\nw 4.5 w d\nw 4.5 w a\nw 27 w\nw 3 w a\nw 85.5 w\n" + HOME,
     "Rose": "w 12 w\nw 20 a\nw 8 d\nrot l 2\nw 35 a\nw 41 w\nw 9 a\nw 28 w\nw 8 a\nw 6 w a\nw 6 w\nw 3 s\nw 35 d\nw 1.2 s",
-    "Mountain Top": "w 3 s\nw 1 a\n" * 15 + "w 36 w d\nw 100 w\nw 32 d\nw 37 w\n" + HOME,
+    # after gliding off the mountain (the 100-tile leg) no more glide hops: they bounced off the back wall and
+    # went too far (owner, 2026-12-14)
+    "Mountain Top": "w 3 s\nw 1 a\n" * 15 + "w 36 w d\nw 100 w\nw 32 d hops0\nw 37 w hops0\nw 2 s\nw 35 d hops0\nw 1.2 s",
     "Coconut": "w 20.25 d\ndown s\ngo 22.5\njump 0.05\ngo 31.5\nup s\nw 33.75 a\nw 13.5 w\nw 3 s\nw 10 d\nw 1.2 s",
     "Pepper": "w 42 d\nrot l 4\nw 45 w\nw 50 a\nw 49 w\nrot r 2\nw 13.5 w\nw 3 s\nw 10 d\nw 1.2 s",
 }
@@ -409,9 +411,10 @@ class Game:
         # The whole top band rather than the box at offset(): a wrong bar-height guess can't shift it away.
         return ocr.bar_number(self.shot(self.w // 2 - 242, 0, 222, 80))
 
-    def prompt_text(self):
+    def prompt_text(self, paddle=False):
         """What the E prompt says ("Make Honey", "Claim Hive", "Fire the Red Cannon"...), read with OCR;
-        "" if there's no E prompt. The banner sits under the top bar, so the band below it is read."""
+        "" if there's no E prompt. The banner sits under the top bar, so the band below it is read.
+        paddle=True: read with the Text reading setting (slower; for usernames)."""
         from . import ocr
         img = self.shot(self.w // 2 - 250, 0, 500, 200)
         hit = V.find(img, "e_button", 2)
@@ -420,15 +423,15 @@ class Game:
         x, y = hit
         # Lettering starts ~84px right of the key. 75px tall: long prompts wrap onto a 2nd line ("Use the Blue
         # Field" / "Booster"), which a 50px band cut off, so the booster was never recognised (2026-12-07).
-        lines = ocr.read(img[max(0, y - 4):y + 75, x + 74:], scale=2)
+        lines = ocr.read(img[max(0, y - 4):y + 75, x + 74:], scale=2, paddle=paddle)
         return " ".join(t for t, _ in lines).strip()
 
-    def banner_text(self):
+    def banner_text(self, paddle=False):
         """OCR of the prompt banner area under the top bar, E key or not. A machine on cooldown shows its
         banner in red with the time left and no E key, e.g. "Use the Wealth Clock (53:41)"."""
         from . import ocr
         img = self.shot(self.w // 2 - 300, self.offset() + 28, 600, 70)
-        return " ".join(t for t, _ in ocr.read(img, scale=2)).strip()
+        return " ".join(t for t, _ in ocr.read(img, scale=2, paddle=paddle)).strip()
 
     def prompt_is(self, *targets):
         """True if the E prompt reads like one of targets (loose match: OCR may get a letter wrong)."""

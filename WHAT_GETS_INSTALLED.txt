@@ -36,7 +36,8 @@ winrt-Windows.Media.Ocr (and the other winrt-Windows.* packages)
 onnxruntime-directml
     Runs Hive Mind's two small AI models (models/ folder) on your graphics card through DirectX:
     one spots duped tokens for "Zephyr: Duped", one outlines the field you're gathering in. They
-    run on your PC; nothing is sent online.
+    run on your PC; nothing is sent online. It also runs the optional PaddleOCR text reader
+    and Hive Mind's own text reader (Vision / AI > Text reading) on your processor.
 
 pip may also add a few helper packages these need (for example "typing_extensions", "proxy_tools",
 "bottle"). They come with the packages above.

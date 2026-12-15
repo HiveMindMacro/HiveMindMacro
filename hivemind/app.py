@@ -72,6 +72,8 @@ class Macro:
         # Set by a real stop (F5, Stop, ?stop), never by a quiet one: Discord commands that run outside the macro
         # (?rejoin, ?players) watch it, so F5 stops them at once too (owner, 2026-12-09)
         self.cancel_ev = threading.Event()
+        self.rec_stop = threading.Event()  # Vision > Record menus runs while this is clear; any stop sets it
+        self.rec_stop.set()
         self.run_ev = threading.Event()
         self.run_ev.set()
         self.state = "idle"
@@ -162,6 +164,7 @@ class Macro:
         self.phases = []      # [(time, gather|convert|other)]
         self.split, self._split_at = {}, None  # Dashboard time split, seconds by kind (split_kind)
         self.bag_hist = []    # [(time, backpack %)] from the monitor
+        self.fills = []       # gather trips for the fill diagnosis (record_fill)
         self.nectar = {}
         self.stats = {k: 0 for _, k in COUNT_LOGS}
         self.stats_at_report = dict(self.stats)
@@ -196,6 +199,34 @@ class Macro:
                               "nectar": self.nectar, "planters": planters.status(), "stats": stats,
                               "stats_hour": hour})
 
+    def record_fill(self, slot, field, t0, why):
+        """One gather trip for the fill diagnosis (optimize.fill_diagnosis): only trips that ended on a full bag
+        or the time limit count (quests/interrupts don't). Kept in settings/fills.jsonl for What Next?."""
+        full = str(why).startswith("Backpack")
+        if not full and "minutes up" not in str(why):
+            return
+        t = {"time": round(time.time()), "field": field, "min": round((time.time() - t0) / 60, 2), "full": full,
+             "until": int(self.cfg(f"gather.slot{slot}.untilBag", 95) or 95),
+             "max": float(self.cfg(f"gather.slot{slot}.maxMinutes", 15) or 15)}
+        self.fills.append(t)
+        try:
+            with (SETTINGS / "fills.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps(t) + "\n")
+        except OSError:
+            pass
+
+    def fill_text(self, a, b):
+        """The fill diagnosis line and the convert share for the hour between times a and b ("" when unknown)."""
+        from . import optimize, report
+        d = optimize.fill_diagnosis([t for t in self.fills if a <= t["time"] <= b])
+        out = ("\nFill: " + d["text"]) if d else ""
+        tot = report.phase_totals(self.phases, a, b)
+        busy = tot.get("gather", 0) + tot.get("convert", 0)
+        if busy > 600 and tot.get("convert", 0) / busy > 0.33:
+            out += (f"\nConverting took {tot['convert'] / busy:.0%} of gather+convert time (guides: under ~25-33%):"
+                    " more convert (Diamond Bees, convert boosts) or fill less often.")
+        return out
+
     def hourly_report(self, end):
         """Sent by the monitor on every clock hour (5:00-6:00 at 6:00) while the macro runs."""
         span = time.strftime("%H:%M", time.localtime(end - 3600)) + "-" + time.strftime("%H:%M", time.localtime(end))
@@ -208,7 +239,8 @@ class Macro:
         picked = (("\nPicked up: " + ", ".join(f"{n:,} {k}" for k, n in gain) if gain else "")
                   + ("\nUsed or lost: " + ", ".join(f"{n:,} {k}" for k, n in used) if used else ""))
         self.notify("hourly", f"Hourly report {span}",
-                    f"Runtime {(end - self.started) / 3600:.1f}h · {self.conversions} conversions{earned}{picked}",
+                    f"Runtime {(end - self.started) / 3600:.1f}h · {self.conversions} conversions{earned}{picked}"
+                    + self.fill_text(end - 3600, end),
                     png=self.report_png(end))
         self.stats_at_report = dict(self.stats, Conversions=self.conversions)
 
@@ -218,6 +250,7 @@ class Macro:
         same start time, honey readings and hourly-report data, so the report doesn't see a stop."""
         if self.thread and self.thread.is_alive():
             return
+        self.rec_stop.set()  # a Record menus still running ends when the macro takes over
         self.stop_ev.clear()
         self.cancel_ev.clear()
         self.run_ev.set()
@@ -252,6 +285,7 @@ class Macro:
         self.quiet = quiet
         if not quiet:
             self.stop_why = why
+        self.rec_stop.set()  # Record menus too: F5 stops everything
         self.stop_ev.set()
         self.run_ev.set()
         if not quiet:
@@ -490,7 +524,9 @@ class Macro:
                     g.goto_field(field)
                     self.log(f"Gathering {field}", "info")
                     try:
+                        t_gather = time.time()
                         why = g.gather(n)
+                        self.record_fill(n, field, t_gather, why)
                     except Lost as e:  # the next round starts with a reset, which also converts
                         if self.check_connection():
                             continue
@@ -748,6 +784,11 @@ class Api:
         try:
             return fn(g)
         finally:
+            # Its progress lines (ctl.status) turn "idle" into "running", which disabled Start and left Stop with
+            # nothing to stop after Make hive picture until a relaunch (owner, 2026-12-11): back to idle.
+            if not (m.thread and m.thread.is_alive()) and m.state == "running":
+                m.state = "idle"
+                self._app.js("setStatus", "Ready · press F3 to start", "idle")
             try:
                 w.restore()
                 time.sleep(0.3)
@@ -881,6 +922,52 @@ class Api:
     def pick_model(self):
         r = self._app.window.create_file_dialog(webview.FileDialog.OPEN, file_types=("ONNX model (*.onnx)",))
         return r[0] if r else None
+
+    def record_menus(self):
+        """Vision / AI > Record menus: a screenshot of Roblox every second (Record every) while the owner opens menus by hand,
+        for training Hive Mind's text reader (the macro rarely has bee cards, the shop... on screen). Only pictures
+        that changed are kept. F5 / Stop / ?stop end it (Macro.stop). Saved to settings/captures/<date>/menus."""
+        m = self._app.macro
+        if m.thread and m.thread.is_alive():
+            return {"msg": "Stop the macro first: this is for opening menus yourself."}
+        if not m.rec_stop.is_set():
+            return {"msg": "Already recording. F5 stops it."}
+        m.rec_stop.clear()
+        threading.Thread(target=self._record_menus, daemon=True).start()
+        return {"msg": "Recording: open your menus in Roblox. F5 stops."}
+
+    def _record_menus(self):
+        m = self._app.macro
+        out = SETTINGS / "captures" / time.strftime("%Y-%m-%d") / "menus"
+        out.mkdir(parents=True, exist_ok=True)
+        m.log(f"Recording screenshots for text training (F5 stops) → {out}", "ok")
+        self._app.js("setStatus", "Recording menus · F5 stops", "running")
+        n, last = 0, None
+        try:
+            every = lambda: float(str(m.cfg("vision.recordEvery", "1s")).rstrip("s") or 1)  # Record every (GUI)
+            while not m.rec_stop.wait(every()):
+                try:
+                    g = m.game.refresh(restore=False)  # a minimized Roblox is skipped, not popped up
+                    if win.user32.GetForegroundWindow() != g.hwnd:
+                        continue  # another window in front (Hive Mind itself got recorded, 2026-12-13)
+                    img = g.shot(0, 0, g.w, g.h)
+                except Exception:
+                    continue
+                small = img[::8, ::8].astype(np.int16)
+                if last is not None and last.shape == small.shape and np.abs(small - last).mean() < 2:
+                    continue  # nothing changed (a menu left open): don't save the same picture again
+                last = small
+                n += 1
+                # shot() gives int16 (for colour maths): a picture file needs 0-255 bytes (saving int16 crashed
+                # the first real recording, 2026-12-13)
+                Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(
+                    out / f"m{time.strftime('%H%M%S')}_{n:04d}.jpg", quality=92)
+            m.log(f"Stopped recording: {n} screenshots saved", "ok")
+        except Exception as e:
+            m.log(f"Recording stopped by an error after {n} screenshots: {e}", "err")
+        finally:
+            m.rec_stop.set()
+            self._app.js("setStatus", "Ready · press F3 to start", "idle")
 
     def open_dataset_folder(self):
         d = DATA / "dataset"
@@ -1144,7 +1231,13 @@ class Api:
             except (OSError, ValueError):
                 pass
         ignored = read_json(scan.folder() / "whatnext.json", {}).get("ignored", [])
-        return whatnext.recommend(acc, cells, settings or self._app.settings, honey, rate, ignored)
+        fills = []
+        try:  # the fill diagnosis: your last 30 macro trips from the past 3 days
+            lines = (SETTINGS / "fills.jsonl").read_text(encoding="utf-8").splitlines()[-30:]
+            fills = [t for t in map(json.loads, lines) if time.time() - t.get("time", 0) < 3 * 86400]
+        except (OSError, ValueError):
+            pass
+        return whatnext.recommend(acc, cells, settings or self._app.settings, honey, rate, ignored, fills)
 
     def whatnext_ignore(self, item_id, on=True):
         """What Next? › Ignore / Bring back a step. Kept per profile (settings/profiles/<name>/whatnext.json)."""
@@ -1203,6 +1296,9 @@ class App:
     def __init__(self):
         SETTINGS.mkdir(parents=True, exist_ok=True)
         self.settings = migrate_settings(read_json(SETTINGS / "settings.json", {}))
+        from . import ocr
+        ocr.MODE = lambda: self.settings.get("vision", {}).get("ocr", "Windows")
+        ocr.LOG_DIR = SETTINGS / "ocr_compare"
         self.state = read_json(SETTINGS / "state.json", {"profile": "Default"})
         self.window = None
         self.last_capture = None
@@ -1415,9 +1511,25 @@ class App:
             if not any((SETTINGS / "webview" / "EBWebView" / "Default" / d).exists() for d in ("Cache", "Code Cache")):
                 break
             time.sleep(0.5)
-        webview.start(private_mode=False, storage_path=str(SETTINGS / "webview"))
+        webview.start(private_mode=False, storage_path=str(SETTINGS / "webview"), http_port=page_port())
         self.macro.stop()
         win.release_all()
+
+
+def page_port():
+    """pywebview serves the page on a fixed port 42001. With two Hive Minds on one PC (the RDP one), the second
+    one's server couldn't start and its window quietly showed the FIRST copy's older page (2026-12-11). So: one
+    port per install folder, the same every start (the page's theme/profile storage is tied to it), or any free
+    port if that one's taken."""
+    import socket
+    import zlib
+    for port in (42002 + zlib.crc32(str(BASE).lower().encode()) % 2000, 0):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", port))
+                return s.getsockname()[1]
+            except OSError:
+                continue
 
 
 def close_previous():

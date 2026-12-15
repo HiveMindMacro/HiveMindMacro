@@ -374,3 +374,40 @@ def compare_amulets(old, new, hive, farm_fields=()):
     if gained:
         lines.append("Replacing gains passive: " + ", ".join(gained))
     return {"old": so, "new": sn, "verdict": verdict, "text": "\n".join(lines)}
+
+
+# ---- Fill diagnosis (guides: Blue Hive Guide, Paniq/Zanprez videos): how long the bag takes to fill tells whether
+# a hive is balanced. ~8 min in your main field is ideal; under 6 = overfill (more capacity / convert), not full
+# after ~10 = underfill (check lag, nectars, Cog Amulet and blessing before swapping bees for pollen ones).
+FILL_FAST, FILL_SLOW = 6.0, 10.0
+
+
+def fill_diagnosis(trips):
+    """trips: [{"field", "min", "full", "until", "max"}], one per gather that ended on a full bag or on the time
+    limit (min = minutes gathered, until = the bag % it stops at, max = the time limit). For the most-gathered
+    field: {"field", "kind": overfill|balanced|underfill, "minutes" (to 100%), "trips", "text"} or None."""
+    from collections import Counter
+    from statistics import median
+    if not trips:
+        return None
+    field = Counter(t["field"] for t in trips).most_common(1)[0][0]
+    ts = [t for t in trips if t["field"] == field]
+    full = [t["min"] * 100 / max(50, t.get("until") or 100) for t in ts if t["full"]]
+    slow = [t for t in ts if not t["full"] and (t.get("max") or 0) >= FILL_SLOW]  # a short limit proves nothing
+    n = len(full) + len(slow)
+    if n < 2:
+        return None
+    m = median(full) if full else None
+    if len(slow) > len(full) or (m and m > FILL_SLOW):
+        kind = "underfill"
+        text = ((f"Bag full in {m:.1f} min" if m else "Bag never filled") + f" in {field} ({len(full)}/{n} trips "
+                "filled): underfill. Before swapping bees, check lag, nectars, Cog Amulet and balloon blessing; "
+                "then more pollen bees (Tadpoles on blue).")
+    elif m < FILL_FAST:
+        kind = "overfill"
+        text = (f"Bag full in {m:.1f} min in {field}: overfill (guides aim for ~8). Add capacity or convert: "
+                "Diamond Bees on blue, a bigger bag, or a bigger/better field.")
+    else:
+        kind = "balanced"
+        text = f"Bag full in {m:.1f} min in {field}: balanced (guides aim for ~8)."
+    return {"field": field, "kind": kind, "minutes": round(m, 1) if m else None, "trips": n, "text": text}

@@ -874,8 +874,7 @@
     "Purple Potion": 200,
     "Hard Wax": 200,
     "Turpentine": 3,
-    "Refreshing Vial": 3,
-    "Hydroponic Planter": 4
+    "Refreshing Vial": 3
    },
    "requires": [
     "Petal Belt (for passive)"

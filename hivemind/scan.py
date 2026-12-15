@@ -139,6 +139,7 @@ def bee_name(text, rarity=None):
     a mangled "Fuzzy" once snapped to Lion (2026-12-08). None if it doesn't look like a bee."""
     from difflib import get_close_matches
     t = re.sub(r"[^a-z]", "", text.lower().replace("0", "o"))
+    t = re.sub(r"b(ec|ce|ce?c)$", "bee", t)  # "Exhausted Bec": c for e (Hive Mind's reader, 2026-12-14)
     if not t.endswith(("bee", "be", "ee")):
         return None
     t = re.sub(r"b?e+e?$", "", t)
@@ -179,7 +180,8 @@ def read_shop_equipped(g, ctl, tries=8):
 # Red cannon to the badge building door (Natro's gtc-blender flight, then the owner's legs after landing:
 # W, W+A, A, S, D; tuned live with the owner watching, 2026-12-09)
 TO_SPRINKLER_SHOP = ("cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\n"
-                     "tap space\nup d\nwait 0.6\nw 4 w\nw 15 w a\nw 10 a\nw 1.5 s\nwait 0.2\nw 30 d\nwait 0.2")
+                     "tap space\nup d\nwait 0.6\nw 4 w\nw 15 w a\nw 10 a\nw 1.5 s\nwait 0.2\nw 32 d\nwait 0.2")
+# (the last leg was 30: owner, 2026-12-13, "it needs to hold d for slightly longer")
 
 
 def read_sprinkler(g, ctl):
@@ -1101,6 +1103,8 @@ def _scan_detect(g, ctl, acc, part, run):
         msg = misc.hive_picture(g, ctl, bees_total=acc.get("beeTotal")).get("msg", "")
         if msg.startswith("Couldn't"):
             raise RuntimeError(msg)
+        cells = json.loads((folder() / "hive.json").read_text(encoding="utf-8"))
+        acc["drives"] = next((c["drives"] for c in cells.values() if c.get("drives")), None)  # Digital Bee's
 
     def sticker_book():
         from . import stickers

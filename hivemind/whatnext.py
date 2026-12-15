@@ -201,6 +201,8 @@ def slot_recs(K, acc, honey):
     needs, prog, met, text = needs_for(cost_of(nxt), acc.get("items") or {}, honey)
     # More bees = more of everything, and new zones open at 5/10/15/25/35 bees: early slots come first.
     prio = 92 if bees < 25 else 82 if bees < 35 else 70
+    if (costs.get(nxt, {}).get("honey") or 0) > 250e6:
+        prio -= 15  # guides: from ~200-250M a slot, gear comes first again
     zones = [z for z in (5, 10, 15, 25, 35) if z > bees]
     why = f"Slot {nxt} of 50: every bee adds pollen and conversion" + (
         f"; {zones[0]} bees opens the {zones[0]} Bee Zone" if zones else "")
@@ -685,6 +687,13 @@ def craft_recs(recs, acc):
     from .crafting import RECIPES, plan
     items = acc.get("items") or {}
     out, seen = [], set()
+    uses = {}  # material -> every goal that needs it: [{name, icon, need, have}] (shown at the top of the craft)
+    for r in sorted(recs, key=lambda r: -r["prio"]):
+        for n in r.get("needs", []):
+            if n["name"] in RECIPES and n["have"] is not None and n["have"] < n["need"]:
+                goal = r["title"].split(": ")[-1]
+                uses.setdefault(n["name"], []).append({"name": goal, "icon": r.get("icon") or goal,
+                                                       "need": n["need"], "have": n["have"]})
     for r in sorted(recs, key=lambda r: -r["prio"]):
         for n in r.get("needs", []):
             m = n["name"]
@@ -704,7 +713,7 @@ def craft_recs(recs, acc):
                              now=can > 0, progress=min(1, can / short_by), progressText=f"can make {short(can)}, need {short(short_by)}",
                              icon=m, needs=[{"name": k, "have": items.get(k), "need": v * short_by}
                                             for k, v in RECIPES[m].items()],
-                             tree=plan(items, m, n["need"]),
+                             tree=plan(items, m, n["need"]), uses=uses.get(m, []),
                              details=[f"Each needs: " + ", ".join(f"{v} {k}" for k, v in RECIPES[m].items()),
                                       "At the Blender (Black Bear's area)."]
                              + ([f"To make them all you're short: " + ", ".join(f"{short(v)} {k}" for k, v in lack.items())]
@@ -802,6 +811,94 @@ def activity_recs(K, acc, hive, honey, settings, recs, alt, cells):
     return out
 
 
+FILL_TIPS = {"Blue": {"overfill": "Blue: from ~19 avg level add Diamond Bees (centre slots), up to 6 below 80x "
+                                    "blessing; keep 14-18 Buoyants.",
+                       "underfill": "Blue: add Tadpoles (6-12) once lag, nectars and amulets are ruled out."}}
+SWITCH_GATES = {  # guides (bssmeta progression, Red/White hive guides): when a switch off blue pays
+    "Red": [("level", 20, "Average bee level 20"), ("gear", "Dark Scythe", "Dark Scythe"),
+            ("bee", "Digital Bee", "Digital Bee (gifted, ~500 red drives)"), ("honey", 1.5e15, "~1.5 Qd honey")],
+    "White": [("level", 20, "Average bee level 20"), ("gear", "Gummyballer", "Gummyballer"),
+              ("gear", "Coconut Belt", "Coconut Belt"), ("bee", "Digital Bee", "Digital Bee (gifted, ~500 white drives)"),
+              ("honey", 1.5e15, "~1.5 Qd honey")]}
+
+
+# Digital Bee drives to aim for per hive colour (guides: Blue Hive Guide, Red/White guides, RBC guide 6.8 in
+# research/notes/guides.md). Each colour maxes at 500; glitched have no real cap.
+DRIVE_TARGETS = {"Blue": {"White": 500, "Blue": 500, "Glitched": 80}, "Red": {"Red": 500, "White": 500, "Glitched": 100},
+                 "White": {"White": 500, "Red": 500, "Glitched": 300}, "Mixed": {"White": 500}}
+
+
+def drives_of(acc, cells):
+    """The Digital Bee's drive counts from the hive picture (or the snapshot's copy), or None."""
+    return next((c["drives"] for c in (cells or {}).values() if c.get("drives")), None) or acc.get("drives")
+
+
+def drive_rec(acc, cells, hive):
+    d = drives_of(acc, cells)
+    if not d:
+        return []
+    want = DRIVE_TARGETS.get(hive, DRIVE_TARGETS["Mixed"])
+    rows = [{"name": f"{k} Drive", "have": d.get(k, 0), "need": n} for k, n in want.items()]
+    prog = sum(min(1, r["have"] / r["need"]) for r in rows) / len(rows)
+    nxt = next((r for r in rows if r["have"] < r["need"]), None)
+    return [_item("hive:drives", "hive", f"Digital Bee drives: {nxt['name']}s next" if nxt else "Digital Bee drives: done",
+                  "Drives your Digital Bee has: " + ", ".join(f"{k} {v}" for k, v in d.items()), 45 if nxt else 10,
+                  progress=prog, progressText=" · ".join(f"{r['name'][0]} {r['have']}/{r['need']}" for r in rows),
+                  needs=rows, icon=f"{nxt['name']}" if nxt else None,
+                  details=["Max order: White, then Red, then Glitched/Blue (RBC guides).",
+                           "Drives come from the Robo Bear Challenge; beating round 20+ gives a Glitched Drive every 20 h."],
+                  source="Blue/Red/White hive guides, RBC guide")]
+
+
+def guide_recs(K, acc, cells, hive, honey, owned, fills):
+    """From the owner's guide list (research/notes/guides_hivemind.md): the fill diagnosis from your own macro
+    trips, red/white switch gates for a finished blue hive, and spending orders."""
+    out = []
+    d = optimize.fill_diagnosis(fills or [])
+    if d:
+        tip = FILL_TIPS.get(hive, {}).get(d["kind"])
+        out.append(_item("hive:fill", "hive", f"Bag fill: {d['kind']}", d["text"], 15 if d["kind"] == "balanced" else 68,
+                         progress=min(1.0, 8 / d["minutes"]) if d["minutes"] else 0,
+                         progressText=f"{d['minutes']} min to fill (aim ~8)" if d["minutes"] else "never filled",
+                         details=[f"From your last {d['trips']} macro trips in {d['field']}."] + ([tip] if tip else []),
+                         source="Blue Hive Guide, Paniq / Zanprez hive videos", glyph="hive"))
+    gifted = {c["name"] for c in (cells or {}).values() if c.get("gifted")} | set(acc.get("gifted") or [])
+    lvl = _avg_level(cells)
+    if hive == "Blue" and _has_ssa(acc) and (acc.get("beeTotal") or 0) >= 50:
+        for colour, gates in SWITCH_GATES.items():
+            rows = []
+            for kind, want, label in gates:
+                ok = (lvl >= want if kind == "level" else want in owned if kind == "gear"
+                      else want in gifted if kind == "bee" else (honey or 0) >= want)
+                rows.append({"name": label, "have": 1 if ok else 0, "need": 1})
+            done = sum(r["have"] for r in rows)
+            out.append(_item(f"misc:switch:{colour}", "misc", f"Switch to {colour.lower()}? {done}/{len(rows)} ready",
+                             "Guides only switch off blue once these are in place; it also takes alts and a new hive",
+                             20 + done * 5, progress=done / len(rows), progressText=f"{done} / {len(rows)} gates",
+                             needs=rows, details=["Guides disagree on honey: ~500T for the switch alone vs 1.5-2 Qd "
+                                                  "with SSA and gifting."], source="bssmeta progression, Red/White hive guides"))
+    items = acc.get("items") or {}
+    stingers = _n(items.get("Stinger"))
+    if stingers:
+        nxt = next((g for g in ("Cobalt Guard", "Vicious Bee", "Crimson Guard")
+                    if g not in owned and g not in gifted), None)
+        if nxt:
+            out.append(_item("misc:spend:stinger", "misc", f"Stingers: save for the {nxt}",
+                             "Guides' order: Cobalt Guard, then a gifted Vicious Bee, then Crimson Guard", 30,
+                             details=[f"You have {stingers:,} Stingers."], source="bssmeta progression", icon="Stinger"))
+    if _n(items.get("Star Egg")):
+        from .scan import RARITY_OF
+        rare_up = [f"{b} Bee" for b, r in RARITY_OF.items() if r in ("Rare", "Epic", "Legendary")]
+        missing = [b for b in rare_up if b not in gifted]
+        if missing or not rare_up:
+            out.append(_item("misc:spend:staregg", "misc", "Keep your Star Eggs for now",
+                             "Guides: hatch Star Eggs only once every Rare to Legendary type is gifted"
+                             + (f" ({len(missing)} still not)" if missing else ""), 28, icon="Star Egg",
+                             details=["Use Star Treats first on types Royal Jelly can't gift (Tabby, Bear, Gummy, "
+                                      "Festive)."], source="bssmeta mutations-gifted, progression"))
+    return out
+
+
 def _get(settings, key):
     cur = settings
     for p in key.split("."):
@@ -814,7 +911,7 @@ def _get(settings, key):
 # ---------------------------------------------------------------------------------------------------------------
 
 
-def recommend(acc, cells, settings, honey=None, rate=None, ignored=()):
+def recommend(acc, cells, settings, honey=None, rate=None, ignored=(), fills=None):
     """Everything for the What Next? tab, ranked. acc: Player Snapshot; cells: hive.json; settings: the GUI's;
     ignored: ids you chose to ignore (they're kept, greyed and last; in a gear line the next step leads)."""
     K = knowledge()
@@ -851,6 +948,8 @@ def recommend(acc, cells, settings, honey=None, rate=None, ignored=()):
     recs += amulet_recs(K, acc, hive, alt, cells)
     recs += quest_recs(K, acc, settings, stage, owned)
     recs += misc_recs(K, acc, settings, honey, owned, hive)
+    recs += guide_recs(K, acc, cells, hive, honey, owned, fills)
+    recs += drive_rec(acc, cells, hive)
     recs += activity_recs(K, acc, hive, honey, settings, recs, alt, cells)
     recs += craft_recs([r for r in recs if r["id"] not in _IGN[0]], acc)
     from .crafting import RECIPES, plan
@@ -878,6 +977,7 @@ def recommend(acc, cells, settings, honey=None, rate=None, ignored=()):
     return {"stage": {"name": stage["name"], "why": stage.get("why", "")}, "hive": hive,
             "bees": acc.get("beeTotal"), "honey": honey, "rate": rate, "snapshot": acc.get("time"),
             "alt": alt["name"] if alt else None, "cats": CATS, "items": recs, "warnings": warn,
+            "drives": drives_of(acc, cells),
             "icons": icons_for(recs),
             "targets": {c: [t["name"] for t in lst] for c, lst in K["hive_targets"].items()},
             "target": next((r["compare"]["name"] for r in recs if r["id"] == "hive:compare"), None)}
@@ -928,7 +1028,7 @@ def icons_for(recs):
             t = stack.pop()
             names.append(t["name"])
             stack += t["parts"]
-        names += [x["name"] for x in r.get("needs", [])]
+        names += [x["name"] for x in r.get("needs", [])] + [u.get("icon") for u in r.get("uses", [])]
         for n in names:
             if n and n not in out:
                 p = _icon_file(n)
