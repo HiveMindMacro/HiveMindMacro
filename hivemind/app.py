@@ -426,6 +426,50 @@ class Macro:
             self.log(f"Quest log: {e}", "warn")
             return None
 
+    def boosted_field(self, own):
+        """Boost > "Gather in boosted field": the boosted field to gather in instead of `own`, or None."""
+        if not self.cfg("boost.gatherBoosted", False):
+            return None
+        from . import optimize, tasks
+        try:
+            # by the timer for a booster it pressed itself (an icon can be missed), and any other boost by its icon
+            fields = [f for b in tasks.BOOST_FIELDS.values() for f in b if tasks.boost_left(f)]
+            fields += [f for f in tasks.boosted_now(self.game) if f not in fields]
+            f = fields and tasks.pick_boosted(fields, own, optimize.hive_type(self)["type"],
+                                              int(self.cfg("settings.beeCount", 50) or 0))
+            return f or None
+        except (Stop, NoRoblox):
+            raise
+        except Exception as e:  # reading the buffs must never stop gathering
+            self.log(f"Boosted field: {e}", "warn")
+            return None
+
+    def gather_in(self, n, field, minutes=None):
+        """Gather slot n's trip, in `field`. Not the slot's own field (a boosted one, or a quest's): with the settings
+        of another enabled slot that has it, else that field's best known pattern and sprinkler spot (what Optimize
+        picks), with slot n's bag and time limits. They used to keep slot n's, made for another field. minutes: go
+        home by then (the boost runs out)."""
+        from . import optimize
+        from .rbc import _Ctl
+        own = self.cfg(f"gather.slot{n}") or {}
+        if field != own.get("field"):
+            same = next((s for k in (1, 2, 3) if (s := self.cfg(f"gather.slot{k}") or {}).get("enabled")
+                         and s.get("field") == field), None)
+            slot = dict(same) if same else dict(
+                optimize.optimize_gather(field, self.cfg("settings.harvester", ""), optimize.hive_type(self)["type"]),
+                field=field, untilBag=own.get("untilBag", 95), maxMinutes=own.get("maxMinutes", 15))
+        elif minutes:
+            slot = dict(own)
+        else:
+            return self.game.gather(n)
+        if minutes:
+            slot["maxMinutes"] = round(min(float(slot.get("maxMinutes") or 15), minutes), 1)
+        self.game.ctl = _Ctl(self, slot, self.gather_interrupt, name="field")
+        try:
+            return self.game.gather("field")
+        finally:
+            self.game.ctl = self
+
     def gather_interrupt(self):
         """Checked after each pattern loop: a reason to stop gathering early, or None. Quests with "Allow gather
         interrupt" stop it when a mob they still need has respawned (from the cached quest log only)."""
@@ -496,6 +540,9 @@ class Macro:
             else:
                 self.log("Macro started", "ok")
                 self.notify("startStop", "Macro started")
+                from . import scan
+                if scan.check_sprinkler_slot(g, self) != 1:
+                    self.app.js("toast", self.last_log, "err")
             while True:
                 slots = [n for n in (1, 2, 3) if self.cfg(f"gather.slot{n}.enabled")]
                 if not slots:
@@ -517,16 +564,26 @@ class Macro:
                     self.convert_or_strike()
                     self.maybe_empty_balloon(after_gather=False)
                     self.run_extras()
-                    qf = self.quest_field()
-                    if qf and qf != field and qf in TO_FIELD:
+                    minutes = None
+                    bf = self.boosted_field(field)  # before quests, as Natro does: a boost only lasts 15 minutes
+                    qf = None if bf else self.quest_field()
+                    if bf and bf != field:
+                        from . import tasks
+                        left = tasks.boost_left(bf)
+                        minutes = max(1, left / 60) if left else None
+                        self.log(f"{bf} is boosted" + (f" for {left / 60:.0f} more min" if left else "")
+                                 + f"; gathering there instead of {field}", "info")
+                        field = bf
+                    elif qf and qf != field and qf in TO_FIELD:
                         self.log(f"Quest needs pollen from {qf}; gathering there instead of {field}", "info")
                         field = qf
                     g.goto_field(field)
                     self.log(f"Gathering {field}", "info")
                     try:
                         t_gather = time.time()
-                        why = g.gather(n)
-                        self.record_fill(n, field, t_gather, why)
+                        why = self.gather_in(n, field, minutes)
+                        if not minutes:  # a trip cut short by the end of a boost says nothing about your bag
+                            self.record_fill(n, field, t_gather, why)
                     except Lost as e:  # the next round starts with a reset, which also converts
                         if self.check_connection():
                             continue

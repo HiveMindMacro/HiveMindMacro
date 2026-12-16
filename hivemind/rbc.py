@@ -837,16 +837,17 @@ def prepare(g, ctl, m, state):
 
 
 class _Ctl:
-    """The macro's controls for one gather trip in a round: a gather "slot" of its own, and an interrupt that watches
-    the round. Everything else (sleep, stop, log...) is the real one's, so F5 works the same."""
+    """The macro's controls for one gather trip with a gather "slot" of its own (g.gather(name)): a round, or the
+    macro's trip to a boosted or quest field. Everything else (sleep, stop, log...) is the real one's, so F5 works the
+    same."""
 
-    def __init__(self, ctl, slot, interrupt):
-        self._ctl, self._slot, self.gather_interrupt = ctl, slot, interrupt
+    def __init__(self, ctl, slot, interrupt, name="rbc"):
+        self._ctl, self._slot, self.gather_interrupt, self._name = ctl, slot, interrupt, name
 
     def cfg(self, key, default=None):
-        if key.startswith("gather.slotrbc."):
+        if key.startswith(f"gather.slot{self._name}."):
             return self._slot.get(key.rsplit(".", 1)[1], default)
-        if key == "settings.lostCheckSecs":
+        if key == "settings.lostCheckSecs" and self._name == "rbc":
             return 30  # a round only lasts 5 minutes
         return self._ctl.cfg(key, default)
 

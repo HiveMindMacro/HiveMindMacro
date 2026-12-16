@@ -403,6 +403,76 @@ def speed_buffs(row, threshold=0.75):
     return found
 
 
+def sprinkler_slot(img):
+    """The hotbar slot (1-7) your sprinkler is in, 0 if it isn't in the hotbar. img = the whole window. Every sprinkler
+    has the same icon there (seen on a Silver and a Supreme one). Looked for at several sizes, the usual one first, and
+    only where a slot's middle can be (anywhere else, background passed for a tiny one now and then). On real frames
+    it scores 26-28 (2026-12-15)."""
+    h, w = img.shape[:2]
+    k = max(1.0, h / 1009)
+    half, deep = min(w // 2, int(330 * k)), min(h, int(140 * k))
+    a = np.asarray(img)[h - deep:, w // 2 - half:w // 2 + half, :3].astype(np.int16)[::2, ::2]
+    icon = Image.open(ROOT / "data" / "icons" / "Sprinkler Builder.png").convert("RGBA")
+    best = (999.0, 0, 38)
+    for px in [38] + [p for p in range(26, 68, 2) if p != 38]:
+        t = np.asarray(icon.resize((px, px), Image.LANCZOS)).astype(np.int16)[::2, ::2]
+        ys, xs = np.nonzero(t[..., 3] > 230)  # only the drawing: the slot behind it is see-through
+        step = 3 if px >= 36 else 1
+        ys, xs = ys[::step], xs[::step]
+        H, W = a.shape[0] - t.shape[0] + 1, a.shape[1] - t.shape[1] + 1
+        if H < 1 or W < 1:
+            break
+        off = sum(np.minimum(np.abs(a[y:y + H, x:x + W] - t[y, x, :3]).max(2), 120).astype(np.int32)
+                  for y, x in zip(ys, xs)) / len(ys)
+        pitch = 75 * px / 38  # slots are 75 px apart at the usual size, slot 4 in the middle, 69 px from the bottom
+        at = (np.arange(W) * 2 + px / 2 - half + 2) / pitch
+        up = (deep - np.arange(H) * 2 - px / 2) / pitch
+        off[:, (np.abs(at - at.round()) > 0.12) | (np.abs(at) > 3.2)] = 999
+        off[(up < 0.7) | (up > 1.2)] = 999
+        i = int(off.argmin())
+        best = min(best, (float(off.flat[i]), (i % W) * 2 + px / 2 - half, px))
+        if best[0] < 31:
+            break
+    score, x, px = best
+    if score > 35:
+        return 0
+    return 4 + round((x + 2) / (75 * px / 38))
+
+
+_boost_icons = None
+
+
+def boosted_fields(row):
+    """Fields with a field boost right now (a Field Booster, or Glitter), from the buff row: the field's picture on
+    gold. The gold drains from the top as the 15 minutes run out, so it's checked along the icon's bottom edge (wind
+    boosts are grey there, the Wealth Clock's and the cookie's gold is more orange, washed-out icons are paler). Natro's pictures; the score is
+    the 65th percentile of the colour differences, so the "x3" written over Blue Flower doesn't matter. Checked on
+    1,824 frames with 14 boosts (2026-12-15): found in 85% of the looks at a boost, wrong in 2, so look more than
+    once (tasks.boosted_now)."""
+    global _boost_icons
+    if _boost_icons is None:
+        _boost_icons = {}
+        for p in (BUILTIN / "boost").glob("*.png"):
+            a = np.asarray(Image.open(p).convert("RGBA")).astype(np.int16)
+            _boost_icons[p.stem] = (a[..., :3].transpose(2, 0, 1), a[..., 3] > 0)
+    out = []
+    row = np.asarray(row)[..., :3].astype(np.int16)
+    for i in range(row.shape[1] // ICON):
+        cell = row[:ICON, i * ICON:(i + 1) * ICON]
+        r, g, b = np.median(cell[-3:-1, :4].reshape(-1, 3), axis=0)
+        if not (175 <= r <= 232 and 155 <= g <= 215 and b >= 45 and r - g < 34 and r - b > 105):
+            continue
+        scores = []
+        for name, (pic, ink) in _boost_icons.items():
+            spots = np.lib.stride_tricks.sliding_window_view(cell, ink.shape, axis=(0, 1))  # every place it fits
+            diff = np.abs(spots - pic).max(2)[..., ink]
+            scores.append((float(np.percentile(diff, 65, axis=-1).min()), name))
+        (best, name), (second, _) = sorted(scores)[:2]
+        if best <= 27 and second - best >= 6 and name not in out:
+            out.append(name)
+    return out
+
+
 def _grey_figure(cell):
     """Where an icon's upper part is plain mid-grey. The see-through Haste icon takes the colour of whatever is
     behind it (balloons, sky), but its running figure stays plain grey."""

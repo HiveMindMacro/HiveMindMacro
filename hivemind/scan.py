@@ -219,6 +219,28 @@ def read_sprinkler(g, ctl):
         g.reset()
 
 
+def check_sprinkler_slot(g, ctl):
+    """Gathering puts the sprinkler down with key 1, so it has to be in hotbar slot 1 (owner, 2026-12-15). Says so if
+    it isn't, and keeps the slot in account.json ("detected") for What Next?. Returns the slot, 0 = not in the hotbar."""
+    for _ in range(3):  # something can be in front of it
+        slot = V.sprinkler_slot(g.shot(0, 0, g.w, g.h))
+        if slot == 1:
+            break
+        ctl.sleep(0.4)
+    if slot != 1:
+        ctl.log(f"Your sprinkler is in hotbar slot {slot}, not slot 1: drag it to slot 1, or it won't be placed" if slot
+                else "Your sprinkler isn't in hotbar slot 1: open the Inventory and drag the Sprinkler Builder there, "
+                     "or it won't be placed", "warn")
+    try:
+        acc = json.loads(account_file().read_text(encoding="utf-8"))
+        if acc.get("detected", {}).get("sprinklerSlot") != slot:
+            acc.setdefault("detected", {})["sprinklerSlot"] = slot
+            account_file().write_text(json.dumps(acc, indent=1), encoding="utf-8")
+    except (OSError, ValueError):
+        pass  # no Player Snapshot yet
+    return slot
+
+
 def sprinkler_kind(name):
     """"Golden Gushers" -> "Golden" (the Settings › Sprinkler choice)."""
     low = (name or "").lower()
@@ -1054,6 +1076,8 @@ def _scan_detect(g, ctl, acc, part, run):
     # What settings can be filled in from the game (applied only when you press Auto-fill settings).
     from . import players
     det = dict(acc.get("detected") or {})
+    if run("sprinkler"):
+        det["sprinklerSlot"] = check_sprinkler_slot(g, ctl)
 
     def detect_speed():
         det["moveSpeed"], det["moveSpeedWhy"] = read_movespeed(g, ctl)

@@ -197,6 +197,59 @@ COLLECT_KEY = {"clock": "collect.wealthClock", "honeydis": "collect.honeyDispens
                "redboost": "boost.fieldBoosters.red", "mountainboost": "boost.fieldBoosters.mountain"}
 
 
+# What each Field Booster can boost (Natro's lists), for 15 minutes
+BOOST_SECS = 900
+BOOST_FIELDS = {"blueboost": ("Pine Tree", "Bamboo", "Blue Flower", "Stump"),
+                "redboost": ("Rose", "Strawberry", "Mushroom", "Pepper"),
+                "mountainboost": ("Cactus", "Pumpkin", "Pineapple", "Spider", "Clover", "Dandelion", "Sunflower")}
+
+
+def boosted_now(g):
+    """The boosted fields showing in the buff row, in at least 2 of 3 looks (bees fly in front of it)."""
+    from . import vision as V
+    seen = []
+    for _ in range(3):
+        seen += V.boosted_fields(g.shot(0, g.offset() + V.ICON_ROW, g.w // 2, V.ICON))
+        g.ctl.sleep(0.2)
+    return [f for f in dict.fromkeys(seen) if seen.count(f) >= 2]
+
+
+def boost_left(field=None):
+    """Seconds left of the last Field Booster's boost (of the one that boosted `field`), 0 when it's over."""
+    gone = time.time() - last(f"boosted_{field}" if field else "field_boost")
+    return BOOST_SECS - gone if 0 <= gone < BOOST_SECS else 0
+
+
+def _note_boost(g, ctl, name, before):
+    """Just pressed a Field Booster: which field did it boost? Remembered with the time, for boost_left()."""
+    mark("field_boost")
+    now = []
+    for _ in range(5):  # the icon takes a moment
+        ctl.sleep(0.3)
+        now = [f for f in boosted_now(g) if f in BOOST_FIELDS[name]]
+        if any(f not in before for f in now):
+            break
+    new = [f for f in now if f not in before] or now  # the same field again only restarts its icon
+    if len(new) == 1:
+        mark(f"boosted_{new[0]}")
+        ctl.log(f"{COLLECT[name][0]}: {new[0]} is boosted for 15 minutes", "ok")
+    else:
+        ctl.log(f"{COLLECT[name][0]}: couldn't see which field it boosted", "warn")
+
+
+def pick_boosted(fields, own, hive, bees):
+    """Which of the boosted fields to gather in: your own gather field if it's one of them, else your hive colour's
+    best, else the one boosted longest from now. None if you can't or shouldn't go to any (not enough bees for its zone;
+    the Stump Field has the Stump Snail; under 90 s of boost left isn't worth the trip)."""
+    from .game import TO_FIELD
+    from .optimize import FIELD_ORDER, zone_bees
+    if own in fields:
+        return own
+    ok = [f for f in fields if f in TO_FIELD and f != "Stump" and zone_bees(f) <= bees and not 0 < boost_left(f) < 90]
+    order = FIELD_ORDER.get(hive or "Mixed", ())
+    return min(ok, key=lambda f: (order.index(f) if f in order else 99, -boost_left(f)), default=None)
+
+
 def time_left(text):
     """Seconds from a cooldown like "(53:41)" or "(1:02:03)" in a prompt, else None."""
     import re
@@ -272,11 +325,14 @@ def collect(g, ctl, name):
             ctl.log(f"{label} is on cooldown (time not read); checking again in an hour", "info")
             return False
         if prompt_ok(text, words):
+            before = boosted_now(g) if name in BOOST_FIELDS else []
             g.tap("e")
             ctl.sleep(0.8)
             mark(name)
             mark(f"{name}_misses", 0)
             ctl.log(f"Collected {label}", "ok")
+            if name in BOOST_FIELDS:
+                _note_boost(g, ctl, name, before)
             return True
         ctl.log(f"{label}: prompt was {text!r}, not collecting", "info")
     # Couldn't get it (route off, or a seasonal machine that isn't there right now): wait 15 min, then
@@ -288,10 +344,18 @@ def collect(g, ctl, name):
 
 
 def collect_due(g, ctl):
-    for name, (label, cooldown, _, _) in COLLECT.items():
-        if not ctl.cfg(COLLECT_KEY[name], not name.endswith("boost")):  # field boosters off unless chosen
+    one_at_a_time = ctl.cfg("boost.waitForBoost", False)
+    names = list(COLLECT)
+    if one_at_a_time:  # the boosters take turns: longest ago first
+        names.sort(key=lambda n: last(n) if n in BOOST_FIELDS else 0)
+    for name in names:
+        label, cooldown, _, _ = COLLECT[name]
+        if not ctl.cfg(COLLECT_KEY[name], name not in BOOST_FIELDS):  # field boosters off unless chosen
             continue
         if due(name, cooldown):
+            # the timer, and the icon for a boost it doesn't know of (pressed by hand, or made longer with Glitter)
+            if name in BOOST_FIELDS and one_at_a_time and (boost_left() or boosted_now(g)):
+                continue
             collect(g, ctl, name)
 
 
@@ -642,9 +706,11 @@ def bosses_due(g, ctl):
 def upcoming(ctl):
     """[{name, type, eta seconds}] of enabled collectibles and bug runs, soonest first (dashboard Up next)."""
     now, t, out = time.time(), _load(), []
+    wait = boost_left() if ctl.cfg("boost.waitForBoost", False) else 0
     for name, (label, cooldown, _, _) in COLLECT.items():
-        if ctl.cfg(COLLECT_KEY[name], not name.endswith("boost")):
-            out.append({"name": label, "type": "collect", "eta": max(0, t.get(name, 0) + cooldown - now)})
+        if ctl.cfg(COLLECT_KEY[name], name not in BOOST_FIELDS):
+            out.append({"name": label, "type": "collect",
+                        "eta": max(0, t.get(name, 0) + cooldown - now, wait if name in BOOST_FIELDS else 0)})
     for m in BUGS:
         if ctl.cfg(f"kill.bugs.{m}", True):
             out.append({"name": f"Bug run: {m.title()}", "type": "kill",

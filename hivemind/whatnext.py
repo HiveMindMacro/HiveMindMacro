@@ -729,6 +729,14 @@ def misc_recs(K, acc, settings, honey, owned, hive):
     """Sprinkler upgrades and the badges your next gear needs."""
     out = []
     s = (settings.get("settings") or {}).get("sprinkler", "")
+    at = (acc.get("detected") or {}).get("sprinklerSlot")
+    if at is not None and at != 1:
+        out.append(_item("misc:sprinkler-slot", "misc", "Put your sprinkler in hotbar slot 1",
+                         "Hive Mind places it with key 1" + (f"; it's in slot {at} now" if at else
+                                                             "; it wasn't seen in your hotbar"), 95, now=True,
+                         details=["Open the Inventory and drag the Sprinkler Builder onto the first hotbar slot.",
+                                  "Checked each time the macro starts; this goes away at the next start."],
+                         icon="Sprinkler Builder", source="Hive Mind"))
     cur = next((i for i, (k, _) in enumerate(SPRINKLERS) if k == s), -1)
     costs = {g["name"]: g for g in K.get("gear", [])}
     if cur + 1 < len(SPRINKLERS):

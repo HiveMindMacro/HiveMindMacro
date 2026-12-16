@@ -89,6 +89,12 @@ def hive_shift(g, side="left"):
     if abs(k - 1) > 0.02:  # other window size: bring the mask to the reference's scale first
         im = Image.fromarray(m.astype(np.uint8) * 255).resize((int(m.shape[1] / k), int(m.shape[0] / k)))
         m = np.asarray(im) > 127
+    # ... and to its width, around the middle of the screen: the view is centred, and hive_cells_side() counts from the
+    # centre too. Without this, any window that isn't 1920:1009 (16:10 laptops, ultrawide, 1366x768) looked for the hive
+    # in the wrong place: it stepped too far sideways and clicked every slot off, by up to 7 columns (a friend's PC,
+    # 2026-12-15).
+    pad = 480 - m.shape[1] // 2
+    m = np.pad(m, ((0, 0), (pad, pad))) if pad > 0 else m[:, -pad:m.shape[1] + pad] if pad < 0 else m
     m = m.astype(np.float32)
     y1, y2, x1, x2 = box
     best = (0.0, 0, 0)

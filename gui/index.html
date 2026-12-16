@@ -1217,7 +1217,8 @@ fill('hotbar', [1,2,3,4,5,6,7].map(n => { const k = 'boost.slot' + n; return `<d
   <label class="sr" for="${kid(k + '.condition')}">Slot ${n} condition</label>${SEL(k + '.condition', ['Off','Always','Gathering','At hive','Attacking'], 'Off')}
   <small>Cooldown</small><label class="sr" for="${kid(k + '.cooldown')}">Slot ${n} cooldown seconds</label>${NUM(k + '.cooldown', n < 3 ? 60 : 30, 0, 3600, 5)}</div>`; }).join(''));
 fill('bField', [['blue','Blue Field Booster','gather',0],['red','Red Field Booster','gather',0],['mountain','Mountain Top Booster','mountain',0]].map(a => ITEM('boost.fieldBoosters.' + a[0], a[1], a[2], a[3])).join('') +
-  R('Gather in boosted field', TG('boost.gatherBoosted', false), 'Switch to whichever field just got boosted.'));
+  R('One boost at a time', TG('boost.waitForBoost', false), 'Waits until the last boost has run out (15 minutes) before using the next booster, and takes turns. Off: uses every booster as soon as it is ready.') +
+  R('Gather in boosted field', TG('boost.gatherBoosted', false), 'Gathers in the field a booster just boosted until the boost runs out, then goes back to your own field. If your own field is boosted, it stays there. Never goes to the Stump Field.'));
 fill('bExtra', ITEM('boost.windShrine', 'Wind Shrine donation', 'wind', 0) +
   R('Donate', SEL('boost.windShrineItem', ['Treat','Blueberry','Strawberry','Pineapple','Sunflower Seed','Gumdrops','Coconut','Stinger','Micro-Converter','Honeysuckle','Jelly Beans','Glitter','Moon Charm','Red Extract','Blue Extract','Glue','Oil','Enzymes','Tropical Drink'], 'Treat')).replace('class="row"', 'class="row" data-needs="boost.windShrine"') +
   R('Amount', NUM('boost.windShrineAmount', 1, 1, 1000)).replace('class="row"', 'class="row" data-needs="boost.windShrine"') +
