@@ -224,6 +224,18 @@ def _bars(a):
     return out
 
 
+def goals(a):
+    """The panel's goals from top to bottom: [(top, bottom, share done)]. A goal on two lines, or a finished one with its
+    "Complete!" line, shows as two bars right under each other (1-2 px apart; goals are ~12 apart)."""
+    out, near = [], max(3, 6 * a.shape[0] / 275)
+    for y0, y1, done in _bars(a):
+        if out and y0 - out[-1][1] <= near:
+            out[-1] = (out[-1][0], y1, min(out[-1][2], done))
+        else:
+            out.append((y0, y1, done))
+    return out
+
+
 def parse_panel(img):
     """{round, left (seconds), cogs, objectives: [objective + done 0..1], quit: (x, y)} from the panel's picture, or
     None. How far an objective is comes from its bar: green grows over red from the left."""
@@ -231,7 +243,7 @@ def parse_panel(img):
         return None
     a = np.asarray(img).astype(int)
     out = {"round": None, "left": None, "cogs": None, "objectives": [], "quit": None}
-    bars = _bars(a)
+    bars = goals(a)
     words = [[] for _ in bars]
     for t, (x, y, w, h) in _lines(img, 1.5):
         inside = next((i for i, (y0, y1, _) in enumerate(bars) if y0 - 3 <= y + h / 2 <= y1 + 3), None)
@@ -249,8 +261,8 @@ def parse_panel(img):
         elif low in ("quit", "finish"):
             out["quit"] = (x + w // 2, y + h // 2)
     for (y0, y1, done), w in zip(bars, words):
-        if w:
-            out["objectives"].append(dict(objective(" ".join(w)), done=1.0 if done > 0.995 else round(done, 3)))
+        # also without readable words: its place in the list says which goal it is (merge)
+        out["objectives"].append(dict(objective(" ".join(w)), done=1.0 if done > 0.995 else round(done, 3)))
     return out
 
 
@@ -279,9 +291,15 @@ def reachable(field, ctl):
 def merge(todo, seen):
     """The quest's objectives with how far the panel says they are now. The panel's small text is misread now and then
     (2026-12-15: an unread red line looked finished and it left for Pine Tree), so the list itself comes from the
-    quest menu: a line that isn't seen keeps its last value, and progress never goes back."""
+    quest menu: a line that isn't seen keeps its last value, and progress never goes back. With all goals on the panel
+    they go by their order, whatever the words look like: a finished goal's read as "Plln ro the ue Floer Fied", so it
+    never counted and the rest of round 7 was spent in a finished field (2026-12-16)."""
     from difflib import SequenceMatcher
     out = []
+    what = lambda o: (o["kind"], o["colour"], o["field"])
+    if len(seen) == len(todo) and not any(what(s) != what(o) and any(what(s) == what(t) for t in todo)
+                                          for o, s in zip(todo, seen)):  # (and no words that say it's another goal)
+        return [dict(o, done=max(o.get("done", 0), s["done"])) for o, s in zip(todo, seen)]
     for o in todo:
         like = lambda s: SequenceMatcher(None, o["text"].lower(), s["text"].lower()).ratio()
         best = max((s for s in seen if (s["kind"], s["colour"], s["field"]) == (o["kind"], o["colour"], o["field"])),
@@ -318,7 +336,7 @@ def _worth(o, hive, goo, rnd):
             return 11
         return 12 if colour == hive.lower() else 7.5 if colour == "white" else 4
     if o["kind"] == "convert":
-        return 0.5 if rnd > 6 else 6 if hive == "Blue" else 2.5  # never past round 6 (owner: millions to carry home)
+        return 0.5 if rnd > 4 else 6 if hive == "Blue" else 2.5  # never past round 4 (owner, 2026-12-16)
     return {"honey": 10, "goo": 9 if goo else 1.5, "kill": 8}.get(o["kind"], 1)
 
 
@@ -942,11 +960,37 @@ def convert_at_hive(g, ctl, secs, over):
 
 
 def next_step(todo, state, ctl, field=None):
-    """What the quest needs now: "convert" when everything but converting is done, else the field to gather in."""
+    """What the quest needs now: "convert" when everything but converting is done, "hive" when only Mechsquitos are left
+    (they come to you, and no Cogmowers do there; owner, 2026-12-16), else the field to gather in."""
     left = [o for o in todo if o.get("done", 0) < 1]
     if left and all(o["kind"] == "convert" for o in left):
         return "convert"
-    return reachable(pick_field(todo, state["hive"], field), ctl)
+    if left and all(o["kind"] == "kill" and "mechsq" in o["text"].lower() for o in left) and not state.get("not_at_hive"):
+        return "hive"
+    f = pick_field(todo, state["hive"], None if field == "hive" else field)
+    if f == "Coconut" and crab_there() and not any(o["field"] == "Coconut" for o in left):
+        f = "Spider"  # white pollen without the Coconut Crab (owner, 2026-12-16: it killed you 3 times in 90 s)
+    return reachable(f, ctl)
+
+
+def crab_there():
+    """The Coconut Crab was seen in the last hour."""
+    return not tasks.due("crab_seen", 3600)
+
+
+def see_crab(g):
+    """The Coconut Crab's name is on screen, over the Coconut Field ("Coconut Crab (Lvl 12)")."""
+    lines = _lines(g.shot(int(g.w * 0.2), int(g.h * 0.06), int(g.w * 0.6), int(g.h * 0.39)))
+    return any(re.search(r"crab\s*\(?\s*l", t, re.I) for t, _ in lines)
+
+
+def patrol(g):
+    """Keep walking in small squares on the lawn in front of the hive while the bees fight what comes: standing still,
+    the Mechsquitos hit you. Goes on until bag_sample (watch) ends it."""
+    g.walk(3, ["s"])
+    while True:
+        for k in ("a", "s", "d", "w", "d", "s", "a", "w"):
+            g.walk(4, [k])
 
 
 def play(g, ctl, quest, state):
@@ -956,6 +1000,8 @@ def play(g, ctl, quest, state):
     last = {"left": ROUND_SECS, "t": time.time()}
     fresh = True  # the round's first trip
     todo, field, at, loaded = list(quest), None, None, False  # at: the field the last trip gathered in
+    died = False  # the last trip ended with dying: you're on the hive pad already
+    state["not_at_hive"] = False  # (no Mechsquitos came to the hive this round)
 
     def look():
         """The round's panel right now; None when it's gone twice in a row (a menu or flash can hide it once)."""
@@ -980,15 +1026,23 @@ def play(g, ctl, quest, state):
         p = look()
         if p is None:
             return won()
-        todo = merge(todo, p["objectives"]) if todo else p["objectives"]  # no list: started from an open menu
+        todo = merge(todo, p["objectives"]) if todo else [o for o in p["objectives"] if o["text"]]  # no list: joined in
         step = next_step(todo, state, ctl, field)
         convert, loaded = step == "convert" and loaded, False  # only with enough pollen in the bag (see check)
         field = step if step != "convert" else field or HOME_FIELD[state["hive"]]
-        ctl.status(f"Robo Bear Challenge · round {state['round']} · {'converting' if convert else field}")
+        doing = "converting" if convert else "fighting at the hive" if field == "hive" else field
+        ctl.status(f"Robo Bear Challenge · round {state['round']} · {doing}")
         stay = state.pop("want", None) and at == field and not convert  # items used mid-field: go on right here
         try:
-            if not stay:  # also to take pollen home: dying keeps it, and walking back took 35 s of round 9 (2026-12-15)
+            if convert and at:  # on foot: a reset loses the pollen (owner; 1,141,152 carried, 34,000 counted, 2026-12-16)
+                home = g.walk_home(at, may_reset=False)
+                at = None
+                if not home:
+                    ctl.log(f"Round {state['round']}: didn't find the hive with the pollen; starting over", "warn")
+                    continue
+            elif not stay and not getattr(g, "at_home", False) and not (died and g.died_home()):
                 g.reset()
+            died = False
             if not stay:
                 at = None
             if convert:
@@ -1001,7 +1055,9 @@ def play(g, ctl, quest, state):
             if not stay:
                 # A reset clears the drives' buffs, and then one of each colour can be used again (owner, 2026-12-15): so on
                 # every trip that began with one while there are some left, not only on the round's first
-                if (fresh or state["try_drives"]) and can_enhance(ctl, state):
+                if field == "hive":
+                    pass  # already there
+                elif (fresh or state["try_drives"]) and can_enhance(ctl, state):
                     drives_on_the_way(g, ctl, state, field)
                 else:
                     g.goto_field(field)
@@ -1026,6 +1082,9 @@ def play(g, ctl, quest, state):
                         if any(o["kind"] == "convert" for o in todo):
                             p["pollen"] = pollen_now(g)
                         news.append((time.time(), p))
+                    if field == "Coconut" and not crab_there() and see_crab(g):
+                        tasks.mark("crab_seen")
+                        ctl.log("The Coconut Crab is in the Coconut Field", "info")
                 except Exception:
                     pass
                 time.sleep(1)
@@ -1050,13 +1109,28 @@ def play(g, ctl, quest, state):
             if step == "convert":
                 have, need = p.get("pollen") or 0, convert_need(todo)
                 seen["enough"] = seen["enough"] + 1 if have >= need else 0  # twice in a row: instant conversion can
-                last_go = last["left"] < 45 and have > 0                    # empty it the next moment
+                last_go = last["left"] < 60 and have > 0                    # empty it the next moment
                 if seen["enough"] >= 2 or last_go or (g.backpack() or 0) >= 90:
                     loaded = True
                     raise _Enough(f"{have:,} pollen for the {need:,} to convert: going home")
             elif step != field:
-                raise _Enough(f"that part is done, next: {step}")
-        sample, seen = g.bag_sample, {"t": time.time(), "gone": 0, "swing": time.time(), "look": 0.0, "enough": 0}
+                raise _Enough(f"next: {step}")
+
+        def glance(img):
+            """The goals' bars by their colours alone, 4 times a second (reading the words takes a second or two): off
+            to the next part the moment one is full. Two looks have to agree."""
+            nonlocal todo
+            now = [d for _, _, d in goals(np.asarray(img).astype(int))]
+            before, seen["bars"] = seen["bars"], now
+            if not todo or len(now) != len(todo) or len(before) != len(now):
+                return
+            todo = [dict(o, done=max(o.get("done", 0), 1.0 if min(a, b) > 0.995 else round(min(a, b), 3)))
+                    for o, a, b in zip(todo, before, now)]
+            step = next_step(todo, state, ctl, field)
+            if step not in (field, "convert"):  # (converting also needs to know how much is in the bag: check)
+                raise _Enough(f"next: {step}")
+        sample, seen = g.bag_sample, {"t": time.time(), "gone": 0, "swing": time.time(), "look": 0.0, "enough": 0,
+                                      "bars": [], "died": False, "start": time.time()}
         looks, grown = [], []  # sprinkler sights, and (time, how much of the quest is done)
 
         def watch():
@@ -1069,26 +1143,37 @@ def play(g, ctl, quest, state):
             seen["t"] = time.time()
             while news:
                 check(*news.pop(0))
-            seen["gone"] = 0 if panel_up(g.shot(*_panel_box(g))) else seen["gone"] + 1
+            img = g.shot(*_panel_box(g))
+            seen["gone"] = 0 if panel_up(img) else seen["gone"] + 1
             if seen["gone"] >= 3:
                 raise _Enough("round over")
+            if not seen["gone"]:
+                glance(img)
             left = last["left"] - (time.time() - last["t"])
             if state["hopeless"] and left < 80 and (state["try_drives"] and can_enhance(ctl, state) or state["drives"] and state["cogs"] >= DRIVE_COGS):
                 raise _Enough("can't finish this round: cogs and drives while the challenge is still on")
+            if field == "hive":
+                old = [d for t, d in grown if t <= time.time() - 45]
+                if old and time.time() - seen["start"] > 45 and grown[-1][1] - old[-1] < 0.01:
+                    state["not_at_hive"] = True
+                    raise _Enough("no Mechsquitos came to the hive in 45 s: back to a field")
+                return  # no sprinkler, no tool, and being on the pad is fine here
             if time.time() - seen["look"] > 1:  # its sprinkler gone for long = out of the field (fell off an edge)
                 seen["look"] = time.time()
                 looks.append(sprinkler_near(g))
                 # and the quest stands still: things in front hid the sprinkler in Spider and Strawberry while it grew
                 old = [d for t, d in grown if t <= time.time() - 14]
-                if fell_out(looks) and old and grown[-1][1] - old[-1] < 0.012:
+                if fell_out(looks) and old and grown[-1][1] - old[-1] < 0.012 and next_step(todo, state, ctl, field) != "convert":
+                    # (not while collecting to convert: those bars only move at the hive, and going back loses the pollen)
                     raise _Enough(f"fell out of {field}: going back")
             if "mouse" in win.held and time.time() - seen["swing"] > 4:  # the tool keeps swinging even if a hold got lost
                 seen["swing"] = time.time()
                 win.mouse_button(False)
                 win.mouse_button(True)
             if g.on_pad():
+                seen["died"] = True
                 raise _Enough("back at the hive: going again")
-        slot = dict(field=field, pattern="Zigzag", ops=zigzag(field), size="M", width=1, untilBag=90, maxMinutes=5,
+        slot = {} if field == "hive" else dict(field=field, pattern="Zigzag", ops=zigzag(field), size="M", width=1, untilBag=90, maxMinutes=5,
                     cameraTurns=0, sprinkler="Lower" if field in START_BACK else "Center",
                     sprinklerDist=START_BACK.get(field, 0), drift=True,
                     shiftLock=True)  # (owner, 2026-12-15) it also keeps the mouse off the buff icons, which took the clicks
@@ -1102,7 +1187,7 @@ def play(g, ctl, quest, state):
         g.bag_sample = watch
         threading.Thread(target=reader, daemon=True).start()
         try:
-            why = g.gather("rbc")
+            why = patrol(g) if field == "hive" else g.gather("rbc")
             ctl.log(f"Round {state['round']}: {why}", "info")
         except (_Enough, Lost) as e:
             ctl.log(f"Round {state['round']}: {e}", "info")
@@ -1110,6 +1195,7 @@ def play(g, ctl, quest, state):
             reading.clear()
             g.ctl = real
             del g.bag_sample  # back to the Game's own
+            died = seen["died"]
         if state.get("want"):
             use_items(g, ctl, state["want"], state)
         left = last["left"] - (time.time() - last["t"])

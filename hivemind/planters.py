@@ -566,15 +566,20 @@ def back_in_inventory(g, ctl, ptype):
         if first > 6:  # jump to just above the planters (90 px a row, 100 px a notch)
             scan.scroll(g, -(int(first * 0.9) - 5), *box)
             ctl.sleep(0.45)
-        seen, before = False, None
+        seen, before, still, past = False, None, 0, 0
         for _ in range(40):
             titles = [t for t, _, _ in _rows_now(g)]
             if any(ocr.similar(t, name, 0.85) for t in titles):
                 return True
-            here = any("planter" in t.lower() for t in titles)
-            if seen and not here:
-                return False  # past all of them
-            if titles == before:
+            here = any("lanter" in t.lower() for t in titles)
+            past = past + 1 if seen and not here else 0
+            if past >= 2:
+                return False  # two pages past all of them
+            # A scroll can get lost and show the same page again: only three still pages mean the end. One looked like
+            # the end, the harvested planter counted as still out, and it was searched for in Strawberry for 8 hours
+            # (2026-12-17).
+            still = still + 1 if titles == before else 0
+            if still >= 2:
                 return False if seen else None
             seen, before = seen or here, titles
             scan.scroll(g, -3, *box)
@@ -595,6 +600,12 @@ def harvest(g, ctl, entry, travel=True, on_harvested=None):
     from .tasks import _look
     # "Harvest the Plastic Planter": it was placed where goto_planter stops, so the prompt is usually up already
     if not (_look(g, ctl, ("harvest",)) or _spiral(g, ctl)):
+        if entry["type"] not in USED_UP and back_in_inventory(g, ctl, entry["type"]):
+            # Not in the field, but in your Inventory: it was harvested already (and the check after that was wrong)
+            ctl.log(f"The {entry['type']} planter is in your Inventory: it was harvested already", "ok")
+            if on_harvested:
+                on_harvested()
+            return True
         ctl.log(f"No planter prompt in {entry['field']}", "warn")
         return False
     for _ in range(4):

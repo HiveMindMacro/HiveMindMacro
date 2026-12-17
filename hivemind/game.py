@@ -30,6 +30,8 @@ from . import win
 # only 1.5 tiles, but hive stands with skins stick out further and catch you on their side: step out 2 (was 3;
 # owner 2026-12-11: "a little too long" after reaching the wall).
 HOME = "w 2 s\nw 35 d\nw 1.2 s"
+# From Pine Tree: all the way right along the wall first, only then back (owner, 2026-12-16). Ends in the same lane.
+HOME_WALL = "w 35 d\nw 3.2 s"
 # Fields where the look-down mode re-aligns on the field itself each pattern loop (arrival camera keys): walk into
 # the solid `wall`, then toward the `edge` until grass shows, then `up` tiles back from the edge and `in` tiles away
 # from the wall = the start spot. Pine Tree: the left wall is solid its whole length; the bottom edge is grass
@@ -123,7 +125,7 @@ TO_HIVE = {
     "Stump": "w 40.5 d\nrot r 2\nw 22.5 d\nw 22.5 s\nw 13 d\nw 40.5 w\nw 5.5 s\nw 10 d\n" + _YELLOW_CANNON + "\n" + HOME,
     "Cactus": "w 8 s\nw 10 a s\nw 14.5 s\nw 28 a\nw 36 w\nw 3 d\nw 4 w\nw 4 a\nw 27 w\nw 2.75 w a\nw 90 w\n" + HOME,
     # hops4: uphill to the mountain top a 5th hop landed against the top step (owner 2026-12-11: walk it instead)
-    "Pine Tree": "w 31 w\nw 75 d hops4\nrot l 4\nwait 0.05\nw 20 w\nw 3 w a\nw 18 w\nw 6 w d\nw 10 d\nw 2 a\ndown w\ngo 6\njump 0.2\ngo 108\nup w\n" + HOME,
+    "Pine Tree": "w 31 w\nw 75 d hops4\nrot l 4\nwait 0.05\nw 20 w\nw 3 w a\nw 18 w\nw 6 w d\nw 10 d\nw 2 a\ndown w\ngo 6\njump 0.2\ngo 108\nup w\n" + HOME_WALL,
     "Pumpkin": "w 9 d\nrot l 4\nw 9 s\ndown s a\nwait 2\njump 0.2\nwait 2\nup s a\nw 36 w\nw 4.5 w d\nw 4.5 w a\nw 27 w\nw 3 w a\nw 85.5 w\n" + HOME,
     "Rose": "w 12 w\nw 20 a\nw 8 d\nrot l 2\nw 35 a\nw 41 w\nw 9 a\nw 28 w\nw 8 a\nw 6 w a\nw 6 w\nw 3 s\nw 35 d\nw 1.2 s",
     # after gliding off the mountain (the 100-tile leg) no more glide hops: they bounced off the back wall and
@@ -378,6 +380,12 @@ class Game:
         if self._bag_watch is None or self._bag_full or now - self._bag_t < 1:
             return
         self._bag_t = now
+        seen = getattr(self, "_field", None)
+        if seen and now - seen[0] < 0.6 and self._outside(seen[1]):
+            # Off the field your capacity drops (its bonus is gone), so the bag reads full: "680M/311M" outside was 32%
+            # inside, and it went home with that (2026-12-16)
+            self._bag_since = None
+            return
         b = self.backpack()
         if b is None:
             return
@@ -680,6 +688,46 @@ class Game:
         self.ctl.sleep(0.15)  # twice: a green bubble passing under you read as grass once
         return grass()
 
+    def _outside(self, lab, limit=0.5):
+        """The field model's picture says the ground under you isn't field (a tree in front of you doesn't count)."""
+        from . import field as fields
+        box = (self.w // 2 - 120, self.h // 2 + 20, self.w // 2 + 120, self.h // 2 + 140)
+        return fields.share(lab, box, self.w, self.h)[0] > limit
+
+    def back_into_field(self):
+        """Off the field: walk to the nearest spot well inside it, as seen in the field model's picture, looking again
+        after every walk. Undoing the last leg (the old way) only works when that leg is what took you out: after a
+        false alarm it walked out of the bottom, then shuffled about outside for 27 s (owner, 2026-12-16).
+        Returns the tiles walked, or None if it didn't get back in."""
+        fm, walked = self.field_model(), 0.0
+        for look in range(10):
+            lab = fm(self.shot(0, 0, self.w, self.h))
+            if not self._outside(lab, 0.15 if walked else 0.5):  # once walking: properly in, not just onto the edge
+                return walked
+            ph, pw = lab.shape
+            tile = TILE_PX * ph
+            on, r = (lab == 1), max(1, int(1.5 * tile))
+            inside = on.copy()  # 1.5 tiles in from every edge
+            for n in range(1, r + 1):
+                inside[n:] &= on[:-n]
+                inside[:-n] &= on[n:]
+                inside[:, n:] &= on[:, :-n]
+                inside[:, :-n] &= on[:, n:]
+            ys, xs = np.nonzero(inside if inside.any() else on)
+            if len(ys) < 20:  # not in view (the camera got pushed in close by something): look again
+                self.ctl.sleep(0.3)
+                continue
+            dx, dy = (xs - PLAYER_SPOT[0] * pw) / tile, (ys - PLAYER_SPOT[1] * ph) / tile
+            i = int((dx ** 2 + dy ** 2).argmin())
+            if max(abs(dx[i]), abs(dy[i])) < 0.4 and not self._outside(lab):
+                return walked  # as far in as it looks
+            for d, keys in ((dy[i], "ws"), (dx[i], "ad")):
+                if abs(d) >= 0.4:
+                    n = min(6.0, abs(float(d)))
+                    self.walk(n, [keys[0] if d < 0 else keys[1]])
+                    walked += n
+        return None
+
     def edge_anchor(self, field, first=False):
         """Re-align on the field's own shape (EDGE_ANCHOR). Returns False if this field has none or the edge
         wasn't found (then it walks back up what it walked down, so it never wanders off)."""
@@ -696,7 +744,8 @@ class Game:
             # only until the bottom edge shows in the picture, and from there straight to the right height. Walking
             # down until off the field went over the edge onto the grass every time (owner, 2026-12-10).
             self.walk(a["in"], [OPPOSITE[a["wall"]]])
-            self.walk(blind, [a["edge"]])
+            if self._edge_below(fm) is None:  # (close to the bottom already, the blind stretch would walk out of it)
+                self.walk(blind, [a["edge"]])
             for _ in range(7):
                 d = self._edge_below(fm)
                 if d is not None:
@@ -1331,13 +1380,7 @@ class Game:
                 self.ctl.sleep(0.3)
             self.ctl.sleep(0.5)  # let the camera settle before lining it up
             if seen >= 2:
-                # Zoom out BEFORE judging the view: zoom carries over a respawn, and zoomed all the way in (BSS's
-                # closest view, after a stray mouse wheel) facing away showed plain sand, which passed as "facing
-                # the hive" and the route left backwards (2026-12-07). Zoomed out, facing away puts the
-                # camera inside the hive (dark), which facing_away() catches.
-                self.tap("o", 10)
-                self.line_up_camera()
-                self.tap("o", 5)  # and end zoomed out, as Natro does
+                self._after_respawn()
                 self.moved = False
                 # Pollen in the bag on the pad (Make Honey / Stop Making Honey showing): convert it before anything
                 # else (owner, 2026-12-10; every step resets through here and most didn't convert after it). Not
@@ -1346,6 +1389,32 @@ class Game:
                     self.convert()
                 return True
         raise RuntimeError("Not on the hive pad after 5 resets")
+
+    def _after_respawn(self):
+        """Back on the pad: zoom right out and make the camera face the hive, the view every route starts from."""
+        # Zoom out BEFORE judging the view: zoom carries over a respawn, and zoomed all the way in (BSS's
+        # closest view, after a stray mouse wheel) facing away showed plain sand, which passed as "facing
+        # the hive" and the route left backwards (2026-12-07). Zoomed out, facing away puts the
+        # camera inside the hive (dark), which facing_away() catches.
+        self.tap("o", 10)
+        self.line_up_camera()
+        self.tap("o", 5)  # and end zoomed out, as Natro does
+
+    def died_home(self):
+        """Just died and back on the hive pad: ready for a cannon route without resetting once more (a reset is another
+        ~8 s; Robo Bear rounds, owner 2026-12-16). False if it isn't on the pad after all. Like coming home on foot,
+        walking routes still reset first (from_hive)."""
+        self.shift_lock(False)
+        self.tilted = 0  # a respawn puts the tilt back
+        t0, seen = time.time(), 0
+        while time.time() - t0 < 4 and seen < 2:
+            seen = seen + 1 if self.on_pad() else 0
+            self.ctl.sleep(0.3)
+        if seen < 2:
+            return False
+        self._after_respawn()
+        self.at_home = True
+        return True
 
     def in_shop(self):
         """Inside a shop (its blue Buy/Equip panel is on screen and the Leave Shop E prompt shows)."""
@@ -1652,13 +1721,14 @@ class Game:
         # 2026-12-11: glided into the Blue HQ in the corner, "You must be standing in a field" 4 times)
         self.run_path(step_out(route, self.ctl.cfg("planters.stepOut", 2)), glide=False)
 
-    def walk_home(self, field):
+    def walk_home(self, field, may_reset=True):
+        """may_reset=False: never reset on the way (a Robo Bear convert quest: a reset loses the pollen)."""
         # Zephyr walks home too when "Return" is Walk (owner, 2026-12-10: resetting with a big bag wastes honey).
         # Its look-down tilt doesn't change which way the keys walk, the route starts by walking into the field's
         # top-right corner (walls stop it, so it works from anywhere in the field), and the next reset puts the
         # tilt back (self.tilted stays set until then).
         self.ctl.status("Walking back to hive")
-        if field in EDGE_ANCHOR and self.field_model() and self.off_field():
+        if may_reset and field in EDGE_ANCHOR and self.field_model() and self.off_field():
             # The route home starts by walking into the field's corner, so it only works from inside the field.
             # Off it (a speed burst carried you out as the bag filled: owner's idea for the 24 misses, 2026-12-11)
             # it ends somewhere else at the hive: reset instead (a reset converts too).
@@ -1880,7 +1950,7 @@ class Game:
         # a pattern leg stops as soon as the looker sees a token it may chase (not during a chase: its own walks)
         self._leg_stop = lambda: (chase and pos is not None and not getattr(self, "_chasing", False)
                                   and time.time() - seen[0] < 0.4 and time.time() > quiet)
-        pos = None
+        pos, strayed = None, False  # strayed: it was really off the field, so the next loop re-aligns on its edges
         try:
             while True:
                 if self._bag_full:
@@ -1898,13 +1968,14 @@ class Game:
                     # sideways from the field picture every loop (no walk to the wall: several seconds a loop);
                     # the wall + edge re-align every REALIGN_EVERY loops for the up-down drift, or when the
                     # picture can't tell (a tree in the way, an edge off screen)
-                    aligned = fm and loops % REALIGN_EVERY and self.field_align(ALIGN_FRAC) is not None
+                    aligned = fm and loops % REALIGN_EVERY and not strayed and self.field_align(ALIGN_FRAC) is not None
                     if not aligned and loops and not self.edge_anchor(field):
                         self.ctl.log("Couldn't find the field's edge to re-align on", "warn")
                         pos = None  # the chaser's field box needs a known start
                     elif not aligned and fm:
                         self.field_align(ALIGN_FRAC)  # after the wall re-align: over to the spot across the field
                 loops += 1
+                strayed = False
                 if time.time() - t0 >= max_min * 60:
                     return f"{max_min:g} minutes up"
                 stop = getattr(self.ctl, "gather_interrupt", None)
@@ -1929,7 +2000,17 @@ class Game:
                         left -= done[-1][1]
                         if self._bag_full:
                             break
-                        if top_down and self.off_field():
+                        if fm and anchored and self.off_field():
+                            walked = self.back_into_field()
+                            if walked is None:
+                                raise Lost(f"Off {field} and couldn't get back in")
+                            if walked >= 0.5:  # 0: a false alarm, nothing to undo
+                                self.ctl.log(f"Left the field; walked {walked:.1f} tiles back in", "warn")
+                                left, strayed = 0, walked > 2
+                                if strayed:
+                                    break
+                                pos = None  # no longer where the steps say (the chaser needs to know)
+                        elif top_down and not (fm and anchored) and self.off_field():
                             # walked off the field (a diagonal swing past a corner, 2026-12-09): undo that leg and one
                             # tile more, inward. Uses only the field's edge, not the sprinkler (a second Supreme
                             # Saturator in the field looks the same as yours).
@@ -1954,7 +2035,7 @@ class Game:
                                 break
                         if self._bag_full or left < 0.3:
                             break
-                    if self._bag_full:
+                    if self._bag_full or strayed:
                         break  # the loop top returns "Backpack N%"
                     now = time.time()
                     if now - last_check < 5:

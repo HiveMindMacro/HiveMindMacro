@@ -134,8 +134,11 @@ COLLECT_CANNON = {
     # A lone {space} after the flight closes the glider = "tap space". "wait 0.1" after a turn before E: turning
     # time comes off the next wait, which would otherwise cut the E press to nothing.
     "gluedis": "cannon\ndown e\nwait 0.1\nup e\ndown w\nwait 1.17\nglide\nup w\nwait 6.75\n"
-               "w 19.5 w\nw 8.5 a\nw 3 a w\nwait 1.5",  # W was 18: a little longer before the Gummy Bear (owner, 2026-12-14)
-    "clock": _FIRE + "\ndown w a\nwait 1.5\nglide\nwait 8\nup w a\nw 15 s\nw 3.5 d\nw 2 d s\nw 1 s",
+               "w 18.7 w\nw 7.5 a\nw 3 a w\nwait 1.5",  # W: 18 was too short, 19.5 too long (owner, 2026-12-14/16);
+    # A was 8.5: went too far left past it (owner, 2026-12-16)
+    # No glider after the cannon (owner, 2026-12-15): fly and land holding W+A, then walk on into the corner Natro glides
+    # to (its glide was 8 s; `go 65` is about as far on foot). Not measured in game yet: a miss walks there instead.
+    "clock": _FIRE + "\ndown w a\nwait 3\ngo 65\nup w a\nw 15 s\nw 3.5 d\nw 2 d s\nw 1 s",
     "treatdis": _FIRE + "\ndown a\nwait 1.81\nglide\nwait 1.925\nup a\ntap space\nrot r 4\nwait 1.5",
     # Natro's last jump sends "{FwdKey down}" as plain text (a bug), so it jumps on the spot: kept as it works.
     "blueberrydis": _FIRE + "\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\nrot l 2\nw 10 a\n"
@@ -168,8 +171,11 @@ COLLECT_CANNON = {
 
 def _gumdrop_in(g, ctl):
     """Natro's nm_GlueDis: the Glue path ends on the Gummy Bear statue; dragging Gumdrops from the Inventory onto
-    it (uses one) teleports you into the lair, then 6 tiles forward reach the dispenser."""
-    from . import scan, vision as V
+    it (uses one) teleports you into the lair, then 6 tiles forward reach the dispenser. Whether it was used shows in
+    the count: one drag alone sometimes did nothing (owner, 2026-12-16; the row was still moving after the scroll).
+    Returns True, False = no Gumdrops, None = the game didn't take one (not close enough?)."""
+    from . import scan
+    from .rbc import _rows_now
     g.shift_lock(False)
     g.open_menu("Inventory")
     try:
@@ -177,7 +183,23 @@ def _gumdrop_in(g, ctl):
         if y is None:
             ctl.log("No Gumdrops in your inventory: can't get into Gummy Bear's Lair", "warn")
             return False
-        scan.drag_item(g, ctl, y, g.w // 2, g.h // 2)
+        row = lambda: next(((n, at) for t, n, at in _rows_now(g) if ocr.similar(t, "Gumdrops", 0.85)), None)
+        used = False
+        for attempt in range(3):
+            ctl.sleep(0.4)  # the list has to stand still
+            had = row() or (None, y)
+            scan.drag_item(g, ctl, had[1], g.w // 2, g.h // 2)
+            ctl.sleep(0.5)
+            now = row()
+            if not had[0] or not now or not now[0]:
+                used = True  # can't tell: go on as if it worked
+                break
+            if now[0] < had[0]:
+                used = True
+                break
+            ctl.log(f"The Gumdrop wasn't used (try {attempt + 1})", "info")
+        if not used:
+            return None
     finally:
         g.close_menus()
     ctl.sleep(0.5)
@@ -305,13 +327,19 @@ def collect(g, ctl, name):
     for attempt in (1, 2):
         ctl.status(f"Collecting {label}" + (" (try 2)" if attempt > 1 else ""))
         g.reset()
+        if name == "clock" and attempt > 1:
+            path = COLLECT[name][3]  # the walking route
         try:
-            g.run_path(path(g.route_slot()) if callable(path) else path)
+            g.run_path(path(g.route_slot()) if callable(path) else path, glide=name != "clock")
         except Exception as e:  # PathFailed (shop etc.): count as a miss
             ctl.log(f"{label}: {e}", "warn")
             continue
-        if name == "gluedis" and not _gumdrop_in(g, ctl):
-            break
+        if name == "gluedis":
+            used = _gumdrop_in(g, ctl)
+            if used is False:
+                break
+            if used is None:
+                continue  # walk there again
         text = _look(g, ctl, words) or _search(g, ctl, words)
         left = time_left(text)
         if left is not None and any(w in text.lower() for w in words):

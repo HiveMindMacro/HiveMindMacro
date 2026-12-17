@@ -353,6 +353,7 @@ def drag_item(g, ctl, y, tx, ty):
     win.mouse_move(g.x + 30, g.y + y)
     ctl.sleep(0.2)
     win.mouse_button(True)
+    ctl.sleep(0.1)  # picked up before it moves
     for i in range(1, 11):
         win.mouse_move(g.x + 30 + (tx - 30) * i // 10, g.y + y + (ty - y) * i // 10)
         ctl.sleep(0.03)
