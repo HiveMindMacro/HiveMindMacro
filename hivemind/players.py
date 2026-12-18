@@ -3,6 +3,8 @@ owner with a picture of the hive, and private-server /kick and /ban typed into t
 import re
 import time
 
+import numpy as np
+
 from . import ocr, vision as V, win
 from .game import SLOT_GAP
 
@@ -12,6 +14,35 @@ NAME = re.compile(r"@([A-Za-z0-9_]{3,20})")
 def _menu_crop(g):
     """The People panel of the Roblox menu (it sits in the middle of the screen at any size)."""
     return g.shot(int(g.w * 0.28), int(g.h * 0.13), int(g.w * 0.44), int(g.h * 0.75))
+
+
+def _read_names(img, scale=2):
+    """Text lines of the People list with the Paddle reader, whatever Text reading says: Hive Mind's own reader never
+    saw these small grey "@username" lines and read the "@" as "Q", "e" or "0" (or "@J_" as "l,"), so those rows
+    didn't count and the names after them were paired with the wrong people (owner, 2026-12-18). Paddle read them
+    all right."""
+    from . import paddle
+    if paddle.load():
+        return paddle.read(np.ascontiguousarray(np.asarray(img)[..., :3]).astype(np.uint8), scale)
+    return ocr.read(img, scale=scale, paddle=True)
+
+
+def _keep_names(img, lines):
+    """Save each "@username" line and Paddle's reading of it, to teach Hive Mind's own reader these small grey lines
+    later (owner, 2026-12-18). settings/captures/<date>/names: local only, never shared."""
+    from pathlib import Path
+    from PIL import Image
+    try:
+        d = Path(__file__).resolve().parent.parent / "settings" / "captures" / time.strftime("%Y-%m-%d") / "names"
+        d.mkdir(parents=True, exist_ok=True)
+        for t, (x, y, w, h) in lines:
+            if NAME.fullmatch(t.replace(" ", "")):
+                crop = np.asarray(img)[max(0, y - 3):y + h + 3, max(0, x - 6):x + w + 6, :3]
+                stem = f"{time.strftime('%H%M%S')}_{t.lstrip('@')}"
+                Image.fromarray(crop.astype(np.uint8)).save(d / f"{stem}.png")
+                (d / f"{stem}.txt").write_text(t, encoding="utf-8")
+    except Exception:
+        pass  # training material only: never in the way of ?players
 
 
 def _fill_missed_usernames(img, lines):
@@ -36,7 +67,7 @@ def _fill_missed_usernames(img, lines):
             continue
         bw = np.where(strip >= 120, 0, 255).astype(np.uint8)
         rgb = np.pad(np.dstack([bw] * 3), ((8, 8), (8, 8), (0, 0)), constant_values=255)
-        got = " ".join(tt for tt, _ in ocr.read(rgb, scale=3, paddle=True)).replace(" ", "")
+        got = " ".join(tt for tt, _ in _read_names(rgb, 3)).replace(" ", "")
         if got and not got.startswith("@"):
             got = "@" + got.lstrip("©®")
         if NAME.fullmatch(got.replace("-", "_")):
@@ -63,18 +94,22 @@ def player_list(g, ctl):
         for _ in range(4):  # 16 players at most: a few scrolls cover the list
             img = _menu_crop(g)
             pngs.append(V.to_png(img))
-            lines = ocr.read(img, scale=2, paddle=True)  # usernames: Paddle tells l from 1 better
+            lines = _read_names(img)  # usernames: Paddle tells l from 1 better (and reads the "@")
             # only the rows under "In this server" (the tab bar above has a gear icon OCR reads as "@")
             top = next((b[1] for t, b in lines if "server" in t.lower()), -1)
             lines = [(t, b) for t, b in lines if b[1] > top]
             # A row whose small grey "@username" line didn't read (it missed "@Romo_01234" under "Marco_Italy",
             # 2026-12-08): read just that line again, zoomed and made black-on-white.
             lines = _fill_missed_usernames(img, lines)
+            _keep_names(img, lines)
             new = 0
-            for i, (text, _) in enumerate(lines):
+            for i, (text, (ux, uy, uw, uh)) in enumerate(lines):
                 m = NAME.fullmatch(text.replace(" ", "").replace("-", "_"))  # the whole line is "@username" ("_" can read as "-"; icons read as @ too)
                 if m and m.group(1) not in [n for n, _ in names]:
-                    shown = re.sub(r"[\s@©®]+$", "", lines[i - 1][0]) if i else ""  # drop the badge icon
+                    # the display name: the line right above it in the same column (in the rows look the row's buttons,
+                    # "Add Friend", are on the same height further right, 2026-12-18)
+                    above = [(t2, b2) for t2, b2 in lines if abs(b2[0] - ux) <= 20 and 0 < uy - b2[1] <= 2.5 * uh]
+                    shown = re.sub(r"[\s@©®(]+$", "", max(above, key=lambda l: l[1][1])[0]) if above else ""  # drop the badge icon
                     names.append((m.group(1), "" if NAME.fullmatch(shown.replace(" ", "")) else shown))
                     new += 1
             if not new and len(pngs) > 1:
