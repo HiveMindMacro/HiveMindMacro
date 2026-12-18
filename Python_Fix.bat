@@ -74,6 +74,21 @@ if exist .venv_old rd /s /q .venv_old
 
 :check
 echo.
+rem The AI package's DLL needs Microsoft's Visual C++ runtime. Most PCs have it from other programs; a fresh laptop
+rem didn't ("DLL load failed while importing onnxruntime_pybind11_state", owner 2026-12-18).
+.venv\Scripts\python.exe -c "import onnxruntime" >nul 2>&1 || (
+  echo The AI package needs Microsoft's Visual C++ runtime, which this PC doesn't have yet.
+  where winget >nul 2>&1 && (
+    echo Installing it with winget ^(Windows may ask for permission^)...
+    winget install -e --id Microsoft.VCRedist.2015+.x64
+  ) || (
+    echo Opening Microsoft's download: run vc_redist.x64.exe, then run this again.
+    start "" https://aka.ms/vs/17/release/vc_redist.x64.exe
+    pause
+    exit /b 1
+  )
+  echo.
+)
 .venv\Scripts\python.exe -c "import onnxruntime as o; ok = 'DmlExecutionProvider' in o.get_available_providers(); print('Done. The AI models can run on your graphics card.' if ok else 'Done, but your graphics card has no DirectX 12 support, so the AI models stay off.')" || (
   echo Done, but the AI package didn't install. Send the text above to the Hive Mind owner.
 )

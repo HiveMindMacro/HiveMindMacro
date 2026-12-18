@@ -38,6 +38,8 @@ onnxruntime-directml
     one spots duped tokens for "Zephyr: Duped", one outlines the field you're gathering in. They
     run on your PC; nothing is sent online. It also runs the optional PaddleOCR text reader
     and Hive Mind's own text reader (Vision / AI > Text reading) on your processor.
+    It needs Microsoft's Visual C++ runtime (vc_redist.x64), which most PCs already have. If this one
+    doesn't, Python_Fix.bat installs it from Microsoft (Windows asks for permission first).
 
 pip may also add a few helper packages these need (for example "typing_extensions", "proxy_tools",
 "bottle"). They come with the packages above.
