@@ -256,7 +256,13 @@ def open_menu(strip):
     return best if dists[best] <= 45 else -1
 
 
-def menu_vote(strip, row):
+def tab_xs(k=1.0):
+    """MENU_TAB_X for a window k times 1009 px tall: the game's buttons scale with the height (943 px over RDP: the
+    Inventory click hit Quests, owner 2026-12-18)."""
+    return [int(round(x * k)) for x in MENU_TAB_X]
+
+
+def menu_vote(strip, row, k=1.0):
     """Which menu is open, or None. Two signals must agree before the macro acts on it:
     - The panel's colour strip (opaque, unaffected by what's behind the panel) must be one solid colour
       that matches a menu's colour by proportion (how red/green/blue, so a darkened/faded screen still
@@ -271,7 +277,8 @@ def menu_vote(strip, row):
     chroma = lambda c: np.asarray(c, float) / max(1.0, float(np.sum(c)))
     d = np.array([np.abs(chroma(med) - chroma(c)).sum() * 1000 for c in MENU_COLOURS])
     t = int(np.argmin(d))
-    bright = np.array([np.percentile(row[:, max(0, cx - 22):cx + 22].min(-1), 95) for cx in MENU_TAB_X], float)
+    r = max(8, int(22 * k))
+    bright = np.array([np.percentile(row[:, max(0, cx - r):cx + r].min(-1), 95) for cx in tab_xs(k)], float)
     lift = bright / max(1.0, float(np.median(bright))) - 1
     return t if d[t] <= 5 or (d[t] <= 20 and lift[t] >= 0.05) else None
 

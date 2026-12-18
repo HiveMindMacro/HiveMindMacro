@@ -525,7 +525,25 @@ class Macro:
         self.log(f"Couldn't make honey at the hive ({self.hive_misses}/3)", "warn")
         if self.hive_misses >= 3:
             self.hive_misses = 0
-            raise Broken(g.diagnose_prompt())
+            self.rejoin_or_stop(g.diagnose_prompt())
+
+    def rejoin_or_stop(self, why):
+        """Something keeps going wrong at the hive: rejoin the game and claim the hive again, then carry on (owner,
+        2026-12-18: it used to stop, and nothing rejoined after the disconnect that followed). A third time within an
+        hour it really stops: then it needs a look."""
+        from . import reconnect
+        now = time.time()
+        self.rejoins = [t for t in getattr(self, "rejoins", []) if now - t < 3600] + [now]
+        if len(self.rejoins) > 2 or not self.cfg("settings.autoReconnect", True):
+            raise Broken(why)
+        self.log(f"{why} Rejoining the game to fix it ({len(self.rejoins)} of 2 this hour)", "warn")
+        self.notify("disconnects", "Rejoining", "Couldn't make honey at the hive 3 times: rejoining the game", "warn", shot=True)
+        if not reconnect.rejoin(self.game, self):
+            raise NoRoblox("Couldn't rejoin after 5 tries")
+        if not reconnect.claim_hive(self.game, self):
+            raise RuntimeError("Rejoined but couldn't claim a hive")
+        self.game.refresh()
+        self.notify("disconnects", "Rejoined", "Back in the server and hive claimed", "ok")
 
     # ---- the loop
     def run(self):

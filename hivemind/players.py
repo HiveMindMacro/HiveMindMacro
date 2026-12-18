@@ -57,6 +57,7 @@ def player_list(g, ctl):
             break
     else:
         raise RuntimeError("The Roblox menu didn't open")
+    list_view(g, ctl)
     pngs, names = [], []
     try:
         for _ in range(4):  # 16 players at most: a few scrolls cover the list
@@ -90,6 +91,23 @@ def player_list(g, ctl):
 
 TRADE_TO = re.compile(r"Trade\s*Request\s*to\s*@?([A-Za-z0-9_ ]{3,24})", re.I)
 TRADE_OFF = re.compile(r"([A-Za-z0-9_ ]{3,24}?)\s*has\s*Disabled\s*Trade", re.I)
+
+
+def list_view(g, ctl):
+    """The People list has two looks since a Roblox update: tiles, whose names are cut short ("@Bluemu..."), so none
+    of them counted and the list came out empty, and rows with the whole names. Click the rows button, the right one
+    of the two at the end of the "In this server" line, under the Help tab (owner, 2026-12-18). Clicking it when
+    the rows already show does nothing."""
+    x0, y0 = int(g.w * 0.03), int(g.h * 0.03)
+    lines = ocr.read(g.shot(x0, y0, int(g.w * 0.94), int(g.h * 0.45)), scale=1)
+    server = next((b for t, b in lines if "server" in t.lower()), None)
+    help_ = next((b for t, b in lines if "help" in t.lower() and len(t) <= 8), None)  # ("O Help": its icon too)
+    if not server or not help_:
+        return False
+    k = g.h / 1009
+    g.click_at(x0 + help_[0] + help_[2] + int(11 * k), y0 + server[1] + server[3] // 2)
+    ctl.sleep(0.6)
+    return True
 
 
 def pad_owner(text, usernames):
@@ -134,9 +152,12 @@ def _sweep(g, key, tiles, pos=0.0, on_step=None):
             now = time.time()
             done += g.speed() * (now - last)
             last = now
-            if on_step:
-                on_step(pos + sign * done / 4)
-            else:
+            if on_step and on_step(pos + sign * done / 4):
+                # it stopped to read a pad: that time wasn't walking, and the ground looked still meanwhile
+                win.key_down(key)
+                last, prev, still = time.time(), None, 0
+                continue
+            if not on_step:
                 g.ctl.sleep(0.05)
             ground = g._ground()
             # walking changes it by ~13-25, pressed against the end ~3-7 (bees flying past keep it above 2,
@@ -200,7 +221,19 @@ def hive_owners(g, ctl, usernames, own=None, shots=None):
     seen = {}  # username -> [positions in tiles, + = toward slot 1 (right)]
     pics = {}
 
+    was = [None]
+
     def read_pad(here):
+        """Called all along the walk. Only when a pad's prompt appears: let go, read it standing (reading takes a
+        while, over RDP longer than walking past a pad: prompts were missed and names put on the wrong hives,
+        owner 2026-12-18), then walk on. Returns True when it stopped."""
+        p = g.prompt()
+        new, was[0] = p is not None and was[0] is None, p
+        if not new:
+            g.ctl.sleep(0.03)
+            return False
+        win.key_up("a"), win.key_up("d")
+        ctl.sleep(0.25)
         text = g.prompt_text() if g.e_key() else g.banner_text()
         if re.search(r"trade|reques", text, re.I):  # a name to read: once more with Paddle ("loveaxe11070")
             text = (g.prompt_text(paddle=True) if g.e_key() else g.banner_text(paddle=True)) or text
@@ -210,6 +243,7 @@ def hive_owners(g, ctl, usernames, own=None, shots=None):
         if u:
             seen.setdefault(u, []).append(here)
             pics.setdefault(u, V.to_png(g.shot(0, 0, g.w, g.h)))
+        return True
 
     start = 0.0
     if mine > 1:

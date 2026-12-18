@@ -11,7 +11,9 @@ from . import ocr, win
 from .game import SLOT_GAP
 
 PLACE_ID = 1537690962  # Bee Swarm Simulator
-_DISCONNECT_WORDS = ("disconnected", "lost connection", "error code", "you were kicked", "reconnect",
+# Not "reconnect" on its own: the dialog's title says "Disconnected" anyway, and Hive Mind's own window over Roblox
+# (its Settings say "Auto reconnect") read as a disconnect on a small screen (owner, 2026-12-18)
+_DISCONNECT_WORDS = ("disconnected", "lost connection", "error code", "you were kicked",
                      "same account launched", "server is shutting down")
 
 
@@ -111,22 +113,24 @@ def _read(g):
 
 
 def _pads(g, ctl, stop_at=None):
-    """Hold left along the lane from the red-cannon end, pad by pad (a pad = an E prompt showing up; a gap of over
-    1.5 pad widths with none counts the pad missed). At each pad (or only at pad `stop_at`) let go and yield
-    (pad number, what it says). Hive slot numbers are these pad numbers: 1 = by the red cannon."""
+    """Hold left along the lane from the red-cannon end, pad by pad. At each pad (or only at pad `stop_at`) let go and
+    yield (pad number, what it says). Hive slot numbers are these pad numbers: 1 = by the red cannon. A pad's number
+    comes from how far along the lane its prompt showed (pad 1 is ~4 tiles from the end wall, then one every SLOT_GAP),
+    not from counting prompts: over RDP the screen is read slowly and prompts were missed, so it claimed one hive and
+    took it for another (owner, 2026-12-18)."""
     g.moved = True
-    pad, was_on, since, last = 0, False, 0.0, time.time()
+    pad, was_on, walked, last = 0, False, 0.0, time.time()
     win.key_down("a")
     try:
-        while pad < 6 and since < 2.5 * SLOT_GAP * 4:
+        while pad < 6 and walked < (5 * SLOT_GAP + 8) * 4:  # as far as the row goes, whatever was missed
             ctl.sleep(0.02)
             now = time.time()
-            since += g.speed() * (now - last)
-            last = now
+            step = g.speed() * (now - last)
+            walked, last = walked + step, now
             on = g.e_key()
             if on and not was_on:
-                pad += 1 + max(0, int(since / 4 / SLOT_GAP - 0.5)) if pad else 1
-                since = 0.0
+                at = max(1, min(6, round((walked / 4 - 4.1) / SLOT_GAP) + 1))
+                pad = max(pad + 1, at)
                 if stop_at is None or pad == stop_at:
                     win.key_up("a")
                     ctl.sleep(0.3)
@@ -154,6 +158,7 @@ def claim_hive(g, ctl):
                 win.tap("e")
                 ctl.sleep(1.5)
             ctl.log("Already have a hive" if r == "mine" else f"Claimed hive slot {want}", "ok")
+            g.slot_override = None  # routes go from the hive slot setting again
             return True
     ctl.log(f"Hive slot {want} is taken: looking for the first free one", "warn")
     g.walk(60, ["d"])  # back to the red-cannon end wall, still in the lane
@@ -166,7 +171,8 @@ def claim_hive(g, ctl):
                     f"slot {pad}", "warn")
             set_setting = getattr(ctl, "set_setting", None)
             if set_setting:
-                set_setting("settings.hiveSlot", pad)
+                set_setting("settings.hiveSlot", pad)  # every route starts from this slot
+            g.slot_override = None
             notify = getattr(ctl, "notify", None)
             if notify:
                 notify("disconnects", "Hive slot changed", f"Slot {want} was taken, so it claimed slot {pad} "

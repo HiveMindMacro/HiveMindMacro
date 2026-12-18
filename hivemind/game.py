@@ -24,14 +24,13 @@ from . import win
 # Prefixes: "slot3:" / "!slot3:" run only when the hive slot is / isn't 3;
 #           "bees<12:" / "bees>=12:" depend on Settings > Hive > Bee count.
 # Routes taken from Natro Macro's paths (GPL-3.0); see NOTICE.md.
-# Last stretch to the hive: from the back wall, walk along it to the red-cannon (ramp) end, then
-# find_hive_slot() works left along the row until the Make Honey prompt shows.
-# Off the back wall, along the row to the red-cannon end, then find_hive_slot() takes over. Natro steps off
-# only 1.5 tiles, but hive stands with skins stick out further and catch you on their side: step out 2 (was 3;
-# owner 2026-12-11: "a little too long" after reaching the wall).
-HOME = "w 2 s\nw 35 d\nw 1.2 s"
-# From Pine Tree: all the way right along the wall first, only then back (owner, 2026-12-16). Ends in the same lane.
-HOME_WALL = "w 35 d\nw 3.2 s"
+# Last stretch to the hive: from the back wall, walk along it to the red-cannon (ramp) end, step back into the lane
+# (3.2 tiles off the wall: hive stands with skins stick out and catch you closer in), then find_hive_slot() works
+# left along the row until the Make Honey prompt shows.
+# All the way right along the wall first, only then back into the lane (owner, 2026-12-16/18: Pine Tree first, then
+# every route home and the rejoin's line-up). Same lane as before (it was back 2, right, back 1.2).
+HOME = "w 35 d\nw 3.2 s"
+HOME_WALL = HOME
 # Fields where the look-down mode re-aligns on the field itself each pattern loop (arrival camera keys): walk into
 # the solid `wall`, then toward the `edge` until grass shows, then `up` tiles back from the edge and `in` tiles away
 # from the wall = the start spot. Pine Tree: the left wall is solid its whole length; the bottom edge is grass
@@ -1436,10 +1435,20 @@ class Game:
 
     def open_tab(self):
         """Index (into V.MENU_TABS) of the game menu that's open now, or None."""
-        oy = self.offset()
-        y = oy + V.MENU_TAB_Y
-        strip = self.shot(V.MENU_STRIP_X, oy + V.MENU_STRIP_Y[0], 1, V.MENU_STRIP_Y[1] - V.MENU_STRIP_Y[0])[:, 0]
-        return V.menu_vote(strip, self.shot(0, y - 22, 360, 44))  # panel colour + tab icons combined
+        oy, k = self.offset(), self.ui()
+        y = oy + int(V.MENU_TAB_Y * k)
+        y0, y1 = (int(v * k) for v in V.MENU_STRIP_Y)
+        strip = self.shot(int(V.MENU_STRIP_X * k), oy + y0, 1, y1 - y0)[:, 0]
+        r = int(22 * k)
+        return V.menu_vote(strip, self.shot(0, y - r, int(360 * k), 2 * r), k)  # panel colour + tab icons combined
+
+    def ui(self):
+        """How big the game's buttons are, compared with a 1009 px tall window (they scale with the height)."""
+        return self.h / 1009
+
+    def tab_at(self, i):
+        """Client (x, y) of menu tab i."""
+        return V.tab_xs(self.ui())[i], self.offset() + int(V.MENU_TAB_Y * self.ui())
 
     def open_menu(self, name):
         """Open the game menu `name` (Inventory, Quests, Bees, Badges, Settings, Shop). Its tab toggles, so
@@ -1453,7 +1462,7 @@ class Game:
             return
         if tab is not None:
             self.close_menus()
-        self.click_at(V.MENU_TAB_X[want], self.offset() + V.MENU_TAB_Y)
+        self.click_at(*self.tab_at(want))
         for _ in range(8):  # on as soon as it shows (was a fixed 0.8 s)
             if self.open_tab() == want:
                 self.ctl.sleep(0.15)  # let its rows finish drawing
@@ -1485,7 +1494,7 @@ class Game:
             tab = self.open_tab()
             if tab is None:
                 break
-            self.click_at(V.MENU_TAB_X[tab], self.offset() + V.MENU_TAB_Y)
+            self.click_at(*self.tab_at(tab))
             self.ctl.log(f"Closing the {V.MENU_TABS[tab]} menu" + (f" (try {attempt + 1})" if attempt else ""), "info")
             closed = True
         return closed
