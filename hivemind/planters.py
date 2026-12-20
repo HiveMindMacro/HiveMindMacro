@@ -391,7 +391,9 @@ def plan_auto(ctl, state, levels):
     Above their minimums, nectars go by need: (1 - (% / 100) ** 0.7) weighted by priority (the nectar bonus
     grows like (hours left / 24) ** 0.7, so a low nectar gains the most)."""
     pr, fields, allow = _priority(ctl), _allowed_fields(ctl), _allowed_planters(ctl)
-    used_types = {e["type"] for e in state.get("planted", {}).values()}
+    # a planter on the skip list (not in the inventory / refused, for an hour) isn't an option: the next best one
+    # fills the slot (it used to be planned anyway and then skipped, leaving the 3rd slot empty, owner 2026-12-20)
+    used_types = {e["type"] for e in state.get("planted", {}).values()} | set(state.get("skip", {}))
     used_fields = {e["field"] for e in state.get("planted", {}).values()}
     est = {n: (levels.get(n) or 0) + sum(e.get("est", 0) for e in state.get("planted", {}).values()
                                             if e.get("nectar") == n) for n in NECTARS}
@@ -480,6 +482,25 @@ def edit(slot, action):
         return False
     save(st)
     return True
+
+
+def skipped():
+    """The skip list for the GUI / ?planters: [{type, left (seconds until it's tried again)}]."""
+    now = time.time()
+    return [{"type": p, "left": round(3600 - (now - t))} for p, t in sorted(load().get("skip", {}).items())
+            if now - t < 3600]
+
+
+def clear_skip(ptype=None):
+    """Forget the skip list (or one planter on it): those planters are tried again on the next planter round.
+    Returns how many were cleared."""
+    st = _migrate(load())
+    gone = [p for p in st["skip"] if ptype in (None, p)]
+    for p in gone:
+        del st["skip"][p]
+    if gone:
+        save(st)
+    return len(gone)
 
 
 def _row(e):
@@ -711,10 +732,15 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
             return None  # trying again won't help
         # Drop it on the game world. The middle of the screen can be a wall or a cave after walking into a
         # corner, so if the game doesn't ask, try again lower down, near the player's feet.
-        for tx, ty in ((g.w // 2, g.h // 2), (g.w // 2, int(g.h * 0.7)), (g.w // 2 - 250, int(g.h * 0.75)),
-                       (g.w // 2 + 250, int(g.h * 0.75))):
+        # Each spot gets two drags (Natro drags again until the Yes shows) and ~4 s for the Yes to appear.
+        spots = ((g.w // 2, g.h // 2), (g.w // 2, int(g.h * 0.7)), (g.w // 2 - 250, int(g.h * 0.75)),
+                 (g.w // 2 + 250, int(g.h * 0.75)))
+        for tx, ty in (p for p in spots for _ in (0, 1)):
             scan.drag_item(g, ctl, y, tx, ty)
-            for _ in range(8):
+            t_yes = time.time()
+            for _ in range(20):
+                if time.time() - t_yes > 4:
+                    break
                 if _click_word(g, ctl, ("yes",), (g.w // 2 - 250, g.h // 2 - 80, 500, 200)):
                     if on_placed:  # saved at once: F5 in the second below used to lose a planter that was out
                         on_placed()
@@ -791,8 +817,12 @@ def run_due(g, ctl):
                     state["cycle"][k] = state["cycle"].get(k, 0) + 1
                 save(state)
         if now >= e.get("harvest_at", 0):
-            _retry(g, ctl, f"Harvesting the {e['type']} planter in {e['field']}",
-                   lambda g, ctl, e=e, done=harvested: harvest(g, ctl, e, on_harvested=done))
+            if _retry(g, ctl, f"Harvesting the {e['type']} planter in {e['field']}",
+                      lambda g, ctl, e=e, done=harvested: harvest(g, ctl, e, on_harvested=done)) is False:
+                # not found 5 times: again in an hour, not every round (12 min a round lost to the Hydroponic in
+                # Dandelion, 2026-12-19, quests and mobs waited)
+                e["harvest_at"] = time.time() + 3600
+                save(state)
     levels = _nectar_read[1]
     free = len(state["planted"]) < int(ctl.cfg("planters.maxPlanters", 3) or 3)
     if not manual and free and (not levels or time.time() - _nectar_read[0] > NECTAR_EVERY):
@@ -806,6 +836,19 @@ def run_due(g, ctl):
     if not free:
         return  # every planter is out and growing: nothing to plan
     state["skip"] = {p: t for p, t in state["skip"].items() if now - t < 3600}
+    for _round in range(3):  # a planter that fails goes on the skip list; plan again so its slot still gets one
+        failed = _place_plans(g, ctl, state, manual, levels)
+        if manual or not failed or not _free_slots(ctl, state):
+            break
+
+
+def _free_slots(ctl, state):
+    return [s for s in range(1, int(ctl.cfg("planters.maxPlanters", 3) or 3) + 1) if str(s) not in state.get("planted", {})]
+
+
+def _place_plans(g, ctl, state, manual, levels):
+    """Place what the plan says; returns how many failed (each one then sits on the skip list for an hour)."""
+    failed = 0
     plans = plan_manual(ctl, state) if manual else plan_auto(ctl, state, levels)
     for slot, row, field, nectar in plans:
         if row["planter"] in state["skip"]:
@@ -837,3 +880,5 @@ def run_due(g, ctl):
                       place(g, ctl, slot, row["planter"], field, on_placed=done, on_refused=no)):
             state["skip"][row["planter"]] = time.time()  # missing/refused: don't retry it for an hour
             save(state)
+            failed += 1
+    return failed

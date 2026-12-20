@@ -64,6 +64,14 @@ def split_kind(text):
     return next((k for k, starts in SPLIT if text.startswith(starts)), "Other")
 
 
+
+def _skipped():
+    from . import planters
+    try:
+        return planters.skipped()
+    except Exception:
+        return []
+
 class Macro:
     def __init__(self, app):
         self.app = app
@@ -345,7 +353,7 @@ class Macro:
                 "conversions": self.conversions, "session": session, "rate": rate,
                 "picked": picked, "planters": plist, "nectar": getattr(self, "nectar", {}) or {},
                 "split": split, "problems": [{"t": t, "text": x, "kind": k} for t, x, k in self.problems][::-1],
-                "icons": icons}
+                "icons": icons, "plSkip": _skipped()}
         if live and now - getattr(self, "_dash_saved", 0) > 30:  # kept every 30 s too, in case Hive Mind closes
             self._dash_saved = now
             self._keep_dash(d)
@@ -426,6 +434,16 @@ class Macro:
             self.log(f"Quest log: {e}", "warn")
             return None
 
+    def quest_petals(self, field):
+        from . import quests
+        try:
+            return quests.wants_petals(self.game, self, field)
+        except (Stop, NoRoblox):
+            raise
+        except Exception as e:  # quest reading must never stop gathering
+            self.log(f"Quest log: {e}", "warn")
+            return False
+
     def boosted_field(self, own):
         """Boost > "Gather in boosted field": the boosted field to gather in instead of `own`, or None."""
         if not self.cfg("boost.gatherBoosted", False):
@@ -444,15 +462,23 @@ class Macro:
             self.log(f"Boosted field: {e}", "warn")
             return None
 
-    def gather_in(self, n, field, minutes=None):
+    def gather_in(self, n, field, minutes=None, petals=False):
         """Gather slot n's trip, in `field`. Not the slot's own field (a boosted one, or a quest's): with the settings
         of another enabled slot that has it, else that field's best known pattern and sprinkler spot (what Optimize
         picks), with slot n's bag and time limits. They used to keep slot n's, made for another field. minutes: go
-        home by then (the boost runs out)."""
+        home by then (the boost runs out). petals: a quest wants bloom petals from here: Bloom training's sweep from
+        the middle, going for every bloom in view (game.chase_bloom); Pine Tree keeps Zephyr."""
         from . import optimize
+        from .game import EDGE_ANCHOR
         from .rbc import _Ctl
+        from .textcap import bloom_slot
         own = self.cfg(f"gather.slot{n}") or {}
-        if field != own.get("field"):
+        if petals:
+            slot = optimize.optimize_gather(field, self.cfg("settings.harvester", ""), optimize.hive_type(self)["type"]) \
+                if field in EDGE_ANCHOR else bloom_slot(field)
+            slot.update(field=field, chaseBlooms=True, topDown=True, untilBag=own.get("untilBag", 95),
+                        maxMinutes=own.get("maxMinutes", 15))
+        elif field != own.get("field"):
             same = next((s for k in (1, 2, 3) if (s := self.cfg(f"gather.slot{k}") or {}).get("enabled")
                          and s.get("field") == field), None)
             slot = dict(same) if same else dict(
@@ -474,9 +500,7 @@ class Macro:
         """Checked after each pattern loop: a reason to stop gathering early, or None. Quests with "Allow gather
         interrupt" stop it when a mob they still need has respawned (from the cached quest log only)."""
         from . import quests, tasks
-        if not self.cfg("kill.enabled", True):
-            return None
-        cached = getattr(self.game, "_quests", None)
+        cached = getattr(self.game, "_quests", None)  # quest mobs are killed even with the Kill tab off (Natro)
         if not cached:
             return None
         for k in quests.enabled(self):
@@ -595,11 +619,12 @@ class Macro:
                     elif qf and qf != field and qf in TO_FIELD:
                         self.log(f"Quest needs pollen from {qf}; gathering there instead of {field}", "info")
                         field = qf
+                    petals = bool(qf) and qf == field and self.quest_petals(field)
                     g.goto_field(field)
-                    self.log(f"Gathering {field}", "info")
+                    self.log(f"Gathering {field}" + (" for bloom petals" if petals else ""), "info")
                     try:
                         t_gather = time.time()
-                        why = self.gather_in(n, field, minutes)
+                        why = self.gather_in(n, field, minutes, petals)
                         if not minutes:  # a trip cut short by the end of a boost says nothing about your bag
                             self.record_fill(n, field, t_gather, why)
                     except Lost as e:  # the next round starts with a reset, which also converts
@@ -833,6 +858,12 @@ class Api:
         planters.edit(slot, action)
         return planters.gui_list()
 
+    def planter_skip_clear(self, ptype=None):
+        """Planters page: clear the skip list (or one planter on it). Returns the list left."""
+        from . import planters
+        planters.clear_skip(ptype or None)
+        return planters.skipped()
+
     def owned_planters(self):
         from . import planters
         return sorted({k.replace(" Planter", "").replace("The ", "") for k in planters.owned_planters()})
@@ -1007,10 +1038,6 @@ class Api:
         dest.write_text(src.read_text(encoding="utf-8-sig"), encoding="utf-8")
         return {"name": dest.stem, "path": patterns.preview(dest.stem)}
 
-    def pick_model(self):
-        r = self._app.window.create_file_dialog(webview.FileDialog.OPEN, file_types=("ONNX model (*.onnx)",))
-        return r[0] if r else None
-
     def record_menus(self):
         """Vision / AI > Record menus: a screenshot of Roblox every second (Record every) while the owner opens menus by hand,
         for training Hive Mind's text reader (the macro rarely has bee cards, the shop... on screen). Only pictures
@@ -1025,37 +1052,58 @@ class Api:
         return {"msg": "Recording: open your menus in Roblox. F5 stops."}
 
     def _record_menus(self):
+        from . import textcap
         m = self._app.macro
         out = SETTINGS / "captures" / time.strftime("%Y-%m-%d") / "menus"
-        out.mkdir(parents=True, exist_ok=True)
         m.log(f"Recording screenshots for text training (F5 stops) → {out}", "ok")
         self._app.js("setStatus", "Recording menus · F5 stops", "running")
-        n, last = 0, None
+        n = 0
         try:
             every = lambda: float(str(m.cfg("vision.recordEvery", "1s")).rstrip("s") or 1)  # Record every (GUI)
-            while not m.rec_stop.wait(every()):
-                try:
-                    g = m.game.refresh(restore=False)  # a minimized Roblox is skipped, not popped up
-                    if win.user32.GetForegroundWindow() != g.hwnd:
-                        continue  # another window in front (Hive Mind itself got recorded, 2026-12-13)
-                    img = g.shot(0, 0, g.w, g.h)
-                except Exception:
-                    continue
-                small = img[::8, ::8].astype(np.int16)
-                if last is not None and last.shape == small.shape and np.abs(small - last).mean() < 2:
-                    continue  # nothing changed (a menu left open): don't save the same picture again
-                last = small
-                n += 1
-                # shot() gives int16 (for colour maths): a picture file needs 0-255 bytes (saving int16 crashed
-                # the first real recording, 2026-12-13)
-                Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(
-                    out / f"m{time.strftime('%H%M%S')}_{n:04d}.jpg", quality=92)
+            n = textcap.record(m.game, m.rec_stop, out, every)
             m.log(f"Stopped recording: {n} screenshots saved", "ok")
         except Exception as e:
-            m.log(f"Recording stopped by an error after {n} screenshots: {e}", "err")
+            m.log(f"Recording stopped by an error: {e}", "err")
         finally:
             m.rec_stop.set()
             self._app.js("setStatus", "Ready · press F3 to start", "idle")
+
+    @_one_at_a_time("running Text training")
+    def text_training(self):
+        """Vision / AI > Text training: Hive Mind loops through menus, the People list, hive prompts, bee cards, a
+        field and a shop while every changed screenshot is saved to settings/captures/<date>/train (textcap.py).
+        Runs until F5 / Stop / ?stop."""
+        return self._training("Text training", "train", None)
+
+    @_one_at_a_time("running Bloom training")
+    def bloom_training(self):
+        """Vision / AI > Bloom training: gathers a minute in every field, round after round, while every changed
+        screenshot is saved to settings/captures/<date>/blooms (for a bloom + petal model). Until F5 / Stop / ?stop."""
+        from . import textcap
+        return self._training("Bloom training", "blooms", textcap.bloom_run)
+
+    def _training(self, name, folder, loop):
+        from . import textcap
+        m = self._app.macro
+        if m.thread and m.thread.is_alive():
+            return {"msg": "Stop the macro first."}
+        m.stop_ev.clear()
+        m.run_ev.set()
+        out = SETTINGS / "captures" / time.strftime("%Y-%m-%d") / folder
+        try:
+            m.countdown(name)
+            m.log(f"{name} started (F5 stops) → {out}", "ok")
+            n = textcap.start(m.game.refresh(), m, out, loop)
+        except Stop:
+            n = 0
+        except Exception as e:
+            win.release_all()
+            m.log(f"{name} stopped by an error: {type(e).__name__}: {e}", "err")
+            return {"msg": f"{name} stopped: {e}"}
+        finally:
+            m.status("Ready · press F3 to start", "idle")
+        m.log(f"{name} stopped: {n} screenshots saved", "ok")
+        return {"msg": f"{name} stopped: {n} screenshots saved."}
 
     def open_dataset_folder(self):
         d = DATA / "dataset"
@@ -1451,7 +1499,9 @@ class App:
             for m in mons:
                 w, h = min(900, m["width"]), min(600, m["height"])
                 img = V.grab(m["left"] + (m["width"] - w) // 2, m["top"] + (m["height"] - h) // 2, w, h)
-                text = " ".join(t for t, _ in ocr.read(img, scale=1)).lower()
+                # always Windows' reader: it's Windows' own dialog in Windows' own font, and the AI readers took 0.75 s a
+                # look here, over half of all reading time in the Compare logs (2026-12-18)
+                text = " ".join(t for t, _ in ocr._windows(np.asarray(img).astype(np.uint8), 1, False)).lower()
                 if "changes to your device" in text or "user account control" in text:
                     return True
         except Exception:

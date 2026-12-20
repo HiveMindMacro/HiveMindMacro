@@ -2,10 +2,13 @@
 
 Rejoin = close Roblox, open the private server through the roblox:// deeplink, wait for the window and then
 for the game to finish loading (the Honey number on the top bar becomes readable), then claim a hive."""
+import ctypes
 import os
 import re
 import subprocess
 import time
+
+import numpy as np
 
 from . import ocr, win
 from .game import SLOT_GAP
@@ -57,6 +60,54 @@ def launch(url):
     os.startfile(url)
 
 
+def _runs(on, min_len):
+    """[(start, end)] of the True stretches at least min_len long."""
+    out, start = [], None
+    for i, v in enumerate(list(on) + [False]):
+        if v and start is None:
+            start = i
+        elif not v and start is not None:
+            if i - start >= min_len:
+                out.append((start, i))
+            start = None
+    return out
+
+
+def play_button(img):
+    """(x, y) of the middle of a game page's big blue Play button (Roblox blue 51, 95, 255; at least 200 x 40 px)
+    in a screenshot, or None."""
+    a = img[..., :3].astype(int)
+    m = (np.abs(a[..., 0] - 51) < 30) & (np.abs(a[..., 1] - 95) < 30) & (a[..., 2] > 220)
+    for y0, y1 in _runs(m.sum(1) >= 200, 40):
+        cols = _runs(m[y0:y1].sum(0) >= (y1 - y0) * 0.5, 40)  # the white triangle splits it in two
+        if cols and cols[-1][1] - cols[0][0] >= 200:
+            return (cols[0][0] + cols[-1][1]) // 2, (y0 + y1) // 2
+    return None
+
+
+def browser_play(ctl, url):
+    """Open the game's web page in the browser and click its Play button (owner, 2026-12-18): the website starts
+    Roblox with your login, where a bare roblox:// link opened a signed-out player. True once clicked."""
+    from PIL import ImageGrab
+    os.startfile(url)
+    vx, vy = win.user32.GetSystemMetrics(76), win.user32.GetSystemMetrics(77)  # the virtual screen's corner
+    for _ in range(20):
+        ctl.sleep(1)
+        # only in the window in front, the page just opened: another browser window with an old Bee Swarm page got
+        # its Play button clicked instead (owner, 2026-12-18)
+        r = win.W.RECT()
+        win.user32.GetWindowRect(win.user32.GetForegroundWindow(), ctypes.byref(r))
+        img = np.asarray(ImageGrab.grab(all_screens=True).convert("RGB"))
+        x0, y0 = max(0, r.left - vx), max(0, r.top - vy)
+        hit = play_button(img[y0:max(y0, r.bottom - vy), x0:max(x0, r.right - vx)])
+        if hit:
+            win.mouse_move(vx + x0 + hit[0], vy + y0 + hit[1])
+            ctl.sleep(0.3)
+            win.click()
+            return True
+    return False
+
+
 def disconnected(g):
     """True if Roblox is gone or shows a disconnect/error dialog (read with OCR in the middle of the screen)."""
     hwnd = win.find_roblox()
@@ -85,6 +136,16 @@ def close_roblox(ctl):
             pass
     subprocess.run(["taskkill", "/F", "/IM", "RobloxPlayerBeta.exe"], capture_output=True)
     ctl.sleep(5)  # Natro waits too: relaunching straight away can hit error 264
+
+
+def signed_out(g):
+    """Roblox's own Sign In / Create Account screen is showing (the player has no login)."""
+    try:
+        text = " ".join(t for t, _ in ocr._windows(np.clip(g.refresh(restore=False).shot(0, 0, g.w, g.h), 0, 255)
+                                                   .astype(np.uint8), 1, False)).lower()
+    except Exception:
+        return False
+    return "create account" in text and "sign in" in text
 
 
 def loaded(g):
@@ -189,21 +250,28 @@ def join_url(link, attempt, ctl):
     if private and attempt > 3 and ctl.cfg("settings.publicFallback", True):
         private = False
     if not private:
-        return f"roblox://placeID={PLACE_ID}", "public"
+        # the game's page and its Play button (owner, 2026-12-18): a bare roblox://placeID link, as Natro does it,
+        # opened a signed-out player after a Roblox update; the website starts Roblox with your login
+        return f"https://www.roblox.com/games/{PLACE_ID}/Bee-Swarm-Simulator", "public"
     if ctl.cfg("settings.joinMethod", "Deeplink") == "Browser" and link.startswith("http"):
         return link, "private (browser)"
     return deeplink(link), "private"
 
 
-def rejoin(g, ctl, attempts=5):
-    """Close Roblox and join the private server from settings (or a public server). True once loaded."""
-    link = ctl.cfg("settings.privateServer", "") or ""
+def rejoin(g, ctl, attempts=5, public=False):
+    """Close Roblox and join the private server from settings (or a public server). True once loaded.
+    public: a public server whatever the settings say (Text training's "New public server": new names)."""
+    link = "" if public else ctl.cfg("settings.privateServer", "") or ""
     for attempt in range(1, attempts + 1):
         url, kind = join_url(link, attempt, ctl)
         ctl.status(f"Reconnecting (try {attempt})")
         ctl.log(f"Reconnecting to a {kind} server (try {attempt})", "warn")
         close_roblox(ctl)
-        if url.startswith("http"):
+        if kind == "public":
+            if not browser_play(ctl, url):
+                ctl.log("Didn't find the Play button on the game's page", "warn")
+                continue
+        elif url.startswith("http"):
             os.startfile(url)  # the browser hands it to Roblox
         else:
             launch(url)
@@ -218,6 +286,14 @@ def rejoin(g, ctl, attempts=5):
         t0 = time.time()
         while time.time() - t0 < 180:
             ctl.sleep(2)
+            hwnd = win.find_roblox()
+            if hwnd and not win.user32.IsZoomed(hwnd):
+                win.user32.ShowWindow(hwnd, 3)  # maximized all the way in: Roblox resizes itself while starting (owner)
+            if signed_out(g):
+                # the player itself is signed out (after a Roblox update, 2026-12-18): every try lands here, and
+                # only the owner can sign in
+                ctl.log("Roblox opened on its sign-in screen: sign in to Roblox yourself, then try again", "err")
+                return False
             if loaded(g):
                 ctl.sleep(3)  # let the character finish spawning
                 win.user32.ShowWindow(win.find_roblox(), 3)  # still maximized once loaded (Roblox can resize itself)

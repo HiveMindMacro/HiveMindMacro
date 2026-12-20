@@ -68,7 +68,8 @@ HELP = [("?ss", "Screenshot of the game"), ("?start", "Start the macro"), ("?sto
         ("?status", "Current task and stats"), ("?field <name>", "Switch gather slot 1's field"),
         ("?set <key> <value>", "Change a setting, e.g. ?set gather.slot1.maxMinutes 15"),
         ("?players", "Player list, hive slots + a picture of each hive"), ("?kick", "Kick a player (pick from a list)"),
-        ("?ban", "Ban a player from the server (pick from a list)"), ("?timers", "Planter and collect timers"), ("?report", "Report for the last 60 minutes, right now"),
+        ("?ban", "Ban a player from the server (pick from a list)"), ("?timers", "Planter and collect timers"),
+        ("?planters", "Planters out, empty slots, and clear the skip list so empty slots are planted next round"), ("?report", "Report for the last 60 minutes, right now"),
         ("?hive", "The most recent hive list picture (from Misc > hive picture)"), ("?help", "List commands")]
 
 
@@ -255,6 +256,25 @@ class Bot:
             lines += [f"{'⏱' if t['type'] == 'collect' else '⚔'} {t['name']}: " + ("ready" if t["eta"] <= 0 else _dur(t["eta"]))
                       for t in tasks.upcoming(mac)[:12]]
             return "Timers", "\n".join(lines) or "Nothing enabled.", "info", None
+        if cmd in ("planters", "planter"):
+            from . import planters
+            now, most = time.time(), int(mac.cfg("planters.maxPlanters", 3) or 3)
+            out = planters.status()
+            lines = [f"🌱 {e['type']} in {e['field']}: " + ("ready" if e["harvest_at"] <= now else _dur(e["harvest_at"] - now))
+                     for e in out]
+            skip = planters.skipped()
+            planters.clear_skip()
+            if skip:
+                lines.append("Cleared the skip list: " + ", ".join(s["type"] for s in skip))
+            empty = most - len(out)
+            if not mac.cfg("planters.enabled", False) or mac.cfg("planters.mode", "Off") == "Off":
+                lines.append("Planters are turned off in Hive Mind.")
+            elif empty > 0:
+                lines.append(f"{empty} empty slot{'s' if empty > 1 else ''}: "
+                             + ("planting on the macro's next round." if mac.state == "running" else "planted when the macro starts."))
+            else:
+                lines.append(f"All {most} slots are planted.")
+            return "Planters", "\n".join(lines), "info", None
         if cmd == "players":
             threading.Thread(target=self._players, daemon=True).start()
             return "Checking players", "Reading the player list, then walking the hives for slots and pictures. Back in a minute.", \

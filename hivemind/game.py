@@ -25,11 +25,12 @@ from . import win
 #           "bees<12:" / "bees>=12:" depend on Settings > Hive > Bee count.
 # Routes taken from Natro Macro's paths (GPL-3.0); see NOTICE.md.
 # Last stretch to the hive: from the back wall, walk along it to the red-cannon (ramp) end, step back into the lane
-# (3.2 tiles off the wall: hive stands with skins stick out and catch you closer in), then find_hive_slot() works
+# (2.9 tiles off the wall: hive stands with skins stick out and catch you closer in), then find_hive_slot() works
 # left along the row until the Make Honey prompt shows.
-# All the way right along the wall first, only then back into the lane (owner, 2026-12-16/18: Pine Tree first, then
-# every route home and the rejoin's line-up). Same lane as before (it was back 2, right, back 1.2).
-HOME = "w 35 d\nw 3.2 s"
+# A small step off the back wall first (owner 2026-12-19: going right flat against it snags), then right to the
+# end wall, then the rest of the way back into the lane: 2.9 tiles off the wall (owner 2026-12-19: 3.2 a bit far;
+# it was back 2, right, back 1.2; then right, back 3.2).
+HOME = "w 1 s\nw 35 d\nw 1.9 s"
 HOME_WALL = HOME
 # Fields where the look-down mode re-aligns on the field itself each pattern loop (arrival camera keys): walk into
 # the solid `wall`, then toward the `edge` until grass shows, then `up` tiles back from the edge and `in` tiles away
@@ -64,6 +65,14 @@ CHASE_CONF = 0.5  # model confidence for a token to chase (0.6 missed too many, 
 # until within 1 tile, and that fine-tuning ended in "couldn't get closer" (301 times overnight).
 UNDER_R = 1.5
 STAND_SECS = 1.6  # under a duped token for 1 s activates it (wiki, Digital Bee); 1.6 s = the owner's pick
+# Petal quests (owner, 2026-12-19): walk onto blooms in view, wait for them to pop, then walk a square around the
+# spot where the petals land. Hive Mind's own bloom model (models/blooms_hivemind.onnx, tools/label/train.py blooms;
+# 0.9 F1 on blooms at 0.4-0.55 on the owner's held-back frames). Fuzzy's BloomsAI circles 3.5 tiles for 5 s.
+BLOOM_CONF, BLOOM_NEAR, POP_SECS, PETAL_RING = 0.5, 1.5, 8, 3.5
+# petals score lower than blooms (small, often half hidden; the model was right 80-90% of the time from 0.25 up),
+# and a pop scatters them well past the ring: pick them up one by one for up to PETAL_SECS (owner 2026-12-20:
+# "it missed SOOO many petals" with the old 3 steps)
+PETAL_CONF, PETAL_SECS = 0.3, 20
 # Jump + glide on straight route legs (owner 2026-12-11). Measured with the Glider at move speed 32 on the hive row
 # (ramp end -> the step by the Clubhouse, ~50 tiles; walking 6.3-6.9 s; times from recorded frames,
 # research/frames/run_glide_*): press space, let go after 0.08 s, press again GLIDE_OPEN s after the jump to open
@@ -411,6 +420,20 @@ class Game:
         oy = self.offset()
         box = self.shot(self.w // 2 + 60, oy + 5, 220, 27)  # inside the box (bar top +4..+32), clear of its light edges
         return V.first_word(box.min(-1) >= 200)
+
+    def pollen_moving(self):
+        """A second look before a gather is called lost: the pollen number read twice, 1.5 s apart. It fired 7
+        times in one evening while gathering fine in Pine Tree (2026-12-19), where the bag barely fills and the
+        saved frames showed the number changing all along; a "Harvest the Candy Planter" prompt there can read
+        as the hive's banner now and then. At the hive the number changes too (converting), so that doesn't count."""
+        a = self.pollen_text()
+        self.ctl.sleep(1.5)
+        b = self.pollen_text()
+        hive = self.at_hive()
+        moving = bool(a is not None and b is not None and (a.shape != b.shape or (a != b).sum() >= 15) and not hive)
+        self.ctl.log(f"Pollen check: {'still gathering' if moving else 'no change'} (bar at {self.oy}, "
+                     f"votes {dict(self.bar_votes.most_common(3))}, prompt {self.prompt()}, at hive {hive})", "info")
+        return moving
 
     def honey(self):
         """Your honey, read from the top bar's Honey box with Windows OCR (None if it can't be read)."""
@@ -997,6 +1020,133 @@ class Game:
             self.walk(rest, [keys[0] if abs(bx) > abs(by) else keys[1]])
         return got
 
+    def bloom_detector(self):
+        """Hive Mind's bloom + petal model (models/blooms_hivemind.onnx), loaded once; None if it can't run here.
+        A bloom stays put, so the CPU (~0.3 s a look) is fast enough when there's no DirectML card."""
+        if not hasattr(self, "_bloom_det"):
+            self._bloom_det = None
+            from . import tokens
+            model = tokens.MODELS[0].with_name("blooms_hivemind.onnx")
+            try:
+                import onnxruntime as ort
+                if not model.exists():
+                    raise FileNotFoundError(f"no {model.name} in {model.parent}")
+                have = ort.get_available_providers()
+                self._bloom_det = tokens.Detector(ort.InferenceSession(
+                    str(model), providers=[p for p in ("DmlExecutionProvider", "CPUExecutionProvider") if p in have]))
+            except Exception as e:
+                self.ctl.log(f"Couldn't load the bloom model ({e}); gathering without going for blooms", "warn")
+        return self._bloom_det
+
+    def chase_bloom(self, x, y, box):
+        """Petal quests: walk onto the nearest bloom in view, stand on it until it pops (or POP_SECS), walk a square
+        PETAL_RING tiles around it where the petals land, then from petal to petal while any are in view
+        (_pick_petals), then walk back to (x, y). No bloom but 2+ petals in the field: just the petals.
+        Steers like chase_duped (where things show on screen, rough tiles, a fresh look after every step).
+        (x, y) = tiles from the loop's start, box = the field around it (x0, x1, y0, y1). Returns 1 if it popped."""
+        det = self.bloom_detector()
+        px, py, tile = PLAYER_SPOT[0] * self.w, PLAYER_SPOT[1] * self.h, TILE_PX * self.h
+        x0, y0, t0 = x, y, time.time()
+        far = lambda p: math.hypot(*p)
+
+        def look():
+            """Blooms and petals in view in the field box: (tiles right, tiles down) from your feet. Rough:
+            perspective shrinks far tiles and stretches near ones, so the box gets 2 tiles' slack (walks still stay
+            inside it: go_to) and each step's fresh look corrects the distance."""
+            out = {"bloom": [], "petal": []}
+            for (x1, y1, x2, y2), name, conf in det(self.shot(0, 0, self.w, self.h), PETAL_CONF):
+                dx, dy = ((x1 + x2) / 2 - px) / tile, ((y1 + y2) / 2 - py) / tile
+                if name == "bloom" and conf < BLOOM_CONF:
+                    continue
+                if name == "petal" and math.hypot(x + dx, y + dy) < 1.2:
+                    continue  # the sprinkler, where the gather started: the model takes its cup for a petal at times
+                if name in out and box[0] - 2 <= x + dx <= box[1] + 2 and box[2] - 2 <= y + dy <= box[3] + 2:
+                    out[name].append((dx, dy))
+            return out
+
+        def go_to(tx, ty):  # one axis at a time, kept inside the field box
+            nonlocal x, y
+            tx, ty = min(max(tx, box[0]), box[1]), min(max(ty, box[2]), box[3])
+            for axis, d in ((0, tx - x), (1, ty - y)):
+                if abs(d) < 0.3 or self._bag_full:
+                    continue
+                k = ("a" if d < 0 else "d") if axis == 0 else ("w" if d < 0 else "s")
+                moved = math.copysign(self.walk(abs(d), [k]) or 0, d)
+                if axis == 0:
+                    x += moved
+                else:
+                    y += moved
+
+        seen = look()
+        target = min(seen["bloom"], key=far, default=None)
+        if target is None:  # no bloom, but petals lying in the field (one popped by your bees or someone else)
+            if len(seen["petal"]) < 2:
+                return 0
+            n = self._pick_petals(look, go_to, far, lambda: (x, y))
+            self.ctl.log(f"Picked up petals: walked to {n} ({time.time() - t0:.0f}s)", "info")
+            go_to(x0, y0)
+            return 0
+        first, why = far(target), "lost sight of it"
+        for _ in range(5):  # walk the rough distance, stop, let the camera catch up, look again
+            if far(target) < BLOOM_NEAR:
+                break
+            go_to(x + target[0], y + target[1])
+            self.ctl.sleep(0.3)
+            near = min(look()["bloom"], key=far, default=None)
+            if near is None or far(near) > 4:  # under you (you and your bees cover it) or popped already
+                break
+            target = near
+        # stand on it until it pops: it's gone (3 looks running) or petals show around you
+        t_s, gone, popped = time.time(), 0, False
+        for _ in range(int(POP_SECS / 0.3)):  # counted too, not only timed: a stalled clock can't hold it here
+            if time.time() - t_s >= POP_SECS or self._bag_full:
+                why = f"still there after {POP_SECS}s" if not self._bag_full else "bag full"
+                break
+            self.ctl.sleep(0.3)
+            seen = look()
+            if len([p for p in seen["petal"] if far(p) < PETAL_RING + 2]) >= 2:
+                popped, why = True, f"popped after {time.time() - t_s:.1f}s"
+                break
+            gone = 0 if any(far(p) < 3 for p in seen["bloom"]) else gone + 1
+            if gone >= 3:
+                popped, why = True, f"gone after {time.time() - t_s:.1f}s"
+                break
+        else:
+            why = f"still there after {POP_SECS}s"
+        # the petals land around it: a square PETAL_RING out (smaller where the field is narrower), then any still
+        # in view
+        cx, cy = x, y
+        rx, ry = min(PETAL_RING, (box[1] - box[0]) / 2), min(PETAL_RING, (box[3] - box[2]) / 2)
+        cx, cy = min(max(cx, box[0] + rx), box[1] - rx), min(max(cy, box[2] + ry), box[3] - ry)
+        for tx, ty in ((cx - rx, cy - ry), (cx + rx, cy - ry), (cx + rx, cy + ry), (cx - rx, cy + ry),
+                       (cx - rx, cy - ry)):
+            go_to(tx, ty)
+        n = self._pick_petals(look, go_to, far, lambda: (x, y))
+        self.ctl.log(f"Bloom ~{first:.0f} tiles away: {why}; walked round it, then to {n} petals "
+                     f"({time.time() - t0:.0f}s)", "info")
+        go_to(x0, y0)  # back where the pattern left off
+        return int(popped)
+
+    def _pick_petals(self, look, go_to, far, where):
+        """Walk to the nearest petal in view, look again, and so on until none are left (two empty looks running) or
+        PETAL_SECS. Returns how many it walked to."""
+        n, empty, t0, skip = 0, 0, time.time(), []
+        while time.time() - t0 < PETAL_SECS and not self._bag_full and empty < 2:
+            self.ctl.sleep(0.25)
+            x, y = where()
+            left = [q for q in look()["petal"] if all(math.hypot(x + q[0] - a, y + q[1] - b) > 1 for a, b in skip)]
+            p = min(left, key=far, default=None)
+            if p is None:
+                empty += 1
+                continue
+            go_to(x + p[0], y + p[1])
+            if math.hypot(where()[0] - x, where()[1] - y) < 0.3:
+                # past the field's edge (go_to stays inside) or already under you: leave that one, go for the rest
+                skip.append((x + p[0], y + p[1]))
+                continue
+            empty, n = 0, n + 1
+        return n
+
     def drift_compensate(self):
         """Natro's nm_fieldDriftCompensation: if the sprinkler is off the middle of the screen, walk towards it
         (camera-relative keys, so it works with any camera turn) until it's back in the middle box. Corner
@@ -1196,15 +1346,21 @@ class Game:
                     return True
         return False
 
-    def prompt_says(self, lettering):
-        """True if an E prompt is showing and its lettering matches templates/<lettering>.png."""
+    def _lettering(self):
+        """The E prompt's lettering as a picture, or None without an E prompt."""
         img = self.shot(self.w // 2 - 250, self.offset() + 30, 500, 120)
         hit = V.find(img, "e_button", 2)
         if not hit:
-            return False
+            return None
         # The lettering starts ~84px right of and ~10px below the E key's top-left: search just there.
         x, y = hit[0] + 70, max(0, hit[1])
-        crop = img[y:y + 75, x:x + 300]
+        return img[y:y + 75, x:x + 300]
+
+    def prompt_says(self, lettering):
+        """True if an E prompt is showing and its lettering matches templates/<lettering>.png."""
+        crop = self._lettering()
+        if crop is None:
+            return False
         score = V.match_score(crop, lettering, 40)
         return score >= 0.8 or (score < 0.6 and self._relearn_lettering(lettering, crop, score))
 
@@ -1219,6 +1375,18 @@ class Game:
         from . import ocr
         words = self.LETTERING_WORDS.get(lettering)
         if not words or not ocr.similar(" ".join(t for t, _ in ocr.read(crop, scale=2)), words):
+            return False
+        # A banner pops in drawn bigger for a moment (Make Honey right after Stop Making Honey): that's no font
+        # change. It got saved that way and the next normal banner didn't match it: two "font changes" a second
+        # apart, every few days (2026-12-19). So look again once it has settled, and only re-learn a lasting one.
+        self.ctl.sleep(0.5)
+        crop = self._lettering()
+        if crop is None:
+            return False
+        again = V.match_score(crop, lettering, 40)
+        if again >= 0.8:
+            return True
+        if again >= 0.6 or not ocr.similar(" ".join(t for t, _ in ocr.read(crop, scale=2)), words):
             return False
         # only the lettering's own height: below it a balloon's "Blessing" text or bees got saved into the
         # template once (2026-12-09), which then matched the real prompt worse
@@ -1866,6 +2034,10 @@ class Game:
                              + (" (no token chasing)" if duped else ""), "warn")
         box = EDGE_ANCHOR.get(field, {}).get("box")
         chase = duped and box and self.detector() is not None
+        # petal quests (app.gather_in): go for blooms too. Needs the chaser's camera (look-down, turns 0, shift-lock)
+        bbox = box or c("bloomBox")
+        bchase = bool(c("chaseBlooms")) and bbox and top_down and not turns and shift \
+            and self.bloom_detector() is not None
         # hidden setting (test): only Smileys, letting duped tokens pile up for its +50% each
         self.smiley_only = bool(c("smileyOnly", False))
         fb = ("s", "w") if inv_fb else ("w", "s")
@@ -1930,16 +2102,18 @@ class Game:
         self._bag_watch, self._bag, self._bag_full, self._bag_since = until, [], None, None
         done, back_to_corner, loops = [], False, 0
         chased, quiet = 0, 0.0
+        popped, bquiet, seen_b = 0, 0.0, [0.0]
         chase = chase and anchored  # its field box is measured from the anchored start spot
         capturing = self._start_capture()
         seen, looking = [0.0], threading.Event()
         fm = self.field_model() if top_down else None
         self._field = None
-        if chase or fm:
+        if chase or fm or bchase:
             # Looks WHILE you walk: for tokens (so the pattern only stops when there is one to chase; looking
             # between legs made it stall at every turn, owner 2026-12-10) and with the field model, so the off-field
             # check has a fresh picture without stopping. Not game-driving: it only reads the screen.
             det = self.detector() if chase else None
+            bdet = self.bloom_detector() if bchase else None
             looking.set()
 
             def looker():
@@ -1953,12 +2127,18 @@ class Game:
                             self._field = (time.time(), fm(img))
                         if det and any(n == "Smiley" or n.startswith("Duped") for _, n, _ in det(img, CHASE_CONF)):
                             seen[0] = time.time()
+                        if bdet:
+                            found = bdet(img, PETAL_CONF)
+                            if (any(n == "bloom" and c >= BLOOM_CONF for _, n, c in found)
+                                    or sum(n == "petal" for _, n, _ in found) >= 2):
+                                seen_b[0] = time.time()
                     except Exception:
                         time.sleep(0.5)
             threading.Thread(target=looker, daemon=True).start()
         # a pattern leg stops as soon as the looker sees a token it may chase (not during a chase: its own walks)
-        self._leg_stop = lambda: (chase and pos is not None and not getattr(self, "_chasing", False)
-                                  and time.time() - seen[0] < 0.4 and time.time() > quiet)
+        self._leg_stop = lambda: (pos is not None and not getattr(self, "_chasing", False) and (
+            chase and time.time() - seen[0] < 0.4 and time.time() > quiet
+            or bchase and time.time() - seen_b[0] < 0.4 and time.time() > bquiet))
         pos, strayed = None, False  # strayed: it was really off the field, so the next loop re-aligns on its edges
         try:
             while True:
@@ -2019,7 +2199,9 @@ class Game:
                                 if strayed:
                                     break
                                 pos = None  # no longer where the steps say (the chaser needs to know)
-                        elif top_down and not (fm and anchored) and self.off_field():
+                        # only where off_field was made for (Pine Tree's colours and field model): in other fields
+                        # it read the field as grass and walked half of every leg back (Bloom training, 2026-12-19)
+                        elif top_down and field in EDGE_ANCHOR and not (fm and anchored) and self.off_field():
                             # walked off the field (a diagonal swing past a corner, 2026-12-09): undo that leg and one
                             # tile more, inward. Uses only the field's edge, not the sprinkler (a second Supreme
                             # Saturator in the field looks the same as yours).
@@ -2042,6 +2224,17 @@ class Game:
                                 quiet = time.time() + 2  # stop for them again at every leg
                             if self._bag_full:
                                 break
+                        if bchase and pos is not None and time.time() - seen_b[0] < 0.4 and time.time() > bquiet:
+                            self._chasing = True
+                            try:
+                                got = self.chase_bloom(pos[0], pos[1], bbox)
+                            finally:
+                                self._chasing, seen_b[0] = False, 0.0
+                            popped += got
+                            # not straight back to one that wouldn't pop or lies outside the field box
+                            bquiet = time.time() + (3 if got else 15)
+                            if self._bag_full:
+                                break
                         if self._bag_full or left < 0.3:
                             break
                     if self._bag_full or strayed:
@@ -2062,7 +2255,9 @@ class Game:
                         last_gain = now
                     last_text = text
                     if stall and now - last_gain > stall:
-                        raise Lost(f"No pollen gained in {stall:g}s, probably not in {field}")
+                        if not self.pollen_moving():
+                            raise Lost(f"No pollen gained in {stall:g}s, probably not in {field}")
+                        last_gain = now
                 fixed = drift and not self._bag_full and self.drift_compensate()
                 if fixed:
                     (sx, sy), _, secs = fixed
@@ -2076,6 +2271,8 @@ class Game:
             looking.clear()
             capturing.clear()
             self._capture = None
+            if bchase:
+                self.ctl.log(f"Popped {popped} bloom{'s' * (popped != 1)} for petals this trip", "info")
             if chase:
                 self.ctl.log(f"Zephyr: Duped walked onto {chased} duped token{'s' * (chased != 1)} this trip", "info")
             win.mouse_button(False)

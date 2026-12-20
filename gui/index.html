@@ -4,26 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hive Mind</title>
+<script>/* the saved theme before anything paints (no Honey flash when another theme is picked) */try{const t=JSON.parse(localStorage.getItem('hm.theme')||'"honey"');if(t)document.documentElement.dataset.theme=t;if(JSON.parse(localStorage.getItem('hm.rm')||'false'))document.documentElement.classList.add('rm')}catch(e){}</script>
 <style>
 /* ===================== THEMES ===================== */
-:root,[data-theme=honey]{
-  --bg:#120d05;--bg2:rgba(26,19,8,.78);--surface:rgba(46,33,14,.58);--surface2:rgba(70,50,20,.42);--elev:#251a0a;
-  --line:rgba(255,190,80,.12);--line2:rgba(255,190,80,.26);--text:#fbefd9;--dim:#b9a27c;--faint:#7a684b;
-  --acc:#ffb627;--acc2:#ff8a00;--ink:#2a1700;--good:#8fcf7a;--bad:#e8664f;--warn:#f2c14e;--ai:#7cc4f0;
-  --input:rgba(0,0,0,.26);--hex:rgba(255,182,39,.07);--glow:rgba(255,150,0,.13);--hl:rgba(255,255,255,.04);
-  --soft:rgba(255,182,39,.1);color-scheme:dark}
-[data-theme=midnight]{
-  --bg:#0a0e1a;--bg2:rgba(14,19,38,.8);--surface:rgba(28,35,66,.55);--surface2:rgba(44,53,96,.42);--elev:#161c38;
-  --line:rgba(150,160,255,.12);--line2:rgba(150,160,255,.28);--text:#e9ecff;--dim:#9aa3c9;--faint:#636c94;
-  --acc:#8a96ff;--acc2:#a66bff;--ink:#0a0e1a;--good:#6fd3a0;--bad:#ff6b81;--warn:#f5c46b;--ai:#6ec6ff;
-  --input:rgba(0,0,0,.3);--hex:rgba(138,150,255,.07);--glow:rgba(120,110,255,.14);--hl:rgba(255,255,255,.04);
-  --soft:rgba(138,150,255,.12);color-scheme:dark}
-[data-theme=frost]{
-  --bg:#e9f0f5;--bg2:rgba(248,251,253,.82);--surface:rgba(255,255,255,.66);--surface2:rgba(226,237,245,.75);--elev:#ffffff;
-  --line:rgba(30,70,100,.11);--line2:rgba(30,70,100,.24);--text:#1b2a38;--dim:#536e83;--faint:#8ca1b1;
-  --acc:#0ea5c6;--acc2:#2f6fe0;--ink:#ffffff;--good:#22965f;--bad:#d6453d;--warn:#b87d0a;--ai:#2f6fe0;
-  --input:rgba(255,255,255,.9);--hex:rgba(14,120,160,.08);--glow:rgba(14,165,198,.12);--hl:rgba(255,255,255,.7);
-  --soft:rgba(14,165,198,.1);color-scheme:light}
+/* GUI overhaul 2026-12-20 (owner's brief, research/notes): every colour is a token; a theme is one block. To add one:
+   a block here + an entry in THEMES (script) + check contrast. Midnight and Frost are the old themes, kept so a saved
+   choice still works. Honey is the default. */
+:root{
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-8:32px;--sp-10:40px;--sp-12:48px;
+  --radius-xs:5px;--radius-sm:7px;--radius-md:10px;--radius-lg:14px;--radius-xl:18px;--radius-2xl:22px;--radius-pill:999px;
+  --fs-xs:10px;--fs-sm:11px;--fs-base:12.5px;--fs-md:13px;--fs-lg:15px;--fs-xl:18px;--fs-2xl:23px;--fs-3xl:30px;
+  --shadow-xs:0 1px 2px rgba(0,0,0,.12);--shadow-sm:0 2px 8px rgba(0,0,0,.16);--shadow-md:0 6px 20px rgba(0,0,0,.2);
+  --shadow-lg:0 12px 36px rgba(0,0,0,.28);--shadow-accent:0 0 16px var(--glow);
+  --motion-fast:120ms;--motion-normal:180ms;--motion-slow:260ms;--motion-emphasis:360ms;
+  --ease-standard:cubic-bezier(.2,.8,.2,1);--ease-spring:cubic-bezier(.2,1.3,.4,1);--ease-enter:cubic-bezier(.16,1,.3,1);
+  --z-deco:1;--z-hover:2;--z-sticky:10;--z-side:20;--z-tip:40;--z-drop:50;--z-toast:70;--z-backdrop:90;--z-modal:100;--z-region:110}
+:root,[data-theme=honey]{--bg:#15100A;--bg2:#1B140C;--surface:#21180D;--surface2:#2A1F12;--elev:#30241A;--line:#3A2B18;--line2:#57401F;--text:#FBF0DC;--dim:#C2AB86;--faint:#9A835F;--acc:#FFB627;--acc2:#FF8A00;--ink:#241405;--good:#7FD08C;--bad:#F16B65;--warn:#F0BE55;--ai:#7DB8FF;--input:#120D07;--hex:rgba(255,182,39,.05);--glow:rgba(255,166,24,.18);--hl:#2E2213;--soft:rgba(255,182,39,.12);--nav:#0F0B06;--nav2:#241A0E;--navtx:#F6E7CB;--navdim:#A88F69;--navln:rgba(255,190,80,.10);color-scheme:dark}
+[data-theme=paper]{--bg:#F3F1E9;--bg2:#FBFAF5;--surface:#FBFAF5;--surface2:#F1EFE6;--elev:#FFFFFF;--line:#DEDCD1;--line2:#C7C5B9;--text:#202923;--dim:#5F6A62;--faint:#7A827A;--acc:#B0740F;--acc2:#D89A31;--ink:#1E1404;--good:#2E7D57;--bad:#B5463F;--warn:#9A6716;--ai:#3F6E93;--input:#FFFFFF;--hex:rgba(25,59,50,.045);--glow:rgba(216,154,49,.20);--hl:#ECEADF;--soft:#F7EBD0;--nav:#193B32;--nav2:#25483D;--navtx:#E9EFE9;--navdim:#9DB5A9;--navln:rgba(255,255,255,.08);color-scheme:light}
+[data-theme=beeswax]{--bg:#F2E9DA;--bg2:#FAF4EA;--surface:#FCF7EE;--surface2:#F0E6D5;--elev:#FFFFFF;--line:#E2D3BA;--line2:#CDB894;--text:#3A2A18;--dim:#6E5A43;--faint:#86735A;--acc:#A1691C;--acc2:#B98443;--ink:#FFFFFF;--good:#2F7C4C;--bad:#B54A44;--warn:#94650F;--ai:#3F6E9E;--input:#FFFDF8;--hex:rgba(161,105,28,.05);--glow:rgba(185,132,67,.18);--hl:#EFE4D1;--soft:#F4E4C6;--nav:#4A3622;--nav2:#5A4430;--navtx:#F4ECDF;--navdim:#C9B497;--navln:rgba(255,255,255,.09);color-scheme:light}
+[data-theme=bluehive]{--bg:#0F1720;--bg2:#131D28;--surface:#172331;--surface2:#1C2A3A;--elev:#223246;--line:#2A3B4F;--line2:#3A5068;--text:#E6EEF6;--dim:#9BB0C4;--faint:#7D93A8;--acc:#5488B6;--acc2:#6FA2CE;--ink:#08121C;--good:#5FC08C;--bad:#E8716E;--warn:#E2B45D;--ai:#8FB4FF;--input:#111B26;--hex:rgba(84,136,182,.05);--glow:rgba(84,136,182,.20);--hl:#1F2E40;--soft:rgba(84,136,182,.14);--nav:#0B121A;--nav2:#152231;--navtx:#DCE7F2;--navdim:#7F96AC;--navln:rgba(255,255,255,.06);color-scheme:dark}
+[data-theme=crimson]{--bg:#181314;--bg2:#1E1718;--surface:#241C1D;--surface2:#2B2223;--elev:#332829;--line:#3C2E30;--line2:#563F42;--text:#F6ECEA;--dim:#BFA6A3;--faint:#A08886;--acc:#C65759;--acc2:#DB7072;--ink:#170708;--good:#6CC08F;--bad:#F07B78;--warn:#E5B465;--ai:#9FB2F0;--input:#1C1516;--hex:rgba(198,87,89,.05);--glow:rgba(198,87,89,.20);--hl:#2E2425;--soft:rgba(198,87,89,.14);--nav:#120D0E;--nav2:#231819;--navtx:#F0E2E0;--navdim:#A88E8C;--navln:rgba(255,255,255,.06);color-scheme:dark}
+[data-theme=bubble]{--bg:#EAF4F2;--bg2:#F6FBFA;--surface:#F8FCFB;--surface2:#E5F1EE;--elev:#FFFFFF;--line:#CFE3DE;--line2:#B0CFC8;--text:#163330;--dim:#4C6A65;--faint:#647F7A;--acc:#22827D;--acc2:#36A7A1;--ink:#FFFFFF;--good:#2C7F55;--bad:#B6484A;--warn:#93690F;--ai:#2F6E9E;--input:#FFFFFF;--hex:rgba(34,130,125,.05);--glow:rgba(54,167,161,.18);--hl:#E0EEEA;--soft:#D6EEEA;--nav:#134440;--nav2:#1D5651;--navtx:#E5F4F1;--navdim:#93BDB6;--navln:rgba(255,255,255,.08);color-scheme:light}
+[data-theme=moonlight]{--bg:#12131C;--bg2:#171823;--surface:#1C1D2A;--surface2:#222332;--elev:#2A2B3D;--line:#2F3045;--line2:#45465F;--text:#ECEBF7;--dim:#ABA9C6;--faint:#8E8CAB;--acc:#9A91D3;--acc2:#B1A9E2;--ink:#15132A;--good:#73C99A;--bad:#EE7F8E;--warn:#E7C177;--ai:#7FC0F0;--input:#161722;--hex:rgba(154,145,211,.05);--glow:rgba(154,145,211,.20);--hl:#26273A;--soft:rgba(154,145,211,.15);--nav:#0C0D14;--nav2:#1A1B28;--navtx:#E4E2F4;--navdim:#8A88A8;--navln:rgba(255,255,255,.06);color-scheme:dark}
+[data-theme=pine]{--bg:#0F1712;--bg2:#131C16;--surface:#17221B;--surface2:#1C2A21;--elev:#223328;--line:#2A3B30;--line2:#3E5545;--text:#E8F1E7;--dim:#A4BAA6;--faint:#86A08A;--acc:#8BAE72;--acc2:#A3C589;--ink:#132012;--good:#72C58F;--bad:#E9776F;--warn:#E2BE68;--ai:#86BBEE;--input:#121B15;--hex:rgba(139,174,114,.05);--glow:rgba(139,174,114,.18);--hl:#1F2E24;--soft:rgba(139,174,114,.14);--nav:#0A120D;--nav2:#162219;--navtx:#E0ECDF;--navdim:#86A08A;--navln:rgba(255,255,255,.06);color-scheme:dark}
+[data-theme=contrast]{--bg:#000000;--bg2:#0A0A0A;--surface:#101010;--surface2:#181818;--elev:#202020;--line:#5A5A5A;--line2:#8C8C8C;--text:#FFFFFF;--dim:#DADADA;--faint:#B5B5B5;--acc:#F2C500;--acc2:#FFD84A;--ink:#000000;--good:#7CF29E;--bad:#FF7B7B;--warn:#FFE16B;--ai:#86C8FF;--input:#000000;--hex:rgba(242,197,0,.03);--glow:rgba(242,197,0,.14);--hl:#242424;--soft:rgba(242,197,0,.16);--nav:#000000;--nav2:#1C1C1C;--navtx:#FFFFFF;--navdim:#C8C8C8;--navln:#4A4A4A;color-scheme:dark}
+[data-theme=midnight]{--bg:#0D0F17;--bg2:#11141E;--surface:#151925;--surface2:#1A1F2E;--elev:#212739;--line:#262D41;--line2:#39425E;--text:#E8ECF8;--dim:#A3ACC8;--faint:#8790AE;--acc:#658CEB;--acc2:#82A3F2;--ink:#070B17;--good:#66C79A;--bad:#EE7682;--warn:#E4BC6A;--ai:#8EB3FF;--input:#11141F;--hex:rgba(101,140,235,.05);--glow:rgba(101,140,235,.20);--hl:#1F2537;--soft:rgba(101,140,235,.15);--nav:#090B11;--nav2:#171B29;--navtx:#E2E7F6;--navdim:#858FAD;--navln:rgba(255,255,255,.06);color-scheme:dark}
+[data-theme=frost]{--bg:#ECF2F6;--bg2:#F7FAFC;--surface:#FAFCFD;--surface2:#E7EEF3;--elev:#FFFFFF;--line:#D3DEE6;--line2:#B6C7D3;--text:#1B2A36;--dim:#4D6474;--faint:#66798A;--acc:#2E7F99;--acc2:#65AFC8;--ink:#FFFFFF;--good:#26845A;--bad:#C34A43;--warn:#946A0E;--ai:#2F66C5;--input:#FFFFFF;--hex:rgba(46,127,153,.05);--glow:rgba(101,175,200,.18);--hl:#E3EBF1;--soft:#DBEDF3;--nav:#1D3545;--nav2:#284658;--navtx:#E6EFF5;--navdim:#9BB3C3;--navln:rgba(255,255,255,.08);color-scheme:light}
 
 /* ===================== BASE ===================== */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -457,7 +463,7 @@ option{background:var(--elev);color:var(--text)}
 .modal{width:min(440px,92vw);background:var(--elev);border:1px solid var(--line2);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:pop .18s ease-out}
 @keyframes pop{from{opacity:0;transform:scale(.97) translateY(6px)}}
 .modal h2{font-size:14px;padding:16px 18px 0}
-.modal .mb{padding:12px 18px 4px;color:var(--dim)}
+.modal .mb{padding:12px 18px 4px;color:var(--dim);max-height:65vh;overflow:auto}  /* a long changelog (several versions skipped) pushed Update now / Skip off the window (owner 2026-12-20): the body scrolls, the buttons stay */
 .modal .mb p{margin-bottom:10px}
 .modal textarea{width:100%;height:150px;resize:vertical;padding:9px;border-radius:8px;background:var(--input);border:1px solid var(--line2);font:11.5px "Cascadia Mono",Consolas,monospace}
 .modal .err{color:var(--bad);font-size:11.5px;min-height:16px;margin-top:4px}
@@ -640,9 +646,488 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
 .beeinfo b.add{color:var(--good)}.beeinfo b.rem{color:var(--bad)}
 .leg{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--faint)}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .wnd .chg td:nth-child(2){color:var(--faint)}.wnd .chg td:nth-child(3){color:var(--acc);font-weight:600}
+/* ===================== OVERHAUL 2026-12-20 =====================
+   The owner's brief (research/notes/gui_overhaul_prompt.md -> ChatGPT's brief). Restyles the same markup: every class,
+   id and data-* the script uses stays. Cheap motion only (transform/opacity), no blur, paused when the window is hidden. */
+body{font-size:var(--fs-base)}
+header{background:var(--bg2);backdrop-filter:none;gap:16px;padding:0 16px 0 14px;box-shadow:0 1px 0 var(--line)}
+nav{background:var(--bg2);padding:12px 10px;gap:3px}
+.brand b{font-size:15.5px;font-weight:700;letter-spacing:.1px}
+.brand small{font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.logo{width:32px;height:32px;filter:drop-shadow(0 2px 6px var(--glow))}
+main{padding:20px 22px 28px}
+.panel.on{animation:pgin var(--motion-normal) var(--ease-enter)}
+@keyframes pgin{from{opacity:0}}
+.th{margin-bottom:18px;min-height:44px;align-items:center}
+.th h1{font-size:var(--fs-2xl);font-weight:650;letter-spacing:-.3px;line-height:1.15}
+.th p{color:var(--dim);font-size:12.5px;margin-top:3px}
+.g{gap:14px}.mt{margin-top:14px}
+footer{background:var(--bg2);font-size:10px;letter-spacing:.5px}
+footer span{gap:6px}
+footer span.ok::before,footer span.wn::before,footer span.er::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+footer #fRb .fdot{display:none}
+
+/* sidebar */
+.nv{height:36px;gap:11px;padding:0 11px;border-radius:9px;transition:background var(--motion-fast),color var(--motion-fast)}
+.nv .i{transition:transform var(--motion-fast) var(--ease-standard),color var(--motion-fast)}
+.nv:hover{background:var(--hl);color:var(--text)}
+.nv:hover .i{transform:translateX(1.5px)}
+.nv[aria-selected=true]{background:var(--soft);color:var(--text);font-weight:650}
+.nv[aria-selected=true]::before{left:-10px;top:8px;bottom:8px;width:3px}
+.nsep{margin:10px 8px}
+body.nav-min .nv:hover .i{transform:none}
+.app{transition:grid-template-columns var(--motion-normal) var(--ease-standard)}
+
+/* status pill */
+.pill{height:38px;border-radius:var(--radius-pill);padding:0 16px 0 14px;background:var(--surface);box-shadow:none;gap:10px;max-width:560px}
+.pill .st{font-size:10.5px;letter-spacing:.9px}
+.pill .task{font-size:12.5px}
+.pill .st+.task::before{content:"·";margin-right:8px;color:var(--faint)}
+.pill .task:empty::before{content:none}
+.dot{width:9px;height:9px;box-shadow:0 0 0 3px color-mix(in srgb,var(--faint) 18%,transparent)}
+[data-state=running] .dot{animation:runpulse 1.8s ease-in-out infinite;box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
+[data-state=paused] .dot,[data-state=warning] .dot{box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 22%,transparent)}
+[data-state=error] .dot{box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 22%,transparent)}
+[data-state=disconnected] .dot{background:var(--faint)}[data-state=disconnected] .st{color:var(--dim)}
+[data-state=running].pill{border-color:color-mix(in srgb,var(--good) 30%,var(--line))}
+[data-state=error].pill{border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+[data-state=warning].pill,[data-state=paused].pill{border-color:color-mix(in srgb,var(--warn) 35%,var(--line))}
+@keyframes runpulse{50%{opacity:.45}}
+
+/* buttons */
+.btn{height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font-weight:600;font-size:12.5px;
+  transition:transform var(--motion-fast) var(--ease-standard),background var(--motion-fast),border-color var(--motion-fast),filter var(--motion-fast),opacity var(--motion-fast)}
+.btn:hover:not(:disabled){border-color:color-mix(in srgb,var(--acc) 60%,var(--line2));background:var(--hl);transform:none}
+.btn:active:not(:disabled){transform:translateY(.5px);filter:brightness(.94)}
+.btn.go{height:36px;padding:0 15px;font-size:13px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--ink);border-color:transparent;box-shadow:0 2px 10px var(--glow),inset 0 1px 0 rgba(255,255,255,.22)}
+.btn.go:hover:not(:disabled){background:linear-gradient(135deg,var(--acc),var(--acc2));filter:brightness(1.07);transform:translateY(-1px)}
+.btn.go:disabled{box-shadow:none}
+.btn.sm{height:29px;padding:0 11px;font-size:12px;border-radius:8px}.btn.sm.go{height:29px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--dim)}
+.btn.ghost:hover:not(:disabled){background:var(--hl);border-color:transparent;color:var(--text)}
+.btn.ic{width:34px;border-radius:8px}
+.btn.stop{color:var(--bad)}
+.btn.stop:hover:not(:disabled){border-color:color-mix(in srgb,var(--bad) 55%,transparent);background:color-mix(in srgb,var(--bad) 10%,var(--surface2))}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.45}
+.btn.busy{pointer-events:none;opacity:.7}
+.btn .i.s{width:15px;height:15px}
+header .ctl .btn:not(.ic){height:36px}
+
+/* cards */
+.card{background:var(--surface);backdrop-filter:none;border:1px solid var(--line);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow-xs);transition:border-color var(--motion-normal)}
+.card:hover{border-color:color-mix(in srgb,var(--line2) 70%,var(--line))}
+.ch{gap:10px;margin-bottom:14px;min-height:26px}
+.ch>.i{width:28px;height:28px;padding:6px;border-radius:8px;background:var(--soft);color:var(--acc);flex:none}
+.ch h3{font-size:13.5px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--text)}
+.ch .r{font-size:11.5px;color:var(--dim)}
+.ch .tag{margin-left:2px}
+.ai-card{border-color:color-mix(in srgb,var(--ai) 28%,var(--line))}
+.ai-card .ch>.i{background:color-mix(in srgb,var(--ai) 14%,transparent);color:var(--ai)}
+.tag{font-size:9.5px;font-weight:700;letter-spacing:.6px;padding:3px 7px;border-radius:var(--radius-pill);border:0;background:color-mix(in srgb,currentColor 14%,transparent);color:var(--acc)}
+.tag.ai{color:var(--ai)}.tag.dim{color:var(--dim)}.tag.ok{color:var(--good)}.tag.wn{color:var(--warn)}
+.hint{color:var(--dim)}
+p.hint{font-size:11.5px;line-height:1.5}
+
+/* setting rows */
+.row{min-height:42px;padding:5px 0;gap:12px}
+.row+.row{border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+.row>label,.row>.lbl{color:var(--text);font-weight:500}
+.row .ico{width:28px;height:28px;border-radius:8px;background:var(--soft);border:0;color:var(--acc)}
+.row .hint{color:var(--dim);font-size:11px}
+.grp h5{font-size:10px;letter-spacing:.9px;color:var(--dim);margin:6px 0 2px}
+.grp .row{min-height:36px}
+.fld>label{color:var(--text);font-size:12px;font-weight:600}
+.fld .hint,.fld>.hint{color:var(--dim);font-size:11px;line-height:1.5}
+
+/* switch */
+.tg{width:36px;height:21px;background:var(--input);border:1px solid var(--line2);transition:background var(--motion-normal),border-color var(--motion-normal)}
+.tg::before{top:2px;left:2px;width:15px;height:15px;background:var(--dim);transition:transform 160ms var(--ease-standard),background 160ms}
+.tg:checked{background:var(--acc);border-color:var(--acc)}
+.tg:checked::before{transform:translateX(15px);background:var(--ink)}
+.tg:checked:active::before{transform:translateX(11px)}
+.tg:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tg:disabled{opacity:.45;cursor:default}
+
+/* inputs */
+.sel select{height:30px;border-radius:8px;background:var(--input);border:1px solid var(--line2);padding:0 30px 0 10px;transition:border-color var(--motion-fast)}
+.sel select:hover{filter:none;border-color:color-mix(in srgb,var(--acc) 55%,var(--line2))}
+.sel::after{top:11px;border-color:var(--dim)}
+.num{height:30px;border-radius:8px}
+.num input{width:54px;font-weight:600}
+.num button{width:26px}
+.txt{height:32px;border-radius:8px;padding:0 10px}
+.txt:hover{filter:none;border-color:color-mix(in srgb,var(--acc) 55%,var(--line2))}
+.seg{border-radius:9px;padding:3px}
+.seg label{height:24px;padding:0 11px;border-radius:7px;transition:background var(--motion-fast),color var(--motion-fast)}
+.seg label:hover{color:var(--text)}
+.seg input:checked+label{box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg.lg label{height:30px;padding:0 18px}
+.rng input{height:5px;border:0}
+.rng input::-webkit-slider-thumb{width:15px;height:15px;background:var(--acc);border:2px solid var(--elev);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.chip label{height:28px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--line2);background:var(--input);color:var(--dim);font-weight:500;transition:background var(--motion-fast),border-color var(--motion-fast),color var(--motion-fast)}
+.chip input:checked+label{background:var(--soft);border-color:color-mix(in srgb,var(--acc) 70%,transparent);color:var(--text);font-weight:600}
+.hk{height:30px;border-radius:8px}
+/* tooltips: shown after a short pause so moving the mouse across doesn't flash them */
+.tip{width:16px;height:16px;border-color:var(--line2);color:var(--dim)}
+.tip::after{max-width:260px;padding:8px 10px;border-radius:9px;font-size:11.5px;line-height:1.45;box-shadow:var(--shadow-md);z-index:var(--z-tip);transition:opacity var(--motion-fast) 0s,transform var(--motion-fast) 0s}
+.tip:hover::after,.tip:focus::after{transition-delay:.35s}
+
+/* progress */
+.bar{height:7px;border-radius:var(--radius-pill);border:0;background:var(--input);box-shadow:inset 0 0 0 1px var(--line)}
+.bar i{border-radius:var(--radius-pill);transition:width 220ms var(--ease-standard)}
+.b-bag i{background:var(--good)}
+.b-bag.warm i{background:var(--warn)}
+.b-bag.hot i{background:var(--bad)}
+
+/* dashboard */
+.stat{padding:16px 18px 15px}
+.stat .k{font-size:11px;letter-spacing:.7px;color:var(--dim)}
+.stat .k .i{width:16px;height:16px}
+.stat .v{font-size:28px;font-weight:700;letter-spacing:-.6px;margin:8px 0 4px}
+.stat.hero{background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 9%,var(--surface)),var(--surface) 60%)}
+.stat.hero::before{height:3px;border-radius:14px 14px 0 0}
+.stat.hero .v{color:var(--acc)}
+.spark{top:16px;right:16px;width:92px;height:32px}
+.vrow b{font-size:22px}
+.vrow span{font-size:10px;color:var(--dim)}
+.nx li{padding:9px 8px;border-radius:9px;border-top:0;transition:background var(--motion-fast)}
+.nx li+li{margin-top:2px}
+.nx li:hover{background:var(--hl)}
+.nx li:first-child:not(.empty){background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
+.nx .ico{width:28px;height:28px;border:0;background:var(--surface2);color:var(--acc)}
+.dses div{border-radius:10px;padding:9px 11px}
+.dses small{color:var(--dim)}
+.chartw{height:180px}
+
+/* activity log: a coloured mark per line, not coloured rows */
+.log{height:200px;font-size:11.5px;line-height:1.7}
+.log div{padding:1px 6px 1px 8px;border-radius:6px;position:relative}
+.log div::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--line2)}
+.log .t-ok::before{background:var(--good)}.log .t-warn::before{background:var(--warn)}.log .t-err::before{background:var(--bad)}.log .t-ai::before{background:var(--ai)}
+.log .m{color:var(--text)}
+.log .t-ok .m{color:var(--text)}.log .t-warn .m{color:var(--warn)}.log .t-err .m{color:var(--bad)}.log .t-ai .m{color:var(--ai)}
+.log time{color:var(--faint)}
+.log .t-ok time::after{color:var(--good)}.log .t-warn time::after{color:var(--warn)}.log .t-err time::after{color:var(--bad)}.log .t-ai time::after{color:var(--ai)}
+.dprob li{border-radius:8px;padding:7px 6px}
+.dprob li.err{background:color-mix(in srgb,var(--bad) 7%,transparent)}.dprob li.warn{background:color-mix(in srgb,var(--warn) 6%,transparent)}
+.dprob li+li{margin-top:2px;border-top:0}
+
+/* empty states: a small honeycomb and a line of text, no animation */
+.log:empty,.dprob li.none,.nx li.empty,#objs>p.empty,.dpl>.hint,.invlist:empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--dim);font-size:12px;text-align:center;min-height:110px}
+.log:empty::before,.dprob li.none::before,.nx li.empty::before,#objs>p.empty::before,.dpl>.hint::before,.invlist:empty::before{content:"";width:40px;height:36px;background:var(--acc);opacity:.35;
+  -webkit-mask:var(--comb) center/contain no-repeat;mask:var(--comb) center/contain no-repeat}
+.log:empty::after{content:"Nothing happening yet."}
+.invlist:empty::after{content:"Your inventory will appear here after a Player Snapshot."}
+:root{--comb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20 2l8 4.6v9.2L20 20.4l-8-4.6V6.6z'/%3E%3Cpath d='M11 17.4l8 4.6v9.2L11 35.8l-8-4.6V22z'/%3E%3Cpath d='M29 17.4l8 4.6v9.2l-8 4.6-8-4.6V22z'/%3E%3C/g%3E%3C/svg%3E")}
+
+/* gather, boosts, planters, quests */
+.slot{border-radius:var(--radius-lg)}
+.slot.active{box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent),var(--shadow-sm)}
+.sh{padding:13px 16px;background:var(--surface2)}
+.grp{padding:10px 16px 8px}
+.pat{border-radius:12px;background:var(--surface2);transition:border-color var(--motion-fast),transform var(--motion-fast) var(--ease-standard),background var(--motion-fast)}
+.hb{border-radius:12px;background:var(--surface2)}
+.plist li{height:40px;border-radius:10px;background:var(--surface2)}
+.qa{box-shadow:0 0 0 3px color-mix(in srgb,var(--line) 80%,transparent)}
+.qgrp>summary{font-weight:600}
+.obj .bar{height:6px}
+.obj.just{animation:objdone var(--motion-emphasis) var(--ease-spring)}
+.obj.just .ok{animation:okpop var(--motion-emphasis) var(--ease-spring)}
+@keyframes objdone{0%{background:color-mix(in srgb,var(--good) 22%,transparent)}100%{background:transparent}}
+@keyframes okpop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.vk-flash{animation:vkflash .4s var(--ease-enter)}
+@keyframes vkflash{0%{color:var(--acc);transform:scale(1.15)}100%{transform:scale(1)}}
+.cmd code{border-radius:6px}
+.rcp button{border-radius:10px;height:40px}
+
+/* theme gallery: each preview card sets its own data-theme, so it shows that theme's real colours */
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.themes label{align-items:stretch;gap:0;padding:0;border-radius:12px;border:1px solid var(--line2);overflow:hidden;color:var(--text);font-weight:600;font-size:12px;
+  transition:transform var(--motion-fast) var(--ease-standard),border-color var(--motion-fast),box-shadow var(--motion-fast)}
+.themes label:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--acc) 60%,var(--line2))}
+.themes input:checked+label{border-color:var(--acc);box-shadow:0 0 0 2px var(--soft)}
+.themes input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
+.tpv{display:flex;flex-direction:column;gap:6px;padding:9px;background:var(--bg);color:var(--text)}
+.tpv .tc{border-radius:7px;background:var(--surface);border:1px solid var(--line);padding:6px 7px;display:flex;flex-direction:column;gap:4px}
+.tpv .tc i{display:block;height:4px;border-radius:3px;background:var(--dim);opacity:.6;width:70%}
+.tpv .tc i+i{width:45%;background:var(--faint)}
+.tpv .tb{display:flex;gap:4px;align-items:center}
+.tpv .tb b{height:13px;width:38px;border-radius:5px;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.tpv .tb em{width:7px;height:7px;border-radius:50%;background:var(--good)}.tpv .tb em+em{background:var(--bad)}.tpv .tb em+em+em{background:var(--ai)}
+.card:has(>.themes){grid-column:span 2}
+.tnm{color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;background:var(--surface2);border-top:1px solid var(--line2)}
+.themes input:checked+label .tnm::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc)}
+
+/* overlays */
+.mbg{background:rgba(0,0,0,.55);backdrop-filter:none;z-index:var(--z-backdrop)}
+.modal{border-radius:16px;box-shadow:var(--shadow-lg);position:relative;animation:mdin var(--motion-normal) var(--ease-enter)}
+@keyframes mdin{from{opacity:0;transform:translateY(8px)}}
+.modal h2{font-size:15px;padding:18px 48px 0 20px}
+.modal .mb{padding:12px 20px 6px}
+.mf{padding:14px 20px 18px}
+.mclose{position:absolute;right:12px;top:12px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--dim)}
+.mclose:hover{background:var(--hl);color:var(--text)}
+.toasts{z-index:var(--z-toast)}
+.toast{border-radius:12px;box-shadow:var(--shadow-lg);position:relative;overflow:hidden;padding-left:16px;animation:tin 220ms var(--ease-enter)}
+.toast::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
+.toast.ok::before{background:var(--good)}.toast.err::before{background:var(--bad)}.toast.ai::before{background:var(--ai)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+.lightbox{z-index:var(--z-modal)}
+.rgn{z-index:var(--z-region)}
+
+/* mini mode */
+body.is-mini .mini{background:var(--bg2);gap:10px;padding:12px 14px}
+.mini .pill{height:32px;border-radius:var(--radius-pill)}
+.mini .mstats>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.mini .mstats .v{font-size:15px}
+.mini .ctl .btn{height:30px}
+
+/* switches and sliders: the Hive Mind bee slides across (owner 2026-12-20: a bee icon, "minimalistic ... like a brand",
+   then "more like a realistic bee", then a top-down bee like the owner's examples, head to the right): drawn as one shape and used as a mask, so it
+   takes the theme's colours: muted when off, ink on the accent track when on. Wings are see-through in the shape. */
+:root{--bee:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3Cmask id='s'%3E%3Crect width='24' height='24' fill='%23fff'/%3E%3Cpath d='M9.6 6v12M6.7 6v12' stroke='%23000' stroke-width='1.35'/%3E%3C/mask%3E%3C/defs%3E%3Cg fill='%23000' fill-opacity='.2' stroke='%23000' stroke-width='1.25'%3E%3Cellipse cx='12.4' cy='5.3' rx='2.6' ry='4.6' transform='rotate%2832 12.4 5.3%29'/%3E%3Cellipse cx='12.4' cy='18.7' rx='2.6' ry='4.6' transform='rotate%28-32 12.4 18.7%29'/%3E%3C/g%3E%3Cg mask='url%28%23s%29'%3E%3Cpath d='M12.7 12c0 2.6-2.2 4.2-4.8 4.2-3.1 0-5.4-2.3-6.3-4.2.9-1.9 3.2-4.2 6.3-4.2 2.6 0 4.8 1.6 4.8 4.2z' fill='%23000'/%3E%3C/g%3E%3Cellipse cx='15.1' cy='12' rx='2.3' ry='2.7' fill='%23000'/%3E%3Ccircle cx='19.1' cy='12' r='2' fill='%23000'/%3E%3Cpath d='M20.3 10.7c1.4-.7 2.1-1.9 2.1-3.1M20.3 13.3c1.4.7 2.1 1.9 2.1 3.1' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E")}
+.tg{width:46px;height:24px}
+.tg::before{top:2px;left:3px;width:18px;height:18px;border-radius:0;background:var(--faint);
+  -webkit-mask:var(--bee) center/contain no-repeat;mask:var(--bee) center/contain no-repeat;
+  transition:transform 180ms var(--ease-standard),background-color 180ms}
+.tg:hover::before{background:var(--dim)}
+.tg:checked{background:var(--acc);border-color:var(--acc)}
+.tg:checked::before{transform:translateX(21px);background:var(--ink)}
+.tg:active::before{width:18px}.tg:checked:active::before{transform:translateX(18px)}
+.rng input::-webkit-slider-thumb{width:22px;height:22px;border:0;border-radius:0;background:var(--acc);box-shadow:none;cursor:grab;
+  -webkit-mask:var(--bee) center/contain no-repeat;mask:var(--bee) center/contain no-repeat}
+.rng input:active::-webkit-slider-thumb{cursor:grabbing}
+/* page touches: Vicious at night, Beesmas, the Robo Bear challenge, Collect cooldowns, Discord how-tos */
+.card:has(#kVic){background:linear-gradient(165deg,color-mix(in srgb,#7d8cf0 9%,var(--surface)),var(--surface) 60%)}
+.card:has(#kVic) .ch>.i{background:color-mix(in srgb,#7d8cf0 18%,transparent);color:color-mix(in srgb,#9aa6ff 70%,var(--text))}
+.card:has(#cSeas){border-top:2px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,
+  linear-gradient(90deg,#d9534f,#3fa34d 50%,#d9534f) border-box}
+#p-rbc .card{background:linear-gradient(170deg,color-mix(in srgb,var(--acc2) 6%,var(--surface)),var(--surface) 45%)}
+#p-collect .row .hint{margin-left:auto;padding:1px 8px;border-radius:var(--radius-pill);background:var(--input);border:1px solid var(--line);
+  font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--dim)}
+details.help{margin-top:2px}
+details.help>summary{cursor:pointer;color:var(--acc);font-size:11.5px;font-weight:600;list-style:none;display:inline-flex;align-items:center;gap:6px}
+details.help>summary::-webkit-details-marker{display:none}
+details.help>summary::before{content:"";width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform var(--motion-fast)}
+details.help[open]>summary::before{transform:rotate(45deg)}
+details.help>.hint{display:block;margin-top:6px;padding:9px 11px;border-radius:9px;background:var(--input);border:1px solid var(--line);line-height:1.55}
+/* the hidden attribute always hides (a button or card's own display used to beat it: What Next's Back button and the
+   empty hive picture showed before they should) */
+[hidden]{display:none!important}
+.sh>.sn{flex:none;width:30px;height:34px}
+.ch h3{white-space:nowrap}
+#pmode{align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+#pmode .row{min-height:0;padding:0 2px 0 10px;border:0;gap:10px;flex-wrap:nowrap;border-left:1px solid var(--line2)}
+
+/* reduce animations (Settings > Theme), the OS setting, and a hidden window: nothing moves */
+html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition:none!important}
+body.hid *,body.hid *::before,body.hid *::after{animation-play-state:paused!important}
+
 @media (max-width:1140px){.app{--side:176px}.slots{grid-template-columns:repeat(2,minmax(0,1fr))}.pats{grid-template-columns:repeat(3,minmax(0,1fr))}.hotbar{grid-template-columns:repeat(4,minmax(0,1fr))}.g3.rs{grid-template-columns:repeat(2,minmax(0,1fr))}.btn .bl{display:none}}
 @media (max-width:1000px){.app{--side:160px}main{padding:14px 14px 20px}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-mid,.dash-pair,.g2.rs{grid-template-columns:minmax(0,1fr)}.slots{grid-template-columns:minmax(0,1fr)}.cmds{grid-template-columns:minmax(0,1fr)}.brand small{display:none}.pill{max-width:none}.nv .tag{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===================== APIARY (redesign 2026-12-20, ChatGPT's brief: research/notes/gui_redesign_prompt.md) =====================
+   Paper Hive by default: warm paper, an evergreen rail, ink text, amber actions. Crisp borders, no glow, no blur. */
+body{font:13px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:var(--bg)}
+body::after{display:none}
+body::before{opacity:.8}
+.app{--side:224px;grid-template-rows:64px minmax(0,1fr) 30px}
+
+/* header: brand | status | controls */
+header{background:var(--bg2);border-bottom:1px solid var(--line);box-shadow:none;gap:18px;padding:0 18px 0 12px}
+.brand{gap:10px}.brand b{font-size:15px;font-weight:700;letter-spacing:-.1px}.brand small{color:var(--faint)}
+.logo{filter:none}
+header .pill{background:transparent;border:0;border-left:1px solid var(--line);border-radius:0;height:44px;padding:0 0 0 18px;flex-direction:row;gap:12px;max-width:560px}
+header .pill .st{font-size:11px;letter-spacing:1px}
+header .pill .task{font-size:13px;color:var(--text);font-weight:500}
+.btn.go{background:var(--acc);color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.btn.go:hover:not(:disabled){background:var(--acc2);filter:none;transform:none}
+.btn{border-radius:8px;background:var(--surface);border-color:var(--line2)}
+.btn:hover:not(:disabled){background:var(--hl);border-color:var(--line2)}
+.btn.stop{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--line2))}
+.btn kbd{background:transparent;border-color:var(--line2)}
+.btn.go kbd{border-color:color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink)}
+
+/* the rail */
+nav{background:var(--nav);border-right:0;padding:10px 10px 10px;gap:1px}
+.nsec{font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--navdim);padding:14px 12px 6px}
+.nsec:first-child{padding-top:6px}
+.nv{color:var(--navtx);opacity:.82;height:34px;border-radius:7px;font-weight:500}
+.nv .i{color:var(--navdim)}
+.nv:hover{background:var(--nav2);color:var(--navtx);opacity:1}
+.nv:hover .i{color:var(--navtx)}
+.nv[aria-selected=true]{background:var(--nav2);color:var(--navtx);opacity:1;font-weight:600}
+.nv[aria-selected=true] .i{color:var(--acc2)}
+.nv[aria-selected=true]::before{left:-10px;top:7px;bottom:7px;background:var(--acc2)}
+.nv .tag{background:rgba(255,255,255,.1);color:var(--navtx)}
+.nsep{display:none}
+.nfoot{border-top:1px solid var(--navln);color:var(--navdim);padding:12px 6px 2px}
+.nfoot b{color:var(--navtx)}
+.nprof{width:26px;height:26px;flex:none;border-radius:7px;background:var(--acc2);
+  -webkit-mask:var(--comb) center/22px no-repeat;mask:var(--comb) center/22px no-repeat}
+body.nav-min .app{--side:68px}
+body.nav-min .nsec{font-size:0;padding:8px 0;border-top:1px solid var(--navln);margin:6px 10px 0}
+body.nav-min .nsec:first-child{border:0}
+
+/* page */
+main{padding:24px 28px 32px}
+.th{margin-bottom:20px;min-height:0;align-items:flex-end}
+.th h1{font-size:25px;font-weight:650;letter-spacing:-.4px}
+.th p{font-size:13px;color:var(--dim);margin-top:2px}
+.card{border-radius:11px;box-shadow:none;padding:18px 20px;background:var(--surface)}
+.card:hover{border-color:var(--line)}
+.ch>.i{width:26px;height:26px;padding:5px;border-radius:7px;background:var(--surface2);color:var(--acc)}
+.ch h3{font-size:13.5px;font-weight:650}
+.eyebrow{font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint)}
+footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;letter-spacing:.7px;color:var(--faint)}
+.tag{background:var(--surface2);color:var(--dim)}.tag.ai{color:var(--ai)}.tag.acc{color:var(--acc)}
+.row+.row{border-top:1px solid var(--line)}
+.row .ico{background:var(--surface2)}
+
+/* ---------- Overview ---------- */
+.ov{display:grid;gap:16px}
+.ov-top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:16px}
+.ov-live{position:relative;overflow:hidden;padding:22px 24px;min-height:178px;display:flex;flex-direction:column;gap:6px;border-left:4px solid var(--faint)}
+.ov-live[data-state=running]{border-left-color:var(--good)}
+.ov-live[data-state=paused],.ov-live[data-state=warning]{border-left-color:var(--warn)}
+.ov-live[data-state=error],.ov-live[data-state=disconnected]{border-left-color:var(--bad)}
+.ov-state{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}
+.ov-live[data-state=running] .ov-state{color:var(--good)}
+.ov-live[data-state=paused] .ov-state,.ov-live[data-state=warning] .ov-state{color:var(--warn)}
+.ov-live[data-state=error] .ov-state{color:var(--bad)}
+.ov-live[data-state=running] .dot{background:var(--good);animation:runpulse 1.6s ease-in-out infinite}
+.ov-live[data-state=paused] .dot,.ov-live[data-state=warning] .dot{background:var(--warn)}
+.ov-live[data-state=error] .dot{background:var(--bad)}
+.ov-task{font-size:24px;font-weight:650;letter-spacing:-.3px;line-height:1.25;max-width:78%;color:var(--text)}
+.ov-meta{display:flex;gap:8px;color:var(--dim);font-size:12.5px;margin-top:auto;flex-wrap:wrap}.ov-meta .sep{color:var(--faint)}
+.ov-comb{position:absolute;right:18px;top:16px;width:120px;height:104px;color:var(--acc);opacity:.22}
+.ov-bag{display:flex;flex-direction:column;justify-content:center;padding:20px 22px}
+.ov-bag .v{font-size:44px;font-weight:700;letter-spacing:-1px;margin:6px 0 10px}
+.ov-bag .bagline .bar{height:12px}
+.ov-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ov-metric .v{font-size:32px}
+.stat.hero{background:var(--surface)}.stat.hero::before{display:none}.stat.hero .v{color:var(--text)}
+.ov-row{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px}
+.chartw{height:220px}
+.ov .stat .k{font-size:10.5px;letter-spacing:1.1px;color:var(--faint)}
+
+/* ---------- Gather: slot picker + one editor + pattern library ---------- */
+.gwrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+.slotlist{display:flex;flex-direction:column;gap:8px;position:sticky;top:0}
+.slotpick{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);text-align:left;
+  transition:border-color var(--motion-fast),background var(--motion-fast)}
+.slotpick:hover{background:var(--hl)}
+.slotpick.on{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc);background:var(--surface)}
+.slotpick .sp-n{font:700 17px "Cascadia Mono",Consolas,monospace;color:var(--faint)}
+.slotpick.on .sp-n{color:var(--acc)}
+.slotpick .sp-t{flex:1;min-width:0}.slotpick b{display:block;font-size:13px}
+.slotpick small{display:block;color:var(--dim);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slotpick .sp-dot{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none}
+.slotpick.off .sp-dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.slotpick.off b{color:var(--dim)}
+.slots{display:block!important}
+.slots .slot:not(.editing){display:none}
+.slots .slot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;border-radius:11px}
+.slots .slot>.sh{grid-column:1/-1;padding:16px 20px;background:var(--surface2)}
+.slots .slot>.grp{padding:14px 20px 12px;border-top:0}
+.slots .slot>.grp+.grp{border-left:1px solid var(--line)}
+.slots .slot>.grp:nth-of-type(n+4){border-top:1px solid var(--line)}.slots .slot>.grp:nth-of-type(4){border-left:0}
+/* Ctrl+K settings search */
+.cmdk{position:fixed;inset:0;z-index:var(--z-modal);background:rgba(10,14,12,.38);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh}
+.cmdk[hidden]{display:none!important}
+.cmdk-box{width:min(620px,92vw);background:var(--elev);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow-lg);overflow:hidden;animation:mdin var(--motion-normal) var(--ease-enter)}
+.cmdk-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.cmdk-in input{flex:1;border:0;background:transparent;font-size:15px;outline:none;color:var(--text)}
+.cmdk-in kbd{font:600 10px "Cascadia Mono",Consolas,monospace;border:1px solid var(--line2);border-radius:5px;padding:2px 6px;color:var(--faint)}
+.cmdk-list{max-height:52vh;overflow:auto;padding:6px;list-style:none}
+.cmdk-list li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer}
+.cmdk-list li b{font-weight:600}.cmdk-list li small{margin-left:auto;color:var(--faint);font-size:11.5px;white-space:nowrap}
+.cmdk-list li.sel{background:var(--soft)}
+.cmdk-list .none{color:var(--faint);cursor:default}
+.hm-find{animation:hmfind 1.6s var(--ease-enter)}
+@keyframes hmfind{0%,30%{box-shadow:0 0 0 3px var(--acc);background:var(--soft)}100%{box-shadow:0 0 0 0 transparent}}
+.hdr-search{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);color:var(--faint);font-size:12.5px;min-width:180px}
+.hdr-search:hover{border-color:var(--acc);color:var(--dim)}
+.hdr-search kbd{margin-left:auto;font:600 10px "Cascadia Mono",Consolas,monospace;border:1px solid var(--line2);border-radius:5px;padding:1px 5px}
+@media (max-width:1180px){.hdr-search span{display:none}.hdr-search{min-width:0}}
+.patlib{margin-top:16px}
+.pats{grid-template-columns:repeat(auto-fill,minmax(116px,1fr))!important}
+
+/* ---------- Preferences: section rail + one section ---------- */
+.playout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:28px;align-items:start}
+.psub{position:sticky;top:0;display:flex;flex-direction:column;gap:1px}
+.psub-h{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);padding:14px 10px 5px}
+.psub-h:first-child{padding-top:0}
+.psub-i{text-align:left;padding:7px 10px;border-radius:7px;color:var(--dim);font-weight:500}
+.psub-i:hover{background:var(--hl);color:var(--text)}
+.psub-i.on{background:var(--soft);color:var(--text);font-weight:650;box-shadow:inset 2px 0 0 var(--acc)}
+.psec{display:none;max-width:780px}
+.psec.on{display:flex;flex-direction:column;gap:14px;animation:pgin var(--motion-normal) var(--ease-enter)}
+.psec-h{font-size:18px;font-weight:650;letter-spacing:-.2px}
+.psec .card{grid-column:auto!important}
+.psec .themes{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+
+/* ---------- other pages: calmer, list-like groups ---------- */
+.g3.rs,.g2.rs{gap:16px}
+#p-collect .g3,#p-kill .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+@media (max-width:1180px){.ov-top,.ov-row{grid-template-columns:minmax(0,1fr)}.gwrap{grid-template-columns:minmax(0,1fr)}.slotlist{flex-direction:row;position:static}.slotpick{flex:1}
+  .slots .slot{grid-template-columns:minmax(0,1fr)}.slots .slot>.grp+.grp{border-left:0;border-top:1px solid var(--line)}
+  .playout{grid-template-columns:minmax(0,1fr)}.psub{position:static;flex-direction:row;flex-wrap:wrap;gap:4px}.psub-h{display:none}
+  #p-collect .g3,#p-kill .g3{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- round 3: Preferences as 6 top tabs; the remaining pages ---------- */
+.playout{display:block}
+.ptabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:11px;background:var(--surface);margin-bottom:18px;width:max-content;max-width:100%}
+.ptabs .psub-i{padding:8px 16px;border-radius:8px;color:var(--dim);font-weight:600;box-shadow:none}
+.ptabs .psub-i:hover{background:var(--hl);color:var(--text)}
+.ptabs .psub-i.on{background:var(--acc);color:var(--ink);box-shadow:none}
+.psec{max-width:none}
+.psec.on{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.psec.on[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.psec.on[data-n="1"]{grid-template-columns:minmax(0,560px)}
+.psec[data-sec=appearance].on{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.psec[data-sec=appearance] .card:first-child{grid-row:span 2}
+/* Boosts: the hotbar as a row of keys */
+.hotbar{gap:10px}
+.hb{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 10px 10px;gap:8px}
+.hb .k b{width:34px;height:34px;font-size:15px;border-radius:9px;background:var(--elev);border:1px solid var(--line2);border-bottom-width:3px;color:var(--text)}
+.hb.on{border-color:var(--acc);background:var(--soft)}
+.hb.on .k b{border-color:var(--acc);color:var(--acc)}
+/* Quests: a mission tracker */
+#qGivers{grid-template-columns:repeat(3,minmax(0,1fr))}
+.qg .qa{width:38px;height:38px;font-size:13px}
+.qgrp{padding:6px 0}.qgrp>summary{font-size:14px;padding:10px 4px}
+.obj{grid-template-columns:minmax(0,1fr) 130px 24px;padding:10px 4px}
+.obj .bar{height:8px}.obj .tx span{font-weight:500}
+.obj.done .bar i{background:var(--good)}
+/* Collect & Combat: tidy, list-like groups */
+#p-collect .card,#p-kill .card{padding:16px 18px}
+#p-collect .row,#p-kill .row{min-height:40px}
+#p-kill .row.sub{min-height:32px;padding-left:40px}
+#p-kill .row.sub label{color:var(--dim);font-size:12px}
+/* Discord: the setup as a clean form */
+#p-discord .fld{margin-bottom:14px}
+#p-discord .cmds{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.cmd{border-top:0;padding:7px 10px;border-radius:8px;background:var(--surface2);margin:3px 0}
+.cmd code{background:var(--elev)}
+@media (max-width:1180px){.psec.on,.psec.on[data-n="2"],.psec[data-sec=appearance].on{grid-template-columns:minmax(0,1fr)}.psec[data-sec=appearance] .card:first-child{grid-row:auto}
+  #qGivers{grid-template-columns:repeat(2,minmax(0,1fr))}.ptabs{width:auto}}
+/* the brand keeps its own width (tied to the menu's, the name wrapped at 1000 px and the logo ran into the status at 760) */
+.brand{width:auto;min-width:calc(var(--side,204px) - 18px)}.brand b{white-space:nowrap}
+.mini .mstats>div{min-width:0}.mini .mstats .v{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1140px){.brand small{display:none}}
+/* narrow windows (the window may shrink to 360 px): icons-only menu, one column, fewer footer items */
+@media (max-width:860px){body:not(.is-mini) .app{--side:58px}.brand>div{display:none}nav{padding:12px 6px}.nv{justify-content:center;padding:0}
+  .nv>span,.nv .tag{display:none}.nfoot>div{display:none}.g2,.g3,.g4,.dash-pair,.dash-mid,.wntop,.slots{grid-template-columns:minmax(0,1fr)!important}
+  .hotbar{grid-template-columns:repeat(3,minmax(0,1fr))}.pats{grid-template-columns:repeat(2,minmax(0,1fr))}.card:has(>.themes){grid-column:auto}
+  footer span:nth-child(n+4):not(.mockb){display:none}.th{flex-wrap:wrap}}
+@media (max-width:600px){body:not(.is-mini) header .pill .task{display:none}.ctl kbd{display:none}main{padding:14px 12px}header{gap:8px;padding:0 10px}}
+
+.plskip{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.plskip .sk-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.plskip .sk-l{display:flex;flex-wrap:wrap;gap:8px}.plskip .sk-i{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--surface2)}
+.pnow .pg{display:flex;justify-content:space-between;gap:8px}.pnow .pg .rem{color:var(--dim)}
+.plskip .sk-i small{color:var(--dim)}.plskip #plSkipClear{justify-self:start}
 </style>
 </head>
 <body>
@@ -723,6 +1208,18 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
       </div>
       <div class="g dash-pair mt">
         <div class="card">
+          <div class="ch" data-i="list"><h3>Activity</h3>
+            <div class="r"><span class="lr"><label for="autoScroll">Auto-scroll</label><input type="checkbox" class="tg" id="autoScroll" checked></span>
+            <button class="btn sm ghost" id="clearLog">Clear</button></div></div>
+          <div class="log" id="log" role="log" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <div class="ch" data-i="warn"><h3>Recent problems</h3><div class="r" id="dProbN"></div></div>
+          <ul class="dprob" id="dProb"><li class="none">No problems this run.</li></ul>
+        </div>
+      </div>
+      <div class="g dash-pair mt">
+        <div class="card">
           <div class="ch" data-i="planters"><h3>Planters &amp; nectar</h3><div class="r"><span id="dPlCount"></span><button class="btn sm ghost" id="dNecGo" data-i="refresh" title="Read your nectar from the game now">Redetect</button></div></div>
           <div class="dpl" id="dPl"><p class="hint">Nothing planted right now.</p></div>
           <div class="dnec" id="dNec"></div>
@@ -732,18 +1229,6 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
           <div class="dses" id="dSes"></div>
           <div class="dsplit" id="dSplit"></div>
           <div class="dpick" id="dPick"></div>
-        </div>
-      </div>
-      <div class="g dash-pair mt">
-        <div class="card">
-          <div class="ch" data-i="list"><h3>Activity</h3>
-            <div class="r"><span class="lr"><label for="autoScroll">Auto-scroll</label><input type="checkbox" class="tg" id="autoScroll" checked></span>
-            <button class="btn sm ghost" id="clearLog">Clear</button></div></div>
-          <div class="log" id="log" role="log" aria-live="polite"></div>
-        </div>
-        <div class="card">
-          <div class="ch" data-i="warn"><h3>Recent problems</h3><div class="r" id="dProbN"></div></div>
-          <ul class="dprob" id="dProb"><li class="none">No problems this run.</li></ul>
         </div>
       </div>
     </section>
@@ -832,7 +1317,10 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
     <section class="panel" id="p-planters" role="tabpanel" aria-labelledby="t-planters">
       <div class="th"><div><h1>Planters</h1><p>Manual cycles like Natro, or automatic nectar planting that puts the best planter you have in the best field for it</p></div>
         <div class="acts" id="pmode"></div></div>
-      <div class="card"><div class="ch" data-i="planters"><h3>Planted now</h3><div class="r">Updated while Hive Mind runs</div></div><div class="g g3" id="plNow"></div></div>
+      <div class="card"><div class="ch" data-i="planters"><h3>Planted now</h3><div class="r">Updated while Hive Mind runs</div></div><div class="g g3" id="plNow"></div>
+        <div class="plskip mt" id="plSkipBox"><div class="sk-h"><b>Skipped planters</b><span class="hint">A planter that wasn't in your inventory or that the game refused waits an hour before it's tried again. Clear it to try it on the next round.</span></div>
+          <div class="sk-l" id="plSkip"><p class="hint">Nothing skipped.</p></div>
+          <button type="button" class="btn xs ghost" id="plSkipClear" hidden>Clear all</button></div></div>
       <div data-show="planters.mode=Manual">
         <div class="g g3 rs mt" id="plCards"></div>
       </div>
@@ -897,8 +1385,8 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
         <div class="acts"><button class="btn sm" id="dTest" data-i="send">Send test message</button></div></div>
       <div class="g g2 rs">
         <div class="card"><div class="ch" data-i="link"><h3>Connection</h3></div>
-          <div class="fld"><label for="k-discord-webhookUrl">Webhook URL</label><div class="sec"><input class="txt" type="password" id="k-discord-webhookUrl" data-key="discord.webhookUrl" placeholder="https://discord.com/api/webhooks/…" autocomplete="off" spellcheck="false"><button type="button" data-eye aria-label="Show webhook URL"></button></div><span class="hint">In your server: channel settings (gear) → Integrations → Webhooks → New Webhook → Copy Webhook URL.</span></div>
-          <div class="fld"><label for="k-discord-botToken">Bot token</label><div class="sec"><input class="txt" type="password" id="k-discord-botToken" data-key="discord.botToken" placeholder="Paste bot token" autocomplete="off" spellcheck="false"><button type="button" data-eye aria-label="Show bot token"></button></div><span class="hint">Optional, for ?commands. discord.com/developers → New Application → Bot: Reset Token, turn on Message Content Intent → OAuth2 URL Generator: scope "bot", permissions View Channel, Send Messages, Attach Files, Read Message History → open the link to add it to your server. For IDs turn on Developer Mode (Discord settings → Advanced), then right-click yourself / the channel → Copy ID.</span></div>
+          <div class="fld"><label for="k-discord-webhookUrl">Webhook URL</label><div class="sec"><input class="txt" type="password" id="k-discord-webhookUrl" data-key="discord.webhookUrl" placeholder="https://discord.com/api/webhooks/…" autocomplete="off" spellcheck="false"><button type="button" data-eye aria-label="Show webhook URL"></button></div><details class="help"><summary>How to get it</summary><span class="hint">In your server: channel settings (gear) → Integrations → Webhooks → New Webhook → Copy Webhook URL.</span></details></div>
+          <div class="fld"><label for="k-discord-botToken">Bot token</label><div class="sec"><input class="txt" type="password" id="k-discord-botToken" data-key="discord.botToken" placeholder="Paste bot token" autocomplete="off" spellcheck="false"><button type="button" data-eye aria-label="Show bot token"></button></div><details class="help"><summary>Optional, for ?commands. How to set it up</summary><span class="hint">Optional, for ?commands. discord.com/developers → New Application → Bot: Reset Token, turn on Message Content Intent → OAuth2 URL Generator: scope "bot", permissions View Channel, Send Messages, Attach Files, Read Message History → open the link to add it to your server. For IDs turn on Developer Mode (Discord settings → Advanced), then right-click yourself / the channel → Copy ID.</span></details></div>
           <div class="g g2" style="gap:10px">
             <div class="fld"><label for="k-discord-userId">Your Discord user ID</label><input class="txt mono" id="k-discord-userId" data-key="discord.userId" inputmode="numeric" placeholder="123456789012345678"><span class="hint">Your Discord user ID (only you can send commands).</span></div>
             <div class="fld"><label for="k-discord-channelId">Command channel ID</label><input class="txt mono" id="k-discord-channelId" data-key="discord.channelId" inputmode="numeric" placeholder="123456789012345678"></div>
@@ -920,16 +1408,15 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
 
     <!-- VISION -->
     <section class="panel" id="p-vision" role="tabpanel" aria-labelledby="t-vision">
-      <div class="th"><div><h1>Vision / AI <span class="tag ai">Experimental</span></h1><p>Object detection for Vicious Bees, mobs and tokens, plus template capture</p></div></div>
-      <div class="g g2 rs">
-        <div class="card ai-card"><div class="ch" data-i="vision"><h3>Detection</h3></div><div id="vSet"></div></div>
-        <div class="card ai-card"><div class="ch" data-i="folder"><h3>Training data</h3></div><div id="vData"></div>
-          <div class="row"><span class="lbl">Frames captured</span><span class="bign" id="vFrames">0</span></div>
-          <div class="prow"><button class="btn sm" id="openDs" data-i="folder">Open dataset folder</button></div></div>
-      </div>
+      <div class="th"><div><h1>Vision / AI <span class="tag ai">Experimental</span></h1><p>Training frames for Hive Mind's own AI, and which reader reads the game's text</p></div></div>
+      <div class="card ai-card"><div class="ch" data-i="folder"><h3>Training data</h3></div><div id="vData"></div>
+        <div class="row"><span class="lbl">Frames captured</span><span class="bign" id="vFrames">0</span></div>
+        <p class="hint">Bloom training: Hive Mind gathers about a minute in every field, round after round (new order each round), emptying the bag at the hive when it's over 80%, while every changed screenshot is saved, for a bloom + petal model. Rejoins by itself after a disconnect, so it can run overnight. <b>F5</b> stops it. Saved to settings/captures/&lt;date&gt;/blooms.</p>
+        <div class="prow"><button class="btn sm" id="openDs" data-i="folder">Open dataset folder</button><button class="btn sm" id="bloomTrain" data-i="spark">Bloom training</button></div></div>
       <div class="card ai-card mt"><div class="ch" data-i="list"><h3>Text reading</h3><div class="r">Which reader reads the game's text, and screenshots for training Hive Mind's own</div></div><div id="vText"></div>
         <p class="hint">Record menus: press it, then open menus yourself in Roblox (bee cards, Inventory, Bees, Quests, shops, Settings, tooltips). Only pictures that changed are kept. <b>F5</b> stops it. Saved to settings/captures/&lt;date&gt;/menus.</p>
-        <div class="prow"><button class="btn sm" id="recMenus" data-i="import">Record menus</button></div></div>
+        <p class="hint">Text training: Hive Mind does it for you, in a loop: chat, People list, a walk along the hives (claim and trade prompts), tooltips of your amulets, gear and buffs, every menu, the Beequip Case and Sticker Book, bee cards, gathering in a random field with the menus open while walking (buffs, nectar, new backgrounds), the sprinkler shop (arrow buttons only). It never buys, uses or changes anything. <b>F5</b> stops it. Saved to settings/captures/&lt;date&gt;/train.</p>
+        <div class="prow"><button class="btn sm" id="recMenus" data-i="import">Record menus</button><button class="btn sm" id="textTrain" data-i="spark">Text training</button></div></div>
       <div class="card ai-card mt"><div class="ch" data-i="target"><h3>Recapture templates</h3><div class="r">Use after a Roblox update changes how something looks</div></div>
         <div class="rcp" id="rcp"></div></div>
     </section>
@@ -963,11 +1450,7 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
           <div class="row"><label for="profSel">Active profile</label><span class="sel"><select id="profSel"></select></span></div>
           <div class="prow"><button class="btn sm" data-prof="new" data-i="plus">New</button><button class="btn sm" data-prof="dup" data-i="copy">Duplicate</button><button class="btn sm" data-prof="rename" data-i="edit">Rename</button><button class="btn sm" data-prof="import" data-i="import">Import</button><button class="btn sm" data-prof="export" data-i="export">Export</button></div></div>
         <div class="card"><div class="ch" data-i="palette"><h3>Theme</h3></div>
-          <div class="themes" role="radiogroup" aria-label="Theme">
-            <input type="radio" name="theme" id="th-honey" value="honey" data-key="settings.theme" checked><label for="th-honey"><span class="sw"><i style="background:#120d05"></i><i style="background:#ffb627"></i><i style="background:#ff8a00"></i></span>Honey</label>
-            <input type="radio" name="theme" id="th-midnight" value="midnight" data-key="settings.theme"><label for="th-midnight"><span class="sw"><i style="background:#0a0e1a"></i><i style="background:#8a96ff"></i><i style="background:#a66bff"></i></span>Midnight</label>
-            <input type="radio" name="theme" id="th-frost" value="frost" data-key="settings.theme"><label for="th-frost"><span class="sw"><i style="background:#e9f0f5"></i><i style="background:#0ea5c6"></i><i style="background:#2f6fe0"></i></span>Frost</label>
-          </div></div>
+          <div class="themes" role="radiogroup" aria-label="Theme"><input type="radio" name="theme" id="th-honey" value="honey" data-key="settings.theme" checked><label for="th-honey"><span class="tpv" data-theme="honey" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="honey">Honey</span></label><input type="radio" name="theme" id="th-paper" value="paper" data-key="settings.theme"><label for="th-paper"><span class="tpv" data-theme="paper" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="paper">Paper Hive</span></label><input type="radio" name="theme" id="th-beeswax" value="beeswax" data-key="settings.theme"><label for="th-beeswax"><span class="tpv" data-theme="beeswax" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="beeswax">Beeswax</span></label><input type="radio" name="theme" id="th-bluehive" value="bluehive" data-key="settings.theme"><label for="th-bluehive"><span class="tpv" data-theme="bluehive" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="bluehive">Blue Hive</span></label><input type="radio" name="theme" id="th-crimson" value="crimson" data-key="settings.theme"><label for="th-crimson"><span class="tpv" data-theme="crimson" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="crimson">Crimson Hive</span></label><input type="radio" name="theme" id="th-bubble" value="bubble" data-key="settings.theme"><label for="th-bubble"><span class="tpv" data-theme="bubble" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="bubble">Bubble</span></label><input type="radio" name="theme" id="th-moonlight" value="moonlight" data-key="settings.theme"><label for="th-moonlight"><span class="tpv" data-theme="moonlight" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="moonlight">Moonlight</span></label><input type="radio" name="theme" id="th-pine" value="pine" data-key="settings.theme"><label for="th-pine"><span class="tpv" data-theme="pine" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="pine">Pine Forest</span></label><input type="radio" name="theme" id="th-contrast" value="contrast" data-key="settings.theme"><label for="th-contrast"><span class="tpv" data-theme="contrast" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="contrast">High Contrast</span></label><input type="radio" name="theme" id="th-midnight" value="midnight" data-key="settings.theme"><label for="th-midnight"><span class="tpv" data-theme="midnight" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="midnight">Midnight</span></label><input type="radio" name="theme" id="th-frost" value="frost" data-key="settings.theme"><label for="th-frost"><span class="tpv" data-theme="frost" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="frost">Frost</span></label></div><div class="row" style="margin-top:10px"><label for="k-settings-reduceMotion">Reduce animations<span class="tip" tabindex="0" role="note" aria-label="Turns off movement: page fades, hover lifts, number count-ups. Status colours stay." data-tip="Turns off movement: page fades, hover lifts, number count-ups. Status colours stay.">?</span></label><input type="checkbox" class="tg" role="switch" id="k-settings-reduceMotion" data-key="settings.reduceMotion"></div></div>
         <div class="card"><div class="ch" data-i="refresh"><h3>Windows</h3></div><div id="sWin"></div></div>
         <div class="card"><div class="ch" data-i="mini"><h3>Mini mode</h3></div><div id="sMini"></div>
           <div class="prow"><button class="btn sm" id="miniGo" data-i="mini">Enter mini mode</button></div></div>
@@ -1013,7 +1496,7 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
 
 <!-- MODAL -->
 <div class="mbg" id="modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mT">
-  <h2 id="mT"></h2><div class="mb" id="mB"></div>
+  <h2 id="mT"></h2><button type="button" class="mclose" id="mClose" aria-label="Close"></button><div class="mb" id="mB"></div>
   <div class="mf"><button class="btn sm ghost" id="mNo">Cancel</button><button class="btn sm go" id="mYes">OK</button></div>
 </div></div>
 
@@ -1034,7 +1517,7 @@ tr.ok td{background:color-mix(in srgb,var(--good) 9%,transparent)}tr.close td{ba
      JS -> Python (window.pywebview.api.*):
        load_settings() -> obj | null     save_settings(obj)
        start() pause() stop()            set_mini_mode(bool)
-       import_pattern() -> name|null     pick_model() -> path|null
+       import_pattern() -> name|null
        send_discord_test()               open_dataset_folder()
        start_recapture(name)             save_template(name,{x,y,width,height})
        profile_action(action,name,data) -> {profiles:[..],active,settings}|null
@@ -1055,6 +1538,7 @@ const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == nu
 
 /* ---------- icons ---------- */
 const I = {
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   dash:'<rect x="3.5" y="3.5" width="7" height="9" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.6"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.6"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.6"/>',
   gather:'<circle cx="12" cy="12" r="2.3"/><path d="M12 9.7C10 7 10.4 4 12 3.4c1.6.6 2 3.6 0 6.3zM12 14.3c2 2.7 1.6 5.7 0 6.3-1.6-.6-2-3.6 0-6.3zM9.7 12C7 14 4 13.6 3.4 12 4 10.4 7 10 9.7 12zM14.3 12c2.7-2 5.7-1.6 6.3 0-.6 1.6-3.6 2-6.3 0z"/>',
   collect:'<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 6.5h18V9H3zM12 6.5V20M12 6.5C11 4 8 3.2 7.6 4.8 7.3 6 9.8 6.5 12 6.5c2.2 0 4.7-.5 4.4-1.7C16 3.2 13 4 12 6.5z"/>',
@@ -1143,7 +1627,10 @@ const PATTERNS = {
 };
 let patNames = Object.keys(PATTERNS);
 const SIZES = ['XS','S','M','L','XL'];
-const NAV = [['dash','Dashboard','dash'],['next','What Next?','compass'],['inv','Inventory','bag'],['gather','Gather','gather'],['collect','Collect','collect'],['kill','Kill & Vicious','kill'],['boost','Boost','boost'],['planters','Planters','planters'],['quests','Quests','quest'],['rbc','Robo Bear','ticket'],['misc','Misc','spark'],0,['discord','Discord','discord'],['vision','Vision / AI','vision'],['settings','Settings','settings']];
+const NAV = ['Operations', ['dash','Overview','dash'],['next','What Next','compass'],['gather','Gather','gather'],['collect','Collect','collect'],['kill','Combat','kill'],
+  'Progression', ['boost','Boosts','boost'],['planters','Planters','planters'],['quests','Quests','quest'],['rbc','Robo Bear','ticket'],
+  'Account', ['inv','Inventory','bag'],
+  'Systems', ['discord','Discord','discord'],['vision','Vision Lab','vision'],['settings','Preferences','settings']];
 
 /* ---------- control builders (trusted constants only) ---------- */
 const kid = k => 'k-' + k.replace(/\./g, '-');
@@ -1163,8 +1650,8 @@ const ITEM = (k, label, icon, on, hint) => `<div class="row"><label for="${kid(k
 const fill = (id, html) => { $('#' + id).innerHTML = html; };
 
 /* ---------- build: nav ---------- */
-fill('nav', NAV.map(n => n ? `<button class="nv" role="tab" id="t-${n[0]}" aria-controls="p-${n[0]}" aria-selected="${n[0] === 'dash'}" tabindex="${n[0] === 'dash' ? 0 : -1}" data-t="${n[0]}">${ic(n[2])}<span>${n[1]}</span>${n[0] === 'vision' ? '<span class="tag ai">Beta</span>' : ''}</button>` : '<div class="nsep" role="separator"></div>').join('') +
-  `<div class="nfoot"><svg class="logo" style="width:20px;height:20px" aria-hidden="true"><use href="#logo"/></svg><div><b>Hive Mind</b><span id="navConn">Not connected</span></div></div>`);
+fill('nav', NAV.map(n => typeof n === 'string' ? `<div class="nsec" role="presentation">${n}</div>` : n ? `<button class="nv" role="tab" id="t-${n[0]}" aria-controls="p-${n[0]}" aria-selected="${n[0] === 'dash'}" tabindex="${n[0] === 'dash' ? 0 : -1}" data-t="${n[0]}">${ic(n[2])}<span>${n[1]}</span>${n[0] === 'vision' ? '<span class="tag ai">Beta</span>' : ''}</button>` : '<div class="nsep" role="separator"></div>').join('') +
+  `<div class="nfoot"><span class="nprof" aria-hidden="true"></span><div><b id="navProf">Default</b><span id="navConn">Not connected</span></div></div>`);
 
 /* ---------- build: gather ---------- */
 const SLOTDEF = [['Sunflower','Snake',true],['Dandelion','Lines',false],['Mushroom','Squares',false]];
@@ -1227,7 +1714,7 @@ fill('bExtra', ITEM('boost.windShrine', 'Wind Shrine donation', 'wind', 0) +
 
 /* ---------- build: planters ---------- */
 fill('pmode', SEG('planters.mode', ['Off','Manual','Auto-nectar'], 'Auto-nectar', 'Planter mode').replace('class="seg"', 'class="seg lg"') +
-  ITEM('planters.enabled', 'Use planters', 'planters', 0, 'Off until you turn it on: planting uses your planters.'));
+  R('Use planters', TG('planters.enabled', false), 'Off until you turn it on: planting uses your planters.'));
 const PTYPES = ['Plastic','Candy','Red Clay','Blue Clay','Tacky','Pesticide','Heat-Treated','Hydroponic','Petal','Planter of Plenty','Paper','Ticket','Sticker','Festive'];
 const ONE_TIME = ['Paper','Ticket','Sticker','Festive'];
 const NECTAR_OF = {Dandelion:'Comforting',Bamboo:'Comforting','Pine Tree':'Comforting',Coconut:'Refreshing',Strawberry:'Refreshing','Blue Flower':'Refreshing',Pineapple:'Satisfying',Sunflower:'Satisfying',Pumpkin:'Satisfying',Stump:'Motivating',Spider:'Motivating',Mushroom:'Motivating',Rose:'Motivating',Pepper:'Invigorating','Mountain Top':'Invigorating',Clover:'Invigorating',Cactus:'Invigorating'};
@@ -1289,17 +1776,13 @@ fill('mHatch', R('Max eggs', NUM('misc.hatcher.maxEggs', 50, 1, 1000)) + R('Stop
 
 /* ---------- build: discord ---------- */
 fill('dNotify', [['startStop','Start / stop','button',1],['disconnects','Disconnects','wifi',1],['deaths','Deaths','warn',1],['vicious','Vicious Bee','vicious',1],['planters','Planters','planters',0],['hourly','Hourly report','chart',1],['main','Live feed (#main)','list',1],['pingCritical','Ping on critical events','bell',1],['screenshots','Attach screenshots','vision',1]].map(a => ITEM('discord.notify.' + a[0], a[1], a[2], a[3])).join(''));
-fill('cmds', [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?timers','Planter and collect timers'],['?help','List commands']].map(([c, d]) => `<div class="cmd"><code></code><span></span></div>`).join(''));
-$$('#cmds .cmd').forEach((el, i) => { const c = [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?timers','Planter and collect timers'],['?help','List commands']][i]; el.firstChild.textContent = c[0]; el.lastChild.textContent = c[1]; });
+fill('cmds', [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']].map(([c, d]) => `<div class="cmd"><code></code><span></span></div>`).join(''));
+$$('#cmds .cmd').forEach((el, i) => { const c = [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']][i]; el.firstChild.textContent = c[0]; el.lastChild.textContent = c[1]; });
 
 /* ---------- build: vision ---------- */
-fill('vSet', ITEM('vision.enabled', 'Enable vision', 'vision', 1) +
-  `<div class="row"><label for="k-vision-model">Model file</label><span style="display:flex;gap:6px">${SEL('vision.model', ['bss-yolo11n.onnx','bss-yolo11s.onnx'], 'bss-yolo11n.onnx')}<button class="btn sm ic" id="pickModel" aria-label="Browse for model file" title="Browse">${ic('folder', 's')}</button></span></div>` +
-  R('Device', SEG('vision.device', ['Auto','CUDA','CPU'], 'Auto', 'Inference device')) +
-  R('Confidence', RNG('vision.confidence', 0.5, 0.1, 0.95, 0.05), 'Detections below this score are ignored.') +
-  ITEM('vision.tokenTargeting', 'Token targeting', 'target', 0, 'Experimental'));
 fill('vData', ITEM('vision.capture', 'Capture training frames', 'import', 0) + R('Capture every', SEL('vision.captureEvery', ['1s','2s','5s','10s'], '2s')));
-fill('vText', R('Record every', SEL('vision.recordEvery', ['0.5s','1s','2s','5s'], '1s'), 'How often Record menus takes a screenshot.') +
+fill('vText', R('Record every', SEL('vision.recordEvery', ['0.5s','1s','2s','5s'], '1s'), 'How often Record menus, Text training and Bloom training take a screenshot.') +
+  R('Text training rejoins', SEL('vision.trainRejoin', ['Off','Same server','New public server'], 'Off'), 'Every 3 loops, close Roblox and join again (loading screens; a public server brings new player names), then claim a hive.') +
   R('Text reading', SEG('vision.ocr', ['Windows','Optimized','Paddle','Hive Mind','Compare'], 'Windows', 'Text reading engine'), 'Windows: Windows OCR for everything (fastest). Optimized: Windows OCR, plus Paddle where Windows gets it wrong (quest log, player usernames) or can\'t read it (bee cards, honey, planter timers). Paddle: Paddle for everything. Hive Mind: Hive Mind\'s own line finder and reader for everything (about Windows speed, no Paddle), trained on your BSS screenshots and checked text. Compare: reads everything with all three, acts on Windows, and saves the crops where they differ to settings/ocr_compare.'));
 fill('rcp', [['convert','Make Honey prompt','hive'],['eButton','E button','button'],['fire_yellow','Yellow cannon prompt','target'],['shiftlock','Shift lock icon','button'],['beecard_x','Bee card X','button']].map(([k, n, i]) => `<button type="button" data-rcp="${k}">${ic(i, 's')}${n}</button>`).join(''));
 
@@ -1406,9 +1889,11 @@ function refreshDerived() {
   $$('.rng input').forEach(r => { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); r.nextElementSibling.value = r.value; });
   const th = ($('[name=theme]:checked') || {}).value || 'honey';
   if (document.documentElement.dataset.theme !== th) { document.documentElement.dataset.theme = th; LS.set('hm.theme', th); requestAnimationFrame(drawChart); }
+  const rmEl = $('#k-settings-reduceMotion'), rm = !!(rmEl && rmEl.checked) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (document.documentElement.classList.contains('rm') !== rm) { document.documentElement.classList.toggle('rm', rm); LS.set('hm.rm', !!(rmEl && rmEl.checked)); }
   $$('.slot').forEach(s => { const n = s.dataset.slot, g = k => $(`[data-key="gather.slot${n}.${k}"]`, s); const sz = $(`[name="gather.slot${n}.size"]:checked`, s);
     s.querySelector('.ssum').textContent = `${g('field').value} · ${g('pattern').value} ${sz ? sz.value : ''}×${g('width').value}`; s.classList.toggle('off', !g('enabled').checked); });
-  syncPicker();
+  syncPicker(); if (typeof syncSlotList === 'function') syncSlotList();
   $$('[data-hb]').forEach(h => h.classList.toggle('on', $('select', h).value !== 'Off'));
   $$('.plist').forEach(renumber);
   const hs = ($('[name="settings.hiveSlot"]:checked') || {}).value;
@@ -1501,7 +1986,7 @@ async function loadPatterns() {  // the backend's pattern files (Natro .ahk), wi
   $$('[data-key$=".pattern"]').forEach(s => { const v = s.value; s.replaceChildren(...patNames.map(n => new Option(n, n))); s.value = patNames.includes(v) ? v : 'Snake'; });
   syncPicker();
 }
-window.setActiveSlot = n => $$('.slot').forEach(s => s.classList.toggle('active', +s.dataset.slot === +n));
+window.setActiveSlot = n => { $$('.slot').forEach(s => s.classList.toggle('active', +s.dataset.slot === +n)); if (typeof syncSlotList === 'function') syncSlotList(); };
 
 /* ---------- enable/disable all ---------- */
 $$('[data-all]').forEach(b => b.addEventListener('click', () => { $$('#' + b.dataset.all + ' input.tg[data-key]').forEach(t => t.checked = b.dataset.v === '1'); refreshDerived(); scheduleSave(); }));
@@ -1523,8 +2008,9 @@ $$('[data-eye]').forEach(b => b.addEventListener('click', () => { const i = b.pr
 $('#dTest').addEventListener('click', () => { const r = call('send_discord_test'); if (r) { r.then(ok => toast(ok === false ? 'Discord test failed. Check the webhook URL.' : 'Test message sent to Discord.', ok === false ? 'err' : 'ok')); } else toast('Mock mode: no message was sent. The backend sends it for real.', 'ai'); });
 
 /* ---------- vision ---------- */
-$('#pickModel').addEventListener('click', async () => { const r = call('pick_model'); if (!r) return toast('Choosing a model file needs the backend.', 'ai'); const p = await r; if (p) { const s = $('#k-vision-model'); writeEl(s, p); s.dispatchEvent(new Event('change', { bubbles: true })); } });
 $('#openDs').addEventListener('click', () => { if (!call('open_dataset_folder')) toast('Mock mode: the dataset folder opens when the backend is running.', 'ai'); });
+$('#bloomTrain').addEventListener('click', async () => { const r = call('bloom_training'); if (!r) return toast('Mock mode: Bloom training needs the Hive Mind backend.', 'ai'); toast('Bloom training starts in 3 s: click into Roblox. F5 stops.', 'ai'); const res = await r; if (res && res.msg) toast(res.msg, 'ai'); });
+$('#textTrain').addEventListener('click', async () => { const r = call('text_training'); if (!r) return toast('Mock mode: Text training needs the Hive Mind backend.', 'ai'); toast('Text training starts in 3 s: click into Roblox. F5 stops.', 'ai'); const res = await r; if (res && res.msg) toast(res.msg, 'ai'); });
 $('#recMenus').addEventListener('click', async () => { const r = call('record_menus'); if (!r) return toast('Mock mode: recording needs the Hive Mind backend.', 'ai'); const res = await r; if (res && res.msg) toast(res.msg, 'ai'); });
 window.setFramesCaptured = n => { $('#vFrames').textContent = Number(n || 0).toLocaleString(); };
 $('#rcp').addEventListener('click', e => { const b = e.target.closest('[data-rcp]'); if (!b) return; if (!call('start_recapture', b.dataset.rcp)) toast('Recapturing needs the Hive Mind backend.', 'ai'); });
@@ -1591,6 +2077,7 @@ function closeModal() { $('#modal').hidden = true; $('#modal .modal').classList.
 // Python -> JS: the macro stopped because something broke; say what and what to do.
 window.showError = (title, msg) => { openModal(String(title), el('p', { textContent: String(msg), style: 'white-space:pre-wrap' }), 'OK', null); $('#mNo').style.display = 'none'; };
 $('#mNo').onclick = () => { const f = modalNo; closeModal(); if (f) f(); };
+$('#mClose').innerHTML = ic('close', 's'); $('#mClose').onclick = () => closeModal();
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 $('#mYes').onclick = () => { if (!modalOk || modalOk() !== false) closeModal(); };
 $('#modal').addEventListener('keydown', e => {
@@ -1617,7 +2104,7 @@ window.addEventListener('pywebviewready', async () => {
 let activeProfile = LS.get('hm.activeProfile', 'Default');
 function renderProfiles(names) {
   const s = $('#profSel'); s.replaceChildren(...names.map(n => new Option(n, n))); s.value = activeProfile;
-  $('#fProf b').textContent = activeProfile;
+  $('#fProf b').textContent = activeProfile; if ($('#navProf')) $('#navProf').textContent = activeProfile;
 }
 const localProfiles = () => { const p = LS.get('hm.profiles', {}); if (!Object.keys(p).length) p.Default = getSettings(); return p; };
 function wnReset() { WN.data = null; $('#wnSvg').innerHTML = ''; $('#wnList').innerHTML = ''; $('#wnCats').innerHTML = ''; $('#wnAge').textContent = '';
@@ -1677,7 +2164,7 @@ const STATES = { idle: 'Idle', running: 'Running', paused: 'Paused', warning: 'W
 let curState = 'idle';
 function _setStatus(text, state) {
   state = STATES[state] ? state : 'idle'; curState = state;
-  $$('.pill').forEach(p => p.dataset.state = state);
+  $$('.pill,[data-live]').forEach(p => { p.dataset.state = state; p.title = STATES[state] + (text ? ' · ' + text : ''); });
   $$('.b-state').forEach(e => e.textContent = STATES[state]);
   $$('.b-task').forEach(e => { e.textContent = text == null ? '' : String(text); e.title = e.textContent; });
   $$('[data-act=start]').forEach(b => b.disabled = state === 'running');
@@ -1686,22 +2173,30 @@ function _setStatus(text, state) {
 }
 const hrHist = [];
 let lastHr = null;
+function tweenNum(e, v) {
+  const from = Number.isFinite(e._v) ? e._v : null; e._v = v;
+  if (from === null || from === v || document.documentElement.classList.contains('rm') || document.hidden) { e.textContent = fmt(v); return; }
+  const t0 = performance.now(), step = now => { const k = Math.min(1, (now - t0) / 250), q = 1 - (1 - k) ** 3;
+    if (e._v !== v) return; e.textContent = fmt(from + (v - from) * q); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 function _setStats(s) {
   if (!s || typeof s !== 'object') return;
   if (Number.isFinite(+s.honeyHr) && s.honeyHr !== null) {
-    const v = +s.honeyHr; $$('.b-hr').forEach(e => e.textContent = fmt(v));
+    const v = +s.honeyHr; $$('.b-hr').forEach(e => tweenNum(e, v));
     hrHist.push(v); if (hrHist.length > 40) hrHist.shift();
     if (hrHist.length > 1) { const a = hrHist[0], d = a ? (v - a) / a * 100 : 0, t = $('#trend'); t.textContent = (d >= 0 ? '+' : '') + d.toFixed(1) + '%'; t.className = d >= 0 ? 'up' : 'dn'; }
     drawSpark();
   }
-  if (Number.isFinite(+s.sessionHoney) && s.sessionHoney !== null) { $$('.b-sess').forEach(e => e.textContent = fmt(+s.sessionHoney)); $('#sHoney').textContent = fmt(+s.sessionHoney); chart.data.push({ t: Date.now(), v: +s.sessionHoney }); if (chart.data.length > 5000) chart.data.shift(); }
+  if (Number.isFinite(+s.sessionHoney) && s.sessionHoney !== null) { $$('.b-sess').forEach(e => tweenNum(e, +s.sessionHoney)); tweenNum($('#sHoney'), +s.sessionHoney); chart.data.push({ t: Date.now(), v: +s.sessionHoney }); if (chart.data.length > 5000) chart.data.shift(); }
   if (Number.isFinite(+s.runtime) && s.runtime !== null) { $('#sRun').textContent = fmtDur(+s.runtime); $$('.b-run').forEach(e => e.textContent = fmtDur(+s.runtime)); }
   if (Number.isFinite(+s.backpack) && s.backpack !== null) {
     const b = Math.max(0, Math.min(100, Math.round(+s.backpack)));
     $$('.b-bagv').forEach(e => e.textContent = b);
-    $$('.b-bag').forEach(e => { e.firstElementChild.style.width = b + '%'; e.classList.toggle('hot', b >= 90); e.setAttribute('aria-valuenow', b); });
+    $$('.b-bag').forEach(e => { e.firstElementChild.style.width = b + '%'; e.classList.toggle('hot', b >= 90); e.classList.toggle('warm', b >= 75 && b < 90); e.setAttribute('aria-valuenow', b); });
   }
-  if (s.vicious && typeof s.vicious === 'object') [['kills','#vk'],['stingers','#vs'],['deaths','#vd']].forEach(([k, id]) => { if (Number.isFinite(+s.vicious[k])) $(id).textContent = (+s.vicious[k]).toLocaleString(); });
+  if (s.vicious && typeof s.vicious === 'object') [['kills','#vk'],['stingers','#vs'],['deaths','#vd']].forEach(([k, id]) => { if (!Number.isFinite(+s.vicious[k])) return;
+    const e = $(id), t = (+s.vicious[k]).toLocaleString(); if (k === 'kills' && e.textContent !== t && e.textContent !== '0') { e.classList.remove('vk-flash'); void e.offsetWidth; e.classList.add('vk-flash'); } e.textContent = t; });
 }
 function drawSpark() {
   if (hrHist.length < 2) return; const lo = Math.min(...hrHist), hi = Math.max(...hrHist), r = hi - lo || 1;
@@ -1728,7 +2223,7 @@ function _setUpNext(list) {
 }
 function renderUpNext() {
   const ul = $('#upnext');
-  if (!upnext.length) { ul.replaceChildren(el('li', { className: 'n', textContent: 'Nothing scheduled', style: 'color:var(--faint)' })); return; }
+  if (!upnext.length) { ul.replaceChildren(el('li', { className: 'n empty', textContent: 'Nothing scheduled yet.' })); return; }
   ul.replaceChildren(...upnext.map(x => {
     const li = el('li'); li.insertAdjacentHTML('beforeend', `<span class="ico">${ic(NXI[x.type] || 'clock')}</span>`);
     const s = x.due ? (x.due - Date.now()) / 1000 : null;
@@ -1745,7 +2240,7 @@ function _setFooter(f) {
   if (f.server) set('#fSrv', null, String(f.server));
   if (f.discord) set('#fDc', { online: 'ok', error: 'er' }[f.discord] || '', String(f.discord));
   if (f.visionMs != null) { set('#fVis', 'ai', Number.isFinite(+f.visionMs) ? Math.round(+f.visionMs) + ' ms' : String(f.visionMs)); }
-  if (f.profile) set('#fProf', null, String(f.profile));
+  if (f.profile) set('#fProf', null, String(f.profile)); if (f.profile && $('#navProf')) $('#navProf').textContent = String(f.profile);
   if (f.roblox) $('#navConn').textContent = f.roblox === 'connected' ? 'Roblox connected' : 'Roblox ' + f.roblox;
 }
 function _setChecklist(items) {
@@ -1754,24 +2249,28 @@ function _setChecklist(items) {
     li.insertAdjacentHTML('beforeend', ic(st === 'ok' ? 'ok' : st === 'warn' ? 'warn' : 'unknown', 's'));
     li.append(el('div', {}, [el('b', { textContent: String(x.label || '') }), el('span', { textContent: String(x.detail || '') })]), el('span', { className: 'st', textContent: st === 'ok' ? 'OK' : st === 'warn' ? 'Fix' : '?' })); return li; }));
 }
+let objWasDone = null;  // objectives done at the last update (null until the first one): only new ones get the flourish
 function _setObjectives(list) {
   const L = Array.isArray(list) ? list.filter(x => x && x.text) : [];
   $('#objSrc').textContent = L.length ? `${L.length} objectives` : 'Waiting for quest log';
-  if (!L.length) { $('#objs').replaceChildren(el('p', { textContent: 'No objectives yet. Take a Player Snapshot (or start the macro) and your quest log shows here.', style: 'color:var(--faint)' })); return; }
+  if (!L.length) { $('#objs').replaceChildren(el('p', { className: 'empty', textContent: 'No objectives yet. Take a Player Snapshot (or start the macro) and your quest log shows here.' })); return; }
   // grouped by quest giver (owner, 2026-12-09): each giver a dropdown, its objectives indented under it
   const groups = new Map();
   L.forEach(o => { const k = String(o.giver || 'Other'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
   const wasOpen = new Set($$('#objs details[open]').map(d => d.dataset.g));
+  const objDoneNow = new Set();
   $('#objs').replaceChildren(...[...groups].map(([giver, objs]) => {
     const doneN = objs.filter(o => (+o.current || 0) >= (+o.required || 1)).length, all = doneN === objs.length;
     const box = el('details', { className: 'qgrp' + (all ? ' done' : '') }); box.dataset.g = giver;
     if (!all || wasOpen.has(giver)) box.open = true;  // unfinished givers open; finished ones you opened stay open
     box.append(el('summary', {}, [el('b', { textContent: giver }), el('span', { className: 'qn', textContent: `${doneN}/${objs.length} done` })]));
-    objs.forEach(o => { const c = Math.max(0, +o.current || 0), r = Math.max(1, +o.required || 1), done = c >= r, row = el('div', { className: 'obj' + (done ? ' done' : '') });
+    objs.forEach(o => { const c = Math.max(0, +o.current || 0), r = Math.max(1, +o.required || 1), done = c >= r, key = giver + '|' + o.text;
+      const fresh = done && objWasDone && !objWasDone.has(key), row = el('div', { className: 'obj' + (done ? ' done' : '') + (fresh ? ' just' : '') }); if (done) objDoneNow.add(key);
       const bar = el('div', { className: 'bar' }, [el('i', { style: `width:${Math.min(100, c / r * 100)}%` })]);
       row.append(el('div', { className: 'tx' }, [el('span', { textContent: String(o.text) }), bar]), el('span', { className: 'ct', textContent: `${fmt(c)} / ${fmt(r)}` }));
       row.insertAdjacentHTML('beforeend', done ? `<span class="ok">${ic('ok', 's')}</span>` : '<span></span>'); box.append(row); });
     return box; }));
+  objWasDone = objDoneNow;
   QG.forEach(([k]) => { const mine = L.filter(o => String(o.giverKey || o.giver || '').replace(/\s/g, '').toLowerCase() === k.toLowerCase()); const s = $(`.qst[data-q="${k}"]`); if (s && mine.length) s.textContent = `${mine.filter(o => (+o.current || 0) >= (+o.required || 1)).length}/${mine.length} tasks done`; });
 }
 function _setPlanters(list) { (Array.isArray(list) ? list : []).forEach((p, i) => { const c = $$('.plant')[i]; if (!c || !p) return; const v = Math.max(0, Math.min(100, +p.progress || 0)); c.querySelector('.pct').textContent = Math.round(v) + '%'; c.querySelector('.bar i').style.width = v + '%'; c.querySelector('.bar').setAttribute('aria-valuenow', Math.round(v)); c.querySelector('.rem').textContent = p.remaining != null ? (Number.isFinite(+p.remaining) ? fmtDur(+p.remaining) + ' left' : String(p.remaining)) : '--'; }); }
@@ -1780,8 +2279,20 @@ function _setPlanters(list) { (Array.isArray(list) ? list : []).forEach((p, i) =
 const NECTAR = [['Comforting', '#6fa8ff'], ['Motivating', '#ff7eb6'], ['Satisfying', '#b48cff'], ['Refreshing', '#7fdc8a'], ['Invigorating', '#ff7a5c']];
 const SPLITC = { Gathering: '#94e270', Converting: '#e8be46', Travel: '#7cb8e8', Planters: '#c49ae8', 'Bugs & bosses': '#e87a6a', Collecting: '#5fd0c0', Other: '#828fa0' };
 const dEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function _setPlSkip(list) {
+  const box = $('#plSkip'); if (!box) return; list = Array.isArray(list) ? list : [];
+  $('#plSkipClear').hidden = !list.length;
+  box.innerHTML = list.length ? '' : '<p class="hint">Nothing skipped.</p>';
+  list.forEach(x => { const d = document.createElement('div'); d.className = 'sk-i';
+    d.innerHTML = '<b></b><small></small><button type="button" class="btn xs ghost" title="Try it again on the next round">Clear</button>';
+    d.querySelector('b').textContent = `${x.type} Planter`; d.querySelector('small').textContent = `retried in ${fmtDur(Math.max(0, +x.left || 0))}`;
+    d.querySelector('button').dataset.skip = x.type; box.appendChild(d); }); }
+async function _clearSkip(type) { const r = call('planter_skip_clear', type || null); if (!r) return toast('Needs the Hive Mind backend.', 'ai');
+  _setPlSkip(await r); toast(type ? `${type} Planter will be tried again on the next round.` : 'Skip list cleared: empty slots get planted on the next round.', 'ok'); }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-skip]'); if (b) _clearSkip(b.dataset.skip); });
 function _setDash(d) {
   if (!d || typeof d !== 'object') return;
+  if ('plSkip' in d) _setPlSkip(d.plSkip);
   const pl = Array.isArray(d.planters) ? d.planters : [];
   $('#dPlCount').textContent = pl.length ? `${pl.length} out` : '';
   const icons = d.icons || {};
@@ -1941,7 +2452,7 @@ function startMock() {
   _setObjectives([{ giver: 'Polar Bear', giverKey: 'polarBear', text: 'Collect 120K pollen from Pine Tree Forest', current: 84000, required: 120000 }, { giver: 'Polar Bear', giverKey: 'polarBear', text: 'Defeat 3 Mantis', current: 3, required: 3 }, { giver: 'Black Bear', giverKey: 'blackBear', text: 'Collect 50K blue pollen', current: 12400, required: 50000 }, { giver: 'Bucko Bee', giverKey: 'bucko', text: 'Collect 20 Blue Boost tokens', current: 7, required: 20 }]);
   _setPlanters([{ type: 'Hydroponic', field: 'Pine Tree', nectar: 'Comforting', progress: 72, remaining: 3900 }, { type: 'Tacky', field: 'Sunflower', nectar: 'Satisfying', progress: 35, remaining: 9200 }]);
   window.setFramesCaptured(1284);
-  _setDash({ live: true, runtime: 15100, conversions: 31, session: mock.session, rate: mock.hr,
+  _setDash({ live: true, plSkip: [{ type: "Hydroponic", left: 2400 }], runtime: 15100, conversions: 31, session: mock.session, rate: mock.hr,
     planters: [{ type: 'Hydroponic', field: 'Pine Tree', nectar: 'Comforting', progress: 72, remaining: 3900, est: 12 }, { type: 'Tacky', field: 'Sunflower', nectar: 'Satisfying', progress: 100, remaining: 0, est: 10 }, { type: 'Candy', field: 'Coconut', nectar: 'Motivating', progress: 35, remaining: 9200, est: 15 }],
     nectar: { Comforting: 82, Motivating: 64, Satisfying: 91, Refreshing: 47, Invigorating: null },
     split: { Gathering: 8900, Converting: 3100, Travel: 1800, Planters: 700, 'Bugs & bosses': 400, Other: 200 },
@@ -1967,9 +2478,140 @@ function mockTick() {
 function stopMock() { if (!mock.on) return; mock.on = false; mock.timers.forEach(clearInterval); $('#fMock').hidden = true; }
 setInterval(() => { if (upnext.length) renderUpNext(); }, 1000);
 
+
+/* ==========================================================================
+   APIARY LAYOUT (redesign 2026-12-20, ChatGPT's brief): new page structures built from the existing elements. They are
+   MOVED, not rebuilt, so every control keeps its id, data-key, listeners and saving.
+   ========================================================================== */
+const card = sel => { const e = typeof sel === 'string' ? $(sel) : sel; return e && e.closest('.card'); };
+const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+(function overview() {
+  const p = $('#p-dash'), th = $('.th', p);
+  th.querySelector('h1').textContent = 'Overview'; th.querySelector('p').textContent = 'Your colony, at a glance.';
+  const live = mk('section', 'card ov-live', `
+    <div class="eyebrow">Live operation</div>
+    <div class="ov-state"><span class="dot"></span><span class="b-state">Idle</span></div>
+    <div class="ov-task b-task">Ready</div>
+    <div class="ov-meta"><span id="ovSlot">Slot 1</span><span class="sep">·</span><span><span class="b-run">0m</span> this session</span></div>
+    <svg class="ov-comb" viewBox="0 0 120 104" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M30 2l26 15v30L30 62 4 47V17z"/><path d="M86 2l26 15v30L86 62 60 47V17z" opacity=".55"/><path d="M58 42l26 15v30L58 102 32 87V57z" opacity=".3"/></g></svg>`);
+  live.id = 'ovLive'; live.dataset.live = ''; live.dataset.state = 'idle';
+  const honey = card('#trend'), sess = card('#sHoney'), bag = card($('.b-bagv', p)), vic = card('#vk'),
+        chart = card('#chart'), up = card('#upnext'), pl = card('#dPl'), ses = card('#dSes'), act = card('#log'), prob = card('#dProb');
+  bag.classList.add('ov-bag'); honey.classList.add('ov-metric'); sess.classList.add('ov-metric'); vic.classList.add('ov-vic');
+  const row = (...cs) => { const g = mk('div', 'ov-row'); cs.forEach(c => g.append(c)); return g; };
+  const top = mk('div', 'ov-top'); top.append(live, bag);
+  const metrics = mk('div', 'ov-metrics'); metrics.append(honey, sess);
+  const grid = mk('div', 'ov'); grid.append(top, metrics, chart, row(up, pl), row(ses, vic), row(act, prob));
+  [...p.children].forEach(c => { if (c !== th) c.remove(); });
+  p.append(grid);
+})();
+[['kill', 'Combat', 'Bug runs on respawn, bosses on cooldown, and Vicious Bee hunting at night.'], ['boost', 'Boosts', 'Hotbar items fire on their condition, then wait for their cooldown.'],
+ ['vision', 'Vision Lab', 'Training data for Hive Mind\'s own AI, the game-text reader, and template recapture.']].forEach(([t, h, sub]) => {
+  const th = $('#p-' + t + ' .th'); if (!th) return; const h1 = th.querySelector('h1'); const tag = h1.querySelector('.tag'); h1.textContent = h + ' '; if (tag) h1.append(tag); th.querySelector('p').textContent = sub; });
+(function gather() {
+  const p = $('#p-gather'), slots = $('#slots'), pat = card('#pats');
+  const list = mk('div', 'slotlist'); list.setAttribute('role', 'navigation'); list.setAttribute('aria-label', 'Gather slots');
+  $$('.slot', slots).forEach(sl => {
+    const n = sl.dataset.slot, b = mk('button', 'slotpick', `<span class="sp-n">0${n}</span><span class="sp-t"><b>Slot ${n}</b><small data-sum="${n}"></small></span><i class="sp-dot" title="Active"></i>`);
+    b.type = 'button'; b.dataset.slot = n; b.onclick = () => { setEdit(sl); syncSlotList(); };
+    list.append(b);
+  });
+  const wrap = mk('div', 'gwrap'); wrap.append(list, slots);
+  pat.classList.add('patlib'); pat.querySelector('h3').textContent = 'Pattern library';
+  $('.th', p).after(wrap); wrap.after(pat);
+})();
+function syncSlotList() {
+  $$('.slotpick').forEach(b => { const sl = $(`.slot[data-slot="${b.dataset.slot}"]`); if (!sl) return;
+    b.classList.toggle('on', sl.classList.contains('editing')); b.classList.toggle('off', sl.classList.contains('off'));
+    b.classList.toggle('run', sl.classList.contains('active'));
+    const s = $(`[data-sum="${b.dataset.slot}"]`), sum = $('.ssum', sl); if (s && sum) s.textContent = sum.textContent; });
+  const a = $('.slot.active'); if ($('#ovSlot')) $('#ovSlot').textContent = a ? `Slot ${a.dataset.slot} · ${$('.ssum', a).textContent}` : 'No slot running';
+}
+(function preferences() {
+  const p = $('#p-settings'), th = $('.th', p);
+  th.querySelector('h1').textContent = 'Preferences'; th.querySelector('p').textContent = 'Your hive, the app and your account. Ctrl+K finds any setting.';
+  const C = id => card(id);
+  // 6 tabs, related cards side by side (owner: one side item per card was too spread out)
+  const S = [['game', 'Hive & movement', [C('#sHive'), C('#sMove'), C('#sRec')]],
+             ['player', 'Player', [C('#sPlayer'), C('#accSum')]],
+             ['controls', 'Controls', [C('#prio'), C('#sKeys'), C('#chk')]],
+             ['appearance', 'Appearance', [C('.themes'), C('#sMini'), C('#sWin')]],
+             ['profiles', 'Profiles', [C('#profSel')]],
+             ['tools', 'Account tools', [C('#mHiveRes'), C('#mAmuRes'), C('#mHatch')]]];
+  const nav = mk('div', 'ptabs'), body = mk('div', 'pbody'); nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'Preference sections');
+  S.forEach(([id, name, cards]) => { const b = mk('button', 'psub-i', name); b.type = 'button'; b.dataset.sec = id; b.setAttribute('role', 'tab'); b.onclick = () => showPref(id); nav.append(b);
+    const sec = mk('section', 'psec'); sec.dataset.sec = id; sec.dataset.n = cards.filter(Boolean).length; cards.forEach(c => c && sec.append(c)); body.append(sec); });
+  const lay = mk('div', 'playout'); lay.append(nav, body);
+  [...p.children].forEach(c => { if (c !== th) c.remove(); });
+  p.append(lay); $('#p-misc').remove(); showPref(LS.get('hm.pref', 'game'));
+})();
+function showPref(id) {
+  if (!$(`.psec[data-sec="${id}"]`)) id = 'game';
+  $$('.psec').forEach(s => s.classList.toggle('on', s.dataset.sec === id)); $$('.psub-i').forEach(b => b.classList.toggle('on', b.dataset.sec === id));
+  LS.set('hm.pref', id);
+}
+window.hmShowPref = showPref;
+/* ---------- Ctrl+K: find any setting (label, card, page), jump there, highlight it ---------- */
+const PAGE_NAME = Object.fromEntries(NAV.filter(n => Array.isArray(n)).map(n => [n[0], n[1]]));
+function cmdkIndex() {
+  const out = [], seen = new Set();
+  $$('[data-key]').forEach(el => {
+    const row = el.closest('.row,.fld,.chip,.hb,li,.qg,.slot'); if (!row) return;
+    let label = '';
+    const l = row.querySelector(':scope>label,:scope>.lbl,label'); if (l) label = l.textContent;
+    if (!label && el.id) { const f = document.querySelector(`label[for="${el.id}"]`); if (f) label = f.textContent; }
+    label = label.replace(/\?/g, '').replace(/\s+/g, ' ').trim(); if (!label) return;
+    const panel = el.closest('.panel'), sec = el.closest('.psec'), slot = el.closest('.slot'), c = el.closest('.card'), h = c && c.querySelector('.ch h3');
+    const where = [panel ? PAGE_NAME[panel.id.slice(2)] : '', sec ? $(`.psub-i[data-sec="${sec.dataset.sec}"]`)?.textContent : '',
+                   slot ? 'Slot ' + slot.dataset.slot : (h ? h.textContent : '')].filter((v, i, a) => v && v !== a[i - 1]).join(' › ');
+    const key = label + '|' + where; if (seen.has(key)) return; seen.add(key);
+    out.push({ label, where, el: row, panel: panel && panel.id.slice(2), sec: sec && sec.dataset.sec, slot });
+  });
+  $$('.panel .card .ch h3').forEach(h => { const panel = h.closest('.panel'), sec = h.closest('.psec');
+    out.push({ label: h.textContent.trim(), where: (panel ? PAGE_NAME[panel.id.slice(2)] : '') + ' · section', el: h.closest('.card'), panel: panel && panel.id.slice(2), sec: sec && sec.dataset.sec }); });
+  $$('.psub-i').forEach(b => out.push({ label: b.textContent, where: 'Preferences', el: $(`.psec[data-sec="${b.dataset.sec}"]`), panel: 'settings', sec: b.dataset.sec }));
+  return out;
+}
+const cmdk = mk('div', 'cmdk'); cmdk.hidden = true; cmdk.setAttribute('role', 'dialog'); cmdk.setAttribute('aria-label', 'Find a setting');
+cmdk.innerHTML = `<div class="cmdk-box"><div class="cmdk-in">${ic('search')}<input type="text" placeholder="Find a setting: balloon, webhook, sprinkler…" aria-label="Find a setting" spellcheck="false" autocomplete="off"><kbd>Esc</kbd></div><ul class="cmdk-list" role="listbox"></ul></div>`;
+document.body.append(cmdk);
+let cmdkItems = [], cmdkSel = 0, cmdkAll = [];
+const cmdkIn = $('input', cmdk), cmdkList = $('.cmdk-list', cmdk);
+function cmdkRender() {
+  const q = cmdkIn.value.trim().toLowerCase();
+  cmdkItems = (q ? cmdkAll.filter(x => (x.label + ' ' + x.where).toLowerCase().includes(q)) : cmdkAll).slice(0, 40);
+  cmdkSel = Math.min(cmdkSel, Math.max(0, cmdkItems.length - 1));
+  cmdkList.replaceChildren(...(cmdkItems.length ? cmdkItems.map((x, i) => { const li = el('li', { className: i === cmdkSel ? 'sel' : '', role: 'option' });
+    li.append(el('b', { textContent: x.label }), el('small', { textContent: x.where })); li.onclick = () => cmdkGo(x); li.onmousemove = () => { cmdkSel = i; [...cmdkList.children].forEach((c, j) => c.classList.toggle('sel', j === i)); }; return li; })
+    : [el('li', { className: 'none', textContent: 'Nothing matches.' })]));
+}
+function cmdkOpen() { cmdkAll = cmdkIndex(); cmdk.hidden = false; cmdkIn.value = ''; cmdkSel = 0; cmdkRender(); cmdkIn.focus(); }
+function cmdkClose() { cmdk.hidden = true; }
+function cmdkGo(x) {
+  cmdkClose(); if (x.panel) showTab(x.panel); if (x.sec) showPref(x.sec); if (x.slot) { setEdit(x.slot); syncSlotList(); }
+  requestAnimationFrame(() => { if (!x.el) return; x.el.scrollIntoView({ block: 'center' }); x.el.classList.remove('hm-find'); void x.el.offsetWidth; x.el.classList.add('hm-find');
+    const f = x.el.querySelector('input,select,button'); if (f) f.focus({ preventScroll: true }); });
+}
+cmdkIn.addEventListener('input', () => { cmdkSel = 0; cmdkRender(); });
+cmdkIn.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cmdkSel = (cmdkSel + (e.key === 'ArrowDown' ? 1 : -1) + cmdkItems.length) % Math.max(1, cmdkItems.length); cmdkRender(); }
+  else if (e.key === 'Enter' && cmdkItems[cmdkSel]) { e.preventDefault(); cmdkGo(cmdkItems[cmdkSel]); }
+  else if (e.key === 'Escape') { e.preventDefault(); cmdkClose(); } });
+cmdk.addEventListener('click', e => { if (e.target === cmdk) cmdkClose(); });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); cmdk.hidden ? cmdkOpen() : cmdkClose(); } });
+const hs = mk('button', 'hdr-search', `${ic('search', 's')}<span>Find a setting</span><kbd>Ctrl K</kbd>`); hs.type = 'button'; hs.setAttribute('aria-label', 'Find a setting (Ctrl+K)');
+hs.onclick = cmdkOpen; $('header .ctl').before(hs);
+
 /* ==========================================================================
    INIT
    ========================================================================== */
+document.addEventListener('visibilitychange', () => document.body.classList.toggle('hid', document.hidden));
+// Preview only (a browser, not the app): ?theme=pine&tab=settings&mini=1 to look at any theme/page/mini mode.
+if (!window.pywebview) { const q = new URLSearchParams(location.search);
+  if (q.get('theme')) setTimeout(() => { const r = $(`[name=theme][value="${q.get('theme')}"]`); if (r) { r.checked = true; refreshDerived(); } }, 50);
+  if (q.get('tab')) setTimeout(() => showTab(q.get('tab')), 0);
+  if (q.get('pref')) setTimeout(() => window.hmShowPref && window.hmShowPref(q.get('pref')), 0);
+  if (q.get('mini')) document.body.classList.add('is-mini'); }
 window.addEventListener('pywebviewready', async () => { const r = call('version'); if (r) $('#ver').textContent = 'v' + await r; });
 const savedTheme = LS.get('hm.theme', 'honey'); const thEl = $(`[name=theme][value="${savedTheme}"]`); if (thEl) thEl.checked = true;
 _setChecklist(); _setObjectives([]); _setUpNext([]);
@@ -2008,6 +2650,7 @@ $('#plPreset').addEventListener('change', e => { const pr = NPRESET[e.target.val
 $('#plRecFields').onclick = async () => { const r = call('hive_type'); const t = r ? (await r || {}).type : null;
   const pick = NPRESET[t] ? t : 'Blue'; $('#plPreset').value = pick; $('#plPreset').dispatchEvent(new Event('change'));
   if (!NPRESET[t]) toast('Hive type unknown: used the Blue preset. Set your hive type in Settings > Player.', 'warn'); };
+$('#plSkipClear').onclick = () => _clearSkip(null);
 $('#plOwned').onclick = async () => { const r = call('owned_planters'); if (!r) return toast('Needs the Hive Mind backend.', 'ai');
   const own = await r; if (!own || !own.length) return toast('Take a Player Snapshot first so I know your planters.', 'warn');
   setChecks('planters.allow.', own.filter(t => !ONE_TIME.includes(t))); refreshDerived(); scheduleSave(); toast('Allowed planters set to the reusable ones you own.', 'ok'); };

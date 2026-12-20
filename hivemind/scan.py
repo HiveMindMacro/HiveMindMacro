@@ -350,14 +350,18 @@ def read_list(g, ctl, tab, pages=60, in_use=None):
 def drag_item(g, ctl, y, tx, ty):
     """Drag the Inventory row at client y onto the game world at (tx, ty) (Natro's MouseClickDrag): how items
     are used on something (planters on a field, Gumdrops on the Gummy Bear statue)."""
+    # Held a moment before it moves, moved in small steps, held still over the target before letting go: the
+    # quicker version (0.1 s hold, 0.3 s move) often dropped nothing (planters, owner 2026-12-20)
     win.mouse_move(g.x + 30, g.y + y)
     ctl.sleep(0.2)
     win.mouse_button(True)
-    ctl.sleep(0.1)  # picked up before it moves
-    for i in range(1, 11):
-        win.mouse_move(g.x + 30 + (tx - 30) * i // 10, g.y + y + (ty - y) * i // 10)
+    ctl.sleep(0.25)  # picked up before it moves
+    win.mouse_move(g.x + 36, g.y + y)  # a small first nudge: the game starts the drag on movement
+    ctl.sleep(0.08)
+    for i in range(1, 21):
+        win.mouse_move(g.x + 30 + (tx - 30) * i // 20, g.y + y + (ty - y) * i // 20)
         ctl.sleep(0.03)
-    ctl.sleep(0.2)
+    ctl.sleep(0.3)
     win.mouse_button(False)
     ctl.sleep(0.5)
 

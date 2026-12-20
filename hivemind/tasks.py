@@ -136,9 +136,11 @@ COLLECT_CANNON = {
     "gluedis": "cannon\ndown e\nwait 0.1\nup e\ndown w\nwait 1.17\nglide\nup w\nwait 6.75\n"
                "w 18.7 w\nw 7.5 a\nw 3 a w\nwait 1.5",  # W: 18 was too short, 19.5 too long (owner, 2026-12-14/16);
     # A was 8.5: went too far left past it (owner, 2026-12-16)
-    # No glider after the cannon (owner, 2026-12-15): fly and land holding W+A, then walk on into the corner Natro glides
-    # to (its glide was 8 s; `go 65` is about as far on foot). Not measured in game yet: a miss walks there instead.
-    "clock": _FIRE + "\ndown w a\nwait 3\ngo 65\nup w a\nw 15 s\nw 3.5 d\nw 2 d s\nw 1 s",
+    # Natro's glide (W+A, glider open 1.5 s in, 8 s into the Blue HQ's corner), as the owner's demo flies it too
+    # (2026-12-20, research/frames/clock_demo_1220). It got the clock first try 33 of 36 times (12-10..15). "No glider"
+    # (owner 2026-12-15) means none once it has landed in the corner: collect() walks the tail with glide off. A flight
+    # without the glider (12-17..20) landed by the 10-bee gate every time and missed.
+    "clock": _FIRE + "\ndown w a\nwait 1.5\nglide\nwait 8\nup w a\nw 15 s\nw 3.5 d\nw 2 d s\nw 1 s",
     "treatdis": _FIRE + "\ndown a\nwait 1.81\nglide\nwait 1.925\nup a\ntap space\nrot r 4\nwait 1.5",
     # Natro's last jump sends "{FwdKey down}" as plain text (a bug), so it jumps on the spot: kept as it works.
     "blueberrydis": _FIRE + "\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\nrot l 2\nw 10 a\n"
@@ -470,8 +472,9 @@ def loot(g, ctl, path):
         win.mouse_button(False)
 
 
-def bug_run(g, ctl):
-    mobs = [m for m in BUGS if ctl.cfg(f"kill.bugs.{m}", True) and mob_due(m, ctl)]
+def bug_run(g, ctl, mobs=None):
+    """Kill every due mob ticked on the Kill tab, or only `mobs` (a quest's, whatever the Kill tab says)."""
+    mobs = [m for m in (mobs or BUGS) if (mobs or ctl.cfg(f"kill.bugs.{m}", True)) and mob_due(m, ctl)]
     if not mobs:
         return
     fields = []

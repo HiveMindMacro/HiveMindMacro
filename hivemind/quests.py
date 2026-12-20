@@ -58,8 +58,10 @@ FIELDS = ("Sunflower", "Dandelion", "Mushroom", "Blue Flower", "Clover", "Strawb
           "Pineapple", "Stump", "Cactus", "Pumpkin", "Pine Tree", "Rose", "Mountain Top", "Coconut", "Pepper")
 # a field for each pollen colour, used for "Collect N White/Red/Blue Pollen" (GUI can override)
 COLOUR_FIELD = {"white": "Pineapple", "red": "Rose", "blue": "Pine Tree"}
+# the best field for each bloom petal colour Polar Bear's quests ask for (owner's table, 2026-12-19)
+PETAL_FIELD = {"white": "Dandelion", "cyan": "Pumpkin", "green": "Clover", "pink": "Strawberry"}
 MOBS = {"ladybug": "ladybug", "rhino": "rhino", "spider": "spider", "mantis": "mantis", "scorpion": "scorpion",
-        "werewolf": "werewolf"}
+        "werewol": "werewolf"}  # "Werewolves" / "Werewolfs" (both spellings are in the game)
 _PROGRESS = re.compile(r"([\d,\.]+)\s*/\s*([\d,\.]+)")
 
 
@@ -87,7 +89,10 @@ def objective(line):
             o["mob"] = key
             o.pop("field", None)  # "Defeat 1 Spider" is a mob, not the Spider field
     if "pollen" not in t:
-        o.pop("field", None)  # "Pop a Puffshroom in the Bamboo Field" etc. aren't gathering
+        named = o.pop("field", None)  # "Pop a Puffshroom in the Bamboo Field" etc. aren't gathering
+        p = re.search(r"(\w+) bloom petal", t)  # "Catch 100 White Bloom Petals": gather where they drop most
+        if p and (named or p.group(1) in PETAL_FIELD):
+            o["field"], o["petal"] = named or PETAL_FIELD[p.group(1)], p.group(1)
     return o
 
 
@@ -210,8 +215,8 @@ def talk(g, ctl):
     if pressed:
         g.tap("e")
         ctl.sleep(1)
-    said = []
-    for _ in range(40):
+    said, miss = [], 0
+    for _ in range(60):
         x0, y0 = g.w // 2 - 500, int(g.h * 0.4)
         lines = ocr.read(g.shot(x0, y0, 1000, g.h - y0 - 40), scale=1.2)
         # The dialogue box (speaker name, text, "Click to continue" in its corner); click on it to go on.
@@ -223,7 +228,14 @@ def talk(g, ctl):
                 g.click_at(x0 + x + w // 2, y0 + y + h // 2)
                 ctl.sleep(0.5)
                 continue
+            if (pressed or said) and lines and miss < 6:
+                # the next box is still typing its text out: "Click to continue" only shows once it's done.
+                # Giving up there left Polar Bear's last box open, and every reset after it failed (2026-12-19)
+                miss += 1
+                ctl.sleep(0.5)
+                continue
             break
+        miss = 0
         said += [t for t, _ in lines if len(t) > 12 and not ocr.similar(t, "Click to continue", 0.75)]
         x, y, w, h = cont
         g.click_at(x0 + x + w // 2, y0 + y + h // 2)
@@ -244,6 +256,8 @@ def turn_in(g, ctl, key):
         for _ in range(3):
             if talk(g, ctl):
                 ctl.log(f"Talked to {name}", "ok")
+                ctl.sleep(0.5)
+                talk(g, ctl)  # Natro talks twice: the first hands the quest in, the second takes the next one
                 return True
             ctl.sleep(0.4)
     ctl.log(f"Couldn't find {name}'s prompt", "warn")
@@ -304,18 +318,32 @@ def gather_field(g, ctl):
     return None
 
 
+def wants_petals(g, ctl, field):
+    """An unfinished quest wants bloom petals from `field` (from the quest log gather_field just read)."""
+    return any(not o["done"] and o.get("petal") and o.get("field") == field
+               for k in enabled(ctl) for o in state(g, ctl).get(k, []))
+
+
 def run_due(g, ctl):
     """Turn in finished quests; make the bug run hunt mobs that quests need."""
     keys = enabled(ctl)
     if not keys:
         return
     q = state(g, ctl)
+    if not q:
+        return  # nothing read at all: likely a bad read, not "no quests anywhere"
+    mobs = []
     for k in keys:
         objs = q.get(k)
         if objs and all(o["done"] for o in objs):
             turn_in(g, ctl, k)
             g._quests = None  # re-read after talking
+        elif not objs and tasks.due(f"quest_{k}", 1800):
+            # no quest from this giver in the log: go and get one (at most every 30 min, in case it has none to give)
+            tasks.mark(f"quest_{k}")
+            turn_in(g, ctl, k)
+            g._quests = None
         elif objs:
-            for o in objs:
-                if not o["done"] and "mob" in o:
-                    tasks.mark(f"bug_{o['mob']}", 0)  # due now
+            mobs += [o["mob"] for o in objs if not o["done"] and "mob" in o and o["mob"] not in mobs]
+    if mobs:
+        tasks.bug_run(g, ctl, mobs)  # kills the due ones only, even with the Kill tab off (as Natro does)
