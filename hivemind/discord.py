@@ -66,6 +66,7 @@ def _is_stop(e):
 HELP = [("?ss", "Screenshot of the game"), ("?start", "Start the macro"), ("?stop", "Stop the macro"),
         ("?pause", "Pause or resume"), ("?rejoin", "Rejoin the server (the macro carries on after)"),
         ("?restart", "Close Hive Mind and open it again (loads updates; the macro stays stopped)"),
+        ("?lag", "Kick everyone else, leave, and rejoin your link 10 s later: a fresh, less laggy server"),
         ("?claim s4", "Reset, then walk the hive row like after joining and claim hive slot 4 (1 = by the red cannon)"),
         ("?status", "Current task and stats"), ("?field <name>", "Switch gather slot 1's field"),
         ("?set <key> <value>", "Change a setting, e.g. ?set gather.slot1.maxMinutes 15"),
@@ -289,6 +290,12 @@ class Bot:
                 self.app.restart()
             threading.Thread(target=go, daemon=True).start()
             return "Restarting Hive Mind", "Closing and opening it again. The macro stays stopped: send `?start` when it's back.", "info", None
+        if cmd == "lag":
+            was = mac.state in ("running", "paused")
+            threading.Thread(target=self._rejoin, args=(was, None, True), daemon=True).start()
+            why = ("Stopping the macro first; it starts again after. " if was else "") + \
+                "Kicking everyone else, then leaving and rejoining once you're the only one left. I'll post here when it's done."
+            return "Restarting the server", why, "info", None
         if cmd == "claim":
             m = re.fullmatch(r"[sS]?([1-6])", arg.strip())
             if not m:
@@ -444,11 +451,15 @@ class Bot:
                 f"Typed `/{cmd} {user}` in the game chat." + (" `/unban` lifts it." if cmd == "ban" else ""),
                 "ok", None)
 
-    def _rejoin(self, was=False, slot=None):
+    def _rejoin(self, was=False, slot=None, server=False):
         """?rejoin: works while the macro runs too (owner, 2026-12-09): stopped quietly like ?players (same
         session and hourly report), rejoined, then started again. slot (?claim s4): no rejoin, a reset instead, then
-        the same walk as after joining, to that slot (owner, 2026-12-20)."""
+        the same walk as after joining, to that slot (owner, 2026-12-20). server (?lag): kick everyone else,
+        leave, wait 10 s, rejoin a fresh server (players.restart_server, owner 2026-12-21)."""
         from . import reconnect
+        what = "Claim" if slot else "Server restart" if server else "Rejoin"
+        cmd = "?claim" if slot else "?lag" if server else "?rejoin"
+        msg = ""
         mac = self.app.macro
         if was:
             mac.stop(quiet=True)
@@ -463,16 +474,21 @@ class Bot:
             if slot:
                 g.respawn(wait=8)  # no hive yet: not reset(), which waits for your hive pad. Dying + respawn ~6 s
                 ok = reconnect.claim_hive(g, ctl, want=slot, fallback=False)
+            elif server:
+                from . import players
+                ok, msg = players.restart_server(g, ctl)
+                mac.log(f"Server restart: {msg}", "ok" if ok else "err")
             else:
                 ok = reconnect.rejoin(g, ctl) and reconnect.claim_hive(g, ctl)
         except Exception as e:
             ok = False
             from .game import Stop
             if isinstance(e, Stop):  # F5 / Stop / ?stop
-                mac.log("Claim stopped" if slot else "Rejoin stopped", "warn")
-                self._say("?claim cancelled" if slot else "?rejoin cancelled", self._why_stopped(), "warn")
+                mac.log(f"{what} stopped", "warn")
+                self._say(f"{cmd} cancelled", self._why_stopped(), "warn")
                 return
-            mac.log(f"{'Claim' if slot else 'Rejoin'} failed: {e}", "err")
+            msg = str(e)
+            mac.log(f"{what} failed: {e}", "err")
         finally:
             from . import win
             win.release_all()
@@ -480,7 +496,9 @@ class Bot:
                 mac.start(resume=True)
         token, chan, _ = self._cfg()
         _request(f"{API}/channels/{chan}/messages",
-                 {"embeds": [_embed(f"Hive slot {slot}" if slot else "Rejoined" if ok else "Rejoin failed",
+                 {"embeds": [_embed("New server" if ok else "Server restart failed", msg or "See the log.",
+                                    "ok" if ok else "err", None) if server else
+                             _embed(f"Hive slot {slot}" if slot else "Rejoined" if ok else "Rejoin failed",
                                     (("Claimed (or it was already yours)." if ok else "Taken, or not found: see the log.")
                                      if slot else "Hive claimed." if ok else "See the log."),
                                     "ok" if ok else "err", None)]}, None, {"Authorization": f"Bot {token}"})

@@ -390,3 +390,42 @@ def send_chat(g, ctl, cmd):
         g.click_at(138, 33)
         ctl.sleep(0.3)
     return True
+
+
+def restart_server(g, ctl, rounds=4, wait=10):
+    """A fresh private server (owner 2026-12-21: Roblox removed Shut Down Server, and turning off joining resets the
+    link). The server closes once nobody is in it, so: read every username in the Esc menu, /kick them all in a row
+    (not your own: Roblox lists you first, and settings.robloxUsername), read the list again and kick whoever is
+    still there, until you're the only one left; then leave (close Roblox), wait `wait` s and rejoin the same link
+    (and claim the hive). Never leaves while anyone else is still in: that would keep the old server alive.
+    Returns (True, what happened) or (False, why not)."""
+    from . import reconnect
+    me = (ctl.cfg("settings.robloxUsername", "") or "").lower()
+    kicked = set()
+    for n in range(rounds + 1):
+        _, names = player_list(g, ctl)
+        if not names:
+            return False, "Couldn't read the player list"
+        mine = {me, names[0][0].lower()} - {""}
+        others = [u for u, _ in names if u.lower() not in mine]
+        if not others:
+            break
+        if n == rounds:
+            return False, f"Still in the server after {rounds} rounds of kicks: {', '.join(others)}"
+        ctl.log(f"Server restart: kicking {len(others)} player{'s' * (len(others) != 1)}"
+                + (" again" if n else "") + f": {', '.join(others)}", "info")
+        for u in others:
+            try:
+                kick(g, ctl, u)
+            except ValueError as e:  # an OCR misread that isn't a username: the next read gets it right
+                ctl.log(f"Server restart: {e}", "warn")
+            kicked.add(u)
+        ctl.sleep(3)  # let them drop out of the list
+    ctl.log("Server restart: only you left; leaving and rejoining", "info")
+    reconnect.close_roblox(ctl)
+    ctl.sleep(wait)
+    if not reconnect.rejoin(g, ctl):
+        return False, "Left the server but couldn't rejoin (see the log)"
+    if not reconnect.claim_hive(g, ctl):
+        return False, "Rejoined a fresh server but couldn't claim a hive"
+    return True, f"Kicked {len(kicked)}, left, and rejoined a fresh server" if kicked else "Left and rejoined a fresh server"

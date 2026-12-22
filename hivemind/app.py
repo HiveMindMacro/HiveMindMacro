@@ -933,6 +933,21 @@ class Api:
             win.release_all()
             return {"msg": f"Failed: {e}"}
 
+    @_one_at_a_time("restarting the server")
+    def restart_server(self):
+        """Settings > Reconnect > New server: kick everyone else, leave, rejoin a fresh server (as ?lag)."""
+        from . import players
+        m = self._app.macro
+        if m.thread and m.thread.is_alive():
+            return {"msg": "Stop the macro first (it uses the mouse)."}
+        try:
+            ok, msg = self._on_roblox(lambda g: players.restart_server(g, m))
+            m.log(f"Server restart: {msg}", "ok" if ok else "err")
+            return {"msg": msg, "ok": ok}
+        except Exception as e:
+            win.release_all()
+            return {"msg": f"Stopped: {e}" if str(e) else "Stopped."}
+
     @_one_at_a_time("playing the Robo Bear Challenge")
     def rbc_play(self):
         """Robo Bear > Play now."""
