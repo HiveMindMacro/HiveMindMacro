@@ -45,6 +45,15 @@ NECTAR_RGB = {"Comforting": (0x7E, 0x9E, 0xB3), "Motivating": (0x93, 0x7D, 0xB3)
               "Refreshing": (0x78, 0xB3, 0x75), "Invigorating": (0xB3, 0x59, 0x51)}
 
 
+
+def most(cfg):
+    """Max planters out at once, 1-3 (BSS has 3 planter slots) whatever settings.json says: the GUI box could be
+    typed over with any number (owner 2026-12-21), and ?set writes what it's given."""
+    try:
+        return max(1, min(3, int(cfg("planters.maxPlanters", 3) or 3)))
+    except (TypeError, ValueError):
+        return 3
+
 def _notify(ctl, *a, **k):
     """Discord notification through the macro (test controllers have none)."""
     if hasattr(ctl, "notify"):
@@ -408,7 +417,7 @@ def plan_auto(ctl, state, levels):
     rest = float(ctl.cfg("planters.avoidHours", FIELD_RECOVERY / 3600) or 0) * 3600 \
         if ctl.cfg("planters.avoidRecent", True) else 0.0  # Planters › Rest fields between planters
     recent = lambda f: max(0.0, rest - (now - used_at[f])) if f in used_at else 0.0  # rest left
-    free = [s for s in range(1, int(ctl.cfg("planters.maxPlanters", 3)) + 1)
+    free = [s for s in range(1, most(ctl.cfg) + 1)
             if str(s) not in state.get("planted", {})]
     out = []
     for nectar in order:
@@ -801,7 +810,7 @@ def needs_work(ctl):
     planted = load().get("planted", {})
     now = time.time()
     return (any(now >= e.get("harvest_at", 0) for e in planted.values())
-            or len(planted) < int(ctl.cfg("planters.maxPlanters", 3) or 3))
+            or len(planted) < most(ctl.cfg))
 
 
 def run_due(g, ctl):
@@ -824,7 +833,7 @@ def run_due(g, ctl):
                 e["harvest_at"] = time.time() + 3600
                 save(state)
     levels = _nectar_read[1]
-    free = len(state["planted"]) < int(ctl.cfg("planters.maxPlanters", 3) or 3)
+    free = len(state["planted"]) < most(ctl.cfg)
     if not manual and free and (not levels or time.time() - _nectar_read[0] > NECTAR_EVERY):
         try:  # hovering each nectar icon: its time left (the colour bar under the icons read 3% for 38%)
             levels = {k: (v or 0) for k, v in nectar_by_hover(g, ctl).items()}
@@ -843,7 +852,7 @@ def run_due(g, ctl):
 
 
 def _free_slots(ctl, state):
-    return [s for s in range(1, int(ctl.cfg("planters.maxPlanters", 3) or 3) + 1) if str(s) not in state.get("planted", {})]
+    return [s for s in range(1, most(ctl.cfg) + 1) if str(s) not in state.get("planted", {})]
 
 
 def _place_plans(g, ctl, state, manual, levels):

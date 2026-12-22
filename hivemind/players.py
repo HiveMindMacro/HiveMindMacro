@@ -228,7 +228,7 @@ def detect_hive_slot(g, ctl):
     Returns (slot, detail) or (None, why). Tries twice: a player or bees in the way cut a walk short."""
     why = None
     for attempt in range(2):
-        g.reset()
+        g.reset(convert=False)
         right = _sweep(g, "d", 6 * SLOT_GAP + 10)
         left = _sweep(g, "a", 12 * SLOT_GAP, right)
         total = right - left
@@ -252,7 +252,7 @@ def hive_owners(g, ctl, usernames, own=None, shots=None):
     from your pad. Replaces stepping one hive at a time while reading the names above the hives, which often
     walked too far (owner, 2026-12-08). shots: a dict that gets {slot: png} of each claimed hive."""
     mine = max(1, min(6, int(ctl.cfg("settings.hiveSlot", 3))))
-    g.reset()
+    g.reset(convert=False)
     seen = {}  # username -> [positions in tiles, + = toward slot 1 (right)]
     pics = {}
 

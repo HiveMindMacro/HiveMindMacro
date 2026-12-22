@@ -53,6 +53,36 @@ ALIGN_FRAC, REALIGN_EVERY = 0.6, 4
 # (1920x1009: the character is the one thing that never moves on screen, x ~938, hat 477 to feet 577, from 250
 # gather frames) and about how many pixels one tile is near you (42-47 px; research/frames/measure_tiles_t2).
 PLAYER_SPOT, TILE_PX = (0.489, 0.572), 0.044
+# The look-down camera's perspective (2026-12-20, from the flower grid in 265 Strawberry frames,
+# research/frames/petal_straw_1220): a tile is TILE_SLOPE * (y - horizon) px wide at screen row y (33 px at row 260,
+# 61 px at 835 of 1009), the horizon is 0.414 of the height above the screen's top, and with Roblox's 70 degree field
+# of view the tile rows' heights matched too (within 1 px, top to bottom). The flat 44 px/tile guess put the field's
+# far side at 7 tiles when it's 11: walks to far petals fell short.
+HORIZON, TILE_SLOPE, FOV = -0.414, 0.0487, 70
+
+
+def ground(sx, sy, w, h):
+    """Screen point -> (tiles right, tiles down) on the ground from your feet, for the look-down camera (PgUp x2,
+    zoomed out, turns 0). None at or above the horizon."""
+    yh = HORIZON * h
+    if sy <= yh + 1:
+        return None
+    f = h / 2 / math.tan(math.radians(FOV / 2))
+    a = f / (TILE_SLOPE * math.cos(math.atan((h / 2 - yh) / f)))  # ground rows: tiles = a / (y - horizon) + const
+    px, py, cx = PLAYER_SPOT[0] * w, PLAYER_SPOT[1] * h, w / 2
+    return ((sx - cx) / (TILE_SLOPE * (sy - yh)) - (px - cx) / (TILE_SLOPE * (py - yh)),
+            a / (py - yh) - a / (sy - yh))
+
+
+def petal_order(spots, start, n=5):
+    """The petal to go for next: first stop of the shortest walk through the nearest n (every order tried, n! is
+    120). Greedy nearest-first zig-zagged across a pop's scatter and left the far side for last."""
+    near = sorted(spots, key=lambda p: math.dist(p, start))[:n]
+    if len(near) < 2:
+        return near[0] if near else None
+    from itertools import permutations
+    best = min(permutations(near), key=lambda o: math.dist(start, o[0]) + sum(map(math.dist, o, o[1:])))
+    return best[0]
 # where the BOTTOM of a token's ring shows when you stand under it, in tiles from your feet (x right, y down).
 # From the owner's own boxes (Hive Mind's model boxes the whole ring): the 17 rings drawn around the character had
 # their bottom at y ~582 (feet 577) and their middle ~24 px right of it (2026-12-10). Owner, watching the test with
@@ -72,7 +102,12 @@ BLOOM_CONF, BLOOM_NEAR, POP_SECS, PETAL_RING = 0.5, 1.5, 8, 3.5
 # petals score lower than blooms (small, often half hidden; the model was right 80-90% of the time from 0.25 up),
 # and a pop scatters them well past the ring: pick them up one by one for up to PETAL_SECS (owner 2026-12-20:
 # "it missed SOOO many petals" with the old 3 steps)
-PETAL_CONF, PETAL_SECS = 0.3, 20
+PETAL_CONF, PETAL_SECS = 0.4, 20  # 0.4: the Blooms 2 model's best petal F1 (0.80; 2026-12-20)
+# _pick_petals' memory: a sighting within PETAL_MATCH tiles of a remembered petal is that petal; walking within
+# PETAL_GOT tiles of one picks it up
+# a quest gather reads the open Quests menu this often (game._watch_quest)
+QUEST_LOOK = 3
+PETAL_MATCH, PETAL_GOT = 1.5, 0.5  # 0.5: run right onto it (owner 2026-12-21: "chase them more accurately")
 # Jump + glide on straight route legs (owner 2026-12-11). Measured with the Glider at move speed 32 on the hive row
 # (ramp end -> the step by the Clubhouse, ~50 tiles; walking 6.3-6.9 s; times from recorded frames,
 # research/frames/run_glide_*): press space, let go after 0.08 s, press again GLIDE_OPEN s after the jump to open
@@ -1042,109 +1077,208 @@ class Game:
         """Petal quests: walk onto the nearest bloom in view, stand on it until it pops (or POP_SECS), walk a square
         PETAL_RING tiles around it where the petals land, then from petal to petal while any are in view
         (_pick_petals), then walk back to (x, y). No bloom but 2+ petals in the field: just the petals.
-        Steers like chase_duped (where things show on screen, rough tiles, a fresh look after every step).
+        Spots go through the camera's perspective (ground), with a fresh look after every walk.
         (x, y) = tiles from the loop's start, box = the field around it (x0, x1, y0, y1). Returns 1 if it popped."""
         det = self.bloom_detector()
-        px, py, tile = PLAYER_SPOT[0] * self.w, PLAYER_SPOT[1] * self.h, TILE_PX * self.h
         x0, y0, t0 = x, y, time.time()
         far = lambda p: math.hypot(*p)
 
         def look():
-            """Blooms and petals in view in the field box: (tiles right, tiles down) from your feet. Rough:
-            perspective shrinks far tiles and stretches near ones, so the box gets 2 tiles' slack (walks still stay
-            inside it: go_to) and each step's fresh look corrects the distance."""
+            """Blooms and petals in view in the field box: (tiles right, tiles down) from your feet, through the
+            camera's perspective (ground). The box keeps 2 tiles' slack for petals still in the air (they show
+            higher than where they land; walks stay inside it: go_to), and each fresh look corrects the spot."""
             out = {"bloom": [], "petal": []}
             for (x1, y1, x2, y2), name, conf in det(self.shot(0, 0, self.w, self.h), PETAL_CONF):
-                dx, dy = ((x1 + x2) / 2 - px) / tile, ((y1 + y2) / 2 - py) / tile
                 if name == "bloom" and conf < BLOOM_CONF:
                     continue
+                # a bloom lies flat (its middle); a petal's lowest part is nearest where it lies or will land
+                g = ground((x1 + x2) / 2, (y1 + y2) / 2 if name == "bloom" else y2 - 0.3 * (y2 - y1), self.w, self.h)
+                if g is None:
+                    continue
+                dx, dy = g
                 if name == "petal" and math.hypot(x + dx, y + dy) < 1.2:
                     continue  # the sprinkler, where the gather started: the model takes its cup for a petal at times
                 if name in out and box[0] - 2 <= x + dx <= box[1] + 2 and box[2] - 2 <= y + dy <= box[3] + 2:
                     out[name].append((dx, dy))
             return out
 
-        def go_to(tx, ty):  # one axis at a time, kept inside the field box
+        def go_to(tx, ty):
+            """Straight there where it can: diagonally (two keys, same speed) for the shorter side, then straight
+            for the rest; kept inside the field box. One axis at a time took the long way round (an L)."""
             nonlocal x, y
             tx, ty = min(max(tx, box[0]), box[1]), min(max(ty, box[2]), box[3])
-            for axis, d in ((0, tx - x), (1, ty - y)):
-                if abs(d) < 0.3 or self._bag_full:
-                    continue
-                k = ("a" if d < 0 else "d") if axis == 0 else ("w" if d < 0 else "s")
+            dx, dy = tx - x, ty - y
+            kx, ky = "a" if dx < 0 else "d", "w" if dy < 0 else "s"
+            diag = min(abs(dx), abs(dy))
+            if diag >= 0.3 and not self._bag_full:
+                moved = (self.walk(diag * 2 ** 0.5, [kx, ky]) or 0) / 2 ** 0.5
+                x, y = x + math.copysign(moved, dx), y + math.copysign(moved, dy)
+            dx, dy = tx - x, ty - y
+            if abs(dx) >= abs(dy):
+                d, k, axis = dx, kx, 0
+            else:
+                d, k, axis = dy, ky, 1
+            if abs(d) >= 0.3 and not self._bag_full:
                 moved = math.copysign(self.walk(abs(d), [k]) or 0, d)
                 if axis == 0:
                     x += moved
                 else:
                     y += moved
 
-        seen = look()
-        target = min(seen["bloom"], key=far, default=None)
-        if target is None:  # no bloom, but petals lying in the field (one popped by your bees or someone else)
-            if len(seen["petal"]) < 2:
-                return 0
-            n = self._pick_petals(look, go_to, far, lambda: (x, y))
-            self.ctl.log(f"Picked up petals: walked to {n} ({time.time() - t0:.0f}s)", "info")
-            go_to(x0, y0)
-            return 0
-        first, why = far(target), "lost sight of it"
-        for _ in range(5):  # walk the rough distance, stop, let the camera catch up, look again
-            if far(target) < BLOOM_NEAR:
-                break
-            go_to(x + target[0], y + target[1])
-            self.ctl.sleep(0.3)
-            near = min(look()["bloom"], key=far, default=None)
-            if near is None or far(near) > 4:  # under you (you and your bees cover it) or popped already
-                break
-            target = near
-        # stand on it until it pops: it's gone (3 looks running) or petals show around you
-        t_s, gone, popped = time.time(), 0, False
-        for _ in range(int(POP_SECS / 0.3)):  # counted too, not only timed: a stalled clock can't hold it here
-            if time.time() - t_s >= POP_SECS or self._bag_full:
-                why = f"still there after {POP_SECS}s" if not self._bag_full else "bag full"
-                break
-            self.ctl.sleep(0.3)
-            seen = look()
-            if len([p for p in seen["petal"] if far(p) < PETAL_RING + 2]) >= 2:
-                popped, why = True, f"popped after {time.time() - t_s:.1f}s"
-                break
-            gone = 0 if any(far(p) < 3 for p in seen["bloom"]) else gone + 1
-            if gone >= 3:
-                popped, why = True, f"gone after {time.time() - t_s:.1f}s"
-                break
-        else:
-            why = f"still there after {POP_SECS}s"
-        # the petals land around it: a square PETAL_RING out (smaller where the field is narrower), then any still
-        # in view
-        cx, cy = x, y
-        rx, ry = min(PETAL_RING, (box[1] - box[0]) / 2), min(PETAL_RING, (box[3] - box[2]) / 2)
-        cx, cy = min(max(cx, box[0] + rx), box[1] - rx), min(max(cy, box[2] + ry), box[3] - ry)
-        for tx, ty in ((cx - rx, cy - ry), (cx + rx, cy - ry), (cx + rx, cy + ry), (cx - rx, cy + ry),
-                       (cx - rx, cy - ry)):
-            go_to(tx, ty)
-        n = self._pick_petals(look, go_to, far, lambda: (x, y))
-        self.ctl.log(f"Bloom ~{first:.0f} tiles away: {why}; walked round it, then to {n} petals "
-                     f"({time.time() - t0:.0f}s)", "info")
-        go_to(x0, y0)  # back where the pattern left off
-        return int(popped)
+        tps, held, since = self.speed() / 4, set(), time.time()
 
-    def _pick_petals(self, look, go_to, far, where):
-        """Walk to the nearest petal in view, look again, and so on until none are left (two empty looks running) or
-        PETAL_SECS. Returns how many it walked to."""
-        n, empty, t0, skip = 0, 0, time.time(), []
-        while time.time() - t0 < PETAL_SECS and not self._bag_full and empty < 2:
-            self.ctl.sleep(0.25)
-            x, y = where()
-            left = [q for q in look()["petal"] if all(math.hypot(x + q[0] - a, y + q[1] - b) > 1 for a, b in skip)]
-            p = min(left, key=far, default=None)
-            if p is None:
-                empty += 1
-                continue
-            go_to(x + p[0], y + p[1])
-            if math.hypot(where()[0] - x, where()[1] - y) < 0.3:
-                # past the field's edge (go_to stays inside) or already under you: leave that one, go for the rest
-                skip.append((x + p[0], y + p[1]))
-                continue
-            empty, n = 0, n + 1
+        def steer(want):
+            """Hold `want` from now on; first adds up how far the keys held so far moved you (time x speed,
+            diagonals at the same speed), like chase_duped."""
+            nonlocal x, y, held, since
+            now = time.time()
+            if held:
+                n = 2 ** -0.5 if len(held) == 2 else 1
+                x += sum(DIRS[k][0] for k in held) * (now - since) * tps * n
+                y += sum(DIRS[k][1] for k in held) * (now - since) * tps * n
+            for k in held - set(want):
+                win.key_up(k)
+            for k in set(want) - held:
+                win.key_down(k)
+            held, since = set(want), now
+
+        def where():
+            steer(held)
+            return x, y
+
+        self.bloom_picked, picked, why, first = 0, 0, "", None
+        try:
+            seen = look()
+            if seen["petal"]:
+                # petals first (owner 2026-12-21): they're what the quest counts and they vanish; a bloom waits
+                picked += self._pick_petals(look, steer, where, box)
+                seen = look()
+            target = min(seen["bloom"], key=far, default=None)
+            if target is None:
+                if picked:
+                    self.ctl.log(f"Picked up petals: {picked} ({time.time() - t0:.0f}s)", "info")
+                go_to(x0, y0)
+                self.bloom_picked = picked
+                return 0
+            first, why = far(target), "lost sight of it"
+            for _ in range(5):  # walk the distance, stop, let the camera catch up, look again
+                if far(target) < BLOOM_NEAR:
+                    break
+                go_to(x + target[0], y + target[1])
+                self.ctl.sleep(0.3)
+                near = min(look()["bloom"], key=far, default=None)
+                if near is None or far(near) > 4:  # under you (you and your bees cover it) or popped already
+                    break
+                target = near
+            # stand on it until it pops: it's gone (3 looks running) or petals show around you
+            t_s, gone, popped = time.time(), 0, False
+            for _ in range(int(POP_SECS / 0.3)):  # counted too, not only timed: a stalled clock can't hold it here
+                if time.time() - t_s >= POP_SECS or self._bag_full:
+                    why = f"still there after {POP_SECS}s" if not self._bag_full else "bag full"
+                    break
+                self.ctl.sleep(0.3)
+                seen = look()
+                if len([p for p in seen["petal"] if far(p) < PETAL_RING + 2]) >= 2:
+                    popped, why = True, f"popped after {time.time() - t_s:.1f}s"
+                    break
+                gone = 0 if any(far(p) < 3 for p in seen["bloom"]) else gone + 1
+                if gone >= 3:
+                    popped, why = True, f"gone after {time.time() - t_s:.1f}s"
+                    break
+            else:
+                why = f"still there after {POP_SECS}s"
+            n = self._pick_petals(look, steer, where, box)
+            ring = ""
+            if popped and not n:
+                # none in view: they land around it, a square PETAL_RING out (smaller where the field is narrower),
+                # then any that show
+                ring = "walked round it, then "
+                rx, ry = min(PETAL_RING, (box[1] - box[0]) / 2), min(PETAL_RING, (box[3] - box[2]) / 2)
+                cx, cy = min(max(x, box[0] + rx), box[1] - rx), min(max(y, box[2] + ry), box[3] - ry)
+                for tx, ty in ((cx - rx, cy - ry), (cx + rx, cy - ry), (cx + rx, cy + ry), (cx - rx, cy + ry),
+                               (cx - rx, cy - ry)):
+                    go_to(tx, ty)
+                n = self._pick_petals(look, steer, where, box)
+            picked += n
+            self.ctl.log(f"Bloom ~{first:.0f} tiles away: {why}; {ring}picked up {picked} petals "
+                         f"({time.time() - t0:.0f}s)", "info")
+            go_to(x0, y0)  # back where the pattern left off
+            self.bloom_picked = picked
+            return int(popped)
+        finally:
+            steer(set())
+
+    def _pick_petals(self, look, steer, where, box):
+        """Run from petal to petal without stopping (owner 2026-12-21: "hesitates too much"): keys held toward the
+        target, a fresh look every ~0.1 s while running, position added up from time x speed (steer/where).
+        Every petal seen is remembered as a field spot (nudged by each sighting), so one hidden by bees or
+        balloons for a moment is still gone for; the target is kept until reached or given up (no switching back
+        and forth), and within 1.5 tiles its spot is no longer nudged: Roblox's camera trails a running
+        character, so sightings then are off by the lag. Next target: the shortest walk through the nearest
+        (petal_order). Within PETAL_GOT tiles = picked up. Ends with none left for 0.6 s, or after PETAL_SECS.
+        Returns how many it picked up."""
+        n, t0, skip, known = 0, time.time(), [], []  # known: [x, y, last seen, times seen]
+        target, t_target, empty_since, best = None, 0.0, None, 0.0
+        try:
+            while time.time() - t0 < PETAL_SECS and not self._bag_full:
+                x, y = where()
+                now = time.time()
+                for q in look()["petal"]:
+                    s = (x + q[0], y + q[1])
+                    if any(math.dist(s, a) < 1 for a in skip):
+                        continue
+                    k = min(known, key=lambda k: math.dist(s, k[:2]), default=None)
+                    if k is not None and math.dist(s, k[:2]) < PETAL_MATCH:
+                        if not (k is target and math.dist(k[:2], (x, y)) < 1.5):
+                            k[0], k[1] = (k[0] + s[0]) / 2, (k[1] + s[1]) / 2
+                        k[2], k[3] = now, k[3] + 1
+                    else:
+                        known.append([s[0], s[1], now, 1])
+                x, y = where()
+                got = [k for k in known if math.dist(k[:2], (x, y)) <= PETAL_GOT]
+                n += len(got)
+                # not seen for a second: gone (someone took it, or a false box); the target gets 2 s (covered)
+                known = [k for k in known if k not in got and now - k[2] < (2 if k is target else 1)]
+                if target is not None:
+                    d = math.dist(target[:2], (x, y))
+                    if d < best - 0.5:  # getting closer
+                        best, t_target = d, now
+                    if not any(k is target for k in known) or now - t_target > 1.5:
+                        if now - t_target > 1.5:  # no closer for 1.5 s (a wall, a tree): leave it
+                            skip.append(tuple(target[:2]))
+                            known = [k for k in known if k is not target]
+                        target = None
+                # only petals seen in 2+ looks are run to: a false box (the sprinkler, a balloon's edge) mostly
+                # shows for one look and is gone the next (owner 2026-12-21: "its hitting false flags")
+                sure = [k for k in known if k[3] >= 2]
+                if target is None and sure:
+                    p = petal_order([tuple(k[:2]) for k in sure], (x, y))
+                    target, t_target = next(k for k in sure if tuple(k[:2]) == p), now
+                    best = math.dist(p, (x, y))
+                if target is None:
+                    steer(set())
+                    empty_since = empty_since or now
+                    if now - empty_since > 0.6 and not known:
+                        break
+                    self.ctl.sleep(0.1)
+                    continue
+                empty_since = None
+                dx, dy = target[0] - x, target[1] - y
+                want = {"a" if dx < -0.25 else "d" if dx > 0.25 else None,
+                        "w" if dy < -0.25 else "s" if dy > 0.25 else None} - {None}
+                # never past the field's edge: that side's key is let go there
+                want -= {k for k, out in (("a", x <= box[0]), ("d", x >= box[1]), ("w", y <= box[2]),
+                                          ("s", y >= box[3])) if out}
+                if not want:  # at the edge with it beyond: leave that one
+                    skip.append(tuple(target[:2]))
+                    known = [k for k in known if k is not target]
+                    target = None
+                steer(want)
+                # next look straight away: a look (screenshot + model) is ~60 ms on the graphics card, so this runs
+                # ~15 looks a second (owner 2026-12-21: quicker than every 0.1 s); 5 ms only yields to other threads
+                self.ctl.sleep(0.005)
+        finally:
+            steer(set())
         return n
 
     def drift_compensate(self):
@@ -1517,23 +1651,14 @@ class Game:
                 win.tap("enter", 0.15)
             self.ctl.sleep(0.5)
 
-    def reset(self):
-        """Respawn on the hive pad and point the camera away from the hive, ready for any walk path."""
+    def reset(self, convert=True):
+        """Respawn on the hive pad and point the camera away from the hive, ready for any walk path. convert=False:
+        don't empty the bag first (?players only walks the hive row: it waited for the whole bag, owner 2026-12-21)."""
         self.tilted = 0  # a respawn puts the camera's tilt back to the default
         self.at_home = False
         for attempt in range(1, 6):
             self.ctl.status(f"Resetting character ({attempt})")
-            self.focus()
-            self.leave_shop()
-            self.close_menus()
-            self.shift_lock(False)
-            self.close_chat()
-            for k in ("esc", "r", "enter"):
-                # Enter held 0.15 s: like the chat box, the respawn box sometimes ignores a 0.05 s tap (it sat
-                # open for 11 s, 2026-12-07).
-                win.tap(k, 0.15 if k == "enter" else 0.05)
-                self.ctl.sleep(0.25 + self.keydelay())
-            self._confirm_respawn()
+            self.respawn()
             # Wait for the respawn by watching the hive prompt instead of a fixed delay: it goes away
             # when the character dies (up to 4s), then comes back on the pad (up to 10s more).
             t0 = time.time()
@@ -1552,10 +1677,30 @@ class Game:
                 # Pollen in the bag on the pad (Make Honey / Stop Making Honey showing): convert it before anything
                 # else (owner, 2026-12-10; every step resets through here and most didn't convert after it). Not
                 # the balloon: emptying it took 3 min and the "Balloon" setting decides when (owner).
-                if self.prompt() in ("blue", "red") and not self.in_shop() and self.backpack():
+                if convert and self.prompt() in ("blue", "red") and not self.in_shop() and self.backpack():
                     self.convert()
                 return True
         raise RuntimeError("Not on the hive pad after 5 resets")
+
+    def respawn(self, wait=0):
+        """Esc, R, Enter: the character dies and respawns (on your hive pad, or at the spawn without a hive). reset()
+        waits for the pad; ?claim has no hive yet, so it only waits `wait` seconds (2026-12-20: reset gave up there
+        with "Not on the hive pad after 5 resets" before ?claim walked a step)."""
+        self.focus()
+        self.leave_shop()
+        self.close_menus()
+        self.shift_lock(False)
+        self.close_chat()
+        for k in ("esc", "r", "enter"):
+            # Enter held 0.15 s: like the chat box, the respawn box sometimes ignores a 0.05 s tap (it sat
+            # open for 11 s, 2026-12-07).
+            win.tap(k, 0.15 if k == "enter" else 0.05)
+            self.ctl.sleep(0.25 + self.keydelay())
+        self._confirm_respawn()
+        self.tilted = 0
+        self.moved = True
+        if wait:
+            self.ctl.sleep(wait)
 
     def _after_respawn(self):
         """Back on the pad: zoom right out and make the camera face the hive, the view every route starts from."""
@@ -1652,15 +1797,16 @@ class Game:
         self.ctl.log("Closed the chat", "info")
         return True
 
-    def close_menus(self):
+    def close_menus(self, keep=None):
         """If one of the game's menu tabs (Inventory, Quests, Bees, Badges, Settings, Shop) is open,
-        click its tab to close it. Returns True if something was closed."""
+        click its tab to close it. Returns True if something was closed. keep: a menu left open (the Quests menu
+        a quest gather watches)."""
         closed = self.close_bee_card()
         from . import stickers
         closed = stickers.close_window(self, self.ctl) or closed
         for attempt in range(3):
             tab = self.open_tab()
-            if tab is None:
+            if tab is None or (keep and tab == V.MENU_TABS.index(keep)):
                 break
             self.click_at(*self.tab_at(tab))
             self.ctl.log(f"Closing the {V.MENU_TABS[tab]} menu" + (f" (try {attempt + 1})" if attempt else ""), "info")
@@ -2014,6 +2160,30 @@ class Game:
             elif op[0] == "walk" and op[1] >= 0.3:
                 self.walk(op[1], [opposite.get(k, k) for k in op[2]])
 
+    def _watch_quest(self, key, field):
+        """Read the open Quests menu every 3 s while this gather runs (a thread: it only reads the screen, on the
+        CPU text reader, so it doesn't stall the walking). When every objective of `key`'s quest that wants
+        `field` says Complete, end the gather like a full bag would (_bag_full), saying why (_quest_done), and
+        drop the cached quest log so the next round reads what's next. Returns the event that ends it (set when the
+        gather ends)."""
+        from . import quests
+        name, done = quests.GIVERS[key][0], threading.Event()
+
+        def run():
+            while not done.wait(QUEST_LOOK):
+                try:
+                    objs = quests.view(self, key)
+                except Exception:
+                    continue
+                mine = [o for o in objs or [] if quests.wants(self.ctl, o, field)]
+                if mine and all(o["done"] for o in mine):
+                    self._quest_done = f"{name}'s quest: the {field} part is done"
+                    self._quests = None
+                    self._bag_full = self._bag_full or 100
+                    return
+        threading.Thread(target=run, daemon=True).start()
+        return done
+
     def gather(self, slot):
         c = lambda k, d=None: self.ctl.cfg(f"gather.slot{slot}.{k}", d)
         field, pat, size = c("field"), c("pattern", "Snake"), c("size", "M")
@@ -2077,6 +2247,18 @@ class Game:
         self.tap("1")
         if turns:
             self.tap("." if turns > 0 else ",", abs(turns))
+        # A quest gather (quests.gather_field): its quest stays in view in the Quests menu, read every 3 s, and the
+        # gather ends as soon as the part it's here for says Complete (owner 2026-12-21). Opened before shift-lock
+        # and the held click: menus need the mouse.
+        qw, self._quest_done, keep, qev = getattr(self, "quest_watch", None), None, None, None
+        self.quest_watch = None
+        if qw and qw[1] == field:
+            from . import quests
+            if quests.show(self, self.ctl, qw[0]):
+                keep = "Quests"
+                qev = self._watch_quest(*qw)
+            else:
+                self.close_menus()
         # Mouse to where the click is held BEFORE shift-lock: with shift-lock on, moving the mouse turns the camera
         # (2026-12-11: the owner's mouse was elsewhere and the move flicked the view up-left, under the ground).
         win.mouse_move(self.x + 350, self.y + self.offset() + 100)
@@ -2130,7 +2312,8 @@ class Game:
                         if bdet:
                             found = bdet(img, PETAL_CONF)
                             if (any(n == "bloom" and c >= BLOOM_CONF for _, n, c in found)
-                                    or sum(n == "petal" for _, n, _ in found) >= 2):
+                                    or sum(n == "petal" for _, n, _ in found) >= 2
+                                    or any(n == "petal" and c >= 0.55 for _, n, c in found)):  # one sure petal
                                 seen_b[0] = time.time()
                     except Exception:
                         time.sleep(0.5)
@@ -2150,7 +2333,7 @@ class Game:
                         back_to_corner = True
                     else:
                         self._walk_back(done)
-                    return f"Backpack {self._bag_full}%"
+                    return self._quest_done or f"Backpack {self._bag_full}%"
                 done = []
                 pos = [0.0, 0.0]  # tiles from the loop's start (camera turns 0 in Zephyr, so keys = directions)
                 if anchored and (loops or fm):
@@ -2232,7 +2415,7 @@ class Game:
                                 self._chasing, seen_b[0] = False, 0.0
                             popped += got
                             # not straight back to one that wouldn't pop or lies outside the field box
-                            bquiet = time.time() + (3 if got else 15)
+                            bquiet = time.time() + (3 if got or getattr(self, 'bloom_picked', 0) else 15)
                             if self._bag_full:
                                 break
                         if self._bag_full or left < 0.3:
@@ -2243,7 +2426,7 @@ class Game:
                     if now - last_check < 5:
                         continue  # keep moving: the checks below cost screenshots, so run them every 5 s at most
                     last_check = now
-                    self.close_menus()
+                    self.close_menus(keep=keep)
                     # Lost check: in a field the pollen fill rises or the pollen number keeps changing.
                     # Neither for `stall` seconds = not gathering, so not in the field.
                     px = self.pollen_px()
@@ -2277,6 +2460,9 @@ class Game:
                 self.ctl.log(f"Zephyr: Duped walked onto {chased} duped token{'s' * (chased != 1)} this trip", "info")
             win.mouse_button(False)
             self.shift_lock(False)
+            if qev:  # the quest watch ends with the gather; its menu closes (walking home needs the view)
+                qev.set()
+                self.close_menus()
             if turns:
                 self.tap("," if turns > 0 else ".", abs(turns))
             if back_to_corner:  # arrival camera again: the same legs into the same corner (half again, to be sure)

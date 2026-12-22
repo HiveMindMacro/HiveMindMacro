@@ -65,6 +65,8 @@ def _is_stop(e):
 
 HELP = [("?ss", "Screenshot of the game"), ("?start", "Start the macro"), ("?stop", "Stop the macro"),
         ("?pause", "Pause or resume"), ("?rejoin", "Rejoin the server (the macro carries on after)"),
+        ("?restart", "Close Hive Mind and open it again (loads updates; the macro stays stopped)"),
+        ("?claim s4", "Reset, then walk the hive row like after joining and claim hive slot 4 (1 = by the red cannon)"),
         ("?status", "Current task and stats"), ("?field <name>", "Switch gather slot 1's field"),
         ("?set <key> <value>", "Change a setting, e.g. ?set gather.slot1.maxMinutes 15"),
         ("?players", "Player list, hive slots + a picture of each hive"), ("?kick", "Kick a player (pick from a list)"),
@@ -258,7 +260,7 @@ class Bot:
             return "Timers", "\n".join(lines) or "Nothing enabled.", "info", None
         if cmd in ("planters", "planter"):
             from . import planters
-            now, most = time.time(), int(mac.cfg("planters.maxPlanters", 3) or 3)
+            now, most = time.time(), planters.most(mac.cfg)
             out = planters.status()
             lines = [f"🌱 {e['type']} in {e['field']}: " + ("ready" if e["harvest_at"] <= now else _dur(e["harvest_at"] - now))
                      for e in out]
@@ -281,6 +283,20 @@ class Bot:
                 "info", None
         if cmd in ("kick", "ban"):
             return self._kick(cmd, arg)
+        if cmd == "restart":
+            def go():
+                time.sleep(2)  # this reply goes out first
+                self.app.restart()
+            threading.Thread(target=go, daemon=True).start()
+            return "Restarting Hive Mind", "Closing and opening it again. The macro stays stopped: send `?start` when it's back.", "info", None
+        if cmd == "claim":
+            m = re.fullmatch(r"[sS]?([1-6])", arg.strip())
+            if not m:
+                return "Which slot?", "`?claim s4` (slots 1-6, 1 = by the red cannon).", "warn", None
+            was = mac.state in ("running", "paused")
+            threading.Thread(target=self._rejoin, args=(was, int(m.group(1))), daemon=True).start()
+            why = ("Stopping the macro, claiming, then starting it again. " if was else "") + "I'll post here when it's done."
+            return f"Claiming hive slot {m.group(1)}", why, "info", None
         if cmd == "rejoin":
             was = mac.state in ("running", "paused")
             threading.Thread(target=self._rejoin, args=(was,), daemon=True).start()
@@ -428,9 +444,10 @@ class Bot:
                 f"Typed `/{cmd} {user}` in the game chat." + (" `/unban` lifts it." if cmd == "ban" else ""),
                 "ok", None)
 
-    def _rejoin(self, was=False):
+    def _rejoin(self, was=False, slot=None):
         """?rejoin: works while the macro runs too (owner, 2026-12-09): stopped quietly like ?players (same
-        session and hourly report), rejoined, then started again."""
+        session and hourly report), rejoined, then started again. slot (?claim s4): no rejoin, a reset instead, then
+        the same walk as after joining, to that slot (owner, 2026-12-20)."""
         from . import reconnect
         mac = self.app.macro
         if was:
@@ -443,15 +460,19 @@ class Bot:
         g, ctl = self._game()
         try:
             ctl.sleep(1)  # a second's buffer between the command and the rejoin (owner, 2026-12-09); F5 still stops it
-            ok = reconnect.rejoin(g, ctl) and reconnect.claim_hive(g, ctl)
+            if slot:
+                g.respawn(wait=8)  # no hive yet: not reset(), which waits for your hive pad. Dying + respawn ~6 s
+                ok = reconnect.claim_hive(g, ctl, want=slot, fallback=False)
+            else:
+                ok = reconnect.rejoin(g, ctl) and reconnect.claim_hive(g, ctl)
         except Exception as e:
             ok = False
             from .game import Stop
             if isinstance(e, Stop):  # F5 / Stop / ?stop
-                mac.log("Rejoin stopped", "warn")
-                self._say("?rejoin cancelled", self._why_stopped(), "warn")
+                mac.log("Claim stopped" if slot else "Rejoin stopped", "warn")
+                self._say("?claim cancelled" if slot else "?rejoin cancelled", self._why_stopped(), "warn")
                 return
-            mac.log(f"Rejoin failed: {e}", "err")
+            mac.log(f"{'Claim' if slot else 'Rejoin'} failed: {e}", "err")
         finally:
             from . import win
             win.release_all()
@@ -459,5 +480,7 @@ class Bot:
                 mac.start(resume=True)
         token, chan, _ = self._cfg()
         _request(f"{API}/channels/{chan}/messages",
-                 {"embeds": [_embed("Rejoined" if ok else "Rejoin failed", "Hive claimed." if ok else "See the log.",
+                 {"embeds": [_embed(f"Hive slot {slot}" if slot else "Rejoined" if ok else "Rejoin failed",
+                                    (("Claimed (or it was already yours)." if ok else "Taken, or not found: see the log.")
+                                     if slot else "Hive claimed." if ok else "See the log."),
                                     "ok" if ok else "err", None)]}, None, {"Authorization": f"Bot {token}"})

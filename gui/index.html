@@ -1822,7 +1822,7 @@ const flatten = (o, pre = '', out = {}) => { if (o && typeof o === 'object' && !
 const readEl = el => {
   if (el.hasAttribute('data-list')) return [...el.children].map(c => c.dataset.v);
   if (el.type === 'checkbox') return el.checked;
-  if (el.type === 'number' || el.type === 'range') { const n = parseFloat(el.value); return Number.isFinite(n) ? n : null; }
+  if (el.type === 'number' || el.type === 'range') { const n = parseFloat(el.value); return Number.isFinite(n) ? clampNum(el, n) : null; }
   return el.value;
 };
 function getSettings() {
@@ -1920,7 +1920,18 @@ function refreshDerived() {
 }
 
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.key) { refreshDerived(); scheduleSave(); } });
+// a number box keeps to its own min/max: typed over (select the text, type 99) it used to save anything; the +/- buttons
+// already stopped at the ends (owner 2026-12-21, Max planters). Saved clamped; shown clamped when you leave the box.
+function clampNum(el, n) {
+  const lo = parseFloat(el.min), hi = parseFloat(el.max);
+  return Math.min(Number.isFinite(hi) ? hi : n, Math.max(Number.isFinite(lo) ? lo : n, n));
+}
 document.addEventListener('change', e => {
+  const t0 = e.target;
+  if (t0.type === 'number' && t0.dataset && t0.dataset.key && t0.value !== '') {
+    const n = parseFloat(t0.value);
+    if (Number.isFinite(n) && clampNum(t0, n) !== n) t0.value = clampNum(t0, n);
+  }
   if (e.target.classList && e.target.classList.contains('tg')) {  // little pop when a toggle lands
     const t = e.target; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
   }

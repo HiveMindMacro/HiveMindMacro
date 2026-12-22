@@ -1201,7 +1201,7 @@ class Api:
         from . import planters
         owned = planters.owned_types(acc)
         fields = [f for f, on in (m.cfg("planters.fields") or {}).items() if on]
-        allow, beaten = optimize.pick_planters(owned, fields, int(m.cfg("planters.maxPlanters", 3) or 3))
+        allow, beaten = optimize.pick_planters(owned, fields, planters.most(m.cfg))
         old = m.cfg("planters.allow") or {}
         # Not seen as yours: left as you set it (a planter out in a field when the snapshot ran isn't in the
         # Inventory; switching it off would lose a planter you have)
@@ -1424,15 +1424,18 @@ class Api:
         self._app.window.destroy()
 
     def restart(self):
-        """Start a fresh copy (which loads any code changes) and close this one."""
-        self._app.macro.stop()
-        win.release_all()
-        subprocess.Popen([sys.executable, str(BASE / "main.py")], cwd=str(BASE),
-                         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
-        self._app.window.destroy()
+        self._app.restart()
 
 
 class App:
+    def restart(self):
+        """Start a fresh copy (which loads any code changes) and close this one: the top-bar button and ?restart."""
+        self.macro.stop()
+        win.release_all()
+        subprocess.Popen([sys.executable, str(BASE / "main.py")], cwd=str(BASE),
+                         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+        self.window.destroy()
+
     def __init__(self):
         SETTINGS.mkdir(parents=True, exist_ok=True)
         self.settings = migrate_settings(read_json(SETTINGS / "settings.json", {}))

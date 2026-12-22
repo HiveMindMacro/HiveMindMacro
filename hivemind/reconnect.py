@@ -205,13 +205,15 @@ def _pads(g, ctl, stop_at=None):
         win.key_up("a")
 
 
-def claim_hive(g, ctl):
+def claim_hive(g, ctl, want=None, fallback=True):
     """After joining (owner's route, 2026-12-09): forward to the hive wall, line up like a trip home ends, then
-    left pad by pad to your hive slot (settings.hiveSlot). Free: claim it. Taken: back right to the end wall and
-    left again pad by pad, claiming the first free one (the setting follows)."""
+    left pad by pad to your hive slot (settings.hiveSlot, or `want`: ?claim s4). Free: claim it. Taken: back right to
+    the end wall and left again pad by pad, claiming the first free one (the setting follows); without `fallback`
+    (?claim) a taken slot is only reported."""
     g.refresh()
     g.focus()  # a freshly launched Roblox window doesn't have keyboard focus
-    want = max(1, min(6, int(ctl.cfg("settings.hiveSlot", 1) or 1)))
+    asked = want is not None
+    want = max(1, min(6, int(want if asked else ctl.cfg("settings.hiveSlot", 1) or 1)))
     _line_up(g, ctl)
     for pad, r in _pads(g, ctl, stop_at=want):
         if r in ("mine", "free"):
@@ -219,8 +221,14 @@ def claim_hive(g, ctl):
                 win.tap("e")
                 ctl.sleep(1.5)
             ctl.log("Already have a hive" if r == "mine" else f"Claimed hive slot {want}", "ok")
+            set_setting = getattr(ctl, "set_setting", None)
+            if asked and set_setting:
+                set_setting("settings.hiveSlot", want)  # ?claim: every route starts from the slot just claimed
             g.slot_override = None  # routes go from the hive slot setting again
             return True
+    if not fallback:
+        ctl.log(f"Hive slot {want} is taken", "warn")
+        return False
     ctl.log(f"Hive slot {want} is taken: looking for the first free one", "warn")
     g.walk(60, ["d"])  # back to the red-cannon end wall, still in the lane
     for pad, r in _pads(g, ctl):

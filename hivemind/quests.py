@@ -158,12 +158,17 @@ def parse(lines, all_givers=False, titles=None):
     return out
 
 
+def _panel(g):
+    """The Quests menu's log panel (below it the game doesn't scroll)."""
+    oy = g.offset()
+    return 0, oy + 140, 306, g.h - 120 - (oy + 140)
+
+
 def read_log(g, ctl):
     """Open the Quests menu, OCR it (scrolling down a few times), close it. Returns the text lines."""
-    oy = g.offset()
     g.open_menu("Quests")
     lines = []
-    panel = (0, oy + 140, 306, g.h - 120 - (oy + 140))  # the log panel only (below it the game doesn't scroll)
+    panel = _panel(g)
     from .scan import scroll as scan_scroll, to_top
     to_top(g, ctl, panel[1], panel[1] + panel[3])  # the log remembers where it was scrolled to
     prev, new_from = None, 0
@@ -209,37 +214,42 @@ def _kind(img, y):
 
 
 def talk(g, ctl):
-    """At a giver: press E on its "Talk to ..." prompt, then click through the dialogue (Natro clicks the
-    dialogue until it's gone). A yes/no prompt is answered No, so nothing gets bought or traded."""
+    """At a giver: press E on its "Talk to ..." prompt, then click through the dialogue as fast as the screen can be
+    read (owner 2026-12-21: "just spam the next dialog button"): a click right after each read, also while a box is
+    still typing (at the spot "Click to continue" showed last). Every click comes after a fresh read, so a yes/no
+    question is always seen first and answered No: nothing gets bought or traded."""
     pressed = g.e_key() and "talk" in g.prompt_text().lower()
     if pressed:
         g.tap("e")
-        ctl.sleep(1)
-    said, miss = [], 0
-    for _ in range(60):
+        ctl.sleep(0.6)
+    said, miss, spot = [], 0, None
+    for _ in range(120):
         x0, y0 = g.w // 2 - 500, int(g.h * 0.4)
         lines = ocr.read(g.shot(x0, y0, 1000, g.h - y0 - 40), scale=1.2)
         # The dialogue box (speaker name, text, "Click to continue" in its corner); click on it to go on.
         cont = next(((x, y, w, h) for t, (x, y, w, h) in lines if ocr.similar(t, "Click to continue", 0.75)), None)
+        no = next(((x, y, w, h) for t, (x, y, w, h) in lines if t.strip().lower() in ("no", "no!")), None)
+        if no is not None:  # a yes/no question: answer No so nothing is bought or traded
+            x, y, w, h = no
+            g.click_at(x0 + x + w // 2, y0 + y + h // 2)
+            ctl.sleep(0.4)
+            continue
         if cont is None:
-            no = next(((x, y, w, h) for t, (x, y, w, h) in lines if t.strip().lower() in ("no", "no!")), None)
-            if no is not None:  # a yes/no question: answer No so nothing is bought or traded
-                x, y, w, h = no
-                g.click_at(x0 + x + w // 2, y0 + y + h // 2)
-                ctl.sleep(0.5)
-                continue
-            if (pressed or said) and lines and miss < 6:
-                # the next box is still typing its text out: "Click to continue" only shows once it's done.
-                # Giving up there left Polar Bear's last box open, and every reset after it failed (2026-12-19)
+            if spot and (pressed or said) and lines and miss < 10:
+                # the next box is still typing its text out ("Click to continue" only shows once it's done): click
+                # on anyway. Giving up there left Polar Bear's last box open, and every reset after it failed
+                # (2026-12-19); 10 reads (~3 s) with no box = the dialogue is over
                 miss += 1
-                ctl.sleep(0.5)
+                g.click_at(*spot)
+                ctl.sleep(0.05)
                 continue
             break
         miss = 0
         said += [t for t, _ in lines if len(t) > 12 and not ocr.similar(t, "Click to continue", 0.75)]
         x, y, w, h = cont
-        g.click_at(x0 + x + w // 2, y0 + y + h // 2)
-        ctl.sleep(0.6)
+        spot = (x0 + x + w // 2, y0 + y + h // 2)
+        g.click_at(*spot)
+        ctl.sleep(0.05)
     if said:
         ctl.log("Dialogue: " + " / ".join(dict.fromkeys(said))[:300], "info")
     return bool(pressed or said)
@@ -300,6 +310,48 @@ def for_gui(q):
     return out
 
 
+def show(g, ctl, key):
+    """Open the Quests menu with `key`'s quest at the top and leave it open: gathering for a quest keeps it in view
+    and watches it (view) to stop as soon as its part is done (owner 2026-12-21). True if its header was found."""
+    from .scan import scroll as scan_scroll, to_top
+    name = GIVERS[key][0]
+    g.open_menu("Quests")
+    panel = _panel(g)
+    top, bottom = panel[1], panel[1] + panel[3]
+    to_top(g, ctl, top, bottom)
+    prev = None
+    for _ in range(12):
+        img = g.shot(*panel)
+        for t, (x, y, w, h) in ocr.read(img, scale=1.5, paddle=True):
+            if ocr.similar(t.split(":")[0], name, 0.85) or _title_giver(t, {key: name}) == key:
+                if y >= 100:  # its header near the top, so its objectives show below it (~100 px a notch)
+                    scan_scroll(g, -int(y // 100), top, bottom)
+                    ctl.sleep(0.4)
+                return True
+        if prev is not None and _shift(prev, img) == 0:
+            break  # the end of the log
+        prev = img
+        scan_scroll(g, -6, top, bottom)
+        ctl.sleep(0.4)
+    return False
+
+
+def view(g, key):
+    """`key`'s objectives as the open Quests menu shows them now (one read, no scrolling), or None when the menu
+    isn't open or its quest isn't in view."""
+    if g.open_tab() != V.MENU_TABS.index("Quests"):
+        return None
+    img = g.shot(*_panel(g))
+    lines = [(t, _kind(img, y + h // 2)) for t, (x, y, w, h) in ocr.read(img, scale=1.5, paddle=True)]
+    return parse(lines, all_givers=True).get(key) or None
+
+
+def wants(ctl, o, field):
+    """Objective `o` is gathered for in `field` (by its field, or its pollen colour's field)."""
+    return o.get("field") == field or (
+        "colour" in o and ctl.cfg(f"quests.colourField.{o['colour']}", COLOUR_FIELD[o["colour"]]) == field)
+
+
 def enabled(ctl):
     return [k for k in GIVERS if ctl.cfg(f"quests.{k}.enabled", False)]
 
@@ -311,10 +363,11 @@ def gather_field(g, ctl):
         for o in state(g, ctl).get(k, []):
             if o["done"]:
                 continue
-            if "field" in o:
-                return o["field"]
-            if "colour" in o:
-                return ctl.cfg(f"quests.colourField.{o['colour']}", COLOUR_FIELD[o["colour"]])
+            f = o.get("field") or ("colour" in o and ctl.cfg(f"quests.colourField.{o['colour']}",
+                                                            COLOUR_FIELD[o["colour"]]))
+            if f:
+                g.quest_watch = (k, f)  # gather() shows this quest in the Quests menu and watches it
+                return f
     return None
 
 
