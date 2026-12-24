@@ -236,6 +236,12 @@ def click(hold=0.08):
     mouse_button(False)
 
 
+def keep_awake(on):
+    """While on, Windows doesn't turn the screen off or go to sleep by itself. Belongs to the thread that calls it and
+    ends with Hive Mind; no power setting is changed."""
+    ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | (3 if on else 0))
+
+
 def release_all():
     """Let go of everything; returns what was held so it can be pressed again after a pause."""
     was = set(held)

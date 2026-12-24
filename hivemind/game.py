@@ -48,7 +48,8 @@ HOME_WALL = HOME
 EDGE_ANCHOR = {"Pine Tree": {"wall": "a", "edge": "s", "up": 12, "in": 9, "box": (-8, 7, -15, 12)}}
 # Zephyr's spot across the field (0 = the wall, 1 = the far edge), held by field_align from the field model's
 # picture each loop; the full wall re-align (edge_anchor) only every REALIGN_EVERY loops, for the up-down drift
-ALIGN_FRAC, REALIGN_EVERY = 0.6, 4
+# (0.6 until 2026-12-23: in 1,400 saved frames every way out was over the far edge or the bottom, never the wall's side)
+ALIGN_FRAC, REALIGN_EVERY = 0.54, 4
 # Zephyr: Duped's look-down view (PgUp x2, turns 0, shift-lock on), as fractions of the window: your feet on screen
 # (1920x1009: the character is the one thing that never moves on screen, x ~938, hat 477 to feet 577, from 250
 # gather frames) and about how many pixels one tile is near you (42-47 px; research/frames/measure_tiles_t2).
@@ -550,6 +551,12 @@ class Game:
             win.tap(key)
             self.ctl.sleep(0.05 + self.keydelay())
 
+    def hotbar(self, where, field=None):
+        """Boosts > Hotbar: use what's due "Gathering", "At hive"... (the macro's own runs only, see Macro.hotbar)."""
+        use = getattr(self.ctl, "hotbar", None)
+        if use:
+            use(where, field)
+
     def _buffs(self):
         """(Haste stacks, Bear Morph name or None), re-read from the buff icons at most 4 times a second."""
         now = time.time()
@@ -751,6 +758,29 @@ class Game:
         """Pixels of the sprinkler's green lamp."""
         r, g, b = (img[..., i].astype(np.int16) for i in range(3))
         return int(((g > 170) & (r < 120) & (b < 150) & (g - b > 70) & (g - r > 100)).sum())
+
+    def _edges_near(self, lab, tiles):
+        """The keys that would walk you out of the field within `tiles`, from the field model's picture: the first
+        "outside" to your left and right and below and above your feet. A tree in between hides the edge: not said."""
+        ph, pw = lab.shape
+        fx, fy, n = int(PLAYER_SPOT[0] * pw), int(PLAYER_SPOT[1] * ph) + 2, max(2, int(tiles * TILE_PX * ph))
+        row, col = lab[fy - 1:fy + 2, max(0, fx - n):fx + n + 1], lab[max(0, fy - n):fy + n + 1, fx - 1:fx + 2]
+        mx, my, out = min(n, fx), min(n, fy), set()
+        for key, line in (("d", row[:, mx:]), ("a", row[:, mx::-1]), ("s", col[my:].T), ("w", col[my::-1].T)):
+            if (line[:, 0] != 1).all():
+                continue  # you're not on the field (or behind a tree): off_field's business
+            for px in line.T:
+                if (px == 2).any():
+                    break
+                if (px == 0).all():
+                    out.add(key)
+                    break
+        return out
+
+    def _at_edge(self, keys):
+        """While gathering: is the leg you're walking (its keys) about to leave the field? (the looker's last picture)"""
+        seen = getattr(self, "_edges", None)
+        return bool(seen) and time.time() - seen[0] < 0.35 and bool(seen[1] & set(keys or ()))
 
     def off_field(self, confirm=True, lawn=False):
         """Off the field? The ground just below the character, in the look-down view (see grass() below). Checked on
@@ -1755,6 +1785,10 @@ class Game:
                 if convert and self.prompt() in ("blue", "red") and not self.in_shop() and self.backpack():
                     self.convert()
                 return True
+            from . import memorymatch
+            if cols := memorymatch.is_open(self):
+                self.ctl.log("A Memory Match board was still open; finishing it", "warn")
+                memorymatch.play(self, self.ctl, cols)
         raise ResetFailed("Not on the hive pad after 5 resets")
 
     def respawn(self, wait=0):
@@ -2042,6 +2076,7 @@ class Game:
         t0, zeros = time.time(), 0
         while time.time() - t0 < 300:
             self.ctl.sleep(0.5)
+            self.hotbar("At hive")
             zeros = zeros + 1 if self.backpack() == 0 else 0
             if zeros >= 2:  # empty on two checks in a row (was 3 checks 1s apart)
                 break
@@ -2065,6 +2100,7 @@ class Game:
                 quiet += 1
                 if quiet >= 3:
                     break
+            self.hotbar("At hive")
             self.ctl.sleep(1)
         secs = int(time.time() - t0)
         self.ctl.log(f"Balloon emptied in {secs}s", "ok")
@@ -2224,7 +2260,8 @@ class Game:
         move = (l + frac * (r - l) - fx) / (TILE_PX * ph)  # label pixels -> tiles (TILE_PX is a share of the height)
         if abs(move) < 0.7:
             return 0.0
-        move = max(-4.0, min(4.0, move))
+        most = 8.0 if 22 <= (r - l) / (TILE_PX * ph) <= 28 else 4.0  # the whole field seen: trust it (4 fell short each trip)
+        move = max(-most, min(most, move))
         self.walk(abs(move), ["d" if move > 0 else "a"])
         self.ctl.log(f"Field re-align: {move:+.1f} tiles across (field {(r - l) / (TILE_PX * ph):.0f} wide here)", "info")
         return move
@@ -2351,6 +2388,7 @@ class Game:
         self.ctl.log(f"Gather speed {self.speed():.1f} (setting {self.ctl.cfg('settings.moveSpeed', 28)}, "
                      f"Haste x{self.haste()}, bear {self.bear() or 'none'}, "
                      f"other {', '.join(sorted(self.other_speed_buffs())) or 'none'})", "info")
+        self.hotbar("Gather start", field)
         t0 = self.clock()
         stall = float(self.ctl.cfg("settings.lostCheckSecs", 60) or 0)
         best, last_gain, last_text, last_check = -1, self.clock(), None, 0.0  # (a pause isn't "no pollen")
@@ -2371,7 +2409,8 @@ class Game:
         capturing = self._start_capture()
         seen, looking = [0.0], threading.Event()
         fm = self.field_model() if top_down else None
-        self._field = None
+        self._field = self._edges = self._leg_keys = None
+        edge_stop = bool(fm and anchored)
         if chase or fm or bchase:
             # Looks WHILE you walk: for tokens (so the pattern only stops when there is one to chase; looking
             # between legs made it stall at every turn, owner 2026-12-10) and with the field model, so the off-field
@@ -2391,6 +2430,8 @@ class Game:
                             t, lab = time.time(), fm(img)
                             if looking.is_set():  # (a look still going when the gather ended left its picture behind)
                                 self._field = (t, lab)
+                                if edge_stop:  # as far ahead as you get before the next picture, and a bit
+                                    self._edges = (t, self._edges_near(lab, 0.8 + self.speed() / 4 * 0.15))
                         if det and any(n == "Smiley" or n.startswith("Duped") for _, n, _ in det(img, CHASE_CONF)):
                             seen[0] = time.time()
                         if bdet:
@@ -2403,7 +2444,8 @@ class Game:
                         time.sleep(0.5)
             threading.Thread(target=looker, daemon=True).start()
         # a pattern leg stops as soon as the looker sees a token it may chase (not during a chase: its own walks)
-        self._leg_stop = lambda: (pos is not None and not getattr(self, "_chasing", False) and (
+        # ... or as it's about to walk out of the field (2026-12-23: that was twice a trip)
+        self._leg_stop = lambda: self._at_edge(self._leg_keys) or (pos is not None and not getattr(self, "_chasing", False) and (
             chase and time.time() - seen[0] < 0.4 and time.time() > quiet
             or bchase and time.time() - seen_b[0] < 0.4 and time.time() > bquiet))
         pos, strayed = None, False  # strayed: it was really off the field, so the next loop re-aligns on its edges
@@ -2432,6 +2474,8 @@ class Game:
                         pos = None  # the chaser's field box needs a known start
                     elif not aligned and fm:
                         self.field_align(ALIGN_FRAC)  # after the wall re-align: over to the spot across the field
+                    elif fm and (d := self._edge_below(fm)) is not None and EDGE_ANCHOR[field]["up"] - d > 2.5:
+                        self.walk(EDGE_ANCHOR[field]["up"] - d, [OPPOSITE[EDGE_ANCHOR[field]["edge"]]])  # drifted down
                 loops += 1
                 strayed = False
                 if self.clock() - t0 >= max_min * 60:
@@ -2456,8 +2500,10 @@ class Game:
                             left -= 1.0
                             self.bag_sample()
                     while op[0] == "walk":
+                        self._leg_keys = op[2]
                         done.append(("walk", self.walk(left, op[2], interruptible=True) or 0, op[2]))
-                        left -= done[-1][1]
+                        self._leg_keys = None
+                        left = 0 if self._at_edge(op[2]) else left - done[-1][1]
                         if self._bag_full:
                             break
                         if fm and anchored and self.off_field():
@@ -2515,6 +2561,7 @@ class Game:
                         continue  # keep moving: the checks below cost screenshots, so run them every 5 s at most
                     last_check = now
                     self.close_menus(keep=keep)
+                    self.hotbar("Gathering", field)
                     # Lost check: in a field the pollen fill rises or the pollen number keeps changing.
                     # Neither for `stall` seconds = not gathering, so not in the field.
                     px = self.pollen_px()
@@ -2546,7 +2593,7 @@ class Game:
             if qev:  # first: a stop ends this block at its first sleep, and the watch then ran on into later gathers
                 qev.set()
             self._bag_watch = None  # stop sampling: walks outside gathering never stop for the bag
-            self._leg_stop = None
+            self._leg_stop = self._edges = None
             looking.clear()
             self._field = None  # no model looks after gathering: off_field() goes back to the colour check
             looking.clear()

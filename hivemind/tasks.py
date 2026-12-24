@@ -65,6 +65,7 @@ def _snowmachine(slot):
 
 _FIRE = "cannon\ndown e\nwait 0.1\nup e"
 _BLUE_BOOST_END = "jump 0.1\nw 6 w\nw 5 d\nw 9 d s\nw 4 d\nw 2 a\nw 21 s\nw 3.4 w a\nw 16 a"  # inside Blue HQ
+_MEGA_END = "w 1 s\nwait 0.2\nw 25 d\nwait 0.2\nrot r 2\nwait 0.2\nw 15 w\nw 1 w d\nw 7 w\nw 4 s\nw 3 a\nwait 1"  # in the badge shop
 _RAMP_JUMP ="ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30"  # up onto the ramp ledge
 
 # name: (label, cooldown s, words the E prompt should contain, path or path(route_slot))
@@ -129,6 +130,23 @@ COLLECT = {
                 "wait 0.1\nup space\nwait 0.8\nup w\nrot l 2\nw 63 w\nrot r 2\nw 45 w\nrot l 2\nw 27 w\njump 0.1\n"
                 "w 3 w\nw 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w"),
     "snowmachine": ("Snow Machine", 7200, ("snow", "machine"), _snowmachine),
+    # Memory Match (off unless chosen: it costs honey). Cooldowns from bssmeta.org.
+    "normalmm": ("Memory Match", 7200, ("memory match",),
+                 "ramp\nw 69 s a\nrot r 4\nw 30 w\nw 20 w d\nrot r 2\nw 43.5 w\nw 16 d\ndown w\nwait 0.2\ndown space\n"
+                 "wait 0.1\nup space\nwait 0.8\nup w\nrot l 2\nw 29.25 w\nw 15 w a\nw 8 a\nw 15 w a\nw 3.5 d\n"
+                 "w 11 s\nrot l 2\nwait 1"),
+    "megamm": ("Mega Memory Match", 14400, ("memory match",),
+               "ramp\nw 67.5 s a\nrot r 4\nw 31 w\nw 7.8 a\nw 10 s\nw 5 d\nw 1.5 w\nw 60 a\nw 3.75 d\nw 38 w\n"
+               "rot l 4\nw 14 d\nw 15 w a\n" + _MEGA_END),
+    "extrememm": ("Extreme Memory Match", 28800, ("memory match",),
+                  _RAMP_JUMP + "\nup d\ndown space\nwait 0.3\nup space\nw 4 d\nw 5 w\nw 3 d\ndown space\nwait 0.3\n"
+                  "up space\nw 6 w\nw 2 a w\nw 8 w\ndown w d\ngo 11\ndown space\nup d\nwait 0.2\nup space\nwait 1.1\n"
+                  "down space\nwait 0.2\nup space\ngo 18\ndown space\nwait 0.2\nup space\ngo 26\nup w\ndown d\n"
+                  "down space\nwait 0.2\nup space\ngo 15\nup d\nw 2 w\nwait 1"),
+    "wintermm": ("Winter Memory Match", 14400, ("memory match",),  # Beesmas
+                 "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 2.25 s a\nw 36 a\nrot l 2\n"
+                 "down w\ndown space\nwait 0.3\nup space\nwait 0.5\nrot r 2\nwait 1\ndown space\nwait 0.3\nup space\n"
+                 "go 6\nup w\nw 6 d\nw 42 w\ndown a\ngo 7\njump 0.1\ngo 7\njump 0.1\ngo 10\nup a\nw 3.75 d\nw 6 s"),
     # Field boosters (Natro gtb- paths, 45 min cooldown each; free). Walking versions here, cannon below.
     "blueboost": ("Blue Field Booster", 2700, ("booster",),
                   "ramp\nw 88.875 s a\nw 27 a\nwait 0.05\nrot l 2\nw 50 w\n" + _BLUE_BOOST_END),
@@ -172,6 +190,11 @@ COLLECT_CANNON = {
                "w 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w",
     "snowmachine": "cannon\nrot l 2\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 1.25\nglide\nwait 2.2\n"
                    "down d\nwait 2.65\ntap space\nup w d\nrot l 4\nwait 1.5",
+    "normalmm": _FIRE + "\nwait 2.5\nw 30 w\nw 2 s\nw 22 a\nw 12 d\nw 3 a\nw 5 w\nrot r 2\nwait 1",
+    "megamm": _FIRE + "\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\ntap space\nup d\nwait 0.6\n"
+              "w 10 w a\nw 10 a w\n" + _MEGA_END,
+    "wintermm": _FIRE + "\ndown d s\nwait 1.15\nglide\nwait 4.05\nup s\nwait 1\nup d\nwait 2.2\nrot r 4\nw 14 a\nw 4 w a\n"
+                "jump 0.5\ndown a\ngo 8.5\nup a",
     "blueboost": _FIRE + "\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\nrot l 2\nw 4 s a\n"
                  "w 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w\n" + _BLUE_BOOST_END,
     "mountainboost": _FIRE + "\nwait 3\nw 40.5 d",
@@ -219,8 +242,8 @@ def _gumdrop_in(g, ctl):
     g.walk(6, ["w"])
     ctl.sleep(0.5)
     return True
-# GUI setting key for each (Collect tab). All are free machines; paid ones (Blender, Sticker Printer,
-# Memory Match) aren't in this list at all.
+# GUI setting key for each (Collect tab). All are free machines, but for Memory Match (honey); the Blender and Sticker
+# Printer aren't in this list at all.
 COLLECT_KEY = {"clock": "collect.wealthClock", "honeydis": "collect.honeyDispenser", "treatdis": "collect.treat",
                "blueberrydis": "collect.blueberry", "strawberrydis": "collect.strawberry",
                "coconutdis": "collect.coconut", "royaljellydis": "collect.royalJelly", "gluedis": "collect.glue",
@@ -228,7 +251,9 @@ COLLECT_KEY = {"clock": "collect.wealthClock", "honeydis": "collect.honeyDispens
                "stockings": "collect.beesmas.stockings", "feast": "collect.beesmas.feast",
                "gingerbread": "collect.beesmas.gingerbread", "candles": "collect.beesmas.candles",
                "lidart": "collect.beesmas.lidArt", "samovar": "collect.beesmas.samovar",
-               "snowmachine": "collect.beesmas.snowMachine", "blueboost": "boost.fieldBoosters.blue",
+               "snowmachine": "collect.beesmas.snowMachine", "normalmm": "collect.matchNormal",
+               "megamm": "collect.matchMega", "extrememm": "collect.matchExtreme",
+               "wintermm": "collect.matchWinter", "blueboost": "boost.fieldBoosters.blue",
                "redboost": "boost.fieldBoosters.red", "mountainboost": "boost.fieldBoosters.mountain"}
 
 
@@ -237,6 +262,10 @@ BOOST_SECS = 900
 BOOST_FIELDS = {"blueboost": ("Pine Tree", "Bamboo", "Blue Flower", "Stump"),
                 "redboost": ("Rose", "Strawberry", "Mushroom", "Pepper"),
                 "mountainboost": ("Cactus", "Pumpkin", "Pineapple", "Spider", "Clover", "Dandelion", "Sunflower")}
+
+
+MATCH_COLS = {"normalmm": 4, "megamm": 4, "extrememm": 5, "wintermm": 5}  # Memory Match boards
+ONLY_IF_CHOSEN = {*BOOST_FIELDS, *MATCH_COLS}  # off for anyone without the setting
 
 
 def boosted_now(g):
@@ -296,8 +325,11 @@ def time_left(text):
 
 
 def prompt_ok(text, words):
-    """Press E only if the prompt names what we came for and costs nothing."""
+    """Press E only if the prompt names what we came for and costs nothing. Memory Match ("Spend 25,000 Honey to Play
+    Memory Match") is paid in honey, and off unless it's switched on."""
     t = (text or "").lower()
+    if words == ("memory match",) and "honey" in t:
+        t = t.replace("spend", "")
     if not t or any(p in t for p in PAID_WORDS):
         return False
     return any(ocr.similar(t, w) or w in t for w in words)
@@ -370,6 +402,8 @@ def collect(g, ctl, name):
             return False
         if prompt_ok(text, words):
             before = boosted_now(g) if name in BOOST_FIELDS else []
+            if name in MATCH_COLS:
+                return _match(g, ctl, name)
             g.tap("e")
             ctl.sleep(0.8)
             mark(name)
@@ -387,6 +421,21 @@ def collect(g, ctl, name):
     return False
 
 
+def _match(g, ctl, name):
+    """Standing at a Memory Match's prompt: pay and play."""
+    from . import memorymatch as M
+    label, cols = COLLECT[name][0], MATCH_COLS[name]
+    g.shift_lock(False)
+    before = M._looks(g, M.spots(g.w, g.h, cols))
+    g.tap("e")
+    mark(name)
+    mark(f"{name}_misses", 0)
+    ctl.status(f"Playing {label}")
+    pairs = M.play(g, ctl, cols, before)
+    ctl.log(f"{label}: the board didn't open" if pairs is None else f"{label}: {pairs} pairs", "warn" if pairs is None else "ok")
+    return pairs is not None
+
+
 def collect_due(g, ctl):
     one_at_a_time = ctl.cfg("boost.waitForBoost", False)
     names = list(COLLECT)
@@ -394,7 +443,7 @@ def collect_due(g, ctl):
         names.sort(key=lambda n: last(n) if n in BOOST_FIELDS else 0)
     for name in names:
         label, cooldown, _, _ = COLLECT[name]
-        if not ctl.cfg(COLLECT_KEY[name], name not in BOOST_FIELDS):  # field boosters off unless chosen
+        if not ctl.cfg(COLLECT_KEY[name], name not in ONLY_IF_CHOSEN):
             continue
         if due(name, cooldown):
             # the timer, and the icon for a boost it doesn't know of (pressed by hand, or made longer with Glitter)
@@ -463,6 +512,7 @@ def fight(g, ctl, seconds, dodge=None):
             ctl.sleep(0.25)
             if V.health_bars(g.shot(0, 0, g.w, g.h)):
                 seen, clear_since = True, time.time()
+                g.hotbar("Attacking")
             elif time.time() - clear_since > (2 if seen else 4):
                 break
             if dodge and seen and time.time() >= next_leg:
@@ -601,6 +651,7 @@ def king_beetle(g, ctl):
         if back is None:  # Natro: turn a little and wait up to 5 min for the kill message
             g.tap(",")
             for _ in range(300):
+                g.hotbar("Attacking")
                 if _feed_count(g, "king") > base:
                     g.tap(".")
                     back = "w 15.75 w a\nw 11.25 a"
@@ -659,6 +710,7 @@ def tunnel_bear(g, ctl):
             if _feed_count(g, "tunnel") > base:
                 dead = True
                 break
+            g.hotbar("Attacking")
             ctl.sleep(1)
         g.run_path("tap pgdn\ntap pgdn\ntap pgdn")
         if not dead:
@@ -699,6 +751,7 @@ def coconut_crab(g, ctl, limit=900):
         while not dead:
             if time.time() - checked[0] >= 1:
                 checked[0] = time.time()
+                g.hotbar("Attacking")
                 dead = _feed_count(g, "crab") > base
             left = start + t - time.time()
             if left <= 0:
@@ -739,6 +792,241 @@ def coconut_crab(g, ctl, limit=900):
     return True
 
 
+def mondo_due(ctl):
+    """Mondo Chick lands in the Mountain Top Field at the start of every hour (UTC, wiki) and is gone 15 minutes later: go
+    in the first 12, once an hour, with the bees for that zone."""
+    return (bool(ctl.cfg("kill.enabled", True)) and bool(ctl.cfg("kill.bosses.mondo", False)) and time.gmtime().tm_min < 12
+            and due("mondo", 1800) and int(ctl.cfg("settings.beeCount", 0) or 0) >= 25)
+
+
+def mondo_chick(g, ctl):
+    """Natro's Mondo ("Kill"): its planter spot in Mountain Top, 14 tiles right, wait for a health bar, stay until it's
+    beaten or its time is up, then loot. It loses health by itself, so any hive gets something out of being there."""
+    from . import vision as V, win
+    mark("mondo")  # first: a trip that goes wrong isn't tried again until the next hour
+    bars = lambda: V.health_bars(g.shot(0, 0, g.w, g.h))
+    for go in range(4):
+        ctl.status("Mondo Chick")
+        g.reset(convert=not go)
+        g.goto_planter("Mountain Top")
+        # Two turns: the whole field in view. After Natro's one the Mondo stood left of the screen and counted as gone
+        # with 10 minutes to go (2026-12-24)
+        g.run_path("w 14 d\nrot l 2")
+        if not any(bars() or ctl.sleep(0.25) for _ in range(20)):
+            ctl.log("Mondo Chick is gone" if go else "Mondo Chick isn't there", "info")
+            return False
+        ctl.status("Fighting Mondo Chick")
+        said, base, quiet, died = False, _feed_count(g, "mondo"), 0, False
+        win.mouse_move(g.x + 350, g.y + g.offset() + 100)
+        win.mouse_button(True)
+        try:
+            # No health bar in sight: it's off screen, beaten or gone. Natro waits 15 s, but close by its bar is above the
+            # screen for longer (it was left with 55,000 HP that way, 2026-12-24). Beating it shows at once in the feed.
+            while time.gmtime().tm_min < 16 and quiet < (3 if said else 60) and not died:
+                ctl.sleep(1)
+                g.hotbar("Attacking")
+                now = _feed_count(g, "mondo")
+                said, base = said or now > base, now  # (older messages fade away meanwhile)
+                quiet = 0 if bars() else quiet + 1
+                died = quiet > 2 and g.on_pad()
+        finally:
+            win.mouse_button(False)
+        if not died:
+            break
+        ctl.log("Died at Mondo Chick; going back", "warn")
+        if time.gmtime().tm_min >= 14:
+            return False
+    else:
+        return False
+    if time.gmtime().tm_min >= 15 and not said:
+        ctl.log("Mondo Chick left", "info")
+        return False
+    ctl.log("Defeated Mondo Chick", "ok")
+    ctl.status("Looting Mondo Chick")
+    # Natro goes back over the same half; on to the left covers the whole field in the same time
+    loot(g, ctl, "w 7.5 w d\nw 7.5 d\n" + _snake(16, 9, "a"))
+    return True
+
+
+# Rogue Vicious Bee (Natro's nm_ViciousBee): field: (bees for its zone, times over the search lanes, lane length, lane
+# gap, first right, first forward), in tiles from where the way to the field ends
+VICIOUS = {"Pepper": (35, 1, 20, 7, 10, 7), "Mountain Top": (25, 2, 17, 5.5, 8.5, 10.5), "Rose": (15, 2, 13, 6, 6.5, 12),
+           "Cactus": (15, 1, 26, 5.5, 13, 3.7), "Spider": (5, 2, 21, 5.7, 10.5, 9.5), "Clover": (0, 2, 22, 5.7, 11, 10)}
+
+
+def lawn_green(img):
+    """How bright the lawn on screen is (its median green: about 140 by day, 64 at night), or None with too little lawn in
+    sight. Checked on 2,500 saved Pine Tree frames: nights came out as solid 2.5 minute stretches about every 20 minutes.
+    Tree leaves are more bluish (blue 0.6 of the green, lawn 0.25): in daylight they'd pass for a dark lawn."""
+    import numpy as np
+    a = img[img.shape[0] // 8::4, ::4, :3].astype(int)
+    r, gr, b = a[..., 0], a[..., 1], a[..., 2]
+    lawn = (gr > 1.25 * r) & (b < 0.5 * gr) & (gr > 30)
+    return float(np.median(gr[lawn])) if lawn.sum() > 400 else None
+
+
+def vicious_fields(ctl):
+    bees = int(ctl.cfg("settings.beeCount", 0) or 0)
+    return [f for f, v in VICIOUS.items() if ctl.cfg(f"kill.vicious.fields.{f.replace(' ', '')}", True) and bees >= v[0]]
+
+
+def vicious_due(g, ctl):
+    """Night, and not hunted yet this night."""
+    if not (ctl.cfg("kill.enabled", True) and ctl.cfg("kill.vicious.hunt", False) and due("vicious", 600)
+            and vicious_fields(ctl)):
+        return False
+    for _ in range(4):  # something dark in front can pass for night for a moment
+        v = lawn_green(g.shot(0, 0, g.w, g.h))
+        if v is None or v > 78:  # (Strawberry's lawn is only 94 by day)
+            return False
+        ctl.sleep(0.7)
+    return True
+
+
+def _news_lines(img):
+    """[(top, bottom, left, right, "red" or "gold")] of the lines the game writes in red or black on gold in a picture of
+    the chat, top to bottom."""
+    import numpy as np
+    a = img[..., :3].astype(int)
+    r, gr, b = a[..., 0], a[..., 1], a[..., 2]
+    out = []
+    for name, m, least, gap in (("red", r - np.maximum(gr, b) > 110, 12, 3),
+                                ("gold", (r > 80) & (gr > 0.65 * r) & (gr < 1.1 * r) & (b < 0.55 * r), 18, 6)):
+        on, y = m.sum(1) > least, 0
+        while y < len(on):
+            end = y
+            while end < len(on) and on[end:end + gap].any():
+                end += 1
+            if 6 <= end - y <= 22:
+                xs = np.nonzero(m[y:end].any(0))[0]
+                out.append((y, end, int(xs[0]), int(xs[-1]), name))
+            y = end + 1
+    return sorted(out)
+
+
+def _chat_vicious(g):
+    """What the newest line about it in the chat says: ("at", field) for "[Vicious Bee is attacking <name> in the Cactus
+    Field!]" in red (field None: not readable), ("over", "left") for "[Vicious Bee left...]" in red, ("over", "defeated")
+    for "[Vicious Bee has been defeated!]" in black on gold, or None. The text is 7 px tall: its red channel, 3x as big,
+    was read right in 24 of 26 tries (2026-12-23)."""
+    import re
+    from difflib import SequenceMatcher
+    import numpy as np
+    from PIL import Image
+    top = 90
+    img = g.shot(g.w - 500, top, 390, int(g.h * 0.38) - top)  # (right of it is the red ? button)
+    like = lambda words, w, r: any(SequenceMatcher(None, x, w).ratio() >= r for x in words)
+    # chat lines start 24 px in; only the newest red one counts, and gold ones after it
+    for y0, y1, x0, x1, colour in reversed([r for r in _news_lines(img) if 12 <= r[2] <= 40]):
+        if colour == "gold":
+            # Black on gold can't be read, but this one is 208 px long with a red party popper at both ends (a sprout's
+            # has a green sprout: 0 red pixels there against 28 or more)
+            ends = [img[y0:y1, a:a + 34, :3].astype(int) for a in (x0, max(0, x1 - 33))]
+            if y1 - y0 >= 14 and 195 <= x1 - x0 <= 215 and all(
+                    ((e[..., 0] > 150) & (e[..., 1] < 95) & (e[..., 2] < 130)).sum() >= 20 for e in ends):
+                return "over", "defeated"
+            continue
+        c = Image.fromarray(np.repeat(img[max(0, y0 - 5):y1 + 5, :, :1], 3, 2).astype(np.uint8))
+        big = Image.new("RGB", (c.width * 3 + 40, c.height * 3 + 40), tuple(int(v) for v in np.median(np.asarray(c), (0, 1))))
+        big.paste(c.resize((c.width * 3, c.height * 3), Image.BICUBIC), (20, 20))
+        words = re.findall(r"[a-z]+", " ".join(t for t, _ in ocr.read(np.asarray(big), scale=1)).lower())
+        if x1 - x0 > 200:  # "[Vicious Bee left...]" is 97 px long, the other one 345
+            if like(words, "attacking", 0.6) or like(words, "vicious", 0.6):
+                at = max(((SequenceMatcher(None, w, f.split()[0].lower()).ratio(), f) for f in VICIOUS for w in words), default=(0, None))
+                return "at", at[1] if at[0] >= 0.7 else None
+            return None
+        else:
+            return ("over", "left") if like(words, "vicious", 0.6) or like(words, "left", 0.7) else None
+    return None
+
+
+def vicious_hunt(g, ctl):
+    """Walk Natro's search lanes in every ticked field until the chat says where a Vicious Bee attacks (you, or anyone
+    else), then fight it there until the chat says it's over. Its thorn has to be touched, so the lanes cover the field.
+    Returns True if it was beaten."""
+    import threading
+    from . import textcap, win
+    mark("vicious")
+    fields, t0 = vicious_fields(ctl), time.time()
+    if not fields:
+        return False
+    news = {"now": None, "left": False}
+    done = threading.Event()
+
+    def watch():
+        before = None
+        while not done.wait(0.4):
+            try:
+                now = _chat_vicious(g) if g.chat_open() else None
+            except Exception:
+                continue
+            if now and before and now[0] == before[0]:  # twice the same; a line that scrolled away changes nothing
+                if now[1] or not news["now"] or news["now"][0] != now[0]:
+                    news["now"] = now
+                news["left"] = now[0] == "over" and (news["left"] or now[1] == "left")
+            before = now
+
+    there = lambda: bool(news["now"]) and news["now"][0] == "at"
+
+    def go(field):
+        g.reset(convert=False)  # night is only 2.5 minutes
+        ctl.status(f"Vicious Bee: to {field}")
+        g.goto_field(field)
+        textcap.chat_on(g, ctl)
+        win.mouse_move(g.x + 350, g.y + g.offset() + 100)
+        win.mouse_button(True)
+
+    threading.Thread(target=watch, daemon=True).start()
+    old, g._leg_stop = getattr(g, "_leg_stop", None), there
+    try:
+        for field in fields:
+            if time.time() - t0 > 300:
+                ctl.log("Vicious Bee: 5 minutes are up", "info")
+                break
+            go(field)
+            ctl.status(f"Looking for a Vicious Bee in {field}")
+            _, reps, across, down, right, up = VICIOUS[field]
+            for n, k in [(right, "d"), (up, "w")] + [(across, "a"), (down, "s"), (across, "d"), (down, "s")] * reps + [(across, "a")]:
+                if there():
+                    break
+                g.walk(n, [k], interruptible=True)
+            else:
+                ctl.sleep(2)  # touched at the very end: the message takes a moment
+            if there():
+                at = news["now"][1] or field
+                if at not in fields:
+                    ctl.log(f"A Vicious Bee is in {at}, which isn't ticked", "info")
+                    return False
+                ctl.log(f"Vicious Bee in {at}", "ok")
+                if at != field:
+                    go(at)
+                ctl.status(f"Fighting the Vicious Bee in {at}")
+                g._leg_stop, t1 = (lambda: not there()), time.time()
+                while time.time() - t1 < 300 and there():
+                    for k in "wdsa":  # Natro's square, a second at each corner
+                        g.walk(4, [k])
+                        g.hotbar("Attacking")
+                        ctl.sleep(1)
+                        if not there():
+                            break
+                    if there() and g.on_pad():  # died: back for the rest of it
+                        go(at)
+                over = not there()
+                ctl.sleep(2)  # a few more looks at what it says
+                won = over and not news["left"]
+                ctl.log("Defeated the Vicious Bee" if won else "The Vicious Bee left" if over
+                        else "Vicious Bee: 5 minutes of fighting are up", "ok" if won else "info")
+                return won
+            win.mouse_button(False)
+        else:
+            ctl.log("No Vicious Bee in the ticked fields", "info")
+        return False
+    finally:  # (the chat is closed by the next reset)
+        done.set()
+        g._leg_stop = old
+        win.mouse_button(False)
+
+
 def bosses_due(g, ctl):
     for boss, fn in (("tunnelBear", tunnel_bear), ("kingBeetle", king_beetle),
                      ("coconutCrab", coconut_crab)):  # Natro's order
@@ -753,9 +1041,11 @@ def upcoming(ctl):
     now, t, out = time.time(), _load(), []
     wait = boost_left() if ctl.cfg("boost.waitForBoost", False) else 0
     for name, (label, cooldown, _, _) in COLLECT.items():
-        if ctl.cfg(COLLECT_KEY[name], name not in BOOST_FIELDS):
+        if ctl.cfg(COLLECT_KEY[name], name not in ONLY_IF_CHOSEN):
             out.append({"name": label, "type": "collect",
                         "eta": max(0, t.get(name, 0) + cooldown - now, wait if name in BOOST_FIELDS else 0)})
+    if ctl.cfg("kill.bosses.mondo", False):
+        out.append({"name": "Mondo Chick", "type": "kill", "eta": 0 if mondo_due(ctl) else 3600 - now % 3600})
     for m in BUGS:
         if ctl.cfg(f"kill.bugs.{m}", True):
             out.append({"name": f"Bug run: {m.title()}", "type": "kill",
@@ -774,15 +1064,18 @@ def run_due(g, ctl):
             bosses_due(g, ctl)
 
     steps = {"Planters": lambda: planters.run_due(g, ctl), "Quests": lambda: quests.run_due(g, ctl),
+             "Mondo": lambda: mondo_due(ctl) and mondo_chick(g, ctl),
              "Bug run": kill, "Collect": lambda: ctl.cfg("collect.enabled", True) and collect_due(g, ctl)}
     order = [k for k in (ctl.cfg("settings.priority") or []) if k in steps]
-    order += [k for k in ("Collect", "Quests", "Bug run", "Planters") if k not in order]
+    order += [k for k in ("Mondo", "Collect", "Quests", "Bug run", "Planters") if k not in order]
     if "Quests" in order and "Bug run" in order and order.index("Quests") > order.index("Bug run"):
         order.remove("Quests")  # quests first: they can make mobs due for the bug run
         order.insert(order.index("Bug run"), "Quests")
     if planters.needs_work(ctl):
         order.remove("Planters")
         order.insert(0, "Planters")
+    if vicious_due(g, ctl):  # before anything else: night is short
+        vicious_hunt(g, ctl)
     for k in order:
         steps[k]()
     if ctl.cfg("rbc.auto", False) and due("rbc", float(ctl.cfg("rbc.everyHours", 22) or 22) * 3600):

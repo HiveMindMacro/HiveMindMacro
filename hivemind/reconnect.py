@@ -10,7 +10,7 @@ import time
 
 import numpy as np
 
-from . import ocr, win
+from . import ocr, tasks, win
 from .game import SLOT_GAP, Stop
 
 PLACE_ID = 1537690962  # Bee Swarm Simulator
@@ -89,7 +89,7 @@ def play_button(img):
 def browser_play(ctl, url):
     """Open the game's web page in the browser and click its Play button (owner, 2026-12-18): the website starts
     Roblox with your login, where a bare roblox:// link opened a signed-out player. True once clicked."""
-    from PIL import ImageGrab
+    from PIL import Image, ImageGrab
     os.startfile(url)
     vx, vy = win.user32.GetSystemMetrics(76), win.user32.GetSystemMetrics(77)  # the virtual screen's corner
     for _ in range(20):
@@ -106,6 +106,12 @@ def browser_play(ctl, url):
             ctl.sleep(0.3)
             win.click()
             return True
+    try:  # what was there instead (only this window, only on this PC): it failed for 20 minutes once (2026-12-18)
+        from .scan import SETTINGS
+        Image.fromarray(img[y0:max(y0, r.bottom - vy), x0:max(x0, r.right - vx)]).save(SETTINGS / "no_play_button.jpg")
+        ctl.log("Didn't find the Play button; what was on screen is in settings/no_play_button.jpg", "info")
+    except Exception:
+        pass
     return False
 
 
@@ -313,6 +319,7 @@ def rejoin(g, ctl, attempts=5, public=False):
                 ctl.sleep(3)  # let the character finish spawning
                 win.user32.ShowWindow(win.find_roblox(), 3)  # still maximized once loaded (Roblox can resize itself)
                 win.activate(win.find_roblox())
+                tasks.mark("rejoin")  # (Daily rejoin counts from here)
                 ctl.log(f"Rejoined after {attempt} {'try' if attempt == 1 else 'tries'}", "ok")
                 return True
             if not win.find_roblox():

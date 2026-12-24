@@ -877,6 +877,10 @@ class _Ctl:
             return 30  # a round only lasts 5 minutes
         return self._ctl.cfg(key, default)
 
+    def hotbar(self, where, field=None):
+        if self._name == "field":  # not in a Robo Bear round, Bloom training, or for the alt (that has its own slot)
+            self._ctl.hotbar(where, field)
+
     def __getattr__(self, k):
         return getattr(self._ctl, k)
 

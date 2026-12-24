@@ -248,11 +248,35 @@ HOUR_LOOKALIKE = {"a": 8, "s": 8, "S": 8, "B": 8, "e": 8, "o": 0, "O": 0, "D": 0
                   "Z": 2, "q": 9, "g": 9}
 
 
+# the last thing each nectar does, on the line above its time (Invigorating's was never seen in the log)
+NECTAR_LAST = {"Comforting": "convert rate at hive", "Motivating": "bee ability rate", "Satisfying": "honey at hive",
+               "Refreshing": "unique instant conversion"}
+
+
 def _title_is(text, name):
-    """The tooltip's first words name this nectar, misspellings allowed ("Motlvating Nectar")."""
+    """The tooltip is this nectar's: its first words name it, misspellings allowed ("Motlvating Nectar"), or, when the
+    title came out as junk, its last two effects are this nectar's ("White Pollen | Honey At Hive" = Satisfying)."""
     from difflib import SequenceMatcher
-    words = [re.sub(r"[^a-z]", "", w.lower()) for w in text.split("|")[0].split()[:3]]  # junk can come first
-    return any(SequenceMatcher(None, w, name.lower()).ratio() >= 0.6 for w in words if w)
+    lines = text.split("|")
+    words = [re.sub(r"[^a-z]", "", w.lower()) for w in lines[0].split()[:3]]  # junk can come first
+    if any(SequenceMatcher(None, w, name.lower()).ratio() >= 0.6 for w in words if w):
+        return True
+    said = [re.sub(r"[^a-z ]", "", ln.lower()).strip() for ln in lines]
+    said = [ln.removeprefix("x ") for ln in said if len(ln) > 3]
+    if name not in NECTAR_LAST or len(said) < 2 or not re.search("oll|red|blue|white", said[-2]):
+        return False
+    # lines are often cut off at the end ("Convert Rate A"): compared with as much of the real one
+    like = {n: SequenceMatcher(None, said[-1], s[:max(8, len(said[-1]))]).ratio() for n, s in NECTAR_LAST.items()}
+    return like[name] >= 0.7 and like[name] == max(like.values())
+
+
+def _hms(line):
+    """Seconds of a time left like "9:09:36", also with the colons read as something else or not at all ("23,58/49",
+    "21:1803", "205117"), else None. Nothing else may be on the line. Five digits in a row are a time with one lost."""
+    m = re.fullmatch(r"\W*(\d{1,2})([\s:.,;/]*)([0-5]\d)([\s:.,;/]*)([0-5]\d)\W*", line)
+    if not m or int(m[1]) > 23 or (len(m[1]) == 1 and not m[2] and not m[4]):
+        return None
+    return int(m[1]) * 3600 + int(m[3]) * 60 + int(m[5])
 
 
 def _tooltip_time(box):
@@ -281,8 +305,12 @@ def _tooltip_time(box):
             if m and m.group(1) in HOUR_LOOKALIKE:
                 line = f"{HOUR_LOOKALIKE[m.group(1)]}:{m.group(2)}:{m.group(3)}"
             nums = re.findall(r"\d+", line)
-            if len(nums) == 3 and int(nums[0]) < 24 and int(nums[1]) < 60 and int(nums[2]) < 60 and len(nums[2]) == 2:
-                votes[int(nums[0]) * 3600 + int(nums[1]) * 60 + int(nums[2])] += 1
+            secs = _hms(line)
+            if secs is None and len(nums) == 3 and int(nums[0]) < 24 and int(nums[1]) < 60 and int(nums[2]) < 60 \
+                    and len(nums[2]) == 2:
+                secs = int(nums[0]) * 3600 + int(nums[1]) * 60 + int(nums[2])
+            if secs is not None:
+                votes[secs] += 1
                 break
             if nums:
                 break  # the last line with numbers isn't a time
@@ -382,7 +410,7 @@ def nectar_by_hover(g, ctl):
             if secs is not None:
                 out[name] = round(min(100.0, secs / NECTAR_FULL * 100), 1)
             else:
-                ctl.log(f"Couldn't read the {name} nectar's time (read {text[-60:]!r})", "warn")
+                ctl.log(f"Couldn't read the {name} nectar's time (read {text[-200:]!r})", "warn")
                 out[name] = None
         return out
     finally:
@@ -893,7 +921,8 @@ def run_due(g, ctl):
 
         def again(st, k=k, same=same):
             if same(st):
-                st["planted"][k]["harvest_at"] = time.time() + 3600
+                n = st["planted"][k]["missed"] = st["planted"][k].get("missed", 0) + 1
+                st["planted"][k]["harvest_at"] = time.time() + 3600 * min(8, 2 ** (n - 1))
 
         def go(g, ctl, e=e, done=harvested, same=same):
             if not same(_migrate(load())):
@@ -901,7 +930,7 @@ def run_due(g, ctl):
             return harvest(g, ctl, e, on_harvested=done)
         if now >= e.get("harvest_at", 0):
             if _retry(g, ctl, f"Harvesting the {e['type']} planter in {e['field']}", go) is False:
-                # not found 5 times: again in an hour, not every round (12 min a round lost to the Hydroponic in
+                # not found 5 times: again in an hour (then 2, 4, 8), not every round (12 min a round lost to the Hydroponic in
                 # Dandelion, 2026-12-19, quests and mobs waited)
                 _change(again)
     state = _migrate(load())

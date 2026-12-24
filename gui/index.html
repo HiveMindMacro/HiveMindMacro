@@ -1091,6 +1091,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
 .psec.on[data-n="1"]{grid-template-columns:minmax(0,560px)}
 .psec[data-sec=appearance].on{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .psec[data-sec=appearance] .card:first-child{grid-row:span 2}
+:is(#kBoss,#cMach,#cSeas) .row{flex-wrap:nowrap}:is(#kBoss,#cMach,#cSeas) .row .hint{white-space:nowrap}
 /* Boosts: the hotbar as a row of keys */
 .hotbar{gap:10px}
 .hb{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 10px 10px;gap:8px}
@@ -1301,15 +1302,16 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
       <div class="g g3 rs">
         <div class="card"><div class="ch" data-i="bug"><h3>Bug run</h3><div class="r"><button class="btn sm" data-kall="kill.bugs." data-v="1">Enable all</button><button class="btn sm ghost" data-kall="kill.bugs." data-v="0">Disable all</button></div></div><div id="kBugs"></div></div>
         <div class="card"><div class="ch" data-i="crown"><h3>Bosses</h3><div class="r"><button class="btn sm" data-kall="kill.bosses." data-v="1">Enable all</button><button class="btn sm ghost" data-kall="kill.bosses." data-v="0">Disable all</button></div></div><div id="kBoss"></div></div>
-        <div class="card"><div class="ch" data-i="vicious"><h3>Vicious Bee</h3><span class="tag ai">Vision</span></div><div id="kVic"></div>
+        <div class="card"><div class="ch" data-i="vicious"><h3>Vicious Bee</h3></div><div id="kVic"></div>
           <div class="fld" style="margin:10px 0 0"><label>Fields to check</label><div class="chips" id="vicFields"></div></div></div>
       </div>
     </section>
 
     <!-- BOOST -->
     <section class="panel" id="p-boost" role="tabpanel" aria-labelledby="t-boost">
-      <div class="th"><div><h1>Boost</h1><p>Hotbar items fire on their condition, then wait for the cooldown</p></div></div>
-      <div class="card"><div class="ch" data-i="boost"><h3>Hotbar</h3><div class="r">Cooldown in seconds</div></div><div class="hotbar" id="hotbar"></div></div>
+      <div class="th"><div><h1>Boost</h1><p>Hotbar items are used on their condition, then wait for the cooldown</p></div></div>
+      <div class="card"><div class="ch" data-i="boost"><h3>Hotbar</h3><div class="r">Cooldown in seconds</div></div><div class="hotbar" id="hotbar"></div>
+        <p class="hint mt">This uses up your items. <b>Gather start</b>: once each trip, standing in the field. <b>Gathering</b>, <b>At hive</b> (making honey) and <b>Attacking</b>: again and again while you do that. <b>Always</b>: any of those. Trips for a quest skip Gather start and Gathering.</p></div>
       <div class="g g2 rs mt">
         <div class="card"><div class="ch" data-i="gather"><h3>Field boosters</h3></div><div id="bField"></div></div>
         <div class="card"><div class="ch" data-i="spark"><h3>Shrine &amp; extras</h3></div><div id="bExtra"></div></div>
@@ -1702,34 +1704,38 @@ renderPats();
 
 /* ---------- build: collect / kill / boost ---------- */
 fill('cDisp', [['wealthClock','Wealth Clock','clock',1,'1h'],['honeyDispenser','Honey Dispenser','drop',1,'1h'],['blueberry','Blueberry Dispenser','berry',1,'4h'],['strawberry','Strawberry Dispenser','berry',1,'4h'],['coconut','Coconut Dispenser','drop',1,'4h'],['royalJelly','Royal Jelly Dispenser','drop',1,'22h'],['treat','Treat Dispenser','box',1,'1h'],['glue','Glue Dispenser','drop',1,'22h']].map(a => ITEM('collect.' + a[0], a[1], a[2], a[3], a[4])).join(''));
-fill('cMach', [['antPass','Ant Pass','ticket',1],['roboPass','Robo Pass','ticket',1],['honeystorm','Honeystorm','cloud',1],['stickerPrinter','Sticker Printer (costs)','printer',0],['memoryMatch','Memory Match (costs)','cards',0],['blender','Blender (costs)','cup',0]].map(a => ITEM('collect.' + a[0], a[1], a[2], a[3])).join(''));
-fill('cSeas', [['stockings','Stockings',1],['wreath','Honey Wreath (costs honey)',0],['feast','Beesmas Feast',1],['gingerbread','Gingerbread House',1],['snowMachine','Snow Machine',1],['candles','Honey Candles',1],['samovar','Samovar',1],['lidArt','Lid Art',1]].map((a, i) => ITEM('collect.beesmas.' + a[0], a[1], ['collect','spark','cup','hive','snow','sun','cup','palette'][i], a[2])).join(''));
+fill('cMach', [['antPass','Ant Pass','ticket',1],['roboPass','Robo Pass','ticket',1],['honeystorm','Honeystorm','cloud',1],['stickerPrinter','Sticker Printer (costs)','printer',0],['matchNormal','Memory Match (honey)','cards',0,'2h, 25K'],['matchMega','Mega Match (honey)','cards',0,'4h, 500K'],['matchExtreme','Extreme Match (honey)','cards',0,'8h, 25M'],['blender','Blender (costs)','cup',0]].map(a => ITEM('collect.' + a[0], a[1], a[2], a[3], a[4])).join(''));
+fill('cSeas', [['stockings','Stockings',1],['wreath','Honey Wreath',0],['feast','Beesmas Feast',1],['gingerbread','Gingerbread House',1],['snowMachine','Snow Machine',1],['candles','Honey Candles',1],['samovar','Samovar',1],['lidArt','Lid Art',1]].map((a, i) => ITEM('collect.beesmas.' + a[0], a[1], ['collect','spark','cup','hive','snow','sun','cup','palette'][i], a[2])).join('') + ITEM('collect.matchWinter', 'Winter Match (honey)', 'cards', 0, '4h'));
 // A sub-row that only shows while `parent` is switched on.
 const SUB = (parent, label, ctrl, t) => R(label, ctrl, t).replace('class="row"', `class="row sub" data-needs="${parent}"`);
 fill('kBugs', [['ladybug','Ladybugs'],['rhino','Rhino Beetles'],['spider','Spider'],['mantis','Mantis'],['scorpion','Scorpions'],['werewolf','Werewolf']].map(a => ITEM('kill.bugs.' + a[0], a[1], 'bug', 1) +
   SUB('kill.bugs.' + a[0], 'Loot', TG('kill.loot.' + a[0], true), 'Walk over the field after the kill to pick up the drops.')).join(''));
-fill('kBoss', [['stumpSnail','Stump Snail','snail',0],['kingBeetle','King Beetle','crown',1],['tunnelBear','Tunnel Bear','bear',1],['coconutCrab','Coconut Crab','crab',0],['commandoChick','Commando Chick','chick',1],['mondoChick','Mondo Chick','chick',1]].map(a => ITEM('kill.bosses.' + a[0], a[1], a[2], a[3]) +
+fill('kBoss', [['stumpSnail','Stump Snail','snail',0],['kingBeetle','King Beetle','crown',1],['tunnelBear','Tunnel Bear','bear',1],['coconutCrab','Coconut Crab','crab',0],['commandoChick','Commando Chick','chick',0],['mondo','Mondo Chick','chick',0]].map(a => ITEM('kill.bosses.' + a[0], a[1], a[2], a[3]) +
   (['kingBeetle','tunnelBear'].includes(a[0]) ? SUB('kill.bosses.' + a[0], 'Loot', TG('kill.bossLoot.' + a[0], true)) +
     SUB('kill.bosses.' + a[0], 'Wait for Baby Love', TG('kill.babyLove.' + a[0], false), 'Wait up to 30 s at the entrance for the Baby Love buff before fighting.') : '')).join(''));
+$('#' + kid('kill.bosses.mondo')).closest('.row').querySelector('label').insertAdjacentHTML('beforeend', '<span class="hint">hourly, 25+ bees</span>');
 // Not built yet: greyed out and can't be switched. They stay on the page on purpose: saving replaces settings.json with
 // what the data-key controls hold, so taking one out would delete that setting for everyone.
-['collect.stickerPrinter','collect.memoryMatch','collect.blender','collect.beesmas.wreath','kill.bosses.stumpSnail'].forEach(k => { const t = $('#' + kid(k));
-  t.disabled = true; t.closest('.row').querySelector('label').insertAdjacentHTML('beforeend', '<span class="hint">not built yet</span>'); });
-fill('kVic', ITEM('kill.vicious.night', 'Hunt at night', 'moon', 1) + ITEM('kill.vicious.vicHop', 'Vic hop (server hop)', 'refresh', 0) +
-  R('Min stinger level', NUM('kill.vicious.minLevel', 1, 1, 15)) + R('Detection', SEG('kill.vicious.detection', ['YOLO','Colour'], 'YOLO', 'Detection method')));
-fill('vicFields', FIELDS.map(f => { const k = 'kill.vicious.fields.' + f.replace(/\s/g, ''); return `<span class="chip"><input type="checkbox" id="${kid(k)}" data-key="${k}"${['Pepper','Mountain Top','Rose','Cactus','Spider','Clover'].includes(f) ? ' checked' : ''}><label for="${kid(k)}">${f}</label></span>`; }).join(''));
+const notBuilt = k => { const t = $('#' + kid(k));
+  t.disabled = true; t.closest('.row').querySelector('label').insertAdjacentHTML('beforeend', '<span class="hint">not built yet</span>'); };
+['collect.stickerPrinter','collect.blender','collect.beesmas.wreath','kill.bosses.stumpSnail','kill.bosses.commandoChick'].forEach(notBuilt);
+fill('kVic', R('Hunt at night', TG('kill.vicious.hunt', false), 'When it gets dark, walks through the ticked fields until the chat says a Vicious Bee attacks, then fights it. At most 5 minutes of looking, once a night. The Roblox chat has to be allowed on your account.'));
+fill('vicFields', ['Pepper','Mountain Top','Rose','Cactus','Spider','Clover'].map(f => { const k = 'kill.vicious.fields.' + f.replace(/\s/g, ''); return `<span class="chip"><input type="checkbox" id="${kid(k)}" data-key="${k}" checked><label for="${kid(k)}">${f}</label></span>`; }).join(''));
 fill('hotbar', [1,2,3,4,5,6,7].map(n => { const k = 'boost.slot' + n; return `<div class="hb" data-hb>
   <div class="k"><b>${n}</b><span>Slot</span></div>
-  <label class="sr" for="${kid(k + '.condition')}">Slot ${n} condition</label>${SEL(k + '.condition', ['Off','Always','Gathering','At hive','Attacking'], 'Off')}
-  <small>Cooldown</small><label class="sr" for="${kid(k + '.cooldown')}">Slot ${n} cooldown seconds</label>${NUM(k + '.cooldown', n < 3 ? 60 : 30, 0, 3600, 5)}</div>`; }).join(''));
+  <label class="sr" for="${kid(k + '.use')}">Slot ${n} condition</label>${SEL(k + '.use', ['Off','Always','Gather start','Gathering','At hive','Attacking'], 'Off')}
+  <small>Cooldown</small><label class="sr" for="${kid(k + '.cooldown')}">Slot ${n} cooldown seconds</label>${NUM(k + '.cooldown', n < 3 ? 60 : 30, 0, 14400, 5)}</div>`; }).join(''));
+$$('#hotbar .hb:first-child select,#hotbar .hb:first-child input,#hotbar .hb:first-child button').forEach(e => { e.disabled = true; });  // its key moves your sprinkler
+$('#hotbar .hb:first-child .k span').textContent = 'Sprinkler';
 fill('bField', [['blue','Blue Field Booster','gather',0],['red','Red Field Booster','gather',0],['mountain','Mountain Top Booster','mountain',0]].map(a => ITEM('boost.fieldBoosters.' + a[0], a[1], a[2], a[3])).join('') +
   R('One boost at a time', TG('boost.waitForBoost', false), 'Waits until the last boost has run out (15 minutes) before using the next booster, and takes turns. Off: uses every booster as soon as it is ready.') +
   R('Gather in boosted field', TG('boost.gatherBoosted', false), 'Gathers in the field a booster just boosted until the boost runs out, then goes back to your own field. If your own field is boosted, it stays there. Never goes to the Stump Field.'));
 fill('bExtra', ITEM('boost.windShrine', 'Wind Shrine donation', 'wind', 0) +
   R('Donate', SEL('boost.windShrineItem', ['Treat','Blueberry','Strawberry','Pineapple','Sunflower Seed','Gumdrops','Coconut','Stinger','Micro-Converter','Honeysuckle','Jelly Beans','Glitter','Moon Charm','Red Extract','Blue Extract','Glue','Oil','Enzymes','Tropical Drink'], 'Treat')).replace('class="row"', 'class="row" data-needs="boost.windShrine"') +
   R('Amount', NUM('boost.windShrineAmount', 1, 1, 1000)).replace('class="row"', 'class="row" data-needs="boost.windShrine"') +
-  R('Every (hours)', NUM('boost.windShrineHours', 1, 1, 24), 'The shrine gives one blessing per hour of cooldown.').replace('class="row"', 'class="row" data-needs="boost.windShrine"') + ITEM('boost.glitter', 'Glitter on boosted field', 'spark', 0) + ITEM('boost.afbDice', 'AFB dice', 'dice', 0) +
-  R('Glitter hotbar slot', SEL('boost.glitterSlot', ['1','2','3','4','5','6','7'], '7')));
+  R('Every (hours)', NUM('boost.windShrineHours', 1, 1, 24), 'The shrine gives one blessing per hour of cooldown.').replace('class="row"', 'class="row" data-needs="boost.windShrine"') + ITEM('boost.glitterField', 'Glitter on boosted field', 'spark', 0) + ITEM('boost.afbDice', 'AFB dice', 'dice', 0) +
+  R('Glitter hotbar slot', SEL('boost.glitterSlot', ['2','3','4','5','6','7'], '7'), 'Uses 1 Glitter when you gather in a field that has a boost, at most every 15 minutes. It really uses your Glitter: keep it in this hotbar slot.').replace('class="row"', 'class="row" data-needs="boost.glitterField"'));
+notBuilt('boost.afbDice');
 
 /* ---------- build: planters ---------- */
 fill('pmode', SEG('planters.mode', ['Off','Manual','Auto-nectar'], 'Auto-nectar', 'Planter mode').replace('class="seg"', 'class="seg lg"') +
@@ -1769,7 +1775,7 @@ $$('#nectar li').forEach((li, i) => { const n = li.dataset.v;
   const nm = li.querySelector('.nm'); nm.insertAdjacentHTML('afterbegin', `<input type="checkbox" class="nuse" id="${kid('planters.use.' + n)}" data-key="planters.use.${n}"${NPRESET.Blue[3].includes(n) ? ' checked' : ''} aria-label="Plant for ${n}">`);
   nm.insertAdjacentHTML('afterend', `<span class="nmin"><input type="number" id="${kid('planters.min.' + n)}" data-key="planters.min.${n}" value="${PMINS[i]}" min="0" max="100" step="5" aria-label="${n} minimum percent"><i>%</i></span>`); });
 $('#nectar').addEventListener('pointerdown', e => { if (e.target.closest('input')) e.stopPropagation(); });
-plist('prio', ['Night / Vicious','Mondo','Planters','Bug run','Collect','Quests','Boost','Gather']);
+plist('prio', ['Mondo','Planters','Bug run','Collect','Quests']);  // (field boosters go with Collect; gathering is what's left)
 
 /* ---------- build: quests ---------- */
 const QG = [['polarBear','Polar Bear','#e8f1f6',1],['blackBear','Black Bear','#5a4a3a',1],['brownBear','Brown Bear','#a8743e',0],['bucko','Bucko Bee','#5aa0e8',1],['riley','Riley Bee','#e8605a',0],['honeyBee','Honey Bee','#ffb627',0]];
@@ -1818,7 +1824,7 @@ fill('sHive', R('Hive slot', SEG('settings.hiveSlot', [6,5,4,3,2,1], 3, 'Hive sl
   R('Balloon every (min)', NUM('settings.balloonMinutes', 30, 5, 240, 5), 'Used by "Every N min".') +
   R('Empty balloon at start', TG('settings.balloonAtStart', false), 'Empty the balloon right after pressing Start, before the first trip out. Off: wait until after the first gathering.'));
 fill('sMove', R('Move speed', NUM('settings.moveSpeed', 28, 10, 60, 0.1), 'Your base speed without Haste, as shown in the stats menu. Haste stacks are read from your buff icons and always counted.') + R('Lost check (s)', NUM('settings.lostCheckSecs', 60, 0, 600, 10), 'If gathering adds no pollen for this long, reset and walk back to the field. 0 turns it off.') + R('Travel', SEG('settings.moveMethod', ['Walk','Cannon'], 'Cannon', 'Travel method'), 'Cannon is used for the 12 fields it reaches; Sunflower, Dandelion, Mushroom, Coconut and Pepper always walk.') + R('Gliding tool', SEL('settings.glider', ['None', 'Parachute', 'Glider'], 'Glider'), 'Cannon flights glide by double-jumping in the air, which needs a Parachute (Pro Shop) or Glider (Mountain Top Shop). With None, every field walks.') +R('Glide on straights', TG('settings.glideStraights', 1), 'Long straight parts of every route jump and open the Glider (about 1.7x faster than walking). The last few tiles of each straight are walked. Glider only.') +R('Sprinkler', SEL('settings.sprinkler', ['Basic','Silver','Golden','Diamond','Supreme'], 'Diamond')) + R('Key delay (ms)', NUM('settings.keyDelay', 20, 0, 200, 5)));
-fill('sRec', R('Auto reconnect', TG('settings.autoReconnect', true)) + R('Join with', SEG('settings.joinMethod', ['Deeplink','Browser'], 'Deeplink', 'Join method'), 'Deeplink starts Roblox straight into the server (fastest, needs nothing else open). Browser opens the link in your web browser, which then opens Roblox.') + R('Public fallback', TG('settings.publicFallback', true), 'If your private server can\'t be joined 3 times in a row, join a public server instead. The next reconnect tries your private server first again.') + `<div class="fld" style="margin:8px 0"><label for="k-settings-privateServer">Private server link</label><input class="txt" id="k-settings-privateServer" data-key="settings.privateServer" placeholder="https://www.roblox.com/share?code=…" spellcheck="false"></div>` + `<div class="fld" style="margin:8px 0"><button type="button" class="btn" id="newServerBtn">New server</button> <span class="hint">Kicks everyone else, leaves when you're the only one left, and rejoins your link 10 s later: a fresh, less laggy server. Discord: <code>?lag</code></span></div>` + R('Daily rejoin', TG('settings.dailyRejoin', false), 'Rejoins once a day to clear memory leaks.'));
+fill('sRec', R('Auto reconnect', TG('settings.autoReconnect', true)) + R('Join with', SEG('settings.joinMethod', ['Deeplink','Browser'], 'Deeplink', 'Join method'), 'Deeplink starts Roblox straight into the server (fastest, needs nothing else open). Browser opens the link in your web browser, which then opens Roblox.') + R('Public fallback', TG('settings.publicFallback', true), 'If your private server can\'t be joined 3 times in a row, join a public server instead. The next reconnect tries your private server first again.') + `<div class="fld" style="margin:8px 0"><label for="k-settings-privateServer">Private server link</label><input class="txt" id="k-settings-privateServer" data-key="settings.privateServer" placeholder="https://www.roblox.com/share?code=…" spellcheck="false"></div>` + `<div class="fld" style="margin:8px 0"><button type="button" class="btn" id="newServerBtn">New server</button> <span class="hint">Kicks everyone else, leaves when you're the only one left, and rejoins your link 10 s later: a fresh, less laggy server. Discord: <code>?lag</code></span></div>` + R('Daily rejoin', TG('settings.rejoinDaily', false), 'Leaves and joins again when it has been 24 hours since the last join, between two trips. Roblox gets slower the longer it stays open.'));
 const HARVESTERS = ['Scooper','Rake','Clippers','Magnet','Vacuum','Super-Scooper','Pulsar','Electro-Magnet','Scissors','Honey Dipper','Bubble Wand','Scythe','Sticker-Seeker','Golden Rake','Spark Staff','Porcelain Dipper','Petal Wand','Tide Popper','Dark Scythe','Gummyballer'];
 const HIVETYPES = ['Auto-detect','Blue','Red','White','Mixed','Don\'t know'];
 fill('sPlayer', R('Harvester', SEL('settings.harvester', HARVESTERS, 'Porcelain Dipper'), 'The tool you collect with. Auto-optimize picks gather patterns that suit it (e.g. Petal Wand vs Tide Popper).') +
@@ -2027,7 +2033,7 @@ async function loadPatterns() {  // the backend's pattern files (Natro .ahk), wi
 window.setActiveSlot = n => { $$('.slot').forEach(s => s.classList.toggle('active', +s.dataset.slot === +n)); if (typeof syncSlotList === 'function') syncSlotList(); };
 
 /* ---------- enable/disable all ---------- */
-$$('[data-all]').forEach(b => b.addEventListener('click', () => { $$('#' + b.dataset.all + ' input.tg[data-key]').forEach(t => t.checked = b.dataset.v === '1' && !t.disabled); refreshDerived(); scheduleSave(); }));
+$$('[data-all]').forEach(b => b.addEventListener('click', () => { $$('#' + b.dataset.all + ' input.tg[data-key]').forEach(t => t.checked = b.dataset.v === '1' && !t.disabled && (t.checked || !t.dataset.key.startsWith('collect.match'))); refreshDerived(); scheduleSave(); }));
 
 /* ---------- priority lists ---------- */
 function renumber(ol) { [...ol.children].forEach((li, i, a) => { li.querySelector('.ord').textContent = i + 1; li.querySelector('[data-mv="-1"]').disabled = i === 0; li.querySelector('[data-mv="1"]').disabled = i === a.length - 1; }); }

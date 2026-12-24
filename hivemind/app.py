@@ -472,12 +472,25 @@ class Macro:
                 break
         raise RuntimeError(f"{what} but couldn't claim a hive")
 
+    def daily_rejoin(self):
+        """Settings > Reconnect > Daily rejoin: is it 24 hours since the last join Hive Mind did, and since Start (you
+        may have joined by hand)?"""
+        from . import tasks
+        return (self.cfg("settings.rejoinDaily", False)
+                and time.time() - max(tasks.last("rejoin"), self.started or time.time()) >= 86400)
+
     def check_connection(self):
         """If Roblox is gone or shows a disconnect dialog: rejoin (private server from settings) and claim
         the hive again. Returns True if it had to reconnect."""
         from . import reconnect
         if not reconnect.disconnected(self.game):
-            return False
+            if not self.daily_rejoin():
+                return False
+            self.log("Daily rejoin: leaving and joining again", "info")
+            if not reconnect.rejoin(self.game, self):
+                raise NoRoblox("Couldn't rejoin after 5 tries")
+            self._claim("Rejoined")
+            return True
         if not self.cfg("settings.autoReconnect", True):
             raise NoRoblox("Disconnected (auto reconnect is off)")
         lk = getattr(self.app, "link", None)
@@ -680,6 +693,29 @@ class Macro:
             g.reset()
         return True
 
+    def hotbar(self, where, field=None):
+        """Boosts > Hotbar and Glitter. Called while the game is being played: "Gather start" (once a trip, standing in the
+        field), "Gathering" (every 5 s), "At hive" (making honey), "Attacking". Only from the thread that drives the
+        game, so a key never lands in the middle of a menu or a chat message. As in Natro, slot 1 is the sprinkler's, and
+        a trip for a quest uses nothing meant for gathering. Times are kept in timers.json: a restart uses nothing twice."""
+        from . import tasks
+        gathering = where in ("Gathering", "Gather start")
+        for n in range(2, 8):
+            want = self.cfg(f"boost.slot{n}.use", "Off")
+            if want not in ("Always", where) or (want != "Always" and gathering and getattr(self, "on_quest", False)):
+                continue
+            if tasks.due(f"hotbar{n}", max(5.0, float(self.cfg(f"boost.slot{n}.cooldown", 30) or 0))):
+                tasks.mark(f"hotbar{n}")
+                self.game.tap(str(n))
+                self.log(f"Used hotbar slot {n} ({want.lower()})", "info")
+        key = str(self.cfg("boost.glitterSlot", "7"))
+        if (gathering and field and self.cfg("boost.glitterField", False) and key in tuple("234567")
+                and tasks.due("glitter", 905)  # its own cooldown is 15 minutes
+                and (tasks.boost_left(field) or where == "Gather start" and field in tasks.boosted_now(self.game))):
+            tasks.mark("glitter")
+            self.game.tap(key)
+            self.log(f"Used Glitter (hotbar slot {key}) in {field}, which is boosted", "ok")
+
     def gather_interrupt(self):
         """Checked after each pattern loop: a reason to stop gathering early, or None. Quests with "Allow gather
         interrupt" stop it when a mob they still need has respawned (from the cached quest log only)."""
@@ -687,6 +723,10 @@ class Macro:
         lk = getattr(self.app, "link", None)
         if lk and (lk.wanted() or {}).get("field"):  # (not before it knows where: help_trip waits for that)
             return "the alt needs the main in its field"
+        if tasks.mondo_due(self):
+            return "Mondo Chick is up"
+        if tasks.vicious_due(self.game, self):
+            return "it's night: looking for a Vicious Bee"
         cached = getattr(self.game, "_quests", None)  # quest mobs are killed even with the Kill tab off (Natro)
         if not cached:
             return None
@@ -789,6 +829,7 @@ class Macro:
             field = qf
         petals = bool(qf) and qf == field and self.quest_petals(field)
         on_quest = petals or bool(qf) and qf == field and field != own  # your own field's pollen fills the balloon too
+        self.on_quest = on_quest  # (hotbar)
         if on_quest and since is None:
             self.quest_since = g.clock()
         if on_quest and limit and left < 60 * float(self.cfg(f"gather.slot{n}.maxMinutes", 15) or 15):
@@ -809,14 +850,24 @@ class Macro:
         if not on_quest:
             self.quest_since = None
         self.feed(f"Done gathering: {why}", "ok", bar=True)
-        if self.cfg(f"gather.slot{n}.returnMethod", "Walk") == "Walk":
+        night = why.startswith("it's night")
+        if night:  # straight from the field: it only lasts about 2.5 minutes
+            from . import tasks
+            try:
+                tasks.vicious_hunt(g, self)
+            except (Stop, NoRoblox):
+                raise
+            except Exception as e:
+                self.log(f"Vicious Bee: {e}", "warn")
+            g.reset()
+        elif self.cfg(f"gather.slot{n}.returnMethod", "Walk") == "Walk":
             if not g.walk_home(field):
                 self.log("Didn't find the hive after walking back; resetting", "warn")
                 g.reset()
         else:
             g.reset()
         self.convert_or_strike()
-        self.maybe_empty_balloon(after_gather=True)
+        self.maybe_empty_balloon(after_gather=not night and not why.startswith("Mondo"))
 
     def run(self):
         g = self.game
@@ -1849,10 +1900,14 @@ class App:
 
     def monitor(self):
         """Pushes live data to the GUI once a second."""
-        tick = 0
+        tick, awake = 0, None
         while True:
             time.sleep(1)
             tick += 1
+            on = self.macro.state in ("running", "paused")
+            if on != awake:  # Windows keeps the screen and the PC on while the macro runs (a screen that's off can't be read)
+                awake = on
+                win.keep_awake(on)
             if tick % 2 == 0:
                 self.watch_uac()
             if tick % 5 == 0:  # planters grow only while you're in the game (or with the Offline Voucher)
