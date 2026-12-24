@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import tasks, win
+from . import reconnect, tasks, win
 
 # The owner's route (shown live, 4 of 4 on 2026-12-14): glide past Rose, hug the yellow badge building's left side
 # until the back wall, back 6.5, then left onto Robo Bear's pad. Glider at 0.66 s: the cannon carries you to the right
@@ -23,6 +23,7 @@ from . import tasks, win
 TO_ROBO = ("cannon\nrot r 2\ndown e w\nwait 0.1\nup e\nwait 0.66\ntap space\ntap space\nwait 4.2\ndown d\nwait 1.6\n"
            "up d\nwait 2.6\nup w\nwait 0.2\nw 6.5 s")
 ROUND_SECS = 300
+_STOPS = ("Stop", "NoRoblox", "Abort")  # errors that always go on up: the stop button, Roblox gone
 
 
 # ------------------------------------------------------------------ reading the screen
@@ -107,6 +108,9 @@ def parse_menu(lines):
                     reward = _num(r.group(1))
                     break  # the column ends at its reward (below it: Cogs and Reroll)
                 s = t2.strip(" .•·*")
+                bare = re.sub(r"^[^A-Za-z]+", "", s)  # a bullet read as "," glued two goals into one
+                if _OBJ.match(bare):
+                    s = bare
                 if _OBJ.match(s) or not parts:
                     parts.append(s)
                 else:  # a long objective wraps onto the next line
@@ -205,7 +209,7 @@ def _bars(a):
     """The quest bars in the panel's picture: [(top, bottom, share done)]. A bar is most of the panel's width in the
     bars' own bright red or green; done = its green part. Measured in the bar itself: a row just above the text was
     outside it for two-line goals, and the green field behind counted as done (2026-12-15)."""
-    a = a[:, int(a.shape[1] * 0.29):int(a.shape[1] * 0.95)]  # only where the bars are: the field shows beside them
+    a = a[:, int(a.shape[1] * 0.29):int(a.shape[1] * 0.956)]  # only where the bars are: the field shows beside them
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     red = (r > 215) & (g > 80) & (g < 135) & (b > 55) & (b < 115)
     green = (g > 215) & (r > 60) & (r < 150) & (b > 50) & (b < 140)
@@ -542,7 +546,10 @@ def items_for(todo, left, rnd, last_round, field=None, hive="Blue", bag=0):
     work = [o for o in open_ if o["kind"] in ("pollen", "honey", "convert", "goo")]
     if not work or gone < 45 or left < 20:
         return out
-    reach = min(o["done"] / gone * ROUND_SECS for o in work)  # how much would be done at this pace
+    # How much would be done at this pace: the average, finished goals too. They're done one after another, so the next
+    # one always looks lost on its own.
+    every = [o.get("done", 0) for o in todo if o["kind"] in ("pollen", "honey", "convert", "goo")]
+    reach = sum(every) / len(every) / gone * ROUND_SECS
     if not 0.5 <= reach < 1.18:
         return out
     from .optimize import FIELD_COLOUR
@@ -864,7 +871,8 @@ class _Ctl:
 
     def cfg(self, key, default=None):
         if key.startswith(f"gather.slot{self._name}."):
-            return self._slot.get(key.rsplit(".", 1)[1], default)
+            v = self._slot.get(key.rsplit(".", 1)[1])
+            return default if v is None else v  # (an emptied box in the GUI is stored as None)
         if key == "settings.lostCheckSecs" and self._name == "rbc":
             return 30  # a round only lasts 5 minutes
         return self._ctl.cfg(key, default)
@@ -1002,6 +1010,7 @@ def play(g, ctl, quest, state):
     todo, field, at, loaded = list(quest), None, None, False  # at: the field the last trip gathered in
     died = False  # the last trip ended with dying: you're on the hive pad already
     state["not_at_hive"] = False  # (no Mechsquitos came to the hive this round)
+    state["hopeless"] = False  # (a new round: the last one's says nothing about it)
 
     def look():
         """The round's panel right now; None when it's gone twice in a row (a menu or flash can hide it once)."""
@@ -1020,7 +1029,10 @@ def play(g, ctl, quest, state):
         """The panel went away: the quest was done (with time left), or the end screen is coming up."""
         if menu_up(g) or last["left"] - (time.time() - last["t"]) <= 3:
             state["end"] = claim(g, ctl)
-            return not state["end"]
+            if state["end"]:
+                return False
+        if reconnect.disconnected(g):  # its dialog takes the panel away too, and that counted as a round done
+            raise Over("Roblox disconnected")
         return True
     while time.time() < t_end + 15:
         p = look()
@@ -1029,7 +1041,10 @@ def play(g, ctl, quest, state):
         todo = merge(todo, p["objectives"]) if todo else [o for o in p["objectives"] if o["text"]]  # no list: joined in
         step = next_step(todo, state, ctl, field)
         convert, loaded = step == "convert" and loaded, False  # only with enough pollen in the bag (see check)
-        field = step if step != "convert" else field or HOME_FIELD[state["hive"]]
+        if step != "convert":
+            field = step
+        elif field in (None, "hive"):  # (no pollen to be had at the hive)
+            field = reachable(HOME_FIELD[state["hive"]], ctl)
         doing = "converting" if convert else "fighting at the hive" if field == "hive" else field
         ctl.status(f"Robo Bear Challenge · round {state['round']} · {doing}")
         stay = state.pop("want", None) and at == field and not convert  # items used mid-field: go on right here
@@ -1064,7 +1079,7 @@ def play(g, ctl, quest, state):
                 fresh = False
             at = field
         except Exception as e:
-            if type(e).__name__ in ("Stop", "NoRoblox", "Abort"):
+            if type(e).__name__ in _STOPS:
                 raise
             ctl.log(f"Round {state['round']}: couldn't get to {field} ({e}); trying again", "warn")
             continue
@@ -1098,8 +1113,9 @@ def play(g, ctl, quest, state):
                 state["cogs"] = p["cogs"]
             todo = merge(todo, p["objectives"])
             grown.append((t, sum(o.get("done", 0) for o in todo)))
-            behind = [o for o in todo if o["done"] < 1 and o["done"] + o["done"] / max(1, ROUND_SECS - last["left"]) * last["left"] < 0.95]
-            state["hopeless"] = bool(behind) and last["left"] < 150
+            # The average pace of all goals: they're done one after another, and the last one alone always looked too slow
+            pace = sum(o["done"] for o in todo) / max(1, len(todo)) / max(1, ROUND_SECS - last["left"]) * ROUND_SECS
+            state["hopeless"] = pace < 0.95 and last["left"] < 150 and any(o["done"] < 1 for o in todo)
             want = wanted(ctl, items_for(todo, last["left"], state["round"], state["stop_round"], field, state["hive"],
                                          g.backpack() or 0), state)
             if want:
@@ -1189,6 +1205,7 @@ def play(g, ctl, quest, state):
         try:
             why = patrol(g) if field == "hive" else g.gather("rbc")
             ctl.log(f"Round {state['round']}: {why}", "info")
+            loaded = next_step(todo, state, ctl, field) == "convert"  # bag full before the target: on foot, not by reset
         except (_Enough, Lost) as e:
             ctl.log(f"Round {state['round']}: {e}", "info")
         finally:
@@ -1204,6 +1221,8 @@ def play(g, ctl, quest, state):
                 use_drives(g, ctl, state, 15)
             if state["drives"] and state["cogs"] >= DRIVE_COGS:
                 buy_drives(g, ctl, state)  # the cogs are gone when the time is up
+    # The time ran out during a reset or a trip: its end screen hides the hive prompt, so no reset works until it's gone
+    state["end"] = claim(g, ctl)
     return False
 
 
@@ -1448,6 +1467,7 @@ def finish_round(g, ctl, quest, state):
         state["best"] = max(state["best"], (state.get("end") or {}).get("rounds") or 0)  # also what was done before
         return False
     state["best"] = max(state["best"], state["round"])
+    state["hopeless"] = False  # won after all: drives bought before the next round leave the reserved cogs alone
     state["cogs"] += (state.get("quest") or {}).get("reward", 0)
     _keep(g, f"r{state['round']:02d}_won")
     ctl.log(f"Robo Bear Challenge: round {state['round']} done", "ok")
@@ -1489,11 +1509,16 @@ def run(g, ctl, passes=0):
             opened = read_menu(g) if menu_up(g) else None  # a round's menu is already open: carry on from it
             for attempt in () if opened else (1, 2, 3):
                 ctl.status("Going to Robo Bear")
-                g.reset()
-                g.run_path(TO_ROBO, glide=False)  # only the cannon flight glides
-                if _find_pad(g, ctl):
-                    break
-                ctl.log(f"Robo Bear's prompt didn't show (try {attempt})", "warn")
+                try:
+                    g.reset()
+                    g.run_path(TO_ROBO, glide=False)  # only the cannon flight glides
+                    if _find_pad(g, ctl):
+                        break
+                    ctl.log(f"Robo Bear's prompt didn't show (try {attempt})", "warn")
+                except Exception as e:  # no clock runs between rounds: one bad walk mustn't end a paid challenge
+                    if type(e).__name__ in _STOPS:
+                        raise
+                    ctl.log(f"Couldn't get to Robo Bear: {e} (try {attempt})", "warn")
             else:
                 if not opened:
                     raise Over("couldn't get to Robo Bear")
@@ -1509,8 +1534,14 @@ def run(g, ctl, passes=0):
                     left = read_panel(g) if state["try_drives"] and can_enhance(ctl, state) else None
                     if not left or (left["left"] or 0) < 60:
                         break
-                    g.reset()
-                    drives_on_the_way(g, ctl, state, reachable(HOME_FIELD[hive], ctl))
+                    try:
+                        g.reset()
+                        drives_on_the_way(g, ctl, state, reachable(HOME_FIELD[hive], ctl))
+                    except Exception as e:
+                        if type(e).__name__ in _STOPS:
+                            raise
+                        ctl.log(f"Couldn't use the last drives: {e}", "warn")
+                        break  # still quit for the rewards
                 why = "quit for the rewards" if quit_run(g, ctl) else "couldn't press Quit: finish it by hand"
                 break
             ok = finish_round(g, ctl, quest, state)
@@ -1521,6 +1552,7 @@ def run(g, ctl, passes=0):
         except Over as e:
             why = str(e)
             break
+    claim(g, ctl, 1)  # an end screen left open hides the hive prompt from everything that comes next
     ctl.sleep(1)
     keep_amulet(g, ctl)  # a new Cog Amulet can be waiting after the rewards
     if state["bought"]:
@@ -1580,8 +1612,15 @@ def buy_drives(g, ctl, state):
     """Spend the cogs on drives, taking turns between the chosen colours, until they can't be afforded."""
     want, k = max(1, (state["cogs"] - (0 if state["hopeless"] else state["reserve"])) // DRIVE_COGS), g.h / 1009
     ctl.status(f"Robo Bear Challenge · buying {want} drive{'s' * (want != 1)}")
-    g.reset()
-    g.run_path(TO_DRIVES, glide=False)
+    try:
+        g.reset()
+        g.run_path(TO_DRIVES, glide=False)
+    except Exception as e:
+        if type(e).__name__ in _STOPS:
+            raise
+        ctl.log(f"Couldn't get to the drive shop: {e}", "warn")
+        state["cogs"] = 0  # not again this round
+        return
     shop = lambda: g.e_key() and "shop" in g.prompt_text().lower()
     for key, n in (("a", 3), ("w", 3), ("a", 3), ("s", 3), ("d", 4)):
         for _ in range(n):

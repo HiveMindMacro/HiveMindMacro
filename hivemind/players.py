@@ -90,6 +90,7 @@ def player_list(g, ctl):
         raise RuntimeError("The Roblox menu didn't open")
     list_view(g, ctl)
     pngs, names = [], []
+    unread = set()  # display names whose @username line didn't read (restart_server: someone may be missing)
     try:
         for _ in range(4):  # 16 players at most: a few scrolls cover the list
             img = _menu_crop(g)
@@ -102,6 +103,7 @@ def player_list(g, ctl):
             # 2026-12-08): read just that line again, zoomed and made black-on-white.
             lines = _fill_missed_usernames(img, lines)
             _keep_names(img, lines)
+            unread |= _no_username(lines)
             new = 0
             for i, (text, (ux, uy, uw, uh)) in enumerate(lines):
                 m = NAME.fullmatch(text.replace(" ", "").replace("-", "_"))  # the whole line is "@username" ("_" can read as "-"; icons read as @ too)
@@ -121,11 +123,28 @@ def player_list(g, ctl):
     finally:
         win.tap("esc")
         ctl.sleep(0.5)
+    # (read on another page after all: not missing)
+    g.unread_players = len({re.sub(r"[\s@©®(]+$", "", t) for t in unread} - {d for _, d in names})
     return pngs, names
 
 
+def _no_username(lines):
+    """Display names in the People list without their "@username" line under them."""
+    at = [b[0] for t, b in lines if t.startswith("@")]
+    if not at:
+        return set()
+    rows = sorted((l for l in lines if abs(l[1][0] - min(at)) <= 8), key=lambda l: l[1][1])
+    out = set()
+    for i, (t, b) in enumerate(rows[:-1]):  # not the last line: its username can be below the edge
+        nxt = rows[i + 1]
+        if not t.startswith("@") and "server" not in t.lower() and not (
+                nxt[0].startswith("@") and 0 < nxt[1][1] - b[1] < 2.5 * b[3]):
+            out.add(t)
+    return out
+
+
 TRADE_TO = re.compile(r"Trade\s*Request\s*to\s*@?([A-Za-z0-9_ ]{3,24})", re.I)
-TRADE_OFF = re.compile(r"([A-Za-z0-9_ ]{3,24}?)\s*has\s*Disabled\s*Trade", re.I)
+TRADE_OFF = re.compile(r"([A-Za-z0-9_ ]{3,24}?)\s*has\s*Disabled", re.I)
 
 
 def list_view(g, ctl):
@@ -180,17 +199,18 @@ def _sweep(g, key, tiles, pos=0.0, on_step=None):
     in tiles, + = toward slot 1. on_step(position) is called on every check."""
     sign = 1 if key == "d" else -1
     g.moved = True  # see Game.from_hive
-    done, last, still, prev, stopped_at = 0.0, time.time(), 0, None, 0.0
+    clock = getattr(g, "clock", time.time)  # (paused time isn't walking)
+    done, last, still, prev, stopped_at = 0.0, clock(), 0, None, 0.0
     win.key_down(key)
     try:
         while done < tiles * 4:
-            now = time.time()
+            now = clock()
             done += g.speed() * (now - last)
             last = now
             if on_step and on_step(pos + sign * done / 4):
                 # it stopped to read a pad: that time wasn't walking, and the ground looked still meanwhile
                 win.key_down(key)
-                last, prev, still = time.time(), None, 0
+                last, prev, still = clock(), None, 0
                 continue
             if not on_step:
                 g.ctl.sleep(0.05)
@@ -244,6 +264,14 @@ def detect_hive_slot(g, ctl):
     return None, why
 
 
+def at_pad(g):
+    """"red" at the hive of someone with trades turned off: a red banner without an E key, which g.prompt() doesn't
+    count, so ?players walked past every one of them (owner, 2026-12-23). "prompt" at any other pad, else None."""
+    if g.prompt() is not None:
+        return "prompt"
+    return "red" if V.is_red_banner(np.asarray(g.shot(g.w // 2 - 250, g.offset() + 30, 500, 120)).astype(int)) else None
+
+
 def hive_owners(g, ctl, usernames, own=None, shots=None):
     """{hive slot: username}. From your own pad, walk along the row of pads right to the slot-1 end, then left to
     the slot-6 end, reading each pad's prompt as you pass ("Send Trade Request to <name>", or the red "<name> has
@@ -257,34 +285,51 @@ def hive_owners(g, ctl, usernames, own=None, shots=None):
     pics = {}
 
     was = [None]
+    strips = []  # what was under the top bar all along the walk: saved when someone's hive wasn't found
 
     def read_pad(here):
         """Called all along the walk. Only when a pad's prompt appears: let go, read it standing (reading takes a
         while, over RDP longer than walking past a pad: prompts were missed and names put on the wrong hives,
         owner 2026-12-18), then walk on. Returns True when it stopped."""
-        p = g.prompt()
-        new, was[0] = p is not None and was[0] is None, p
+        p = at_pad(g)
+        new, was[0] = p is not None and p != was[0], p
+        if not strips or p or time.time() - strips[-1][0] >= 0.15:
+            strips.append((time.time(), here, p, g.shot(g.w // 2 - 300, 0, 600, 180)))
         if not new:
             g.ctl.sleep(0.03)
             return False
         win.key_up("a"), win.key_up("d")
+        # The picture that showed the red banner is read first: with Haste x10 it had slid past the hive, and the banner
+        # was gone, before it stood still to read (owner, 2026-12-23)
+        seen_text = _strip_text(g, strips[-1][3]) if p == "red" else ""
         ctl.sleep(0.25)
-        text = g.prompt_text() if g.e_key() else g.banner_text()
-        if re.search(r"trade|reques", text, re.I):  # a name to read: once more with Paddle ("loveaxe11070")
-            text = (g.prompt_text(paddle=True) if g.e_key() else g.banner_text(paddle=True)) or text
-        u = pad_owner(text, usernames)
-        if text and "honey" not in text.lower():
-            ctl.log(f"Hive walk {here:+.1f} tiles: read {text!r} -> {u}")
+        for n in range(3):  # numbers floating over the name ("a71022", 2026-12-21): look again when they've moved on
+            if n:
+                ctl.sleep(0.5)
+            text = g.prompt_text() if g.e_key() else g.banner_text(h=100)  # (the red banner has two lines)
+            if pad_owner(seen_text, usernames):
+                text = seen_text
+            elif re.search(r"trade|reques|disabled", text, re.I):  # a name to read: once more with Paddle ("loveaxe11070")
+                text = (g.prompt_text(paddle=True) if g.e_key() else g.banner_text(paddle=True, h=100)) or text
+            u = pad_owner(text, usernames)
+            if u or p == "prompt" and re.search(r"honey|claim", text, re.I):
+                break
+            if p == "prompt" and n == 0:
+                seen_text = _strip_text(g, strips[-1][3])
+        if p == "red" or "honey" not in text.lower():
+            ctl.log(f"Hive walk {here:+.1f} tiles: read {text!r} -> {u} (speed {g.speed():.0f})")
         if u:
             seen.setdefault(u, []).append(here)
             pics.setdefault(u, V.to_png(g.shot(0, 0, g.w, g.h)))
         return True
 
+    # a whole hive further than the last pad (the end walls stop it): 3 tiles further ended the walk just as slot 6's
+    # name came up (2026-12-23)
     start = 0.0
     if mine > 1:
-        start = _sweep(g, "d", (mine - 1) * SLOT_GAP + 3, 0.0, read_pad)
+        start = _sweep(g, "d", mine * SLOT_GAP, 0.0, read_pad)
     if mine < 6 or start:
-        _sweep(g, "a", start + (6 - mine) * SLOT_GAP + 3, start, read_pad)
+        _sweep(g, "a", start + (7 - mine) * SLOT_GAP, start, read_pad)
     # Slot from distance, but the order along the row is what's certain: the distance estimate ran short and put
     # two neighbours on one slot (2026-12-08: Romo_01234 at 3 pushed thepiggygamer100 out). So go along the row
     # in order and give each name its estimated slot, or the next one after the previous name if that's taken.
@@ -293,8 +338,11 @@ def hive_owners(g, ctl, usernames, own=None, shots=None):
     from difflib import SequenceMatcher
     for u in [u for u in seen if u not in usernames]:
         free = [p for p in usernames if p not in seen and p != own]
-        if free:
-            best = max(free, key=lambda p: SequenceMatcher(None, u.lower(), p.lower()).ratio())
+        like = lambda p: SequenceMatcher(None, u.lower(), p.lower()).ratio()
+        # only a name that looks like it (a cut "Doctor" is 0.55 like Doctor_Daniel124): someone who joined after the
+        # list was read got another player's name, and ?ban by slot then hit that player
+        if free and like(max(free, key=like)) >= 0.5:
+            best = max(free, key=like)
             seen[best] = seen.pop(u)
             pics[best] = pics.pop(u)
     found = {}
@@ -314,7 +362,30 @@ def hive_owners(g, ctl, usernames, own=None, shots=None):
                 prev = k
                 if shots is not None:
                     shots[k] = pics[u]
+    lost = [u for u in usernames if u not in found.values()]
+    if lost and len(found) < 6:
+        ctl.log(f"No hive found for {', '.join(lost)}; pictures of the walk are in {_keep_walk(strips)}")
     return dict(sorted(found.items()))
+
+
+def _strip_text(g, strip):
+    """What the banner said in a picture of the hive walk (600 wide, from the top of the screen)."""
+    top = g.offset() + 28
+    return " ".join(t for t, _ in ocr.read(strip[top:top + 100], scale=2, paddle=True)).strip()
+
+
+def _keep_walk(strips):
+    """Save the strips of a hive walk that missed someone (settings/captures/<date>/hivewalk_<time>, never shared)."""
+    from pathlib import Path
+    from PIL import Image
+    d = Path(__file__).resolve().parent.parent / "settings" / "captures" / time.strftime("%Y-%m-%d") / f"hivewalk_{time.strftime('%H%M%S')}"
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        for i, (_, here, p, img) in enumerate(strips):
+            Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(d / f"{i:03d}_{here:+.1f}_{p}.png")
+    except Exception:
+        pass  # only for finding out why: never in the way of ?players
+    return d.name
 
 
 def slot_diagram(owners):
@@ -400,14 +471,25 @@ def restart_server(g, ctl, rounds=4, wait=10):
     (and claim the hive). Never leaves while anyone else is still in: that would keep the old server alive.
     Returns (True, what happened) or (False, why not)."""
     from . import reconnect
+    if not reconnect.server_code(ctl.cfg("settings.privateServer", ""))[0]:
+        return False, "Fill in your private server link first (Settings > Reconnect): it would join a public server"
     me = (ctl.cfg("settings.robloxUsername", "") or "").lower()
     kicked = set()
     for n in range(rounds + 1):
-        _, names = player_list(g, ctl)
+        for _ in range(2):  # a row that didn't read, or you not in the list: read it once more
+            _, names = player_list(g, ctl)
+            listed = {u.lower() for u, _ in names}
+            unread = getattr(g, "unread_players", 0)
+            if names and not unread and (not me or me in listed):
+                break
         if not names:
             return False, "Couldn't read the player list"
-        mine = {me, names[0][0].lower()} - {""}
-        others = [u for u, _ in names if u.lower() not in mine]
+        if me and me not in listed and not unread and len(names) == 1:
+            break  # one name, all read: that's you (another account than the saved name)
+        # you: your saved name; the first row only when that isn't known or didn't read (then it can be someone else)
+        others = [u for u, _ in names if u.lower() != (me if me in listed else names[0][0].lower())]
+        if not others and (unread or me and me not in listed):
+            return False, "Couldn't read every name in the player list, so someone may still be in: nothing was left"
         if not others:
             break
         if n == rounds:

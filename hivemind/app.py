@@ -13,8 +13,8 @@ import numpy as np
 import webview
 from PIL import Image
 
-from . import discord, vision as V, win
-from .game import TO_FIELD, Broken, Game, Lost, NoRoblox, Stop
+from . import discord, link, vision as V, win
+from .game import TO_FIELD, Broken, Game, Lost, NoRoblox, ResetFailed, Stop
 
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))  # bundled files (exe) or repo
 DATA = Path(sys.executable).parent if getattr(sys, "frozen", False) else BASE  # writable folder next to the exe
@@ -41,6 +41,9 @@ def migrate_settings(s):
         if "hiveSlot" in st:
             st["hiveSlot"] = 7 - max(1, min(6, int(st["hiveSlot"])))
         s["hiveNumbering"] = "natro"
+    for slot in ((s.get("gather") or {}).values() if isinstance(s, dict) else ()):
+        if isinstance(slot, dict) and slot.get("returnMethod") == "Rejoin":
+            slot["returnMethod"] = "Reset"  # the choice is gone: it only ever reset
     return s
 
 
@@ -85,6 +88,9 @@ class Macro:
         self.run_ev = threading.Event()
         self.run_ev.set()
         self.state = "idle"
+        self.quiet = False
+        self._unfinished = False  # a quiet stop left the session open: start(resume=True) or finish() ends that
+        self.paused_total = 0.0  # seconds spent paused so far (Game.clock leaves them out)
         self.last_status = ""
         self.problems = []  # [(time, text, warn|err)]: the last warnings and errors, for the Dashboard
         self.started = None
@@ -100,7 +106,7 @@ class Macro:
             if not isinstance(cur, dict) or part not in cur:
                 return default
             cur = cur[part]
-        return cur
+        return default if cur is None else cur  # None: a number box was emptied, float(None) stopped the macro
 
     def set_setting(self, key, value):
         """Change one setting from the macro side (e.g. the hive slot it had to claim) and show it in the GUI."""
@@ -111,6 +117,8 @@ class Macro:
         cur[last] = value
         write_json(SETTINGS / "settings.json", self.app.settings)
         self.app.js("applySettings", self.app.settings)
+        if key.startswith("hotkeys."):
+            self.app.apply_hotkeys()
 
     def sleep(self, secs):
         end = time.time() + secs
@@ -121,9 +129,13 @@ class Macro:
                 was = win.release_all()
                 paused_at = time.time()
                 self.run_ev.wait()
-                end += time.time() - paused_at
+                gone = time.time() - paused_at
+                end += gone
+                self.paused_total += gone
                 if self.stop_ev.is_set():
                     raise Stop()
+                if was:  # resumed from another window: the keys and the held click would go there
+                    self.game.to_front()
                 win.press_again(was)
             left = end - time.time()
             if left <= 0:
@@ -152,20 +164,29 @@ class Macro:
 
     def status(self, text, state=None):
         now = time.time()
-        if self.state == "running" and getattr(self, "_split_at", None):  # time since the last status, by kind
-            k = split_kind(self.last_status)
-            self.split[k] = self.split.get(k, 0) + now - self._split_at
-        self._split_at = now
+        if self.state == "running":
+            self._count_split()
+        if self.state != "paused":  # (after F4 the macro goes on until its next sleep: that's still paused time)
+            self._split_at = now
         self.last_status = text
         self.state = state or ("running" if self.state in ("running", "idle") else self.state)
         self.app.js("setStatus", text, self.state)
         phase = "convert" if text.startswith(("Converting", "Emptying balloon")) else \
             "gather" if text.startswith("Gathering") else "other"
-        if not self.phases or self.phases[-1][1] != phase:
+        if self.state == "paused":
+            self._paused_phase = phase
+        elif not self.phases or self.phases[-1][1] != phase:
             self.phases.append((time.time(), phase))
         if text != getattr(self, "_last_feed", None):
             self._last_feed = text
             self.feed(text, "convert" if phase == "convert" else "info", bar=text.startswith("Converting"))
+
+    def _count_split(self):
+        """Count the time since the last status for what it was; nothing counts from here until _split_at is set."""
+        if getattr(self, "_split_at", None):
+            k = split_kind(self.last_status)
+            self.split[k] = self.split.get(k, 0) + time.time() - self._split_at
+        self._split_at = None
 
     # ---- Discord #main feed and the hourly report
     def _reset_report(self):
@@ -198,6 +219,8 @@ class Macro:
         """The report picture for the 60 minutes before end (default: now)."""
         from . import planters, report
         now = end or time.time()
+        if not end and not (self.thread and self.thread.is_alive()):
+            now = getattr(self, "ended", None) or now  # stopped: the last run's end, not hours of "gathering" since
         stats = dict(self.stats, Conversions=self.conversions)
         hour = {k: v - self.stats_at_report.get(k, 0) for k, v in stats.items()}
         return report.render({"now": now, "start": min(self.started or now, now),
@@ -207,15 +230,17 @@ class Macro:
                               "nectar": self.nectar, "planters": planters.status(), "stats": stats,
                               "stats_hour": hour})
 
-    def record_fill(self, slot, field, t0, why):
+    def record_fill(self, slot, field, t0, why, helped=None):
         """One gather trip for the fill diagnosis (optimize.fill_diagnosis): only trips that ended on a full bag
         or the time limit count (quests/interrupts don't). Kept in settings/fills.jsonl for What Next?."""
         full = str(why).startswith("Backpack")
         if not full and "minutes up" not in str(why):
             return
-        t = {"time": round(time.time()), "field": field, "min": round((time.time() - t0) / 60, 2), "full": full,
+        t = {"time": round(time.time()), "profile": self.app.state.get("profile", "Default"), "field": field, "min": round((time.time() - t0) / 60, 2), "full": full,
              "until": int(self.cfg(f"gather.slot{slot}.untilBag", 95) or 95),
              "max": float(self.cfg(f"gather.slot{slot}.maxMinutes", 15) or 15)}
+        if helped is not None:  # main & alt link: what the main did in the field meanwhile, "" = it wasn't there
+            t["helped"] = helped
         self.fills.append(t)
         try:
             with (SETTINGS / "fills.jsonl").open("a", encoding="utf-8") as f:
@@ -255,32 +280,47 @@ class Macro:
     # ---- control
     def start(self, resume=False):
         """resume: carry on the session a quiet stop paused (a Discord command that needed the macro stopped):
-        same start time, honey readings and hourly-report data, so the report doesn't see a stop."""
+        same start time, honey readings and hourly-report data, so the report doesn't see a stop.
+        False when it can't: something else (a button, a Discord command) is driving the game. (resume: the command
+        that calls it still holds the lock.)"""
         if self.thread and self.thread.is_alive():
-            return
+            return True
+        if not resume and _GAME_BUSY.locked():
+            msg = f"Hive Mind is busy {_GAME_DOING[0]}. Press Stop first to start the macro."
+            self.log(msg, "warn")
+            self.app.js("toast", msg, "err")
+            return False
         self.rec_stop.set()  # a Record menus still running ends when the macro takes over
         self.stop_ev.clear()
         self.cancel_ev.clear()
         self.run_ev.set()
         self.state = "running"
-        self.quiet = False
+        self.quiet = self._unfinished = False
         self.resumed = bool(resume and self.started)
         if not self.resumed:
             self.started = time.time()
+            self.conversions = 0
+            self.quest_since = None
             self.honey_hist = []  # [(time, honey)] read by the monitor while running
             self._reset_report()
             # "every 45 min" / "every N min" count from Start; the toggle makes the first round empty it at once
             self.last_balloon = 0 if self.cfg("settings.balloonAtStart", False) else self.started
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
+        return True
 
     def pause(self):
         if self.state == "running":
             self.run_ev.clear()
+            self._count_split()  # the pause itself counts for nothing
+            self._paused_phase = self.phases[-1][1] if self.phases else "other"
+            self.phases.append((time.time(), "other"))
             self.state = "paused"
             self.app.js("setStatus", "Paused", "paused")
             self.log("Paused", "warn")
         elif self.state == "paused":
+            self._split_at = time.time()
+            self.phases.append((self._split_at, getattr(self, "_paused_phase", "other")))
             self.state = "running"
             self.run_ev.set()
             self.app.js("setStatus", "Resumed", "running")
@@ -305,8 +345,8 @@ class Macro:
         if event and not n(event):
             return
         if png is None and shot and n("screenshots"):
-            try:
-                g = self.game.refresh()
+            try:  # restore=False: popping a minimized Roblox up waits on a pause, on whatever thread asks
+                g = self.game.refresh(restore=False)
                 png = V.to_png(g.shot(0, 0, g.w, g.h))
             except Exception:
                 pass
@@ -318,12 +358,12 @@ class Macro:
         else:
             discord.send_async(self.cfg("discord.webhookUrl", ""), title, text, kind, png, ping)
 
-    def dash(self):
+    def dash(self, live=None):
         """Everything the Dashboard's cards show (sent every 5 s): planters out and nectar, this session's numbers
         and pickups, where the time went, and the last warnings and errors."""
         from . import planters, pickups
         now = time.time()
-        live = self.state in ("running", "paused")
+        live = self.state in ("running", "paused") if live is None else live  # True: this run's numbers as it ends
         icons = self._planter_icons()
         if not live:  # not running: the last run, as saved when it ended (also after Hive Mind restarts)
             saved = read_json(SETTINGS / "last_session.json", None)
@@ -333,7 +373,7 @@ class Macro:
                 except Exception:
                     pass
                 return dict(saved, live=False, icons=icons, nectar=getattr(self, "nectar", None) or saved.get("nectar", {}),
-                            problems=saved.get("problems", []) or
+                            plSkip=_skipped(), problems=saved.get("problems", []) or
                             [{"t": t, "text": x, "kind": k} for t, x, k in self.problems][::-1])
         split = dict(getattr(self, "split", {}))
         if live and getattr(self, "_split_at", None):  # the task going on right now counts too
@@ -377,7 +417,7 @@ class Macro:
     def _keep_dash(self, d=None):
         """Save the Dashboard's session numbers to settings/last_session.json (shown when nothing is running)."""
         try:
-            d = d or self.dash()
+            d = d or self.dash(live=True)  # (the state is already idle or error then: it saved the run before again)
             d = dict(d, live=False, ended=d.get("ended") or getattr(self, "ended", None) or time.time(), icons={})
             (SETTINGS / "last_session.json").write_text(json.dumps(d), encoding="utf-8")
         except Exception:
@@ -403,9 +443,34 @@ class Macro:
             return
         rec = {"start": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.started)),
                "end": time.strftime("%Y-%m-%d %H:%M:%S"), "minutes": round((time.time() - self.started) / 60, 1),
-               "honey": session, "honeyHr": rate and round(rate), "conversions": self.conversions}
+               "honey": session, "honeyHr": rate and round(rate), "conversions": self.conversions,
+               "profile": self.app.state.get("profile", "Default")}
         with open(SETTINGS / "sessions.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
+
+    def finish(self):
+        """The session is over: its line in sessions.jsonl and the Dashboard's last run. Called when a run ends, or by a
+        Discord command that had stopped the macro quietly and was then stopped itself (F5 during ?rejoin lost it)."""
+        self._unfinished = False
+        self.save_session()
+        self.ended = time.time()
+        self._keep_dash()  # the Dashboard shows this run until the next one (also after a restart)
+
+    def _claim(self, what):
+        """In the server again: claim a hive. One walk along the hives can miss (still loading, a player in the way),
+        and that ended the run: 3 walks, then one more rejoin, then it gives up."""
+        from . import reconnect
+        g = self.game
+        g.at_home = False
+        for again in (False, True):
+            for n in range(3):
+                if n:
+                    g.respawn(wait=8)  # back at the spawn (not reset(): that waits for a hive pad)
+                if reconnect.claim_hive(g, self):
+                    return
+            if again or not reconnect.rejoin(g, self):
+                break
+        raise RuntimeError(f"{what} but couldn't claim a hive")
 
     def check_connection(self):
         """If Roblox is gone or shows a disconnect dialog: rejoin (private server from settings) and claim
@@ -415,12 +480,14 @@ class Macro:
             return False
         if not self.cfg("settings.autoReconnect", True):
             raise NoRoblox("Disconnected (auto reconnect is off)")
+        lk = getattr(self.app, "link", None)
+        if lk:  # kicked by the other account's ?lag: not back in before the old server has closed
+            lk.wait_hold(self)
         self.log("Disconnected; reconnecting", "warn")
         self.notify("disconnects", "Disconnected", "Reconnecting to the server", "warn")
         if not reconnect.rejoin(self.game, self):
             raise NoRoblox("Couldn't reconnect after 5 tries")
-        if not reconnect.claim_hive(self.game, self):
-            raise RuntimeError("Reconnected but couldn't claim a hive")
+        self._claim("Reconnected")
         self.notify("disconnects", "Reconnected", "Back in the server and hive claimed", "ok")
         return True
 
@@ -462,15 +529,37 @@ class Macro:
             self.log(f"Boosted field: {e}", "warn")
             return None
 
+    def tell(self, phase, field=None, slot=None):
+        """Main & alt link: what we're doing now, for the other account."""
+        lk = getattr(self.app, "link", None)
+        if lk:
+            lk.say(phase, field, slot)
+
     def gather_in(self, n, field, minutes=None, petals=False):
         """Gather slot n's trip, in `field`. Not the slot's own field (a boosted one, or a quest's): with the settings
         of another enabled slot that has it, else that field's best known pattern and sprinkler spot (what Optimize
         picks), with slot n's bag and time limits. They used to keep slot n's, made for another field. minutes: go
         home by then (the boost runs out). petals: a quest wants bloom petals from here: Bloom training's sweep from
         the middle, going for every bloom in view (game.chase_bloom); Pine Tree keeps Zephyr."""
+        from .rbc import _Ctl
+        slot = self.trip_slot(n, field, petals)
+        self.tell("gather", field)
+        if slot is None:
+            if not minutes:
+                return self.game.gather(n)
+            slot = dict(self.cfg(f"gather.slot{n}") or {})
+        if minutes:
+            slot["maxMinutes"] = round(min(float(slot.get("maxMinutes") or 15), minutes), 1)
+        self.game.ctl = _Ctl(self, slot, self.gather_interrupt, name="field")
+        try:
+            return self.game.gather("field")
+        finally:
+            self.game.ctl = self
+
+    def trip_slot(self, n, field, petals=False):
+        """The gather settings for slot n's trip to `field` (see gather_in), None when they're slot n's own."""
         from . import optimize
         from .game import EDGE_ANCHOR
-        from .rbc import _Ctl
         from .textcap import bloom_slot
         own = self.cfg(f"gather.slot{n}") or {}
         if petals:
@@ -484,22 +573,120 @@ class Macro:
             slot = dict(same) if same else dict(
                 optimize.optimize_gather(field, self.cfg("settings.harvester", ""), optimize.hive_type(self)["type"]),
                 field=field, untilBag=own.get("untilBag", 95), maxMinutes=own.get("maxMinutes", 15))
-        elif minutes:
-            slot = dict(own)
         else:
-            return self.game.gather(n)
-        if minutes:
-            slot["maxMinutes"] = round(min(float(slot.get("maxMinutes") or 15), minutes), 1)
-        self.game.ctl = _Ctl(self, slot, self.gather_interrupt, name="field")
+            return None
+        return slot
+
+    # ---- main & alt link: the main's side (link.py; owner, 2026-12-23)
+    def help_slot(self, want):
+        """How the main gathers next to the alt: at the alt's sprinkler spot with the alt's pattern. Two sprinklers on
+        different spots would pull both drift corrections to the wrong one (a Supreme Saturator looks like any other).
+        It never goes for blooms or duped tokens: those are the alt's."""
+        from . import optimize
+        from .game import EDGE_ANCHOR
+        from .textcap import bloom_slot
+        field, theirs = want["field"], dict(want["slot"])
+        if theirs.pop("petals", False) and field not in EDGE_ANCHOR:
+            slot = bloom_slot(field)
+        else:
+            slot = optimize.optimize_gather(field, self.cfg("settings.harvester", ""), optimize.hive_type(self)["type"])
+            slot.update(theirs)
+        if str(slot["pattern"]).startswith("Zephyr"):
+            slot["pattern"] = "Zephyr"
+        if self.cfg("link.mainDoes", "Gather") == "Stand still":
+            slot.update(pattern="Stationary", ops=None)
+            if field in EDGE_ANCHOR:  # the look-down view its start spot is found with; re-aligned every 20 s, not every 2
+                slot.update(topDown=True, cameraTurns=0, ops=[("wait", 20, "")])
+        slot.update(field=field, untilBag=self.cfg("gather.slot1.untilBag", 95) or 95, maxMinutes=60)
+        return slot
+
+    def help_check(self, field):
+        """Between pattern loops while helping: a reason to go home, or None."""
+        g, want = self.game, self.app.link.wanted()
+        if not want:
+            return "the alt stopped, or is busy with something else"
+        if want["field"] and want["field"] != field:
+            return f"the alt is off to {want['field']}"
+        if want["phase"] == "home" and (g.backpack() or 0) >= 40:
+            return "the alt is at the hive, so it's a good time to convert"
+        key = str(self.cfg("link.item", "Off"))
+        every = max(1.0, float(self.cfg("link.itemMinutes", 5) or 5)) * 60
+        if key.isdigit() and want["phase"] == "gather" and time.time() - getattr(self, "help_item", 0) >= every:
+            self.help_item = time.time()
+            g.tap(key)
+            self.log(f"Used hotbar slot {key} for the alt", "info")
+        return None
+
+    def stay_awake(self, every=600):
+        """A main that only helps, with nobody to help: Roblox disconnects you after 20 minutes without any input, so the
+        camera turns once and back now and then."""
+        if time.time() - getattr(self, "awake_at", 0) >= every:
+            self.awake_at = time.time()
+            g = self.game.refresh()
+            g.focus()
+            g.tap(".")
+            g.tap(",")
+
+    def help_trip(self):
+        """The main's round while the alt needs it: to the alt's field, sprinkler down, gather until the bag is full or
+        the alt goes elsewhere. False when there's nobody to help (then: a normal round).
+        It walks home instead of resetting: dying takes your sprinkler away (wiki), walking leaves it there watering the
+        alt's flowers. For the same reason no errands but planters."""
+        lk = getattr(self.app, "link", None)
+        want = lk.wanted() if lk else None
+        was, self.helping = getattr(self, "helping", False), bool(want)
+        if not want:
+            if was:
+                self.log("The alt doesn't need help now; back to the normal macro", "info")
+            return False
+        g = self.game
+        if not was:
+            self.log(f"Helping the alt{' ' + want['user'] if want['user'] else ''}", "ok")
+        g.refresh()
+        if not g.at_home:
+            g.reset()
+        self.convert_or_strike()
+        self.maybe_empty_balloon(after_gather=False)  # not after every trip: that's 2-4 minutes away from the alt
+        if self.cfg("link.planters", True):
+            self.run_extras(planters_only=True)
+        end = g.clock() + 180
+        while (want := lk.wanted()) and not want["field"]:  # it has only just started: it says where before it leaves
+            if g.clock() > end:
+                return False
+            self.status("Waiting for the alt to pick a field")
+            self.sleep(1)
+        if not want:
+            return True  # (the next round finds out what to do)
+        field = want["field"]
+        self.tell("going", field)
         try:
-            return self.game.gather("field")
+            g.goto_field(field)
+            want = lk.wanted() or want  # the same field with other settings by now, maybe
+            slot = self.help_slot(want if want["field"] == field else dict(want, field=field, slot={}))
+            self.log(f"Helping the alt in {field}", "info")
+            self.tell("gather", field)
+            from .rbc import _Ctl
+            g.ctl = _Ctl(self, slot, lambda: self.help_check(field), name="help")
+            try:
+                why = g.gather("help")
+            finally:
+                g.ctl = self
         finally:
-            self.game.ctl = self
+            self.tell("home")
+        self.log(f"Done helping: {why}", "info")
+        self.feed(f"Done helping: {why}", "ok", bar=True)
+        if not g.walk_home(field):
+            self.log("Didn't find the hive after walking back; resetting", "warn")
+            g.reset()
+        return True
 
     def gather_interrupt(self):
         """Checked after each pattern loop: a reason to stop gathering early, or None. Quests with "Allow gather
         interrupt" stop it when a mob they still need has respawned (from the cached quest log only)."""
         from . import quests, tasks
+        lk = getattr(self.app, "link", None)
+        if lk and (lk.wanted() or {}).get("field"):  # (not before it knows where: help_trip waits for that)
+            return "the alt needs the main in its field"
         cached = getattr(self.game, "_quests", None)  # quest mobs are killed even with the Kill tab off (Natro)
         if not cached:
             return None
@@ -511,16 +698,17 @@ class Macro:
                     return f"{o['mob'].title()} respawned for {quests.GIVERS[k][0]}'s quest"
         return None
 
-    def run_extras(self):
+    def run_extras(self, planters_only=False):
         """Between gathering rounds: anything that's due (collectibles, bug runs, quests, planters)."""
-        from . import tasks
+        from . import planters, tasks
         try:
-            tasks.run_due(self.game, self)
+            (planters if planters_only else tasks).run_due(self.game, self)
         except (Stop, NoRoblox):
             raise
         except Exception as e:  # an extra going wrong mustn't stop the macro: log it, carry on gathering
             self.log(f"Extras: {e}", "warn")
             (SETTINGS / "debug.log").open("a", encoding="utf-8").write(traceback.format_exc())
+            self.check_connection()  # often why it went wrong: rejoin now, not after 5 more failed resets
 
     def maybe_empty_balloon(self, after_gather):
         """Natro's balloon modes. "After gathering" also runs if it's been 45 minutes."""
@@ -552,7 +740,7 @@ class Macro:
             self.rejoin_or_stop(g.diagnose_prompt())
 
     def rejoin_or_stop(self, why):
-        """Something keeps going wrong at the hive: rejoin the game and claim the hive again, then carry on (owner,
+        """Something keeps going wrong at the hive (no Make Honey 3 times, no hive pad after 5 resets): rejoin the game and claim the hive again, then carry on (owner,
         2026-12-18: it used to stop, and nothing rejoined after the disconnect that followed). A third time within an
         hour it really stops: then it needs a look."""
         from . import reconnect
@@ -561,18 +749,79 @@ class Macro:
         if len(self.rejoins) > 2 or not self.cfg("settings.autoReconnect", True):
             raise Broken(why)
         self.log(f"{why} Rejoining the game to fix it ({len(self.rejoins)} of 2 this hour)", "warn")
-        self.notify("disconnects", "Rejoining", "Couldn't make honey at the hive 3 times: rejoining the game", "warn", shot=True)
+        self.notify("disconnects", "Rejoining", f"{why} Rejoining the game.", "warn", shot=True)
         if not reconnect.rejoin(self.game, self):
             raise NoRoblox("Couldn't rejoin after 5 tries")
-        if not reconnect.claim_hive(self.game, self):
-            raise RuntimeError("Rejoined but couldn't claim a hive")
+        self._claim("Rejoined")
         self.game.refresh()
         self.notify("disconnects", "Rejoined", "Back in the server and hive claimed", "ok")
 
     # ---- the loop
+    def _round(self, n, field):
+        """One gather slot's round: reset, convert, errands, gather, back to the hive."""
+        g = self.game
+        g.refresh()  # a resized window restarts the bar-height vote
+        if not g.at_home:  # just walked home: a cannon route goes from there (from_hive)
+            g.reset()
+        self.convert_or_strike()
+        self.maybe_empty_balloon(after_gather=False)
+        self.run_extras()
+        minutes, own = None, field
+        bf = self.boosted_field(field)  # before quests, as Natro does: a boost only lasts 15 minutes
+        limit = float(self.cfg("quests.maxMinutes", 15) or 0) * 60
+        since = getattr(self, "quest_since", None)  # start of the quest trips since the last normal one
+        left = limit - (g.clock() - since) if limit and since is not None else limit
+        if limit and since is not None and left < 60 and not bf:  # petals barely fill the bag or the balloon (owner 2026-12-23: 40 min of them)
+            self.log(f"{(g.clock() - since) / 60:.0f} min on quests: one trip in {field} for the balloon, then back to the "
+                     "quest", "info")
+            qf = None
+        else:
+            qf = None if bf else self.quest_field()
+        if bf and bf != field:
+            from . import tasks
+            left = tasks.boost_left(bf)
+            minutes = max(1, left / 60) if left else None
+            self.log(f"{bf} is boosted" + (f" for {left / 60:.0f} more min" if left else "")
+                     + f"; gathering there instead of {field}", "info")
+            field = bf
+        elif qf and qf != field and qf in TO_FIELD:
+            self.log(f"Quest needs pollen from {qf}; gathering there instead of {field}", "info")
+            field = qf
+        petals = bool(qf) and qf == field and self.quest_petals(field)
+        on_quest = petals or bool(qf) and qf == field and field != own  # your own field's pollen fills the balloon too
+        if on_quest and since is None:
+            self.quest_since = g.clock()
+        if on_quest and limit and left < 60 * float(self.cfg(f"gather.slot{n}.maxMinutes", 15) or 15):
+            minutes = left / 60
+        # said before leaving, so a linked main gets there about as soon as you do
+        self.tell("going", field, {"petals": True} if petals else self.trip_slot(n, field) or self.cfg(f"gather.slot{n}"))
+        try:
+            g.goto_field(field)
+            self.log(f"Gathering {field}" + (" for bloom petals" if petals else ""), "info")
+            t_gather = g.clock()
+            why = self.gather_in(n, field, minutes, petals)
+        finally:
+            self.tell("home")
+        if not minutes:  # a trip cut short by the end of a boost says nothing about your bag
+            secs = g.clock() - t_gather
+            self.record_fill(n, field, time.time() - secs, why, self.app.link.trip_help(secs) if hasattr(self.app, "link") else None)
+        self.log(f"Done gathering: {why}", "info")
+        if not on_quest:
+            self.quest_since = None
+        self.feed(f"Done gathering: {why}", "ok", bar=True)
+        if self.cfg(f"gather.slot{n}.returnMethod", "Walk") == "Walk":
+            if not g.walk_home(field):
+                self.log("Didn't find the hive after walking back; resetting", "warn")
+                g.reset()
+        else:
+            g.reset()
+        self.convert_or_strike()
+        self.maybe_empty_balloon(after_gather=True)
+
     def run(self):
         g = self.game
         self.hive_misses = 0
+        g.at_home = False  # you may have moved since the last run: the first trip starts with a reset
         try:
             self.countdown("Starting")
             g.refresh()
@@ -587,62 +836,39 @@ class Macro:
                     self.app.js("toast", self.last_log, "err")
             while True:
                 slots = [n for n in (1, 2, 3) if self.cfg(f"gather.slot{n}.enabled")]
-                if not slots:
+                helper = bool(getattr(self.app, "link", None)) and self.app.link.role == "Main"
+                if not slots and not helper:
                     raise RuntimeError("No gather slots are enabled")
-                for n in slots:
+                for n in slots or [None]:  # (None: a main that only helps)
                     field = self.cfg(f"gather.slot{n}.field")
-                    if field not in TO_FIELD:
+                    if n and field not in TO_FIELD:
                         raise RuntimeError(f"No walk path for {field} yet. Pick one of: {', '.join(TO_FIELD)}")
-                    self.app.js("setActiveSlot", n)
+                    self.app.js("setActiveSlot", n or 1)
+                    self.check_connection()
+                    # A disconnect, a Roblox crash or a lost hive pad anywhere in the round (errands, walking, resetting)
+                    # used to end the run for the night: only the round's first step and the gather were covered.
                     try:
-                        self.check_connection()
-                        g.refresh()  # a resized window restarts the bar-height vote
-                        if not g.at_home:  # just walked home: a cannon route goes from there (from_hive)
-                            g.reset()
-                    except NoRoblox:
-                        if self.check_connection():
+                        if self.help_trip():
                             continue
-                        raise
-                    self.convert_or_strike()
-                    self.maybe_empty_balloon(after_gather=False)
-                    self.run_extras()
-                    minutes = None
-                    bf = self.boosted_field(field)  # before quests, as Natro does: a boost only lasts 15 minutes
-                    qf = None if bf else self.quest_field()
-                    if bf and bf != field:
-                        from . import tasks
-                        left = tasks.boost_left(bf)
-                        minutes = max(1, left / 60) if left else None
-                        self.log(f"{bf} is boosted" + (f" for {left / 60:.0f} more min" if left else "")
-                                 + f"; gathering there instead of {field}", "info")
-                        field = bf
-                    elif qf and qf != field and qf in TO_FIELD:
-                        self.log(f"Quest needs pollen from {qf}; gathering there instead of {field}", "info")
-                        field = qf
-                    petals = bool(qf) and qf == field and self.quest_petals(field)
-                    g.goto_field(field)
-                    self.log(f"Gathering {field}" + (" for bloom petals" if petals else ""), "info")
-                    try:
-                        t_gather = time.time()
-                        why = self.gather_in(n, field, minutes, petals)
-                        if not minutes:  # a trip cut short by the end of a boost says nothing about your bag
-                            self.record_fill(n, field, t_gather, why)
+                        if n:
+                            self._round(n, field)
+                        else:
+                            self.status("Waiting for the alt")
+                            self.stay_awake()
+                            self.sleep(5)
                     except Lost as e:  # the next round starts with a reset, which also converts
+                        g.at_home = False
+                        if not self.check_connection():
+                            self.log(f"{e}; resetting and walking back", "warn")
+                            self.notify("disconnects", "Lost while gathering", str(e), "warn", shot=True)
+                    except (NoRoblox, RuntimeError) as e:
+                        win.release_all()
+                        g.at_home = False
                         if self.check_connection():
                             continue
-                        self.log(f"{e}; resetting and walking back", "warn")
-                        self.notify("disconnects", "Lost while gathering", str(e), "warn", shot=True)
-                        continue
-                    self.log(f"Done gathering: {why}", "info")
-                    self.feed(f"Done gathering: {why}", "ok", bar=True)
-                    if self.cfg(f"gather.slot{n}.returnMethod", "Walk") == "Walk":
-                        if not g.walk_home(field):
-                            self.log("Didn't find the hive after walking back; resetting", "warn")
-                            g.reset()
-                    else:
-                        g.reset()
-                    self.convert_or_strike()
-                    self.maybe_empty_balloon(after_gather=True)
+                        if not isinstance(e, ResetFailed):
+                            raise
+                        self.rejoin_or_stop(f"{e}.")
         except Stop:
             if getattr(self, "quiet", False):
                 self.log("Paused for a Discord command", "info")
@@ -671,10 +897,12 @@ class Macro:
             self.state = "error"
         finally:
             win.release_all()
-            if not getattr(self, "quiet", False):
-                self.save_session()
-                self.ended = time.time()
-                self._keep_dash()  # the Dashboard shows this run until the next one (also after a restart)
+            self._count_split()
+            self.phases.append((time.time(), "other"))  # not "gathering" for as long as it stays stopped
+            if self.quiet:
+                self._unfinished = True
+            else:
+                self.finish()
             if self.state != "error":
                 self.state = "idle"
                 self.app.js("setStatus", "Stopped", "idle")
@@ -690,7 +918,7 @@ def _one_at_a_time(what):
         def run(self, *a, **k):
             if not _GAME_BUSY.acquire(blocking=False):
                 msg = f"Hive Mind is busy {_GAME_DOING[0]}; try again when it's done."
-                return {"error": msg, "msg": msg}
+                return {"ok": False, "error": msg, "msg": msg, "text": msg}
             _GAME_DOING[0] = what
             try:
                 return fn(self, *a, **k)
@@ -712,6 +940,10 @@ class Api:
     def save_settings(self, obj):
         if isinstance(obj, dict):
             obj["hiveNumbering"] = "natro"  # the GUI only ever saves the new numbering
+            # no control on the page holds your username, so every save dropped it and ?kick could pick yourself
+            me = (self._app.settings.get("settings") or {}).get("robloxUsername")
+            if me:
+                obj.setdefault("settings", {}).setdefault("robloxUsername", me)
             self._app.settings = obj
             write_json(SETTINGS / "settings.json", obj)
             self._app.apply_hotkeys()
@@ -745,11 +977,16 @@ class Api:
         return True
 
     def send_discord_test(self):
-        s = self._app.settings.get("discord", {})
-        hook = discord.send(s.get("webhookUrl", ""), "Hive Mind test", "Webhook is working.", "ok")
-        bot = [self._app.bot.post(c, "Hive Mind test", f"Bot can post in #{k}.", "ok")
-               for k, c in s.get("channels", {}).items() if str(c).isdigit()]
-        return hook or (bool(bot) and all(bot))
+        """{ok, failed: [names]}: everything that's filled in is tried, and one that fails isn't hidden by the others."""
+        s, tried = self._app.settings.get("discord", {}), {}
+        if s.get("webhookUrl"):
+            tried["the webhook"] = discord.send(s["webhookUrl"], "Hive Mind test", "Webhook is working.", "ok")
+        if s.get("botToken"):
+            for k, c in dict(s.get("channels") or {}, commands=s.get("channelId")).items():
+                if str(c or "").isdigit():
+                    tried[f"#{k}"] = self._app.bot.post(c, "Hive Mind test", f"Bot can post in #{k}.", "ok")
+        failed = [k for k, ok in tried.items() if not ok]
+        return {"ok": bool(tried) and not failed, "failed": failed}
 
     def start_recapture(self, name):
         try:
@@ -783,9 +1020,19 @@ class Api:
         return {"profiles": sorted(names), "active": app.state.get("profile", "Default")}
 
     def profile_action(self, action, name, data=None):
+        """switch, new (starts as a copy of what's set now), dup, import, rename, export. {error} when it can't."""
         app = self._app
+        m = app.macro
+        if action in ("switch", "new", "dup", "import") and (m.thread and m.thread.is_alive() or _GAME_BUSY.locked()):
+            # a planter round would save this account's planters into the other profile
+            return {"error": "Stop the macro first, then change profile."}
         safe = lambda n: re.sub(r"[^\w .-]", "", str(n)).strip()[:40] or "Default"
         PROFILES.mkdir(parents=True, exist_ok=True)
+        if action in ("new", "dup", "import", "rename"):  # Windows sees "Alt" and "alt" as the same file
+            mine = app.state["profile"].casefold() if action == "rename" else None
+            taken = {n.casefold() for n in self.profiles()["profiles"]} - {mine}
+            if safe(name).casefold() in taken:
+                return {"error": f"There's already a profile called {safe(name)}. Pick another name."}
         write_json(PROFILES / f"{app.state['profile']}.json", app.settings)  # keep the current one
         if action == "export":
             dest = app.window.create_file_dialog(webview.FileDialog.SAVE, save_filename=f"hivemind-{app.state['profile']}.json")
@@ -795,21 +1042,29 @@ class Api:
         name = safe(name)
         if action == "rename":
             old = app.state["profile"]
-            if name != old and not (PROFILES / f"{name}.json").exists():
+            if name != old:
                 (PROFILES / f"{old}.json").replace(PROFILES / f"{name}.json")
-                if (PROFILES / old).is_dir() and not (PROFILES / name).exists():
+                if (PROFILES / old).is_dir():
                     (PROFILES / old).rename(PROFILES / name)  # its snapshot, log and planter state go with it
+                last = app.state.get("lastHoney")
+                if isinstance(last, dict) and old in last:
+                    last[name] = last.pop(old)
         if action == "switch":
             app.settings = migrate_settings(read_json(PROFILES / f"{name}.json", app.settings))
-        elif action == "new":
-            app.settings = {}
+        elif action == "new":  # (it used to be blank here while the page went on showing the old settings)
+            app.settings = json.loads(json.dumps(app.settings))
+            app.settings.get("settings", {}).pop("robloxUsername", None)  # each profile is its own account
         elif action == "import" and isinstance(data, dict):
             app.settings = migrate_settings(data)
         app.state["profile"] = name
+        if action != "rename":
+            m.honey_hist = []  # the other account's honey
         write_json(PROFILES / f"{name}.json", app.settings)
         write_json(SETTINGS / "settings.json", app.settings)
         write_json(SETTINGS / "state.json", app.state)
         app.js("setFooter", {"profile": name})
+        app.apply_hotkeys()  # the page showed the new profile's keys while the old ones still worked
+        app.sync_startup()
         return {"profiles": sorted(p.stem for p in PROFILES.glob("*.json")), "active": name,
                 "settings": app.settings if action in ("switch", "import") else None}
 
@@ -836,7 +1091,7 @@ class Api:
                 if not isinstance(cur, dict) or part not in cur:
                     return default
                 cur = cur[part]
-            return cur
+            return default if cur is None else cur
         return type("Cfg", (), {"cfg": staticmethod(cfg)})()
 
     def optimize_slot(self, slot, settings=None):
@@ -865,8 +1120,9 @@ class Api:
         return planters.skipped()
 
     def owned_planters(self):
+        """For "Use what I own": the snapshot's planters and those out in a field when it ran. [] without a snapshot."""
         from . import planters
-        return sorted({k.replace(" Planter", "").replace("The ", "") for k in planters.owned_planters()})
+        return sorted(planters.owned_types()) if planters.owned_planters() else []
 
     def _on_roblox(self, fn):
         """Run fn(game) with Roblox in front and Hive Mind minimized: screen reads are screenshots of where Roblox
@@ -878,21 +1134,22 @@ class Api:
         # hive picture waited forever at its first sleep (2026-12-07). Stop still works: it sets stop_ev -> Stop.
         m.stop_ev.clear()
         m.run_ev.set()
-        m.countdown("Starting")
         # Out of the way while the game is read (it may sit over Roblox), back afterwards. Through pywebview, not
         # ShowWindow: minimizing the window behind WebView2's back left the page blank after restoring.
         try:
-            w.minimize()
-        except Exception:
-            pass
-        win.activate(g.hwnd)
-        time.sleep(0.5)
-        try:
+            m.countdown("Starting")
+            try:
+                w.minimize()
+            except Exception:
+                pass
+            win.activate(g.hwnd)
+            m.sleep(0.5)
             return fn(g)
         finally:
             # Its progress lines (ctl.status) turn "idle" into "running", which disabled Start and left Stop with
             # nothing to stop after Make hive picture until a relaunch (owner, 2026-12-11): back to idle.
-            if not (m.thread and m.thread.is_alive()) and m.state == "running":
+            # Whatever the state was: F5 in the countdown, or while paused (F4), left it stuck too.
+            if not (m.thread and m.thread.is_alive()):
                 m.state = "idle"
                 self._app.js("setStatus", "Ready · press F3 to start", "idle")
             try:
@@ -907,6 +1164,7 @@ class Api:
                 win.place_window(me, ww, hh)
                 win.activate(me)
 
+    @_one_at_a_time("reading your amulets")
     def amulet_advice(self):
         """Misc > Keep or replace: read the game's amulet choice screen and score both sides."""
         from . import misc
@@ -933,6 +1191,13 @@ class Api:
             win.release_all()
             return {"msg": f"Failed: {e}"}
 
+    def link_code(self, channel):
+        """Discord > Main & alt link > Make a code. {code} or {error}."""
+        c = str(channel or "").strip()
+        if not re.fullmatch(r"\d{15,20}", c) or int(c) >= 2 ** 64:
+            return {"error": "Fill in the link channel ID first (right-click the channel in Discord, Copy ID)."}
+        return {"code": link.make_code(c)}
+
     @_one_at_a_time("restarting the server")
     def restart_server(self):
         """Settings > Reconnect > New server: kick everyone else, leave, rejoin a fresh server (as ?lag)."""
@@ -941,7 +1206,8 @@ class Api:
         if m.thread and m.thread.is_alive():
             return {"msg": "Stop the macro first (it uses the mouse)."}
         try:
-            ok, msg = self._on_roblox(lambda g: players.restart_server(g, m))
+            with self._app.link.holding():
+                ok, msg = self._on_roblox(lambda g: players.restart_server(g, m))
             m.log(f"Server restart: {msg}", "ok" if ok else "err")
             return {"msg": msg, "ok": ok}
         except Exception as e:
@@ -1016,6 +1282,7 @@ class Api:
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime((scan.folder() / "hive.json").stat().st_mtime))
         return {"cells": cells, "faces": faces, "time": when}
 
+    @_one_at_a_time("hatching eggs")
     def start_hatcher(self, settings=None, slot=None, expect=None):
         from . import misc
         m = self._app.macro
@@ -1049,7 +1316,10 @@ class Api:
         except Exception as e:
             self._app.js("pushLog", {"text": f"Couldn't use {src.name}: {e}", "type": "err"})
             return None
-        dest = patterns.DIR / f"{re.sub(r'[^\w .-]', '', src.stem)}.ahk"
+        name = re.sub(r"[^\w .-]", "", src.stem)
+        if name.casefold() in {n.casefold() for n in patterns.BUILTIN}:
+            name += " (mine)"  # the built-in one stays, and an update can't put it back over yours
+        dest = patterns.DIR / f"{name}.ahk"
         dest.write_text(src.read_text(encoding="utf-8-sig"), encoding="utf-8")
         return {"name": dest.stem, "path": patterns.preview(dest.stem)}
 
@@ -1121,8 +1391,8 @@ class Api:
         return {"msg": f"{name} stopped: {n} screenshots saved."}
 
     def open_dataset_folder(self):
-        d = DATA / "dataset"
-        d.mkdir(exist_ok=True)
+        d = SETTINGS / "captures"  # where "Capture training frames" and Record menus save
+        d.mkdir(parents=True, exist_ok=True)
         os.startfile(d)
 
     @_one_at_a_time("taking a Player Snapshot")
@@ -1145,10 +1415,10 @@ class Api:
             scan.scan(m.game.refresh(), m, only=only or None)
         except Exception as e:
             win.release_all()
+            m.status("Player Snapshot stopped" if isinstance(e, Stop) else "Player Snapshot failed", "idle")
             # A snapshot saves only when it finishes, so a stopped one left the last snapshot as it was. (It used to
             # mark that one incomplete too, which locked out Auto-fill and "only some steps", owner 2026-12-09.)
             if isinstance(e, Stop):
-                m.status("Player Snapshot stopped", "idle")
                 return {"error": "Snapshot stopped; your last snapshot is unchanged."}
             import traceback
             (SETTINGS / "debug.log").open("a", encoding="utf-8").write(
@@ -1201,7 +1471,9 @@ class Api:
             val = det["monsterRespawn"]
             out.append(f"Monster respawn time: -{val:g}% ({det.get('monsterRespawnWhy')})"
                        + (" (already set)" if old == val else f", was -{old or 0}%"))
-            if apply and old != val:
+            # part of it wasn't read: never lower what's set for that
+            partial = "not read" in str(det.get("monsterRespawnWhy")) and val < (old or 0)
+            if apply and old != val and not partial:
                 m.set_setting("settings.monsterRespawn", val)
         hive = colour["type"] or optimize.hive_type(m, acc)["type"]
         for n in (1, 2, 3):
@@ -1248,7 +1520,7 @@ class Api:
         if not a:
             return None
         return {"time": a.get("time"), "items": len(a.get("items", {})), "bees": a.get("beeTotal"),
-                "types": len(set(a.get("beesSeen", []))), "quests": len(a.get("quests", {})),
+                "types": len(a.get("bees") or set(a.get("beesSeen", []))), "quests": len(a.get("quests", {})),
                 "planters": a.get("planters", {}), "craftable": a.get("craftable", {}),
                 "amulets": [e["name"] for e in a.get("amulets", []) if isinstance(e, dict)],
                 "gear": [e["name"] for e in a.get("gear", [])], "problems": a.get("problems", []),
@@ -1366,17 +1638,22 @@ class Api:
         except Exception:
             pass
         st = self._app.state
+        prof = st.get("profile", "Default")
+        mine = lambda r: r.get("profile", prof) == prof  # each profile is its own account (older lines don't say)
+        last = st.get("lastHoney")
+        last = last if isinstance(last, dict) else {prof: last}  # it was one number for every profile
         if honey:
-            st["lastHoney"] = honey
+            last[prof] = honey
+            st["lastHoney"] = last
             write_json(SETTINGS / "state.json", st)
         else:
-            honey = st.get("lastHoney") or (m.honey_hist[-1][1] if m.honey_hist else None)
+            honey = last.get(prof) or (m.honey_hist[-1][1] if m.honey_hist else None)
         rate = m.honey_stats()[1] if m.honey_hist else None
         if not rate:  # not running now: the last session long enough to have a rate
             try:
                 for line in reversed((SETTINGS / "sessions.jsonl").read_text(encoding="utf-8").splitlines()):
                     r = json.loads(line)
-                    if r.get("honeyHr") and r.get("minutes", 0) >= 5:
+                    if r.get("honeyHr") and r.get("minutes", 0) >= 5 and mine(r):
                         rate = r["honeyHr"]
                         break
             except (OSError, ValueError):
@@ -1384,8 +1661,8 @@ class Api:
         ignored = read_json(scan.folder() / "whatnext.json", {}).get("ignored", [])
         fills = []
         try:  # the fill diagnosis: your last 30 macro trips from the past 3 days
-            lines = (SETTINGS / "fills.jsonl").read_text(encoding="utf-8").splitlines()[-30:]
-            fills = [t for t in map(json.loads, lines) if time.time() - t.get("time", 0) < 3 * 86400]
+            lines = (SETTINGS / "fills.jsonl").read_text(encoding="utf-8").splitlines()[-300:]
+            fills = [t for t in map(json.loads, lines) if time.time() - t.get("time", 0) < 3 * 86400 and mine(t)][-30:]
         except (OSError, ValueError):
             pass
         return whatnext.recommend(acc, cells, settings or self._app.settings, honey, rate, ignored, fills)
@@ -1433,8 +1710,9 @@ class Api:
         again) and close Hive Mind."""
         self._app.macro.stop()
         win.release_all()
-        # "cmd /c" inside start: a .bat started directly keeps its window open after it finishes
-        subprocess.Popen(["cmd", "/c", "start", "Hive Mind update", "cmd", "/c", str(BASE / "Update.bat"), "--restart"],
+        # "cmd /c" inside start: a .bat started directly keeps its window open after it finishes. By its short name (cwd
+        # is its folder): a folder with "&" or brackets in its name broke the full path inside cmd
+        subprocess.Popen(["cmd", "/c", "start", "Hive Mind update", "cmd", "/c", r".\Update.bat", "--restart"],
                          cwd=str(BASE), creationflags=subprocess.CREATE_NO_WINDOW)
         self._app.window.destroy()
 
@@ -1463,7 +1741,8 @@ class App:
         self.last_frame = None  # the game, every 3 s while Roblox is open: for YOLO / Vision (not shown in the GUI)
         self.macro = Macro(self)
         self.bot = discord.Bot(self)
-        self.hotkeys = win.Hotkeys()
+        self.link = link.Link(self)
+        self.hotkeys = win.Hotkeys(log=self.macro.log)  # says so when a key is taken by another program
         self.hotkeys.start()
 
     def js(self, fn, *args):
@@ -1537,7 +1816,8 @@ class App:
                 self._uac_paused = True
                 m.pause()
             m.log("A Windows permission prompt is covering the game: answer it on the PC", "warn")
-            m.notify(None, "Windows permission prompt", "A \"make changes to your device?\" prompt is up. Hive Mind "
+            # (never the prompt's own words, which uac_prompt looks for: this alert, open in Discord, read as a prompt)
+            m.notify(None, "Windows permission prompt", "Windows is asking for permission on the PC. Hive Mind "
                      "can't click it" + (", so the macro is paused until it's answered." if self._uac_paused else "."),
                      "err", shot=True)
         elif not up and getattr(self, "_uac", False):
@@ -1546,6 +1826,26 @@ class App:
                 m.log("The permission prompt is gone: carrying on", "ok")
                 m.pause()  # toggles back to running
             self._uac_paused = False
+
+    def link_status(self):
+        """The main & alt link's line on the Discord page and for ?link, with what the main's help does for the alt."""
+        s = self.link.status()
+        if self.link.role == "Alt":
+            f = SETTINGS / "fills.jsonl"
+            now = f.stat().st_mtime if f.exists() else None
+            if now != getattr(self, "_gain_at", 0):
+                trips = []
+                for line in f.read_text(encoding="utf-8").splitlines()[-400:] if now else ():
+                    try:
+                        t = json.loads(line)
+                    except ValueError:
+                        continue
+                    if t.get("profile") == self.state.get("profile", "Default"):
+                        trips.append(t)
+                self._gain = link.gain(trips)
+                self._gain_at = now  # (last: ?link asks for this from another thread)
+            s["gain"] = getattr(self, "_gain", "")
+        return s
 
     def monitor(self):
         """Pushes live data to the GUI once a second."""
@@ -1593,14 +1893,18 @@ class App:
                             self._report_hour = lt.tm_hour
                             end = time.time() - lt.tm_min * 60 - lt.tm_sec
                             threading.Thread(target=self.macro.hourly_report, args=(end,), daemon=True).start()
-                    else:
+                    elif not self.macro.quiet:  # (a Discord command over the full hour: that hour's report still comes)
                         self._report_hour = None
                     if self.macro.state == "running":
                         try:  # what you pick up, from the game's message feed (pickups.py)
                             from . import pickups, scan
                             if not hasattr(self, "_pickups"):
                                 self._pickups = pickups.Tracker()
-                                acc = read_json(scan.account_file(), {})
+                            f = scan.account_file()
+                            now = str(f), f.stat().st_mtime if f.exists() else None
+                            if now != getattr(self, "_known_from", None):  # a new snapshot, or another profile
+                                self._known_from = now
+                                acc = read_json(f, {})
                                 self._known = set(acc.get("items") or {})
                                 self._owned = pickups.owned_from(acc)
                             self._pickups.update(g, self._known, self.macro.log, self._owned)
@@ -1629,6 +1933,11 @@ class App:
                     pass
             if stats:
                 self.js("setStats", stats)
+            if tick % 3 == 0:
+                try:
+                    self.js("setLink", self.link_status())
+                except Exception:
+                    pass
             if tick % 5 == 2:
                 try:
                     self.js("setDash", self.macro.dash())

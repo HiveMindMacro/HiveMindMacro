@@ -415,7 +415,9 @@ def press_again(keys):
 
 # ---------------------------------------------------------------- global hotkeys
 _VK_NAMES = {"Insert": 0x2D, "Delete": 0x2E, "Home": 0x24, "End": 0x23, "PageUp": 0x21, "PageDown": 0x22,
-             "Pause": 0x13, "ScrollLock": 0x91, "Backspace": 0x08, "Enter": 0x0D, " ": 0x20}
+             "Pause": 0x13, "ScrollLock": 0x91, "Backspace": 0x08, "Enter": 0x0D, " ": 0x20,
+             "ArrowLeft": 0x25, "ArrowUp": 0x26, "ArrowRight": 0x27, "ArrowDown": 0x28, "CapsLock": 0x14,
+             "NumLock": 0x90}
 
 
 def parse_hotkey(text):
@@ -435,10 +437,12 @@ def parse_hotkey(text):
 
 
 class Hotkeys(threading.Thread):
-    """RegisterHotKey must happen on the thread that pumps messages, so this thread owns them."""
+    """RegisterHotKey must happen on the thread that pumps messages, so this thread owns them. log(text, "warn"),
+    if given, is told about a key that can't be used (called on a thread of its own)."""
 
-    def __init__(self):
+    def __init__(self, log=None):
         super().__init__(daemon=True)
+        self.log = log
         self.tid = None
         self.pending = {}
         self.ready = threading.Event()
@@ -462,5 +466,9 @@ class Hotkeys(threading.Thread):
                     hk = parse_hotkey(text)
                     if hk and user32.RegisterHotKey(None, i, hk[0], hk[1]):
                         active[i] = cb
+                    elif text and self.log:
+                        why = "another program is using it" if hk else "that key can't be a hotkey"
+                        threading.Thread(target=self.log, daemon=True, args=(
+                            f"The hotkey {text} doesn't work: {why}. Pick another one in the settings", "warn")).start()
             elif msg.message == 0x0312 and msg.wParam in active:  # WM_HOTKEY
                 threading.Thread(target=active[msg.wParam], daemon=True).start()

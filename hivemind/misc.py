@@ -423,9 +423,9 @@ def hive_picture(g, ctl, bees_total=None):
     """Reset to your hive, click each cell, read its bee card, close it, and save hive.json + hive.png in your
     profile folder. Missed cells are retried at other spots in the cell over a few passes. Gifted comes from
     the Bees menu (filled star = you own the gifted version of that type)."""
-    from .scan import FACES, folder, read_bee_faces
+    from .scan import folder, read_bee_faces
     try:
-        gifted_types = json.loads((FACES / "gifted.json").read_text(encoding="utf-8"))
+        gifted_types = json.loads((folder() / "gifted.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         gifted_types = read_bee_faces(g, ctl)  # first time: faces + gifted stars from the Bees menu
     g.reset()
@@ -783,18 +783,23 @@ def hatch(g, ctl, slot, expect):
         pickups.record("Basic Egg", -1, "hatcher")
         hatched = _hatched_name(g, ctl)  # also the wait for the hatch to finish
         g.close_menus()
-        g.click_at(*cell)
-        ctl.sleep(0.6)
-        card = read_bee_card(g)
-        g.close_bee_card()
+        for _ in range(3):  # a bee flying past can block the click
+            g.click_at(*cell)
+            ctl.sleep(0.6)
+            card = read_bee_card(g)
+            g.close_bee_card()
+            if card:
+                break
+        else:  # it could be the gifted one: another egg would replace it
+            return {"ok": False, "msg": f"Couldn't read slot {slot} after egg {n}; stopped, check your hive."}
         # A Basic Egg can (rarely) hatch other low bees (owner): keep rolling whatever it gave, as long as the cell
         # shows the bee the game said hatched; if not, the egg went on another cell. Name not read: only a Basic
         # Bee in the cell is safe to carry on with.
-        if card and card["name"] != (hatched or "Basic Bee"):
+        if card["name"] != (hatched or "Basic Bee"):
             return {"ok": False, "msg": f"Slot {slot} shows {card['name']} after egg {n}, but "
                                         + (f"the game said {hatched} hatched" if hatched else "the hatch couldn't be read")
                                         + ": the egg may have gone on another cell. Stopped; check your hive."}
-        if card and card["name"] == "Basic Bee" and card["gifted"] and ctl.cfg("misc.hatcher.stopGifted", True):
+        if card["name"] == "Basic Bee" and card["gifted"] and ctl.cfg("misc.hatcher.stopGifted", True):
             return {"ok": True, "msg": f"Gifted Basic Bee after {n} eggs!"}
     return {"ok": True, "msg": f"Used {max_eggs} eggs, no gifted yet."}
 

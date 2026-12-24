@@ -10,15 +10,27 @@ from pathlib import Path
 
 from . import ocr
 
-TIMERS = Path(__file__).resolve().parent.parent / "settings" / "timers.json"
+TIMERS = None  # a file to use instead of the profile's (tests)
 
 # Never press E on a prompt that costs something (user: free things only).
 PAID_WORDS = ("spend", "buy", "purchase", "cost", "ticket", "pay ", "donate", "trade")
 
 
+def _file():
+    """This profile's timers: each profile is its own account, and one shared file made the second account skip what
+    the first had collected. The old shared one goes to the profile in use."""
+    if TIMERS:
+        return TIMERS
+    from . import scan
+    f, old = scan.folder() / "timers.json", scan.SETTINGS / "timers.json"
+    if old.exists() and not f.exists():
+        old.replace(f)
+    return f
+
+
 def _load():
     try:
-        return json.loads(TIMERS.read_text(encoding="utf-8"))
+        return json.loads(_file().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -30,8 +42,7 @@ def last(name):
 def mark(name, when=None):
     t = _load()
     t[name] = when if when is not None else time.time()
-    TIMERS.parent.mkdir(parents=True, exist_ok=True)
-    TIMERS.write_text(json.dumps(t, indent=1), encoding="utf-8")
+    _file().write_text(json.dumps(t, indent=1), encoding="utf-8")
 
 
 def due(name, cooldown):
@@ -322,6 +333,7 @@ def _search(g, ctl, words):
 
 def collect(g, ctl, name):
     """Reset, walk Natro's path, press E if the prompt is the right free machine. Two tries, as Natro."""
+    from .game import NoRoblox, Stop
     label, cooldown, words, path = COLLECT[name]
     if (name in COLLECT_CANNON and ctl.cfg("settings.moveMethod", "Cannon") == "Cannon"
             and ctl.cfg("settings.glider", "Glider") != "None"):
@@ -333,6 +345,8 @@ def collect(g, ctl, name):
             path = COLLECT[name][3]  # the walking route
         try:
             g.run_path(path(g.route_slot()) if callable(path) else path, glide=name != "clock")
+        except (Stop, NoRoblox):
+            raise  # F5 went on to a second try and pressed Esc
         except Exception as e:  # PathFailed (shop etc.): count as a miss
             ctl.log(f"{label}: {e}", "warn")
             continue
@@ -573,8 +587,6 @@ def king_beetle(g, ctl):
             continue
         if not any(V.health_bars(g.shot(0, 0, g.w, g.h)) or ctl.sleep(0.25) for _ in range(20)):
             ctl.log("King Beetle isn't there", "info")
-            if attempt == 2:
-                _boss_done("kingBeetle", False, ctl)
             continue
         ctl.status("Fighting King Beetle")
         base, back = _feed_count(g, "king"), None
@@ -604,6 +616,7 @@ def king_beetle(g, ctl):
             loot(g, ctl, _snake(13.5, 7, "d"))
         _boss_done("kingBeetle", True, ctl)
         return True
+    _boss_done("kingBeetle", False, ctl)  # not there, or the route missed the lair: not again every round
     return False
 
 
@@ -657,6 +670,7 @@ def tunnel_bear(g, ctl):
             loot(g, ctl, "w 54 w\nw 81 s")
         _boss_done("tunnelBear", True, ctl)
         return True
+    _boss_done("tunnelBear", False, ctl)  # the route missed the tunnel: not again every round
     return False
 
 

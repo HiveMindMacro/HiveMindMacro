@@ -56,7 +56,7 @@ def detect_hive(acc=None):
     if not acc:
         return {"type": None, "why": "take a Player Snapshot first"}
     score = {"blue": 0.0, "red": 0.0, "white": 0.0}
-    seen = acc.get("beesSeen", [])
+    seen = acc.get("bees") or acc.get("beesSeen", [])  # the ones you have: the menu lists every type ever found
     counts = acc.get("bees", {})
     for b in set(seen):
         c = BEE_COLOUR.get(b.replace(" Bee", ""))

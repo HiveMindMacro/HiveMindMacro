@@ -1,6 +1,7 @@
 """Screen reading: capture, colour checks and template search. No OCR, no exact-text matching."""
 import io
 import base64
+import functools
 import threading
 from pathlib import Path
 
@@ -206,6 +207,27 @@ def is_info_banner(img):
     return int(white_text) >= 150
 
 
+def is_red_banner(img):
+    """The solid red banner with white text and no E key, in the same place: "<name> has Disabled Trade Requests"."""
+    r, g, b = img[..., 0], img[..., 1], img[..., 2]
+    # (200, 39, 27) with a quarter of what's behind it showing through: (170, 43, 46) over dark, (215, 92, 84) over a
+    # white hive, where a tighter limit walked past it (owner, 2026-12-23)
+    red = (r >= 135) & (r <= 228) & (g <= 108) & (b <= 108) & (r - np.maximum(g, b) >= 60)
+    m = red.shape[1] // 2
+    # it's 350 wide: just inside both ends, the colour must be what's just outside seen through the banner (brown wood
+    # and orange hives next to it count as red too)
+    left, right = (np.abs(img[:, i:i + 6].mean(1) - 0.25 * img[:, o:o + 6].mean(1) - (150, 29, 20)).max(-1) <= 45
+                   for i, o in ((m - 173, m - 187), (m + 167, m + 181)))
+    if min(left.sum(), right.sum()) < 20:
+        return False
+    # the solid rows above, between and below the lettering
+    rows = np.flatnonzero(red[:, m - 120:m + 120].mean(1) >= 0.5)
+    rows = rows[(left | right)[rows]]
+    if len(rows) < 12 or not 25 <= rows[-1] - rows[0] <= 75:
+        return False
+    return int((img[rows[0]:rows[-1], m - 120:m + 120].min(-1) >= 170).sum()) >= 150
+
+
 def prompt_colour(img):
     """Looks for the E-key prompt in img. Returns 'blue' (e.g. Make Honey), 'red' (Stop Making Honey),
     'other', 'info' for a blue banner with no E key (on your hive with an empty backpack: "To Make Honey,
@@ -298,15 +320,36 @@ ICON_ROW = 37
 
 
 def is_haste(cell):
-    """Haste icon: light-grey background with a mid-grey running figure and (unlike Melody's notes)
-    no black. Checked in the lower-left, which is the last part to darken as the buff runs out."""
+    """Haste icon: a mid-grey running figure that stands out from its see-through background, row by row: darker than the
+    light part, often lighter than the part the timer has shaded, so either way counts. A weaker match still counts when
+    the icon's lower left is plain light grey with a grey foot and no black (Melody's notes).
+    On 1600 saved frames this finds ~200 Haste icons, shaded or over a dark scene, that the lower-left check alone missed
+    (too slow = walks too far), and none of the "E" keys and white hives it took for Haste (2026-12-23)."""
+    fig, rows, shape = _haste_shape()
+    r = cell[2:26, 4:34].astype(float)
+    if (r.max(2) - r.min(2))[fig].mean() >= 16:  # the figure is plain grey over any background
+        return False
+    v = r.mean(2)
+    body = v[fig & (np.arange(24) < 20)[:, None]]  # above the stack number
+    d = v - v.mean(1, keepdims=True)
+    match = (np.abs((d * shape).sum(1)) / np.maximum(np.sqrt((d * d).sum(1)), 12))[rows].mean()
+    if match >= 0.5 and 111 < body.mean() < 167 and body.std() < 33:
+        return True
     reg = cell[14:38, 1:15]
     mn, mx = reg.min(2), reg.max(2)
     light = ((mn >= 220) & (mx - mn < 14)).sum()
     mid = ((mn >= 90) & (mx <= 205) & (mx - mn < 16)).sum()
     # not the right edge: a two-digit stack count's "x" reaches in there (Haste x10 was missed, 2026-12-09)
     dark = (mx[:, :9] < 70).sum()
-    return light >= 180 and mid >= 60 and dark <= 12
+    return bool(match >= 0.38 and light >= 180 and mid >= 60 and dark <= 12)
+
+
+@functools.lru_cache(None)
+def _haste_shape():
+    """(the running figure in cell[2:26, 4:34], the rows used, each row's figure as a unit vector)"""
+    fig = np.asarray(Image.open(BUILTIN / "haste.png")) > 0
+    d = fig - fig.mean(1, keepdims=True)
+    return fig, (fig.sum(1) >= 3) & (np.arange(24) < 20), d / (np.sqrt((d * d).sum(1, keepdims=True)) + 1e-6)
 
 
 def digit_mask(cell):

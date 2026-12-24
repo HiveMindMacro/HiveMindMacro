@@ -27,10 +27,10 @@ from . import win
 # Last stretch to the hive: from the back wall, walk along it to the red-cannon (ramp) end, step back into the lane
 # (2.9 tiles off the wall: hive stands with skins stick out and catch you closer in), then find_hive_slot() works
 # left along the row until the Make Honey prompt shows.
-# A small step off the back wall first (owner 2026-12-19: going right flat against it snags), then right to the
-# end wall, then the rest of the way back into the lane: 2.9 tiles off the wall (owner 2026-12-19: 3.2 a bit far;
-# it was back 2, right, back 1.2; then right, back 3.2).
-HOME = "w 1 s\nw 35 d\nw 1.9 s"
+# All 2.9 tiles back into the lane first (owner 2026-12-19: 3.2 a bit far; going right flat against the wall snags),
+# then right to the ramp. With only 1 or 1.5 back before going right it stayed stuck in the gap beside an empty hive
+# or on a hive's edge (Pine Tree, Clover, Stump; frames 2026-12-23).
+HOME = "w 2.9 s\nw 35 d"
 HOME_WALL = HOME
 # Fields where the look-down mode re-aligns on the field itself each pattern loop (arrival camera keys): walk into
 # the solid `wall`, then toward the `edge` until grass shows, then `up` tiles back from the edge and `in` tiles away
@@ -59,6 +59,11 @@ PLAYER_SPOT, TILE_PX = (0.489, 0.572), 0.044
 # of view the tile rows' heights matched too (within 1 px, top to bottom). The flat 44 px/tile guess put the field's
 # far side at 7 tiles when it's 11: walks to far petals fell short.
 HORIZON, TILE_SLOPE, FOV = -0.414, 0.0487, 70
+
+
+# The sprinkler's glow sits above the ground: standing level with it, ground() puts it this far "down" (2026-12-22)
+GLOW_UP = -1.7
+SPRINKLER_OFF = 6  # tiles the added-up spot may be wrong by after a petal chase
 
 
 def ground(sx, sy, w, h):
@@ -121,6 +126,9 @@ PETAL_MATCH, PETAL_GOT = 1.5, 0.5  # 0.5: run right onto it (owner 2026-12-21: "
 # ponytail: one measured hop length scaled by walk speed; re-measure with research/ext/glide_calib.py (+ the frame
 # timing in its notes) if speed gear or a different glider changes how far a hop carries you.
 GLIDE_OPEN, GLIDE_HOP, GLIDE_X, GLIDE_END = 0.5, 1.3, 1.28, 3
+# No hop above this speed (studs/s): the hop length was measured at 32 and is only a guess at Haste x7-x10. At 56+ walks
+# home with hops found the hive 39 times and missed it 47, without hops 84 and 9 (debug.log to 2026-12-21).
+GLIDE_MAX_V = 40
 DIRS = {"w": (0, -1), "s": (0, 1), "a": (-1, 0), "d": (1, 0)}
 OPPOSITE = {"w": "s", "s": "w", "a": "d", "d": "a"}
 SATURATOR = np.array([1, 216, 255])  # the sprinkler's glowing cyan top (Natro's fdc "saturator" bitmap)
@@ -157,7 +165,9 @@ TO_FIELD = {
 }
 TO_HIVE = {
     "Sunflower": "rot l 2\nw 13.5 d\nw 45 w\nw 2.25 s\nw 25 w a\nw 13.5 w\nw 3 s\nw 10 d\nw 1.2 s",
-    "Dandelion": "rot r 2\nw 13.5 w\nw 42 d\nw 28 w\nw 3 s\nw 35 d\nw 1.2 s",
+    # 33 right (Natro's older value), not 42: from the arrival spot, 41.6 tiles left of the ramp, 42 went up past it
+    # (2026-12-23). The 35 along the hives still reaches the ramp from the far side of the field.
+    "Dandelion": "rot r 2\nw 13.5 w\nw 33 d\nw 28 w\nw 3 s\nw 35 d\nw 1.2 s",
     "Mushroom": "w 13.5 w\nw 27 a\nrot l 4\nw 11.5 a\nw 72 w\n" + HOME,
     "Blue Flower": "w 18 d\nw 8 a\nw 65 w\nw 10 d\nw 4 s\nw 3 a\nrot r 2\nwait 0.2\ntap e\nwait 1.5\nw 5 d\nw 2 a\nw 5 s a\nw 22 a\nw 3 d\nw 8 s\nw 10 a\nw 10 d\nw 5 w\nw 4 s",
     "Clover": "w 18 w\nw 36 d\nw 4.5 s\nw 50.5 d\nw 36 w\n" + HOME,
@@ -282,6 +292,10 @@ class Lost(Exception):
     """Gathering isn't adding pollen, so the character isn't where it should be."""
 
 
+class ResetFailed(RuntimeError):
+    """No hive pad after 5 resets: the server may be gone (app.Macro.run looks, and rejoins)."""
+
+
 class PathFailed(Exception):
     """A route went wrong partway (e.g. its E press opened a shop instead of using a portal)."""
 
@@ -368,6 +382,10 @@ class Game:
             self.bar_votes.clear()
         return self
 
+    def clock(self):
+        """time.time() without the time spent paused: walked distances and gather minutes are counted with it."""
+        return time.time() - getattr(self.ctl, "paused_total", 0)
+
     def shot(self, x, y, w, h):
         return V.grab(self.x + x, self.y + y, w, h)
 
@@ -389,6 +407,15 @@ class Game:
                 self.oy = 21
                 self.ctl.log("Could not find the Pollen bar at the top of the screen; guessing its position.", "warn")
         return self.oy
+
+    def to_front(self):
+        """After a pause: Roblox in front again before the held keys go down. The mouse goes to its hold spot first:
+        moved while shift-lock is on and Roblox is in front, it turns the camera."""
+        hwnd = win.find_roblox()
+        if hwnd and win.user32.GetForegroundWindow() != hwnd:
+            x, y, _, _ = win.client_rect(hwnd)
+            win.mouse_move(x + 350, y + (self.oy or 21) + 100)
+            win.activate(hwnd)
 
     def focus(self):
         self.refresh()
@@ -497,11 +524,11 @@ class Game:
         lines = ocr.read_other(band, scale=2) if second else ocr.read(band, scale=2, paddle=paddle)
         return " ".join(t for t, _ in lines).strip()
 
-    def banner_text(self, paddle=False):
+    def banner_text(self, paddle=False, h=70):
         """OCR of the prompt banner area under the top bar, E key or not. A machine on cooldown shows its
         banner in red with the time left and no E key, e.g. "Use the Wealth Clock (53:41)"."""
         from . import ocr
-        img = self.shot(self.w // 2 - 300, self.offset() + 28, 600, 70)
+        img = self.shot(self.w // 2 - 300, self.offset() + 28, 600, h)
         return " ".join(t for t, _ in ocr.read(img, scale=2, paddle=paddle)).strip()
 
     def prompt_is(self, *targets):
@@ -596,16 +623,19 @@ class Game:
         GLIDE_END tiles still fit, counting hop time GLIDE_X times walking speed; the end of the leg is walked."""
         self.moved = True  # off the hive pad since the last reset (see from_hive)
         self.at_home = False
-        need, done, last = tiles * 4, 0.0, time.time()
+        need, done, last = tiles * 4, 0.0, self.clock()
         watch = may_skip and self.ctl.cfg("settings.skipWhenBlocked", True) and tiles >= 3
         prev, still, next_look = None, 0.0, last + 0.5
         hop = None  # time the current hop started
         keys = set()  # space presses in flight
         try:
             while done < need:
+                # Roblox crashed or closed: gathering went on for 71 s, its keys going to the window in front (2026-12-23)
+                if self.hwnd and not win.user32.IsWindow(self.hwnd):
+                    raise NoRoblox("Roblox closed")
                 v = self.speed()
-                now = time.time()
-                if glide and hop is None and max_hops > 0 and need - done >= GLIDE_X * GLIDE_HOP * v + GLIDE_END * 4:
+                now = self.clock()
+                if glide and hop is None and max_hops > 0 and v <= GLIDE_MAX_V and need - done >= GLIDE_X * GLIDE_HOP * v + GLIDE_END * 4:
                     hop, phase, max_hops = now, 0, max_hops - 1
                     self.hops = getattr(self, "hops", 0) + 1
                     win.key_down("space")  # jump
@@ -627,7 +657,7 @@ class Game:
                         keys.clear()
                 step = 0.02 if hop is not None else max(0.005, min(0.05, (need - done) / v))
                 self.ctl.sleep(step)
-                now = time.time()
+                now = self.clock()
                 done += v * (now - last) * (GLIDE_X if hop is not None else 1)
                 last = now
                 self.bag_sample()
@@ -655,10 +685,12 @@ class Game:
                 win.key_up(k)
         return tiles
 
-    def locate_sprinkler(self):
+    def locate_sprinkler(self, expect=None):
         """Client (x, y) of the sprinkler's saturator glow nearest the screen centre, or None. Natro's
         nm_LocateSprinkler: an 11x13 patch of the saturator's cyan (1, 216, 255) within 50 per channel, searched
-        below the top 75 px (and above the hotbar)."""
+        below the top 75 px (and above the hotbar). expect: (tiles right, tiles down) from your feet to where it
+        should be (look-down view, see ground): the one nearest there and within SPRINKLER_OFF tiles, however many
+        show (a yellow balloon in the next field passes for one too)."""
         top = self.offset() + 75
         full_img = self.shot(0, top, self.w, self.h - top - 150)  # not the hotbar: cyan slots by yellow icons
         img = full_img[::2, ::2, :3].astype(np.int16)  # half size: ~4x faster, the patch is still 5x6 there
@@ -682,20 +714,43 @@ class Game:
         # Two Supreme Saturators look identical, and with yours hidden for a moment it walked you to the other
         # one (owner, 2026-12-09). So when more than one shows, none counts: skipping a correction is harmless.
         rejected, found = [], []
+        # At night the yellow disc is a dull brown, so it never found one and nothing corrected the drift until
+        # morning (2026-12-23). The cyan and the small green lamp under it glow: those count then (1,870 saved frames:
+        # seen in 43% of the night ones instead of 4%, about 95% of the hits real).
+        night = np.median(full_img[::8, ::8, :3].max(-1)) < 130
         for i in np.argsort(d2):
             x, y = int(cx[i]), int(cy[i])
             if any(abs(x - fx) < 120 and abs(y - fy) < 120 for fx, fy in found + rejected):
                 continue
             box = full_img[max(0, y - 50):y + 50, max(0, x - 50):x + 50].astype(np.int16)
-            if int(((box[..., 0] > 200) & (box[..., 1] > 180) & (box[..., 2] < 110)).sum()) >= 150:
+            yellow = int(((box[..., 0] > 200) & (box[..., 1] > 180) & (box[..., 2] < 110)).sum())
+            cyan = int(on[max(0, y // 2 - 25):y // 2 + 25, max(0, x // 2 - 25):x // 2 + 25].sum())
+            lamp = 12 <= self._lamp(full_img[max(0, y - 20):y + 110, max(0, x - 70):x + 70]) <= 250
+            # by day a bloom with yellow petals and a blue one passed too (little cyan), and yellow balloons in front of
+            # something cyan (far more yellow than the disc has): a petal chase took them for it (2026-12-23)
+            # In shade the disc is a dimmer yellow: with the lamp and enough cyan that counts as well (92% real)
+            r, g, b = (box[..., i] for i in range(3))
+            dim = int(((r > 45) & (r > 0.85 * g) & (r < 1.7 * g) & (b < 0.55 * r)).sum())
+            if yellow >= 150 and cyan >= 180 and (yellow <= 1000 or lamp) \
+                    or lamp and (night and cyan >= 130 or dim >= 200 and cyan >= 150):
                 found.append((x, y))
             else:
                 rejected.append((x, y))
-            if len(rejected) >= 12 or len(found) >= 2:
+            if len(rejected) >= 12 or len(found) >= (2 if expect is None else 6):
                 break
+        if expect is not None:
+            off = lambda p: math.dist(ground(p[0], p[1] + top, self.w, self.h) or (99, 99), (expect[0], expect[1] + GLOW_UP))
+            p = min(found, key=off, default=None)
+            return (p[0], p[1] + top) if p and off(p) <= SPRINKLER_OFF else None
         if len(found) == 1 and (found[0][0] - self.w / 2) ** 2 + (found[0][1] + top - self.h / 2) ** 2 <= 550 ** 2:
             return found[0][0], found[0][1] + top
         return None
+
+    @staticmethod
+    def _lamp(img):
+        """Pixels of the sprinkler's green lamp."""
+        r, g, b = (img[..., i].astype(np.int16) for i in range(3))
+        return int(((g > 170) & (r < 120) & (b < 150) & (g - b > 70) & (g - r > 100)).sum())
 
     def off_field(self, confirm=True, lawn=False):
         """Off the field? The ground just below the character, in the look-down view (see grass() below). Checked on
@@ -845,12 +900,12 @@ class Game:
         start ran out on the Pumpkin side (2026-12-10)."""
         tps, hits = self.speed() / 4, 0
         win.key_down(key)
-        t0 = time.time()
+        t0 = self.clock()
         try:
-            while (time.time() - t0) * tps < max_tiles:
+            while (self.clock() - t0) * tps < max_tiles:
                 hits = hits + 1 if self.off_field(confirm=False, lawn=lawn) else 0
                 if hits >= 2:
-                    return (time.time() - t0) * tps
+                    return (self.clock() - t0) * tps
                 self.ctl.sleep(0.03)
             return None
         finally:
@@ -886,7 +941,7 @@ class Game:
             self._chase_n = getattr(self, "_chase_n", -1) + 1
             uy = tries[self._chase_n % len(tries)]
         ax, ay = px + UNDER[0] * tile, py + uy * tile
-        held, since = set(), time.time()
+        held, since = set(), self.clock()
         got, target, misses, t0, first, why = 0, None, 0, time.time(), None, "time up"
         x0, y0 = x, y
         # Keep going for the next token in view after each one (owner, 2026-12-11: "it ignores them a bunch": one
@@ -916,7 +971,7 @@ class Game:
 
         def hold(want):
             nonlocal held, since, x, y, target
-            now = time.time()
+            now = self.clock()
             if held:
                 secs = now - since
                 n = (2 ** -0.5) if len(held) == 2 else 1  # diagonals move at the same speed
@@ -1125,13 +1180,13 @@ class Game:
                 else:
                     y += moved
 
-        tps, held, since = self.speed() / 4, set(), time.time()
+        tps, held, since = self.speed() / 4, set(), self.clock()
 
         def steer(want):
             """Hold `want` from now on; first adds up how far the keys held so far moved you (time x speed,
             diagonals at the same speed), like chase_duped."""
             nonlocal x, y, held, since
-            now = time.time()
+            now = self.clock()
             if held:
                 n = 2 ** -0.5 if len(held) == 2 else 1
                 x += sum(DIRS[k][0] for k in held) * (now - since) * tps * n
@@ -1146,6 +1201,20 @@ class Game:
             steer(held)
             return x, y
 
+        def back():
+            """To where the pattern left off, from where you really are: the added-up spot is some tiles off after a
+            chase full of turns, and the rest of the lap then walked out of Pumpkin into Cactus (2026-12-22). The
+            sprinkler stands at (0, 0)."""
+            nonlocal x, y
+            for _ in range(3):  # (bees and balloons cover it for a moment)
+                p = self.locate_sprinkler((-x, -y))
+                if p:
+                    gx, gy = ground(*p, self.w, self.h)
+                    x, y = -gx, GLOW_UP - gy
+                    break
+                self.ctl.sleep(0.15)
+            go_to(x0, y0)
+
         self.bloom_picked, picked, why, first = 0, 0, "", None
         try:
             seen = look()
@@ -1157,7 +1226,7 @@ class Game:
             if target is None:
                 if picked:
                     self.ctl.log(f"Picked up petals: {picked} ({time.time() - t0:.0f}s)", "info")
-                go_to(x0, y0)
+                back()
                 self.bloom_picked = picked
                 return 0
             first, why = far(target), "lost sight of it"
@@ -1202,7 +1271,7 @@ class Game:
             picked += n
             self.ctl.log(f"Bloom ~{first:.0f} tiles away: {why}; {ring}picked up {picked} petals "
                          f"({time.time() - t0:.0f}s)", "info")
-            go_to(x0, y0)  # back where the pattern left off
+            back()
             self.bloom_picked = picked
             return int(popped)
         finally:
@@ -1443,7 +1512,13 @@ class Game:
                             raise PathFailed("Pressed E next to a shop instead of the portal")
                 elif op == "fire":  # press E only at that cannon ("Spend 25,000 Honey to Play Memory Match" is nearby)
                     if not self.find_prompt(f"fire_{a[0]}"):
-                        raise PathFailed(f"Not at the {a[0]} cannon")
+                        # The hop onto its platform didn't take (Stump, 2026-12-23): up against its side, hop again
+                        self.walk(6, ["d"])
+                        self.tap("space")
+                        self.walk(4, ["d"])
+                        self.ctl.sleep(1.1)
+                        if not self.find_prompt(f"fire_{a[0]}"):
+                            raise PathFailed(f"Not at the {a[0]} cannon")
                     self.tap("e")
                 elif op == "wait":
                     self.ctl.sleep(max(0.0, float(a[0]) - debt))
@@ -1680,7 +1755,7 @@ class Game:
                 if convert and self.prompt() in ("blue", "red") and not self.in_shop() and self.backpack():
                     self.convert()
                 return True
-        raise RuntimeError("Not on the hive pad after 5 resets")
+        raise ResetFailed("Not on the hive pad after 5 resets")
 
     def respawn(self, wait=0):
         """Esc, R, Enter: the character dies and respawns (on your hive pad, or at the spawn without a hive). reset()
@@ -1928,12 +2003,12 @@ class Game:
         if self.at_hive():
             return True
         self.moved = True
-        done, last = 0.0, time.time()
+        done, last = 0.0, self.clock()
         win.key_down("a")
         try:
             while done < tiles * 4:
                 self.ctl.sleep(0.02)
-                now = time.time()
+                now = self.clock()
                 done += self.speed() * (now - last)
                 last = now
                 if self.e_key():
@@ -1942,7 +2017,7 @@ class Game:
                     if self.at_hive():
                         return True
                     win.key_down("a")
-                    last = time.time()
+                    last = self.clock()
         finally:
             win.key_up("a")
         return False
@@ -2051,7 +2126,10 @@ class Game:
         # top-right corner (walls stop it, so it works from anywhere in the field), and the next reset puts the
         # tilt back (self.tilted stays set until then).
         self.ctl.status("Walking back to hive")
-        if may_reset and field in EDGE_ANCHOR and self.field_model() and self.off_field():
+        # A look of its own: the gather's last picture was often left behind half a second old, and then the check waited
+        # for a new one that never came and passed. Only looking down: the model learned the field from that view.
+        fm = self.field_model() if may_reset and field in EDGE_ANCHOR and self.tilted else None
+        if fm and all(self._outside(fm(self.shot(0, 0, self.w, self.h))) for _ in range(2)):
             # The route home starts by walking into the field's corner, so it only works from inside the field.
             # Off it (a speed burst carried you out as the bag filled: owner's idea for the 24 misses, 2026-12-11)
             # it ends somewhere else at the hive: reset instead (a reset converts too).
@@ -2067,7 +2145,10 @@ class Game:
         if self.ctl.cfg("settings.glider", "Glider") != "None" and field in GLIDE_HOME:
             route = GLIDE_HOME[field]
         try:
-            self.run_path(route)
+            # Never hop on the way home: the routes line up on walls, doorways and portals, and a hop flies over them
+            # (over Blue HQ's portal, into King Beetle's lair, onto the red cannon's platform; frames 2026-12-23). From
+            # 2026-12-20 on 88 of 263 walks with hops missed the hive, 1 of 17 without. Pine Tree's ledge glide stays.
+            self.run_path(route, glide=False)
         except PathFailed as e:
             self.ctl.log(f"{e}; giving up on this trip home", "warn")
             return False
@@ -2175,6 +2256,8 @@ class Game:
                     objs = quests.view(self, key)
                 except Exception:
                     continue
+                if done.is_set():  # the gather ended during this read: not the next one's business
+                    return
                 mine = [o for o in objs or [] if quests.wants(self.ctl, o, field)]
                 if mine and all(o["done"] for o in mine):
                     self._quest_done = f"{name}'s quest: the {field} part is done"
@@ -2220,7 +2303,7 @@ class Game:
         else:
             self.ctl.log(f"No pattern file for {pat}; using Snake.", "warn")
             ops = [("walk", t, list(k)) for k, t in pattern("Snake", size, width, fb, lr)]
-        to_spot = sprinkler_legs(field, loc, dist)
+        to_spot = c("toMiddle") or sprinkler_legs(field, loc, dist)
         if not to_spot or top_down:
             # Started in the open (no sprinkler corner, or the look-down spot mid-field): walk an unclosed
             # pattern's leftover back so it can't wander off (XSnake M x2 ends 0.6 tiles off: mid-field it crept to
@@ -2255,8 +2338,7 @@ class Game:
         if qw and qw[1] == field:
             from . import quests
             if quests.show(self, self.ctl, qw[0]):
-                keep = "Quests"
-                qev = self._watch_quest(*qw)
+                keep = "Quests"  # (watched from the loop's start, below)
             else:
                 self.close_menus()
         # Mouse to where the click is held BEFORE shift-lock: with shift-lock on, moving the mouse turns the camera
@@ -2269,9 +2351,9 @@ class Game:
         self.ctl.log(f"Gather speed {self.speed():.1f} (setting {self.ctl.cfg('settings.moveSpeed', 28)}, "
                      f"Haste x{self.haste()}, bear {self.bear() or 'none'}, "
                      f"other {', '.join(sorted(self.other_speed_buffs())) or 'none'})", "info")
-        t0 = time.time()
+        t0 = self.clock()
         stall = float(self.ctl.cfg("settings.lostCheckSecs", 60) or 0)
-        best, last_gain, last_text, last_check = -1, t0, None, 0.0
+        best, last_gain, last_text, last_check = -1, self.clock(), None, 0.0  # (a pause isn't "no pollen")
         win.mouse_button(True)  # the mouse was put in place before shift-lock (above)
         # Like Natro, the backpack is watched every second mid-pattern (see bag_sample) and gathering stops as soon
         # as it's full. The routes home start from where a pattern loop begins, though: stopping mid-loop and
@@ -2306,7 +2388,9 @@ class Game:
                     try:
                         img = self.shot(0, 0, self.w, self.h)
                         if fm:
-                            self._field = (time.time(), fm(img))
+                            t, lab = time.time(), fm(img)
+                            if looking.is_set():  # (a look still going when the gather ended left its picture behind)
+                                self._field = (t, lab)
                         if det and any(n == "Smiley" or n.startswith("Duped") for _, n, _ in det(img, CHASE_CONF)):
                             seen[0] = time.time()
                         if bdet:
@@ -2324,11 +2408,13 @@ class Game:
             or bchase and time.time() - seen_b[0] < 0.4 and time.time() > bquiet))
         pos, strayed = None, False  # strayed: it was really off the field, so the next loop re-aligns on its edges
         try:
+            if keep:
+                qev = self._watch_quest(*qw)
             while True:
                 if self._bag_full:
-                    if top_down:
-                        pass  # going home by reset: walking "back into the corner" from mid-field went into Pumpkin
-                    elif to_spot:
+                    if top_down and field in EDGE_ANCHOR:
+                        pass  # the way home from here (Pine Tree) works from anywhere in the field
+                    elif to_spot and not top_down:  # (looking down it's mid-field: the corner walk went into Pumpkin)
                         self._walk_back([op for op in done if op[0] == "rot"])  # camera only
                         back_to_corner = True
                     else:
@@ -2348,10 +2434,10 @@ class Game:
                         self.field_align(ALIGN_FRAC)  # after the wall re-align: over to the spot across the field
                 loops += 1
                 strayed = False
-                if time.time() - t0 >= max_min * 60:
+                if self.clock() - t0 >= max_min * 60:
                     return f"{max_min:g} minutes up"
                 stop = getattr(self.ctl, "gather_interrupt", None)
-                why = stop() if callable(stop) and time.time() - t0 > 20 else None
+                why = stop() if callable(stop) and self.clock() - t0 > 20 else None
                 if why:
                     return why
                 for op in ops:
@@ -2363,11 +2449,13 @@ class Game:
                         if op[1] in win.SC and op[1] not in ("pgup", "pgdn"):
                             self.tap(op[1], op[2])
                         continue
-                    if op[0] == "wait":
-                        self.ctl.sleep(op[1])
-                        continue
                     left = op[1]  # a token seen mid-leg cuts it short; the rest is walked after the chase
-                    while True:
+                    if op[0] == "wait":  # Stationary: watch the bag meanwhile, and do the checks below (it ran to the
+                        while left > 0 and not self._bag_full:  # time limit with a full bag, 2026-12-19)
+                            self.ctl.sleep(min(1.0, left))
+                            left -= 1.0
+                            self.bag_sample()
+                    while op[0] == "walk":
                         done.append(("walk", self.walk(left, op[2], interruptible=True) or 0, op[2]))
                         left -= done[-1][1]
                         if self._bag_full:
@@ -2431,22 +2519,32 @@ class Game:
                     # Neither for `stall` seconds = not gathering, so not in the field.
                     px = self.pollen_px()
                     if px is not None and px > best:
-                        best, last_gain = px, now
+                        best, last_gain = px, self.clock()
                     text = self.pollen_text()
                     # Pollen also changes at the hive (bees unloading), so that never counts as gathering.
                     if last_text is not None and (text != last_text).sum() >= 15 and not self.at_hive():
-                        last_gain = now
+                        last_gain = self.clock()
                     last_text = text
-                    if stall and now - last_gain > stall:
+                    if stall and self.clock() - last_gain > stall:
                         if not self.pollen_moving():
                             raise Lost(f"No pollen gained in {stall:g}s, probably not in {field}")
-                        last_gain = now
+                        last_gain = self.clock()
                 fixed = drift and not self._bag_full and self.drift_compensate()
                 if fixed:
                     (sx, sy), _, secs = fixed
                     self.ctl.log(f"Drift correction: sprinkler was {sx - self.w // 2:+d}, {sy - self.h // 2:+d} px "
                                  f"from the middle; walked back for {secs:g}s", "info")
+                elif c("toMiddle") and drift and not self._bag_full and self.locate_sprinkler() is None:
+                    # out of sight (behind balloons, or too far off): line up on the wall again, like at the start
+                    (wall, n), *rest = c("toMiddle")
+                    self.walk(n + 16, wall)
+                    for keys, tiles in rest:
+                        self.walk(tiles, keys)
+                    self.drift_compensate()
+                    self.ctl.log("Sprinkler not in sight; lined up on the field's wall again", "info")
         finally:
+            if qev:  # first: a stop ends this block at its first sleep, and the watch then ran on into later gathers
+                qev.set()
             self._bag_watch = None  # stop sampling: walks outside gathering never stop for the bag
             self._leg_stop = None
             looking.clear()
@@ -2460,8 +2558,7 @@ class Game:
                 self.ctl.log(f"Zephyr: Duped walked onto {chased} duped token{'s' * (chased != 1)} this trip", "info")
             win.mouse_button(False)
             self.shift_lock(False)
-            if qev:  # the quest watch ends with the gather; its menu closes (walking home needs the view)
-                qev.set()
+            if keep:  # the quest's menu closes (walking home needs the view)
                 self.close_menus()
             if turns:
                 self.tap("," if turns > 0 else ".", abs(turns))

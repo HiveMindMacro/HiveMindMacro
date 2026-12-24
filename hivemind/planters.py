@@ -6,6 +6,7 @@ tables (GPL-3.0, see NOTICE.md), extracted to data/planters.json by tools/extrac
 reading and the harvest-interval maths follow Natro's ba_GetNectarPercent / ba_SavePlacedPlanter."""
 import json
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -48,7 +49,10 @@ NECTAR_RGB = {"Comforting": (0x7E, 0x9E, 0xB3), "Motivating": (0x93, 0x7D, 0xB3)
 
 def most(cfg):
     """Max planters out at once, 1-3 (BSS has 3 planter slots) whatever settings.json says: the GUI box could be
-    typed over with any number (owner 2026-12-21), and ?set writes what it's given."""
+    typed over with any number (owner 2026-12-21), and ?set writes what it's given. Manual: 3, its slots have their
+    own switches (the box is an Auto-nectar one, hidden there)."""
+    if cfg("planters.mode") == "Manual":
+        return 3
     try:
         return max(1, min(3, int(cfg("planters.maxPlanters", 3) or 3)))
     except (TypeError, ValueError):
@@ -66,15 +70,52 @@ def _state_file():
     return folder() / "planters.json"
 
 
+_LOCK = threading.RLock()
+
+
 def load():
-    try:
-        return json.loads(_state_file().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    with _LOCK:  # Windows won't replace a file that another thread is reading (see save)
+        try:
+            return json.loads(_state_file().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
 
 
 def save(s):
-    _state_file().write_text(json.dumps(s, indent=1), encoding="utf-8")
+    f = _state_file()
+    tmp = f.with_suffix(".tmp")  # atomic: a load() during the write read {} = nothing planted
+    with _LOCK:
+        tmp.write_text(json.dumps(s, indent=1), encoding="utf-8")
+        for n in range(20):
+            try:
+                tmp.replace(f)
+                return
+            except PermissionError:  # an antivirus or backup has it open for a moment
+                if n == 19:
+                    raise
+                time.sleep(0.05)
+
+
+def _change(fn):
+    """Load, fn(state), save, in one go. Every change goes through here: the macro's round, the page's buttons, the
+    monitor's clock and Discord each kept their own copy, and the last to save undid the others' (Clear came back).
+    Never held while the game is being driven. Returns the state."""
+    with _LOCK:
+        st = _migrate(load())
+        fn(st)
+        save(st)
+        return st
+
+
+def item_name(ptype):
+    """What the Inventory calls it: "Tacky Planter", but "The Planter Of Plenty"."""
+    return ptype if ptype.lower().startswith("planter") else f"{ptype} Planter"
+
+
+def _type(name):
+    """An Inventory row's planter type: "Tacky Planter" -> "Tacky", "The Planter Of Plenty" -> "Planter of Plenty"."""
+    t = re.sub(r"^\s*the\s+|\s*planter\s*$", "", name, flags=re.I).strip()
+    return _POP["planter"] if t.lower() == _POP["planter"].lower() else t
 
 
 def owned_planters():
@@ -93,8 +134,8 @@ def owned_types(acc=None):
     items = (acc or {}).get("items") if acc else None
     names = [k for k in (items or owned_planters()) if "planter" in k.lower()]
     st = load()
-    return ({re.sub(r"\s*planter\s*$", "", k, flags=re.I).strip() for k in names}
-            | {p.get("type") for p in st.get("planted", {}).values()} | set(st.get("owned", [])))
+    return ({_type(k) for k in names} | {p.get("type") for p in st.get("planted", {}).values()}
+            | set(st.get("owned", []))) - {None, ""}
 
 
 def options(field):
@@ -349,8 +390,11 @@ def nectar_by_hover(g, ctl):
 
 
 def _allowed_planters(ctl):
-    owned = owned_planters()
-    have = lambda p: not owned or any(k.lower().startswith(p.lower()) for k in owned)  # no snapshot: assume yes
+    # with the ones out in a field when the snapshot ran, which it can't see: they were never planted again
+    inv = owned_planters()
+    owned = owned_types() if inv else ()
+    # (one-time ones only from the snapshot: once planted they're used up; no snapshot: assume yes)
+    have = lambda p: not inv or any(k.lower().startswith(p.lower()) for k in (inv if p in ONE_TIME else owned))
     return [p for p in [r["planter"] for r in options("Sunflower")]
             if ctl.cfg(f"planters.allow.{p}", p in DEFAULT_ALLOW) and have(p)]
 
@@ -417,8 +461,7 @@ def plan_auto(ctl, state, levels):
     rest = float(ctl.cfg("planters.avoidHours", FIELD_RECOVERY / 3600) or 0) * 3600 \
         if ctl.cfg("planters.avoidRecent", True) else 0.0  # Planters › Rest fields between planters
     recent = lambda f: max(0.0, rest - (now - used_at[f])) if f in used_at else 0.0  # rest left
-    free = [s for s in range(1, most(ctl.cfg) + 1)
-            if str(s) not in state.get("planted", {})]
+    free = _free_slots(ctl, state)
     out = []
     for nectar in order:
         if not free:
@@ -476,21 +519,22 @@ def status(ctl=None):
 def edit(slot, action):
     """GUI Planted now buttons: "clear" forgets the planter (it's not harvested), "plus"/"minus" move its
     harvest time 10 minutes, "ready" makes it due now. Returns False if nothing is planted in that slot."""
-    st = _migrate(load())
-    e = st["planted"].get(str(slot))
-    if not e:
-        return False
-    now = time.time()
-    if action == "clear":
-        del st["planted"][str(slot)]
-    elif action in ("plus", "minus"):
-        e["harvest_at"] = max(e.get("planted", now), e["harvest_at"] + (600 if action == "plus" else -600))
-    elif action == "ready":
-        e["harvest_at"] = min(e["harvest_at"], now)
-    else:
-        return False
-    save(st)
-    return True
+    done = []
+
+    def change(st):
+        e = st["planted"].get(str(slot))
+        now = time.time()
+        if not e or action not in ("clear", "plus", "minus", "ready"):
+            return
+        done.append(1)
+        if action == "clear":
+            del st["planted"][str(slot)]
+        elif action == "ready":
+            e["harvest_at"] = min(e["harvest_at"], now)
+        else:
+            e["harvest_at"] = max(e.get("planted", now), e["harvest_at"] + (600 if action == "plus" else -600))
+    _change(change)
+    return bool(done)
 
 
 def skipped():
@@ -503,12 +547,13 @@ def skipped():
 def clear_skip(ptype=None):
     """Forget the skip list (or one planter on it): those planters are tried again on the next planter round.
     Returns how many were cleared."""
-    st = _migrate(load())
-    gone = [p for p in st["skip"] if ptype in (None, p)]
-    for p in gone:
-        del st["skip"][p]
-    if gone:
-        save(st)
+    gone = []
+
+    def change(st):
+        gone.extend(p for p in st["skip"] if ptype in (None, p))
+        for p in gone:
+            del st["skip"][p]
+    _change(change)
     return len(gone)
 
 
@@ -550,22 +595,35 @@ OFFLINE_CAP = 24 * 3600  # the voucher lets them grow offline up to 24 hours at 
 
 def tick(dt, in_game, ctl=None):
     """Add dt seconds of growth to every planter out if you're in the game (or the Offline Voucher is redeemed:
-    then also offline, up to 24 h at a time). Called by the monitor every few seconds."""
-    if not in_game and not offline_voucher(ctl):
+    then also offline, up to 24 h at a time). Called by the monitor every few seconds. Time that doesn't count (you
+    were offline, or Hive Mind was closed, so nobody knows) moves the planting and harvest times along instead: a
+    Hydroponic planted an hour before the PC went off was harvested the next morning, one hour grown."""
+    if not load().get("planted"):
         return
-    state = _migrate(load())
-    if not state["planted"]:
-        return
-    now = time.time()
-    for e in state["planted"].values():
-        if in_game:
-            e.pop("offline", None)
-        else:
-            e["offline"] = e.get("offline", 0) + dt
-            if e["offline"] > OFFLINE_CAP:
-                continue
-        e["active"] = e.get("active", now - dt - e["planted"]) + dt
-    save(state)
+    voucher = offline_voucher(ctl)
+
+    def change(state):
+        now = time.time()
+        gap = max(0.0, now - state.get("tick", now - dt) - dt)  # since the last tick, beyond this one's own dt
+        gap = gap if gap > 60 else 0.0  # (a slow pass isn't a gap)
+        state["tick"] = now
+        for e in state["planted"].values():
+            old = min(gap, max(0.0, now - dt - e["planted"]))  # not from before it was planted
+            active = e.get("active", now - dt - old - e["planted"])
+            grown = 0.0
+            for secs, here in ((old, False), (dt, in_game)):
+                if here:
+                    e.pop("offline", None)
+                    grown += secs
+                elif voucher and secs:
+                    left = max(0.0, OFFLINE_CAP - e.get("offline", 0))
+                    e["offline"] = e.get("offline", 0) + secs
+                    grown += min(secs, left)
+            e["active"] = active + grown
+            lost = old + dt - grown
+            e["planted"] += lost
+            e["harvest_at"] = e.get("harvest_at", now) + lost
+    _change(change)
 
 
 def gui_list():
@@ -583,7 +641,7 @@ def back_in_inventory(g, ctl, ptype):
     import json
     from . import scan
     from .rbc import _open_inventory, _rows_now
-    name = f"{ptype} Planter"
+    name = item_name(ptype)
     try:
         box = _open_inventory(g, ctl)
         if not box:
@@ -726,7 +784,7 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
     screen, then answer the game's "place it here?" with Yes. Placing doesn't use the planter up (reusable
     planters come back to your inventory when harvested)."""
     from . import scan, vision as V
-    name = f"{ptype} Planter"
+    name = item_name(ptype)
     ctl.status(f"Planter · placing {name} in {field}")
     if travel:
         g.reset()
@@ -816,27 +874,44 @@ def needs_work(ctl):
 def run_due(g, ctl):
     if not ctl.cfg("planters.enabled", False) or ctl.cfg("planters.mode", "Off") == "Off":
         return
+    from .game import NoRoblox, Stop
     manual = ctl.cfg("planters.mode") == "Manual"
-    state = _migrate(load())
     now = time.time()
-    for k, e in list(state["planted"].items()):
-        def harvested(k=k):
-            if state["planted"].pop(k, None) is not None:
-                if manual:
-                    state["cycle"][k] = state["cycle"].get(k, 0) + 1
-                save(state)
+    for k, e in list(_migrate(load())["planted"].items()):
+        # still the planter this round started with (the page's Clear can take it off meanwhile)
+        same = lambda st, k=k, e=e: st["planted"].get(k, {}).get("type") == e["type"] \
+            and st["planted"][k]["field"] == e["field"]
+
+        def harvested(k=k, e=e, same=same):
+            def change(st):
+                if same(st):
+                    del st["planted"][k]
+                    st.setdefault("fieldUsed", {})[e["field"]] = time.time()  # its rest starts now, not at planting
+                    if manual:
+                        st["cycle"][k] = st["cycle"].get(k, 0) + 1
+            _change(change)
+
+        def again(st, k=k, same=same):
+            if same(st):
+                st["planted"][k]["harvest_at"] = time.time() + 3600
+
+        def go(g, ctl, e=e, done=harvested, same=same):
+            if not same(_migrate(load())):
+                return None  # cleared on the page: stop looking for it
+            return harvest(g, ctl, e, on_harvested=done)
         if now >= e.get("harvest_at", 0):
-            if _retry(g, ctl, f"Harvesting the {e['type']} planter in {e['field']}",
-                      lambda g, ctl, e=e, done=harvested: harvest(g, ctl, e, on_harvested=done)) is False:
+            if _retry(g, ctl, f"Harvesting the {e['type']} planter in {e['field']}", go) is False:
                 # not found 5 times: again in an hour, not every round (12 min a round lost to the Hydroponic in
                 # Dandelion, 2026-12-19, quests and mobs waited)
-                e["harvest_at"] = time.time() + 3600
-                save(state)
+                _change(again)
+    state = _migrate(load())
     levels = _nectar_read[1]
     free = len(state["planted"]) < most(ctl.cfg)
     if not manual and free and (not levels or time.time() - _nectar_read[0] > NECTAR_EVERY):
         try:  # hovering each nectar icon: its time left (the colour bar under the icons read 3% for 38%)
             levels = {k: (v or 0) for k, v in nectar_by_hover(g, ctl).items()}
+        except (Stop, NoRoblox):
+            raise  # F5: the rough fallback was kept as your nectar for 30 minutes, and placing began
         except Exception:
             levels = nectar_levels(g)
         _nectar_read[:] = [time.time(), levels]
@@ -844,20 +919,29 @@ def run_due(g, ctl):
             ctl.nectar = levels  # the Dashboard's tubes
     if not free:
         return  # every planter is out and growing: nothing to plan
-    state["skip"] = {p: t for p, t in state["skip"].items() if now - t < 3600}
     for _round in range(3):  # a planter that fails goes on the skip list; plan again so its slot still gets one
+        state = _change(lambda st: st.update(skip={p: t for p, t in st["skip"].items() if now - t < 3600}))
         failed = _place_plans(g, ctl, state, manual, levels)
         if manual or not failed or not _free_slots(ctl, state):
             break
 
 
 def _free_slots(ctl, state):
-    return [s for s in range(1, most(ctl.cfg) + 1) if str(s) not in state.get("planted", {})]
+    """Free planter slots, no more than there's room for (one can sit in a slot above a lowered maximum)."""
+    out, n = state.get("planted", {}), most(ctl.cfg)
+    return [s for s in range(1, n + 1) if str(s) not in out][:max(0, n - len(out))]
 
 
 def _place_plans(g, ctl, state, manual, levels):
-    """Place what the plan says; returns how many failed (each one then sits on the skip list for an hour)."""
+    """Place what the plan says; returns how many failed (each one then sits on the skip list for an hour). `state` is
+    kept up to date with every change saved."""
     failed = 0
+
+    def change(fn):
+        new = _change(fn)
+        if new is not state:
+            state.clear()
+            state.update(new)
     plans = plan_manual(ctl, state) if manual else plan_auto(ctl, state, levels)
     for slot, row, field, nectar in plans:
         if row["planter"] in state["skip"]:
@@ -871,23 +955,24 @@ def _place_plans(g, ctl, state, manual, levels):
                 have = (levels.get(nectar) or 0) + sum(e.get("est", 0) for e in state["planted"].values()
                                                        if e.get("nectar") == nectar)
                 hours = harvest_hours(row, ctl, have, _min(ctl, nectar, pos))
-            state["planted"][str(slot)] = {"type": row["planter"], "field": field, "nectar": nectar,
-                                           "planted": time.time(), "harvest_at": time.time() + hours * 3600,
-                                           "est": round(hours * 3600 * row["nectar"] / 864, 1)}
-            state["owned"] = sorted(set(state.get("owned", [])) | {row["planter"]})  # for Auto-fill
-            if nectar:
-                state["last"][nectar] = field
-            state.setdefault("fieldUsed", {})[field] = time.time()
-            save(state)
+
+            def put(st):
+                st["planted"][str(slot)] = {"type": row["planter"], "field": field, "nectar": nectar,
+                                            "planted": time.time(), "harvest_at": time.time() + hours * 3600,
+                                            "est": round(hours * 3600 * row["nectar"] / 864, 1)}
+                st["owned"] = sorted(set(st.get("owned", [])) | {row["planter"]})  # for Auto-fill
+                if nectar:
+                    st["last"][nectar] = field
+                st.setdefault("fieldUsed", {})[field] = time.time()
+            change(put)
 
         def refused(slot=slot):  # the game said no after the Yes: it isn't out after all
-            if state["planted"].pop(str(slot), None) is not None:
-                save(state)
+            change(lambda st: st["planted"].pop(str(slot), None))
 
         if not _retry(g, ctl, f"Placing the {row['planter']} Planter in {field}",
                       lambda g, ctl, slot=slot, row=row, field=field, done=placed, no=refused:
                       place(g, ctl, slot, row["planter"], field, on_placed=done, on_refused=no)):
-            state["skip"][row["planter"]] = time.time()  # missing/refused: don't retry it for an hour
-            save(state)
+            # missing/refused: don't retry it for an hour
+            change(lambda st, p=row["planter"]: st["skip"].update({p: time.time()}))
             failed += 1
     return failed

@@ -52,10 +52,10 @@ def _eta(honey_short):
 
 def needs_for(cost, items, honey):
     """cost {"Honey": n, "<item>": n} -> (needs list, progress 0-1, all met, text). Unread counts don't count as
-    met, and show as '?'."""
+    met, and show as '?'; an item that isn't in a read Inventory at all is one you have 0 of."""
     needs, parts, met = [], [], True
     for name, need in (cost or {}).items():
-        have = honey if name == "Honey" else _n(items.get(name))
+        have = honey if name == "Honey" else _n(items.get(name, 0 if items else None))
         needs.append({"name": name, "have": have, "need": need})
         parts.append(1.0 if not need else min(1.0, (have or 0) / need))
         met = met and have is not None and have >= need
@@ -176,6 +176,10 @@ def gear_recs(K, acc, hive, honey, owned, stage, alt):
             out += [rec(p, slot) for p in ladder if p not in owned and f"gear:{p}" in _IGN[0]]
             continue
         top = max((i for i, g in enumerate(ladder) if g in owned), default=-1)
+        if top < 0 and slot != "Guard":  # yours isn't on this ladder (Honeycomb Belt): start at what costs as much
+            price = lambda n: (costs.get(n, {}).get("cost") or {}).get("Honey", 0)
+            worth = max((price(n) for n in owned if costs.get(n, {}).get("slot") == slot.lower()), default=0)
+            top = next((i for i, n in enumerate(ladder) if price(n) >= worth), len(ladder)) - 1
         steps = [n for n in ladder[top + 1:] if f"gear:{n}" not in _IGN[0]]  # an ignored step: the next one leads
         out += [rec(n, slot) for n in ladder[top + 1:] if f"gear:{n}" in _IGN[0]]
         if not steps:
@@ -188,8 +192,8 @@ def gear_recs(K, acc, hive, honey, owned, stage, alt):
 
 
 def slot_recs(K, acc, honey):
-    bees = acc.get("beeTotal") or 0
-    if bees >= 50:
+    bees = acc.get("beeTotal")
+    if bees is None or bees >= 50:  # None: not read, so the next slot isn't known
         return []
     costs = {s["slot"]: s for s in K.get("hive_slots", [])}
     nxt = bees + 1
@@ -468,6 +472,8 @@ def _amulet_compare(name, a, hive, K=None):
 
 def amulet_recs(K, acc, hive, alt, cells):
     have = {optimize._base(e["name"]): e for e in acc.get("amulets", []) if isinstance(e, dict)}
+    if not _has_ssa(acc):
+        have.pop("Star Amulet", None)  # a lower one: the goal is still the Supreme, not rerolling this
     order = (alt or {}).get("amulets") or K["amulets"].get(hive) or K["amulets"]["Mixed"]
     ideal = optimize.IDEAL.get(hive, optimize.IDEAL["Mixed"])
     info = K.get("amulet_info", {})
@@ -515,6 +521,8 @@ _FRAC = re.compile(r"([\d.,]+)\s*/\s*([\d.,]+)")
 
 def _num(s):
     s = s.strip(".,")
+    if re.fullmatch(r"\d{1,3}\.\d{3}", s):  # "250.000": a comma read as a dot
+        return float(s.replace(".", ""))
     return float(s.replace(",", "").replace(".", "")) if s.count(".") > 1 or "," in s else float(s)
 
 
@@ -936,7 +944,8 @@ def recommend(acc, cells, settings, honey=None, rate=None, ignored=(), fills=Non
         hive = alt["hive_colour"]
     try:
         from . import planters
-        mine = {f"{p} Planter" for p in planters.owned_types(acc) if p}
+        # the plain type too: the Planter of Plenty is on the ladder under that name
+        mine = {n for p in planters.owned_types(acc) if p for n in (p, planters.item_name(p))}
     except Exception:
         mine = set()
     try:  # snapshot counts plus what the pickup tracker saw since (pickups.py)

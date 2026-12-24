@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from winrt.windows.globalization import Language
 from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
 from winrt.windows.media.ocr import OcrEngine
 from winrt.windows.storage.streams import DataWriter
@@ -22,7 +23,9 @@ _LOCK = threading.Lock()
 def _get_engine():
     global _engine
     if _engine is None:
-        _engine = OcrEngine.try_create_from_user_profile_languages()
+        # the game is in English; None when Windows has no text reader for any of these languages
+        _engine = (OcrEngine.try_create_from_language(Language("en-US"))
+                   or OcrEngine.try_create_from_user_profile_languages())
     return _engine
 
 
@@ -124,6 +127,12 @@ def _log(img, scale, words, win, pad, s_win, s_pad, own=(), s_own=0.0):
 
 
 def _windows(img, scale, words):
+    if _get_engine() is None:
+        from . import paddle
+        if paddle.load():
+            return paddle.read(img, scale, words)
+        raise RuntimeError("Windows has no text reader for your language: add English (United States) under "
+                           "Settings > Time & language > Language")
     if scale != 1:
         h, w = img.shape[:2]
         img = np.asarray(Image.fromarray(img).resize((int(w * scale), int(h * scale)), Image.LANCZOS))

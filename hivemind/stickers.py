@@ -118,6 +118,7 @@ def read_book(g, ctl, open_book):
         open_book(g, ctl)
     if not is_open(g):
         raise RuntimeError("the Sticker Book didn't open")
+    from .scan import _PX_PER_UNIT
     top, bottom = g.offset() + 215, g.h - 120  # below the title; the buttons under it scroll away
     width = 300
     seen, found, prev, pos = set(), {}, None, 0
@@ -143,7 +144,11 @@ def read_book(g, ctl, open_book):
                 e["count"] += 1
                 e["onHive"] += faded
             prev = img
-            win.wheel_at(g.x + SCROLL_X, g.y + (top + bottom) // 2, -3)
+            # 300 px a page, less in a smaller window: _shift only measures moves up to half the panel, and with
+            # longer ones new rows were taken for rows already read (panel 653 px tall at 1920x1009)
+            px = 300 * min(1.0, (bottom - top) / 653)
+            win.wheel_at(g.x + SCROLL_X, g.y + (top + bottom) // 2, 0,
+                         units=-px / _PX_PER_UNIT.get((g.w, g.h), 100 / 120))
             ctl.sleep(0.5)
     finally:
         close_book(g, ctl)
@@ -208,7 +213,9 @@ def clear_popups(g, ctl):
         did = True
     px0, py0 = 330, g.offset() + 60  # right of the book
     hit = details_x(g.shot(px0, py0, 320, 400))
-    if hit:
+    # only beside the open book: gold bubbles and a red fence passed for the panel, and the click let go of the
+    # mouse button that swings the tool
+    if hit and is_open(g):
         ctl.log("A sticker's details panel was open: closing it", "warn")
         _glide_click(g, ctl, px0 + hit[0], py0 + hit[1])
         ctl.sleep(0.6)

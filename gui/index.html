@@ -441,6 +441,9 @@ option{background:var(--elev);color:var(--text)}
 .chk .st{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;flex:none}
 .chk .ok .st{color:var(--good)}.chk .warn .st{color:var(--warn)}.chk .unknown .st{color:var(--faint)}
 .prow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.lkst{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:12.5px}
+.lkst i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--faint)}
+.lkst[data-s=ok] i{background:var(--good)}.lkst[data-s=warn] i,.lkst[data-s=wait] i{background:var(--warn)}.lkst[data-s=err] i{background:var(--bad)}
 .hivemap{margin:2px 0 8px;padding:8px 10px;border-radius:9px;background:var(--input);border:1px dashed var(--line2)}
 .hm-l{display:block;font-size:10.5px;color:var(--faint);margin-bottom:6px}
 .hm-row{display:flex;align-items:flex-end;gap:5px}
@@ -1172,7 +1175,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
         <div class="card stat hero">
           <div class="k" data-i="honey">Honey / hour</div>
           <div class="v b-hr">0</div>
-          <div class="m"><span class="up" id="trend">+0%</span>vs previous hour</div>
+          <div class="m"><span class="up" id="trend">+0%</span>vs 10 min ago</div>
           <svg class="spark" viewBox="0 0 84 30" preserveAspectRatio="none" aria-hidden="true"><polygon id="sparkA"/><polyline id="sparkL"/></svg>
         </div>
         <div class="card stat">
@@ -1343,6 +1346,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
     <section class="panel" id="p-quests" role="tabpanel" aria-labelledby="t-quests">
       <div class="th"><div><h1>Quests</h1><p>The gather field switches to whatever the active quest needs</p></div></div>
       <div class="g g3 rs" id="qGivers"></div>
+      <div class="card mt" id="qLimit"></div>
       <div class="card mt"><div class="ch" data-i="quest"><h3>Current objectives</h3><div class="r" id="objSrc">Waiting for quest log</div></div><div id="objs"></div></div>
     </section>
 
@@ -1403,6 +1407,20 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
         </div>
         <div class="card"><div class="ch" data-i="bell"><h3>Notify me about</h3></div><div id="dNotify"></div></div>
       </div>
+      <div class="card mt" id="linkCard"><div class="ch" data-i="user"><h3>Main &amp; alt link</h3><div class="r">Your main goes wherever your alt gathers and helps it there</div></div>
+        <div id="lkRole"></div>
+        <div data-show="link.role=Main|Alt">
+          <div class="lkst" id="lkStatus" role="status" data-s="off"><i></i><span>Not connected yet.</span></div>
+          <p class="hint" id="lkGain" hidden></p>
+          <div class="g g2" style="gap:10px 18px;margin-top:12px">
+            <div class="fld" data-show="link.role=Main"><label for="k-link-channel">Link channel ID</label><input class="txt mono" id="k-link-channel" data-key="link.channel" inputmode="numeric" placeholder="123456789012345678"><span class="hint">A private Discord channel just for this, not your command channel. Both bots need to be in it (the same bot on both is fine).</span></div>
+            <div class="fld"><label for="k-link-code">Link code</label><div class="sec"><input class="txt" type="password" id="k-link-code" data-key="link.code" placeholder="HM-…" autocomplete="off" spellcheck="false"><button type="button" data-eye aria-label="Show link code"></button></div>
+              <span class="hint" data-show="link.role=Main">Make it here, then paste it on your alt. Keep it private.</span><span class="hint" data-show="link.role=Alt">Make the code on your main's Hive Mind and paste it here.</span>
+              <div class="prow" data-show="link.role=Main"><button type="button" class="btn sm" id="lkMake" data-i="key">Make a code</button><button type="button" class="btn sm ghost" id="lkCopy" data-i="copy">Copy</button></div></div>
+          </div>
+          <div id="lkMain" data-show="link.role=Main"></div>
+          <details class="help"><summary>How it works</summary><span class="hint">Both accounts play in the same private server, each with its own Hive Mind and a bot token (Connection, above). The alt says which field it's going to before it leaves the hive. The main goes there too, puts its sprinkler on the same spot and gathers, so the flowers grow back faster and get pollinated. It walks home to convert, because a reset takes your sprinkler away. Fields without a cannon route still need a reset, so there it places the sprinkler again each trip. When the alt's macro is stopped, or it's busy with something long, the main plays its own macro. Field boosts look personal, so the main leaves the boosters alone and follows your alt to its own boosted field ("Gather in boosted field" on the alt).</span></details>
+        </div></div>
       <div class="card mt"><div class="ch" data-i="term"><h3>Bot commands</h3><div class="r">Send these in the command channel</div></div><div class="cmds" id="cmds"></div></div>
     </section>
 
@@ -1410,7 +1428,6 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
     <section class="panel" id="p-vision" role="tabpanel" aria-labelledby="t-vision">
       <div class="th"><div><h1>Vision / AI <span class="tag ai">Experimental</span></h1><p>Training frames for Hive Mind's own AI, and which reader reads the game's text</p></div></div>
       <div class="card ai-card"><div class="ch" data-i="folder"><h3>Training data</h3></div><div id="vData"></div>
-        <div class="row"><span class="lbl">Frames captured</span><span class="bign" id="vFrames">0</span></div>
         <p class="hint">Bloom training: Hive Mind gathers about a minute in every field, round after round (new order each round), emptying the bag at the hive when it's over 80%, while every changed screenshot is saved, for a bloom + petal model. Rejoins by itself after a disconnect, so it can run overnight. <b>F5</b> stops it. Saved to settings/captures/&lt;date&gt;/blooms.</p>
         <div class="prow"><button class="btn sm" id="openDs" data-i="folder">Open dataset folder</button><button class="btn sm" id="bloomTrain" data-i="spark">Bloom training</button></div></div>
       <div class="card ai-card mt"><div class="ch" data-i="list"><h3>Text reading</h3><div class="r">Which reader reads the game's text, and screenshots for training Hive Mind's own</div></div><div id="vText"></div>
@@ -1461,9 +1478,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
   <footer id="foot">
     <span id="fRb" class="wn"><i class="fdot"></i>Roblox <b>waiting</b></span>
     <span id="fRes"><b>--</b></span>
-    <span id="fSrv">Server <b>--</b></span>
     <span id="fDc">Discord <b>off</b></span>
-    <span id="fVis" class="ai">Vision <b>--</b></span>
     <span id="fProf">Profile <b>Default</b></span>
     <span class="mockb" id="fMock" hidden>Mock mode</span>
   </footer>
@@ -1518,17 +1533,17 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
        load_settings() -> obj | null     save_settings(obj)
        start() pause() stop()            set_mini_mode(bool)
        import_pattern() -> name|null
-       send_discord_test()               open_dataset_folder()
+       send_discord_test() -> {ok,failed:[names]}   open_dataset_folder()
        start_recapture(name)             save_template(name,{x,y,width,height})
-       profile_action(action,name,data) -> {profiles:[..],active,settings}|null
+       profile_action(action,name,data) -> {profiles:[..],active,settings} | {error}
        run_checklist()
      Python -> JS (window.*):
        setStatus(text,state)  setStats({honeyHr,sessionHoney,backpack,runtime,vicious:{kills,stingers,deaths}})
        pushLog(str|{text,type,time})
        setUpNext([{name,eta,type,priority}])  showRecaptureFrame(name,b64jpg)
-       setFooter({roblox,resolution,server,discord,visionMs,profile})
+       setFooter({roblox,resolution,discord,profile})   toast(text,'ok'|'warn'|'err'|'ai')
        setChecklist([{label,state,detail}])  setObjectives([{giver,text,current,required}])
-       setActiveSlot(n)  setPlanters([{progress,remaining}])  setFramesCaptured(n)
+       setActiveSlot(n)  setPlanters([{progress,remaining}])
        getSettings()  applySettings(obj)
    ========================================================================== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1668,7 +1683,7 @@ fill('slots', SLOTDEF.map(([f, p, en], i) => { const n = i + 1, k = `gather.slot
     <div class="grp"><h5>Limits</h5>
       ${R('Until bag %', NUM(k + '.untilBag', 95, 10, 100, 5))}
       ${R('Max minutes', NUM(k + '.maxMinutes', 15, 1, 180))}
-      ${R('Return', SEG(k + '.returnMethod', ['Walk','Reset','Rejoin'], 'Walk', 'Return method'), 'How to get back to the hive to convert.')}</div>
+      ${R('Return', SEG(k + '.returnMethod', ['Walk','Reset'], 'Walk', 'Return method'), 'How to get back to the hive to convert.')}</div>
     <div class="grp"><h5>Movement</h5>
       ${R('Shift-lock', TG(k + '.shiftLock', true), 'Gather with shift-lock on. It is always turned off while walking paths.')}
       ${R('Invert forward / back', TG(k + '.invertFB', false))}
@@ -1678,7 +1693,7 @@ fill('slots', SLOTDEF.map(([f, p, en], i) => { const n = i + 1, k = `gather.slot
     <div class="grp"><h5>Camera &amp; correction</h5>
       ${R('Drift correction', TG(k + '.drift', true), 'Re-centres on your sprinkler after each pattern loop.')}
       ${R('Camera turns', NUM(k + '.cameraTurns', 0, -4, 4), 'Rotates the camera after placing the sprinkler (45° each). Negative turns left.')}
-      ${R('Look down at the field', TG(k + '.topDown', false), 'Tilts the camera down while gathering, so you see the field (and its tokens) instead of trees and walls. Returns by resetting, which puts the camera back. For Pine Tree, pick the Zephyr pattern instead: it turns this on by itself, re-aligns on the field\'s wall and edge every loop and ignores the size, width, invert, camera and drift settings here (Zephyr: Duped also walks onto Digital Bee\'s duped tokens).')}</div>
+      ${R('Look down at the field', TG(k + '.topDown', false), 'Tilts the camera down while gathering, so you see the field (and its tokens) instead of trees and walls. When it is done, it walks back to where the pattern began and then goes to the hive the way you chose under Return. For Pine Tree, pick the Zephyr pattern instead: it turns this on by itself, re-aligns on the field\'s wall and edge every loop and ignores the size, width, invert, camera and drift settings here (Zephyr: Duped also walks onto Digital Bee\'s duped tokens).')}</div>
   </article>`; }).join(''));
 
 const patSvg = d => `<svg viewBox="0 0 60 44" aria-hidden="true"><path class="gr" d="M0 11H60M0 22H60M0 33H60M15 0V44M30 0V44M45 0V44"/><path class="pp" d="${d}"/><circle class="st" cx="${(/M([\d.]+) ([\d.]+)/.exec(d) || [0, 30, 22])[1]}" cy="${(/M([\d.]+) ([\d.]+)/.exec(d) || [0, 30, 22])[2]}" r="2.4"/></svg>`;
@@ -1696,6 +1711,10 @@ fill('kBugs', [['ladybug','Ladybugs'],['rhino','Rhino Beetles'],['spider','Spide
 fill('kBoss', [['stumpSnail','Stump Snail','snail',0],['kingBeetle','King Beetle','crown',1],['tunnelBear','Tunnel Bear','bear',1],['coconutCrab','Coconut Crab','crab',0],['commandoChick','Commando Chick','chick',1],['mondoChick','Mondo Chick','chick',1]].map(a => ITEM('kill.bosses.' + a[0], a[1], a[2], a[3]) +
   (['kingBeetle','tunnelBear'].includes(a[0]) ? SUB('kill.bosses.' + a[0], 'Loot', TG('kill.bossLoot.' + a[0], true)) +
     SUB('kill.bosses.' + a[0], 'Wait for Baby Love', TG('kill.babyLove.' + a[0], false), 'Wait up to 30 s at the entrance for the Baby Love buff before fighting.') : '')).join(''));
+// Not built yet: greyed out and can't be switched. They stay on the page on purpose: saving replaces settings.json with
+// what the data-key controls hold, so taking one out would delete that setting for everyone.
+['collect.stickerPrinter','collect.memoryMatch','collect.blender','collect.beesmas.wreath','kill.bosses.stumpSnail'].forEach(k => { const t = $('#' + kid(k));
+  t.disabled = true; t.closest('.row').querySelector('label').insertAdjacentHTML('beforeend', '<span class="hint">not built yet</span>'); });
 fill('kVic', ITEM('kill.vicious.night', 'Hunt at night', 'moon', 1) + ITEM('kill.vicious.vicHop', 'Vic hop (server hop)', 'refresh', 0) +
   R('Min stinger level', NUM('kill.vicious.minLevel', 1, 1, 15)) + R('Detection', SEG('kill.vicious.detection', ['YOLO','Colour'], 'YOLO', 'Detection method')));
 fill('vicFields', FIELDS.map(f => { const k = 'kill.vicious.fields.' + f.replace(/\s/g, ''); return `<span class="chip"><input type="checkbox" id="${kid(k)}" data-key="${k}"${['Pepper','Mountain Top','Rose','Cactus','Spider','Clover'].includes(f) ? ' checked' : ''}><label for="${kid(k)}">${f}</label></span>`; }).join(''));
@@ -1756,6 +1775,7 @@ plist('prio', ['Night / Vicious','Mondo','Planters','Bug run','Collect','Quests'
 const QG = [['polarBear','Polar Bear','#e8f1f6',1],['blackBear','Black Bear','#5a4a3a',1],['brownBear','Brown Bear','#a8743e',0],['bucko','Bucko Bee','#5aa0e8',1],['riley','Riley Bee','#e8605a',0],['honeyBee','Honey Bee','#ffb627',0]];
 fill('qGivers', QG.map(([k, n, c, on]) => `<div class="card qg"><div class="qn"><span class="qa" style="background:${c}">${n.split(' ').map(w => w[0]).join('')}</span><div><b>${n}</b><small class="qst" data-q="${k}">No active quest</small></div>${TG('quests.' + k + '.enabled', on, 'Enable ' + n)}</div>
   ${R('Allow gather interrupt', TG('quests.' + k + '.interrupt', true), 'When a mob this quest needs respawns, stop gathering early to go defeat it.')}</div>`).join(''));
+fill('qLimit', R('Quest time limit (min)', NUM('quests.maxMinutes', 15, 0, 120, 5), 'After this long on quests, it does one normal trip in your own gather field and refreshes the balloon, then goes back to the quest. 0 = no limit.'));
 
 /* ---------- build: misc ---------- */
 fill('rbSet', R('Stop after round', NUM('rbc.stopRound', 9, 1, 25), 'It quits the challenge for its rewards after this round. Guides: 9 is quickest for drives, 14 balances drives and passes. Round 10 and up also needs Cogmowers killed, which is harder.') + R('Robo Passes it may use', NUM('rbc.passes', 1, 0, 10), 'For each press of Play now, and for each automatic run. 0 = only carry on a challenge that is already open.'));
@@ -1775,9 +1795,14 @@ fill('rbItems', R('Use items', TG('rbc.items.enabled', false), 'The main switch.
 fill('mHatch', R('Max eggs', NUM('misc.hatcher.maxEggs', 50, 1, 1000)) + R('Stop on gifted', TG('misc.hatcher.stopGifted', true)));
 
 /* ---------- build: discord ---------- */
+fill('lkRole', R('This account is', SEG('link.role', ['Off', 'Main', 'Alt'], 'Off', 'This account is'), 'Main: the strong account that helps. Alt: the account being helped; it plays its own macro as usual.'));
+fill('lkMain', R('In the alt\'s field', SEG('link.mainDoes', ['Gather', 'Stand still'], 'Gather', 'In the alt\'s field'), 'Gather runs the alt\'s pattern, so your bees pollinate more flowers. Stand still leaves more pollen for the alt. The alt\'s page shows which one fills its bag faster.') +
+  R('Do my planters meanwhile', TG('link.planters', true), 'Your own planters are still harvested and replanted between trips. Quests, bugs and collecting wait until the alt is done.') +
+  R('Use a hotbar slot for the alt', SEL('link.item', ['Off', '2', '3', '4', '5', '6', '7'], 'Off'), 'Presses that hotbar slot while you\'re both in the field, for example gumdrops or a cloud vial. This uses up your items!') +
+  R('Every (min)', NUM('link.itemMinutes', 5, 1, 60), 'How often that slot is pressed.').replace('class="row"', 'class="row" data-needs="link.item=2|3|4|5|6|7"'));
 fill('dNotify', [['startStop','Start / stop','button',1],['disconnects','Disconnects','wifi',1],['deaths','Deaths','warn',1],['vicious','Vicious Bee','vicious',1],['planters','Planters','planters',0],['hourly','Hourly report','chart',1],['main','Live feed (#main)','list',1],['pingCritical','Ping on critical events','bell',1],['screenshots','Attach screenshots','vision',1]].map(a => ITEM('discord.notify.' + a[0], a[1], a[2], a[3])).join(''));
-fill('cmds', [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']].map(([c, d]) => `<div class="cmd"><code></code><span></span></div>`).join(''));
-$$('#cmds .cmd').forEach((el, i) => { const c = [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']][i]; el.firstChild.textContent = c[0]; el.lastChild.textContent = c[1]; });
+fill('cmds', [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?link','Main & alt link: status, or off / main / alt'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']].map(([c, d]) => `<div class="cmd"><code></code><span></span></div>`).join(''));
+$$('#cmds .cmd').forEach((el, i) => { const c = [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?link','Main & alt link: status, or off / main / alt'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']][i]; el.firstChild.textContent = c[0]; el.lastChild.textContent = c[1]; });
 
 /* ---------- build: vision ---------- */
 fill('vData', ITEM('vision.capture', 'Capture training frames', 'import', 0) + R('Capture every', SEL('vision.captureEvery', ['1s','2s','5s','10s'], '2s')));
@@ -1822,7 +1847,7 @@ const flatten = (o, pre = '', out = {}) => { if (o && typeof o === 'object' && !
 const readEl = el => {
   if (el.hasAttribute('data-list')) return [...el.children].map(c => c.dataset.v);
   if (el.type === 'checkbox') return el.checked;
-  if (el.type === 'number' || el.type === 'range') { const n = parseFloat(el.value); return Number.isFinite(n) ? clampNum(el, n) : null; }
+  if (el.type === 'number' || el.type === 'range') { const n = parseFloat(el.value); return Number.isFinite(n) ? clampNum(el, n) : parseFloat(el.defaultValue); }  // emptied: its default (null stopped the macro)
   return el.value;
 };
 function getSettings() {
@@ -1837,7 +1862,7 @@ function writeEl(el, v) {
   if (el.type === 'checkbox') { el.checked = !!v; return; }
   if (el.tagName === 'SELECT') { if (v != null && ![...el.options].some(o => o.value === String(v))) el.add(new Option(String(v))); el.value = v == null ? '' : String(v); return; }
   if (el.classList.contains('hk')) { el.value = String(v); el.textContent = String(v); return; }
-  el.value = v == null ? '' : String(v);
+  el.value = v == null ? (el.type === 'number' ? el.defaultValue : '') : String(v);
 }
 function applySettings(obj) {
   if (!obj || typeof obj !== 'object') return false;
@@ -1871,11 +1896,13 @@ let saveT;
 function scheduleSave() {
   if (applying) return;
   clearTimeout(saveT);
-  saveT = setTimeout(() => {
-    const s = getSettings();
-    if (backend) call('save_settings', s);
-    else { LS.set('hm.settings', s); const p = LS.get('hm.profiles', {}); p[activeProfile] = s; LS.set('hm.profiles', p); }
-  }, 400);
+  saveT = setTimeout(saveNow, 400);
+}
+function saveNow() {
+  clearTimeout(saveT); saveT = 0;
+  const s = getSettings();
+  if (backend) return call('save_settings', s);
+  LS.set('hm.settings', s); const p = LS.get('hm.profiles', {}); p[activeProfile] = s; LS.set('hm.profiles', p);
 }
 
 /* derived visuals that depend on control values */
@@ -1883,7 +1910,7 @@ function scheduleSave() {
    Loot / Baby Love sub-rows keep their own setting. */
 document.addEventListener('click', e => { const b = e.target.closest('[data-kall]'); if (!b) return;
   $$(`input.tg[data-key^="${b.dataset.kall}"]`).filter(i => i.dataset.key.split('.').length === 3)
-    .forEach(i => { i.checked = b.dataset.v === '1'; });
+    .forEach(i => { i.checked = b.dataset.v === '1' && !i.disabled; });
   refreshDerived(); scheduleSave(); });
 function refreshDerived() {
   $$('.rng input').forEach(r => { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); r.nextElementSibling.value = r.value; });
@@ -1928,9 +1955,9 @@ function clampNum(el, n) {
 }
 document.addEventListener('change', e => {
   const t0 = e.target;
-  if (t0.type === 'number' && t0.dataset && t0.dataset.key && t0.value !== '') {
-    const n = parseFloat(t0.value);
-    if (Number.isFinite(n) && clampNum(t0, n) !== n) t0.value = clampNum(t0, n);
+  if (t0.type === 'number' && t0.dataset && t0.dataset.key) {
+    const n = readEl(t0);  // left empty: back to its default
+    if (parseFloat(t0.value) !== n) t0.value = n;
   }
   if (e.target.classList && e.target.classList.contains('tg')) {  // little pop when a toggle lands
     const t = e.target; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
@@ -2000,7 +2027,7 @@ async function loadPatterns() {  // the backend's pattern files (Natro .ahk), wi
 window.setActiveSlot = n => { $$('.slot').forEach(s => s.classList.toggle('active', +s.dataset.slot === +n)); if (typeof syncSlotList === 'function') syncSlotList(); };
 
 /* ---------- enable/disable all ---------- */
-$$('[data-all]').forEach(b => b.addEventListener('click', () => { $$('#' + b.dataset.all + ' input.tg[data-key]').forEach(t => t.checked = b.dataset.v === '1'); refreshDerived(); scheduleSave(); }));
+$$('[data-all]').forEach(b => b.addEventListener('click', () => { $$('#' + b.dataset.all + ' input.tg[data-key]').forEach(t => t.checked = b.dataset.v === '1' && !t.disabled); refreshDerived(); scheduleSave(); }));
 
 /* ---------- priority lists ---------- */
 function renumber(ol) { [...ol.children].forEach((li, i, a) => { li.querySelector('.ord').textContent = i + 1; li.querySelector('[data-mv="-1"]').disabled = i === 0; li.querySelector('[data-mv="1"]').disabled = i === a.length - 1; }); }
@@ -2016,14 +2043,15 @@ $$('.plist').forEach(ol => {
 
 /* ---------- discord ---------- */
 $$('[data-eye]').forEach(b => b.addEventListener('click', () => { const i = b.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = ic(show ? 'eyeoff' : 'eye', 's'); b.setAttribute('aria-label', (show ? 'Hide ' : 'Show ') + b.getAttribute('aria-label').replace(/^(Show|Hide) /, '')); }));
-$('#dTest').addEventListener('click', () => { const r = call('send_discord_test'); if (r) { r.then(ok => toast(ok === false ? 'Discord test failed. Check the webhook URL.' : 'Test message sent to Discord.', ok === false ? 'err' : 'ok')); } else toast('Mock mode: no message was sent. The backend sends it for real.', 'ai'); });
+$('#dTest').addEventListener('click', () => { const r = call('send_discord_test'); if (r) { r.then(res => { if (res == null) return;  // call() already showed the error
+  const bad = (res.failed || []).join(', '), ok = !bad && (res === true || res.ok === true);
+  toast(ok ? 'Test message sent to Discord.' : bad ? `Could not post to: ${bad}` : 'Discord test failed. Fill in the webhook URL, or the bot token and a channel, and try again.', ok ? 'ok' : 'err'); }); } else toast('Mock mode: no message was sent. The backend sends it for real.', 'ai'); });
 
 /* ---------- vision ---------- */
 $('#openDs').addEventListener('click', () => { if (!call('open_dataset_folder')) toast('Mock mode: the dataset folder opens when the backend is running.', 'ai'); });
 $('#bloomTrain').addEventListener('click', async () => { const r = call('bloom_training'); if (!r) return toast('Mock mode: Bloom training needs the Hive Mind backend.', 'ai'); toast('Bloom training starts in 3 s: click into Roblox. F5 stops.', 'ai'); const res = await r; if (res && res.msg) toast(res.msg, 'ai'); });
 $('#textTrain').addEventListener('click', async () => { const r = call('text_training'); if (!r) return toast('Mock mode: Text training needs the Hive Mind backend.', 'ai'); toast('Text training starts in 3 s: click into Roblox. F5 stops.', 'ai'); const res = await r; if (res && res.msg) toast(res.msg, 'ai'); });
 $('#recMenus').addEventListener('click', async () => { const r = call('record_menus'); if (!r) return toast('Mock mode: recording needs the Hive Mind backend.', 'ai'); const res = await r; if (res && res.msg) toast(res.msg, 'ai'); });
-window.setFramesCaptured = n => { $('#vFrames').textContent = Number(n || 0).toLocaleString(); };
 $('#rcp').addEventListener('click', e => { const b = e.target.closest('[data-rcp]'); if (!b) return; if (!call('start_recapture', b.dataset.rcp)) toast('Recapturing needs the Hive Mind backend.', 'ai'); });
 
 /* region selection */
@@ -2049,10 +2077,16 @@ img.addEventListener('pointermove', e => {
 img.addEventListener('pointerup', () => { rg.start = null; $('#rgnYes').disabled = !(rg.rect && rg.rect.width > 3 && rg.rect.height > 3); });
 const closeRgn = () => { $('#rgn').hidden = true; rg.start = null; };
 $('#rgnNo').addEventListener('click', closeRgn);
-$('#rgnYes').addEventListener('click', () => { const r = call('save_template', rg.name, rg.rect); toast(r ? `Template "${rg.name}" saved.` : `Mock mode: template "${rg.name}" not saved (${rg.rect.width}×${rg.rect.height}).`, r ? 'ok' : 'ai'); closeRgn(); });
+$('#rgnYes').addEventListener('click', async () => {
+  const { name, rect } = rg, r = call('save_template', name, rect); closeRgn();
+  if (!r) return toast(`Mock mode: template "${name}" not saved (${rect.width}×${rect.height}).`, 'ai');
+  const ok = await r; if (ok == null) return;  // call() already showed the error
+  toast(ok ? `Template "${name}" saved.` : `Nothing usable in that box, so the old "${name}" picture is kept. Drag the box around the letters and try again.`, ok ? 'ok' : 'err'); });
 
 /* ---------- hotkey capture ---------- */
 let capturing = null;
+// the keys win.parse_hotkey can register; "+" can't be one, it joins Ctrl+Shift+F1
+const HOTKEY_OK = /^(F([1-9]|1\d|2[0-4])|Insert|Delete|Home|End|Page(Up|Down)|Pause|ScrollLock|Backspace|Enter|Arrow(Up|Down|Left|Right)|CapsLock|NumLock|[^+])$/;
 $('#sKeys').addEventListener('click', e => { const b = e.target.closest('.hk'); if (!b) return; if (capturing) cancelCap(); capturing = b; b.classList.add('cap'); b.textContent = 'Press a key…'; });
 function cancelCap() { if (!capturing) return; capturing.classList.remove('cap'); capturing.textContent = capturing.value; capturing = null; }
 document.addEventListener('keydown', e => {
@@ -2061,6 +2095,9 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') return cancelCap();
     if (['Shift','Control','Alt','Meta','Tab'].includes(e.key)) return;
     const name = (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+    const bad = !HOTKEY_OK.test(e.key) ? 'That key does not work as a hotkey. Your old key is kept.'
+      : $$('#sKeys .hk').some(b => b !== capturing && b.value === name) ? `${name} is already used for another button here. Your old key is kept.` : '';
+    if (bad) { cancelCap(); return toast(bad, 'err'); }
     capturing.value = name; cancelCap(); refreshDerived(); scheduleSave(); return;
   }
   if (e.key === 'Escape') { if (!$('#rgn').hidden) return closeRgn(); if (!$('#modal').hidden) return closeModal(); }
@@ -2078,6 +2115,7 @@ function toast(msg, type = 'info') {
   const kill = () => { t.classList.add('out'); setTimeout(() => t.remove(), 200); };
   t.querySelector('button').onclick = kill; $('#toasts').appendChild(t); setTimeout(kill, 4200);
 }
+window.toast = toast;  // Python calls it too
 let modalOk = null, modalRet = null, modalNo = null;  // modalNo: run after Cancel/Skip/Not now
 function openModal(title, bodyEl, okText, onOk) {
   modalRet = document.activeElement; $('#mT').textContent = title; const b = $('#mB'); b.replaceChildren(bodyEl);
@@ -2121,33 +2159,38 @@ const localProfiles = () => { const p = LS.get('hm.profiles', {}); if (!Object.k
 function wnReset() { WN.data = null; $('#wnSvg').innerHTML = ''; $('#wnList').innerHTML = ''; $('#wnCats').innerHTML = ''; $('#wnAge').textContent = '';
   $('#wnHead').innerHTML = '<span class="wnempty">Press <b>Work it out</b> for this profile.</span>'; $('#wnWarn').hidden = true; $('#wnCount').textContent = ''; wnAltOn(); }
 async function profileAction(action, name, data) {
+  if (saveT) await saveNow();  // a change made a moment ago belongs to the profile you are leaving
   const r = call('profile_action', action, name, data);
-  if (r) { const res = await r; if (res) { activeProfile = res.active || activeProfile; LS.set('hm.activeProfile', activeProfile); renderProfiles(res.profiles || [activeProfile]); if (res.settings) applySettings(res.settings); wnReset(); if ($('#p-inv').classList.contains('on')) invLoad(); loadObjectives(); const a = call('account_summary'); if (a) showAccount(await a); } return true; }
+  if (r) { const res = await r;
+    if (!res || res.error) { if (res) toast(res.error, 'err'); $('#profSel').value = activeProfile; return false; }  // nothing changed
+    activeProfile = res.active || activeProfile; LS.set('hm.activeProfile', activeProfile); renderProfiles(res.profiles || [activeProfile]); if (res.settings) applySettings(res.settings); wnReset(); if ($('#p-inv').classList.contains('on')) invLoad(); loadObjectives(); const a = call('account_summary'); if (a) showAccount(await a); return true; }
   const p = localProfiles();
   if (action === 'switch') { p[activeProfile] = getSettings(); activeProfile = name; if (p[name]) applySettings(p[name]); }
-  if (action === 'new') { p[name] = {}; activeProfile = name; }
   if (action === 'rename') { p[name] = p[activeProfile] || getSettings(); delete p[activeProfile]; activeProfile = name; }
-  if (action === 'dup') { p[name] = JSON.parse(JSON.stringify(getSettings())); activeProfile = name; }
+  if (action === 'new' || action === 'dup') { p[name] = JSON.parse(JSON.stringify(getSettings())); activeProfile = name; }
   if (action === 'import') { p[name] = data; activeProfile = name; applySettings(data); }
   LS.set('hm.profiles', p); LS.set('hm.activeProfile', activeProfile); renderProfiles(Object.keys(p)); return true;
 }
-$('#profSel').addEventListener('change', e => profileAction('switch', e.target.value).then(() => toast(`Switched to profile "${activeProfile}".`, 'ok')));
-function nameDialog(title, ok, def, fn) {
+$('#profSel').addEventListener('change', e => profileAction('switch', e.target.value).then(ok => ok && toast(`Switched to profile "${activeProfile}".`, 'ok')));
+// upper/lower case doesn't count: Windows keeps "Main" and "main" in the same file
+const nameTaken = (v, own) => [...$('#profSel').options].some(o => o.value !== own && o.value.toLowerCase() === v.toLowerCase());
+function nameDialog(title, ok, def, fn, note = '', own = null) {  // own: the profile being renamed
   const inp = el('input', { className: 'txt', value: def, maxLength: 40, id: 'pname' }), err = el('div', { className: 'err' });
-  openModal(title, el('div', {}, [el('label', { htmlFor: 'pname', textContent: 'Profile name', className: 'sr' }), inp, err]), ok, () => {
+  openModal(title, el('div', {}, [el('p', { textContent: note, hidden: !note }), el('label', { htmlFor: 'pname', textContent: 'Profile name', className: 'sr' }), inp, err]), ok, () => {
     const v = inp.value.trim();
     if (!v || !/^[\w .-]+$/.test(v)) { err.textContent = 'Use letters, numbers, spaces, dots or dashes.'; return false; }
-    if ([...$('#profSel').options].some(o => o.value === v)) { err.textContent = 'A profile with that name already exists.'; return false; }
+    if (nameTaken(v, own)) { err.textContent = 'A profile with that name already exists.'; return false; }
     fn(v);
   });
 }
 $$('[data-prof]').forEach(b => b.addEventListener('click', () => {
   const a = b.dataset.prof;
-  if (a === 'new') nameDialog('New profile', 'Create', 'New profile', v => profileAction('new', v).then(() => toast(`Created profile "${v}".`, 'ok')));
-  if (a === 'rename') { const old = activeProfile; nameDialog('Rename profile', 'Rename', old, v => profileAction('rename', v).then(() => toast(`Renamed "${old}" to "${v}".`, 'ok'))); }
-  if (a === 'dup') nameDialog('Duplicate profile', 'Duplicate', activeProfile + ' copy', v => profileAction('dup', v).then(() => toast(`Duplicated as "${v}".`, 'ok')));
+  if (a === 'new') nameDialog('New profile', 'Create', 'New profile', v => profileAction('new', v).then(ok => ok && toast(`Created profile "${v}" as a copy of your settings.`, 'ok')), 'It starts as a copy of the settings you have now. Change what you want after that.');
+  if (a === 'rename') { const old = activeProfile; nameDialog('Rename profile', 'Rename', old, v => v !== old && profileAction('rename', v).then(ok => ok && toast(`Renamed "${old}" to "${v}".`, 'ok')), '', old); }
+  if (a === 'dup') nameDialog('Duplicate profile', 'Duplicate', activeProfile + ' copy', v => profileAction('dup', v).then(ok => ok && toast(`Duplicated as "${v}".`, 'ok')));
   if (a === 'export') {
-    if (call('profile_action', 'export', activeProfile, getSettings())) return toast('Export handled by the backend.', 'ok');
+    const r = call('profile_action', 'export', activeProfile, getSettings());
+    if (r) return r.then(res => res && res.error ? toast(res.error, 'err') : toast('Export handled by the backend.', 'ok'));
     const url = URL.createObjectURL(new Blob([JSON.stringify(getSettings(), null, 2)], { type: 'application/json' }));
     const lnk = el('a', { href: url, download: `hivemind-${activeProfile.replace(/\s+/g, '_')}.json` }); document.body.append(lnk); lnk.click(); lnk.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast('Profile exported as JSON.', 'ok');
@@ -2161,7 +2204,8 @@ $$('[data-prof]').forEach(b => b.addEventListener('click', () => {
       let data; try { data = JSON.parse(ta.value); } catch { err.textContent = 'That is not valid JSON.'; return false; }
       if (!data || typeof data !== 'object' || Array.isArray(data)) { err.textContent = 'Expected a JSON object of settings.'; return false; }
       const v = nm.value.trim(); if (!v || !/^[\w .-]+$/.test(v)) { err.textContent = 'Give the profile a valid name.'; return false; }
-      profileAction('import', v, data).then(() => { toast(`Imported profile "${v}".`, 'ok'); scheduleSave(); });
+      if (nameTaken(v)) { err.textContent = 'A profile with that name already exists.'; return false; }
+      profileAction('import', v, data).then(ok => { if (!ok) return; toast(`Imported profile "${v}".`, 'ok'); scheduleSave(); });
     });
   }
 }));
@@ -2183,7 +2227,7 @@ function _setStatus(text, state) {
   $$('[data-act=stop]').forEach(b => b.disabled = state === 'idle');
 }
 const hrHist = [];
-let lastHr = null;
+let lastRun = 0;
 function tweenNum(e, v) {
   const from = Number.isFinite(e._v) ? e._v : null; e._v = v;
   if (from === null || from === v || document.documentElement.classList.contains('rm') || document.hidden) { e.textContent = fmt(v); return; }
@@ -2200,7 +2244,8 @@ function _setStats(s) {
     drawSpark();
   }
   if (Number.isFinite(+s.sessionHoney) && s.sessionHoney !== null) { $$('.b-sess').forEach(e => tweenNum(e, +s.sessionHoney)); tweenNum($('#sHoney'), +s.sessionHoney); chart.data.push({ t: Date.now(), v: +s.sessionHoney }); if (chart.data.length > 5000) chart.data.shift(); }
-  if (Number.isFinite(+s.runtime) && s.runtime !== null) { $('#sRun').textContent = fmtDur(+s.runtime); $$('.b-run').forEach(e => e.textContent = fmtDur(+s.runtime)); }
+  if (Number.isFinite(+s.runtime) && s.runtime !== null) { if (+s.runtime < lastRun) { hrHist.length = 0; $('#trend').textContent = ''; } lastRun = +s.runtime;  // a new run: don't compare with the last one
+    $('#sRun').textContent = fmtDur(+s.runtime); $$('.b-run').forEach(e => e.textContent = fmtDur(+s.runtime)); }
   if (Number.isFinite(+s.backpack) && s.backpack !== null) {
     const b = Math.max(0, Math.min(100, Math.round(+s.backpack)));
     $$('.b-bagv').forEach(e => e.textContent = b);
@@ -2248,9 +2293,7 @@ function _setFooter(f) {
   const set = (id, cls, txt) => { const s = $(id); if (cls != null) s.className = cls; if (txt != null) s.querySelector('b').textContent = txt; };
   if (f.roblox) set('#fRb', { connected: 'ok', disconnected: 'er' }[f.roblox] || 'wn', String(f.roblox));
   if (f.resolution) set('#fRes', null, String(f.resolution));
-  if (f.server) set('#fSrv', null, String(f.server));
   if (f.discord) set('#fDc', { online: 'ok', error: 'er' }[f.discord] || '', String(f.discord));
-  if (f.visionMs != null) { set('#fVis', 'ai', Number.isFinite(+f.visionMs) ? Math.round(+f.visionMs) + ' ms' : String(f.visionMs)); }
   if (f.profile) set('#fProf', null, String(f.profile)); if (f.profile && $('#navProf')) $('#navProf').textContent = String(f.profile);
   if (f.roblox) $('#navConn').textContent = f.roblox === 'connected' ? 'Roblox connected' : 'Roblox ' + f.roblox;
 }
@@ -2458,11 +2501,10 @@ function startMock() {
   _setStatus(mock.task, 'running'); window.setActiveSlot(1);
   _setStats({ honeyHr: mock.hr, sessionHoney: mock.session, backpack: mock.bag, runtime: (now - mock.t0) / 1000, vicious: { kills: mock.kills, stingers: 12, deaths: 0 } });
   _setUpNext([{ name: 'Collect Wealth Clock', eta: 192, type: 'collect', priority: 'high' }, { name: 'Bug run', eta: 734, type: 'kill' }, { name: 'Check planter growth', eta: 2460, type: 'planter', priority: 'low' }, { name: 'Revisit Pine Tree Forest', eta: 3100, type: 'gather' }]);
-  _setFooter({ roblox: 'connected', resolution: '1920×1080', server: 'private', discord: 'online', visionMs: 14, profile: activeProfile });
+  _setFooter({ roblox: 'connected', resolution: '1920×1080', discord: 'online', profile: activeProfile });
   _setChecklist([{ label: 'Graphics quality', state: 'ok', detail: 'Lowest (mock)' }, { label: 'Text size', state: 'warn', detail: 'Set Roblox text size to the smallest option (mock)' }, { label: 'Camera mode', state: 'ok', detail: 'Classic (mock)' }, { label: 'Window resolution', state: 'ok', detail: '1920×1080 windowed (mock)' }, { label: 'Connection', state: 'ok', detail: 'Private server (mock)' }]);
   _setObjectives([{ giver: 'Polar Bear', giverKey: 'polarBear', text: 'Collect 120K pollen from Pine Tree Forest', current: 84000, required: 120000 }, { giver: 'Polar Bear', giverKey: 'polarBear', text: 'Defeat 3 Mantis', current: 3, required: 3 }, { giver: 'Black Bear', giverKey: 'blackBear', text: 'Collect 50K blue pollen', current: 12400, required: 50000 }, { giver: 'Bucko Bee', giverKey: 'bucko', text: 'Collect 20 Blue Boost tokens', current: 7, required: 20 }]);
   _setPlanters([{ type: 'Hydroponic', field: 'Pine Tree', nectar: 'Comforting', progress: 72, remaining: 3900 }, { type: 'Tacky', field: 'Sunflower', nectar: 'Satisfying', progress: 35, remaining: 9200 }]);
-  window.setFramesCaptured(1284);
   _setDash({ live: true, plSkip: [{ type: "Hydroponic", left: 2400 }], runtime: 15100, conversions: 31, session: mock.session, rate: mock.hr,
     planters: [{ type: 'Hydroponic', field: 'Pine Tree', nectar: 'Comforting', progress: 72, remaining: 3900, est: 12 }, { type: 'Tacky', field: 'Sunflower', nectar: 'Satisfying', progress: 100, remaining: 0, est: 10 }, { type: 'Candy', field: 'Coconut', nectar: 'Motivating', progress: 35, remaining: 9200, est: 15 }],
     nectar: { Comforting: 82, Motivating: 64, Satisfying: 91, Refreshing: 47, Invigorating: null },
@@ -2638,9 +2680,11 @@ window.addEventListener('pywebviewready', async () => {
 if (MOCK) startMock(); else _setStatus('Ready', 'idle');
 window.addEventListener('pywebviewready', async () => {
   backend = true; stopMock();
-  // real data only from here: clear anything the demo feed drew
-  chart.data.length = 0; hrHist.length = 0; drawChart();
-  $$('.b-hr').forEach(e => e.textContent = '—'); $('#sHoney').textContent = '0'; $('#trend').textContent = '';
+  // real data only from here: clear everything the demo feed drew (it always runs first, the bridge comes later)
+  chart.data.length = 0; hrHist.length = 0; drawChart(); ['#sparkL', '#sparkA'].forEach(id => $(id).removeAttribute('points'));
+  $$('.b-hr,.b-sess,#sHoney').forEach(e => { e._v = null; e.textContent = e.classList.contains('b-hr') ? '—' : '0'; }); $('#trend').textContent = '';
+  _setStats({ runtime: 0, backpack: 0 }); _setFooter({ roblox: 'waiting', resolution: '--', discord: 'off' }); window.setActiveSlot(0);
+  _setUpNext([]); _setObjectives([]); objWasDone = null; _setChecklist(); _setPlanters([]); _setDash({ plSkip: [] });
   ['#vk', '#vs', '#vd'].forEach(id => $(id).textContent = '0');
   // the Activity log: drop the demo lines, then show the real recent ones (settings/debug.log); new ones follow live
   $('#log').replaceChildren();
@@ -2726,9 +2770,31 @@ function confirmHatch(slot, b, what) {
   if (b.gifted || b.name !== 'Basic Bee') body.firstChild.style.color = 'var(--bad)';
   $('#mNo').style.display = '';  // the picker hid Cancel
   openModal('Spin for a gifted Basic Bee?', body, 'Confirm', () => {
-    call('start_hatcher', getSettings(), slot, b.name).then(res => toast(res && res.msg || 'Hatcher finished.', res && res.ok ? 'ok' : 'warn'));
+    call('start_hatcher', getSettings(), slot, b.name).then(res => res && toast(res.msg || res.text || 'Hatcher finished.', res.ok ? 'ok' : 'warn'));
   });
 }
+/* ---------- main & alt link ---------- */
+window.setLink = s => {
+  const box = $('#lkStatus'); if (!box || !s) return;
+  box.dataset.s = s.state; box.lastElementChild.textContent = s.text;
+  $('#lkGain').hidden = !s.gain; $('#lkGain').textContent = s.gain || '';
+};
+$('#lkMake').onclick = () => {
+  const make = async () => {
+    const r = call('link_code', $('#k-link-channel').value); const res = r ? await r : null;
+    if (!r) return toast('Needs the Hive Mind backend.', 'ai');
+    if (!res || !res.code) return toast(res && res.error || 'Could not make a code.', 'err');
+    const i = $('#k-link-code'); i.value = res.code; i.dispatchEvent(new Event('input', { bubbles: true }));
+    toast('Link code made. Copy it to your alt.', 'ok');
+  };
+  if (!$('#k-link-code').value.trim()) return make();
+  openModal('Make a new link code?', 'The old code stops working: paste the new one on your alt too.', 'Make a new code', make);
+};
+$('#lkCopy').onclick = async () => {
+  const v = $('#k-link-code').value.trim(); if (!v) return toast('Make a code first.', 'warn');
+  try { await navigator.clipboard.writeText(v); toast('Link code copied.', 'ok'); }
+  catch (e) { toast('Could not copy. Press the eye and copy it by hand.', 'err'); }
+};
 $('#newServerBtn').onclick = async () => {
   if (!confirm('Kick everyone else out of your private server, leave, and rejoin a fresh server?')) return;
   const b = $('#newServerBtn'); b.disabled = true; b.textContent = 'Restarting server…';
@@ -2767,7 +2833,7 @@ $('#mAmuGo').onclick = async () => {
   const r = call('amulet_advice'); if (!r) return toast('Needs the Hive Mind backend (restart Hive Mind).', 'err');
   b.disabled = true; b.textContent = 'Reading…'; out.textContent = 'Reading the amulet screen in game…';
   const res = await r; b.disabled = false; b.textContent = 'Read amulet choice';
-  const text = res && res.text || 'Couldn\'t read the amulet screen.';
+  const text = res && (res.text || res.msg) || 'Couldn\'t read the amulet screen.';
   out.style.whiteSpace = 'pre-line'; out.textContent = text;
   toast(text.split('\n')[0], res && res.verdict ? 'ok' : 'warn'); };
 function showHiveType(h) { const el = $('#hiveDetected'); if (el && h) el.textContent = h.type ? `${h.type}${h.why ? ' · ' + h.why : ''}` : (h.why || 'Unknown'); }

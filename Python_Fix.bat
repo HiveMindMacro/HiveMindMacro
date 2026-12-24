@@ -61,7 +61,7 @@ rem ---- 2. Hive Mind's .venv on Python 3.14
 if exist .venv\Scripts\python.exe (
   .venv\Scripts\python.exe -c "import sys; sys.exit(0 if sys.version_info[:2] == (3, 14) and sys.maxsize > 2**32 else 1)" >nul 2>&1 && (
     echo [2/2] Hive Mind already uses Python 3.14: just making sure everything is installed...
-    .venv\Scripts\python.exe -m pip install -q --disable-pip-version-check -r requirements.txt
+    .venv\Scripts\python.exe -m pip install -q --disable-pip-version-check -r requirements.txt && echo ok>.venv\ready.txt
     goto check
   )
 )
@@ -70,6 +70,8 @@ if exist .venv_old rd /s /q .venv_old
 if exist .venv ren .venv .venv_old
 %PY% -m venv .venv || goto failed
 .venv\Scripts\python.exe -m pip install -q --disable-pip-version-check -r requirements.txt || goto failed
+rem HiveMind.bat looks for this: the setup finished
+echo ok>.venv\ready.txt
 if exist .venv_old rd /s /q .venv_old
 
 :check

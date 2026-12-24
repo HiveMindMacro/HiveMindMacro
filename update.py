@@ -58,6 +58,41 @@ def changelog(installed, remote):
     return [(remote["version"], remote.get("notes", ""))]
 
 
+def install(z, names, prefix):
+    """Unpack over this folder, install the Python packages, then write version.json. That file is what says "newest
+    version", so it goes last: an update cut off halfway is simply done again by the next Update.bat. If a step fails,
+    the old files are put back and the error goes on to main()."""
+    old = {}  # file -> what was in it (None: it's new)
+    version = prefix + "hivemind/version.json"
+    try:
+        for n in sorted(names, key=lambda n: n == version):
+            rel = n[len(prefix):]
+            if not rel or n.endswith("/") or rel.startswith(KEEP) or ".." in Path(rel).parts:
+                continue
+            if n == version:
+                py = HERE / ".venv" / "Scripts" / "python.exe"
+                if py.exists():  # always: quick when everything is there, and it retries one that failed before
+                    print("Checking Python packages...")
+                    if subprocess.run([str(py), "-m", "pip", "install", "-q", "--disable-pip-version-check", "-r",
+                                       str(HERE / "requirements.txt")]).returncode:
+                        raise RuntimeError("the Python packages didn't install (see above)")
+            data, dest = z.read(n), HERE / rel
+            old[dest] = dest.read_bytes() if dest.exists() else None
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+    except BaseException:  # Ctrl+C too
+        print("The update didn't finish. Putting the old files back...")
+        for dest, was in old.items():
+            try:
+                if was is None:
+                    dest.unlink(missing_ok=True)
+                elif dest.read_bytes() != was:
+                    dest.write_bytes(was)
+            except OSError as e:
+                print(f"Couldn't put back {dest.name}: {e}. Run Update.bat again to repair it.")
+        raise
+
+
 def main():
     restart = "--restart" in sys.argv  # started from Hive Mind's update popup: start it again afterwards
     try:
@@ -81,30 +116,27 @@ def main():
         print("Close Hive Mind first, then run Update.bat again.")
         return 1
     print("Downloading...")
-    data = _get(remote["zip"])
-    z = zipfile.ZipFile(io.BytesIO(data))
+    try:
+        z = zipfile.ZipFile(io.BytesIO(_get(remote["zip"])))
+    except Exception as e:
+        print(f"Couldn't download the update: {e}\nNothing was changed. Start Hive Mind with HiveMind.bat.")
+        return 1
     names = z.namelist()
     prefix = "HiveMind/" if all(n.startswith("HiveMind/") for n in names) else ""
     if prefix + "main.py" not in names or prefix + "hivemind/version.json" not in names:
         print("That download doesn't look like Hive Mind; nothing was changed.")
         return 1
-    old_req = (HERE / "requirements.txt").read_bytes() if (HERE / "requirements.txt").exists() else b""
-    for n in names:
-        rel = n[len(prefix):]
-        if not rel or n.endswith("/") or rel.startswith(KEEP) or ".." in Path(rel).parts:
-            continue
-        dest = HERE / rel
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(z.read(n))
-    new_req = (HERE / "requirements.txt").read_bytes()
-    py = HERE / ".venv" / "Scripts" / "python.exe"
-    if new_req != old_req and py.exists():
-        print("Updating Python packages...")
-        subprocess.run([str(py), "-m", "pip", "install", "-q", "-r", str(HERE / "requirements.txt")])
+    try:
+        install(z, names, prefix)
+    except Exception as e:
+        print(f"Not updated: {e}\nYou still have Hive Mind {installed}: start it with HiveMind.bat. "
+              "Run Update.bat to try again.")
+        return 1
     print(f"Updated to Hive Mind {remote['version']}.")
     if restart:
         print("Starting Hive Mind...")
-        subprocess.Popen(["cmd", "/c", str(HERE / "HiveMind.bat")], cwd=str(HERE))
+        # .\ and no full path: cmd breaks a quoted path with ( ) or & in it, like "HiveMind (1)"
+        subprocess.Popen(["cmd", "/c", r".\HiveMind.bat"], cwd=str(HERE))
         time.sleep(3)
     else:
         print("Start it with HiveMind.bat.")

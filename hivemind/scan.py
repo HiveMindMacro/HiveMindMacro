@@ -56,7 +56,10 @@ def _rows(img):
     colour = np.median(band, axis=1)
     sat = colour.max(-1) - colour.min(-1)
     # gaps are see-through, so the scene tints them a little; a hovered row is flat too but saturated blue
-    gap = (med > 100) & (med < 215) & (spread < 25) & (sat < 70)
+    # A hovered grey row's plain lines are 203-206 (Bomber Bee's row was taken for a gap), but so are gaps over a
+    # bright scene: from 195 up it's only a gap when the icon column is that bright too.
+    icon = np.median(img[:, 8:90].min(-1).astype(int), axis=1)
+    gap = (med > 100) & (med < 215) & (spread < 25) & (sat < 70) & ((med < 195) | (np.abs(icon - med) < 15))
     rows, start = [], None
     for y, on in enumerate(list(~gap) + [False]):
         if on and start is None:
@@ -84,12 +87,15 @@ def _count(img):
     at any zoom; a digit-template reader would get those."""
     g = img.astype(int).min(-1)  # white text high; the coloured picture and the dark outline lower
     votes = Counter()
-    for lo, zoom in _COUNT_TRIES:
+    # nothing usable from the chosen reader (Night Bell x5, Treat x170408045; 2026-12-23): ask the other one, a few tries
+    for read, (lo, zoom) in [(ocr.read, t) for t in _COUNT_TRIES] + [(ocr.read_other, t) for t in _COUNT_TRIES[:4]]:
+        if read is ocr.read_other and votes:
+            break
         v = np.clip((g - lo) / (250 - lo), 0, 1)
         inv = (255 - v * 255).astype(np.uint8)
         big = np.asarray(Image.fromarray(inv).resize((inv.shape[1] * zoom, inv.shape[0] * zoom), Image.LANCZOS))
         rgb = np.pad(np.dstack([big] * 3), ((20, 20), (20, 20), (0, 0)), constant_values=255)
-        for t, _ in ocr.read(rgb, scale=1):
+        for t, _ in read(rgb, scale=1):
             t = re.sub(r"[\s,.]", "", t)
             m = _COUNT_OK[0].fullmatch(t) or _COUNT_OK[1].fullmatch(t)
             if m:
@@ -100,17 +106,23 @@ def _count(img):
     return votes.most_common(1)[0][0] if votes else None
 
 
-def _page(img, in_use=None):
+def _page(img, in_use=None, end=False):
     """[(title, count)] for the rows on one page of a list menu. A permanent event-bee jelly has no number:
     count 1, or 0 when its icon is faded (the bee is in your hive; owner, 2026-12-09), and then its name goes
-    into the in_use set if one is given."""
+    into the in_use set if one is given. A row cut off at the panel's edge is skipped, the next page has it whole
+    (its description was read as a title, or its count was missing); at the end of the list the last one counts."""
     out = []
     for y0, y1 in _rows(img):
+        if y0 < 2 or (y1 > img.shape[0] - 2 and not end):
+            continue
         row = img[y0:y1, :PANEL_W]
         lines = ocr.read(row[:, 96:], scale=1.5)
         if not lines:
             continue
         title = min(lines, key=lambda l: l[1][1])[0].strip()  # topmost line in the row
+        if y1 - y0 > 150:  # two rows run together (a bright scene behind the gap): the number is the other one's
+            out.append((title, None))
+            continue
         count = _count(row[max(0, y1 - y0 - 45):, 0:96])
         if count is None and title.endswith("Bee Jelly"):
             faded = float((row[:, :90].max(-1) < 60).mean()) < 0.005  # a faded icon has no dark outline at all
@@ -253,11 +265,17 @@ def read_bee_faces(g, ctl, pages=40, counts=None):
     With a `counts` dict, the same pass also fills it like read_list does ({"You Have 50 Bees": None,
     "Tadpole Bee": 10, ...}), so the snapshot reads the Bees menu once, not twice (owner, 2026-12-08)."""
     oy = g.offset()
-    g.open_menu("Bees")
+    for _ in range(2):
+        g.open_menu("Bees")
+        if g.open_tab() == V.MENU_TABS.index("Bees"):
+            break
+    else:  # never scroll with no menu open: the wheel zooms the camera instead (as in read_list)
+        raise RuntimeError("the Bees menu didn't open")
     top, bottom = oy + 140, g.h - 120
     FACES.mkdir(parents=True, exist_ok=True)
+    gifted_file = folder() / "gifted.json"  # per profile: another account has other gifted bees
     try:
-        known = json.loads((FACES / "gifted.json").read_text(encoding="utf-8"))
+        known = json.loads(gifted_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         known = {}
     gifted, stale = {}, 0
@@ -304,11 +322,12 @@ def read_bee_faces(g, ctl, pages=40, counts=None):
     finally:
         g.close_menus()
     known.update(gifted)
-    (FACES / "gifted.json").write_text(json.dumps(known, indent=1), encoding="utf-8")
+    if known:  # nothing read: no file, so the next hive picture tries again
+        gifted_file.write_text(json.dumps(known, indent=1), encoding="utf-8")
     return known
 
 
-def read_list(g, ctl, tab, pages=60, in_use=None):
+def read_list(g, ctl, tab, pages=100, in_use=None):
     """Open menu `tab`, read every row while scrolling down, close it. {title: count or None}. in_use: a set
     that gets the permanent jellies that are in use (see _page)."""
     oy = g.offset()
@@ -332,15 +351,19 @@ def read_list(g, ctl, tab, pages=60, in_use=None):
                 if title and title not in items:
                     items[title] = count
                     new += 1
+                elif title and items[title] is None:
+                    items[title] = count  # not readable on the last page: this one may have it
             stale = stale + 1 if new == 0 else 0
             if stale >= 3:  # three pages with nothing new: the end of the list
                 # In a small window the panel runs further down than `bottom`, so at the end of the list its last
                 # rows sit below what was read (5 jellies missed at 960x540, 2026-12-08): read down to the edge.
-                for title, count in _page(g.shot(0, top, PANEL_W, g.h - 10 - top), in_use):
-                    if title and title not in items:
+                # (this page's own last row first: when it ends right at `bottom` the longer picture runs on past it)
+                for title, count in (_page(img, in_use, end=True)
+                                     + _page(g.shot(0, top, PANEL_W, g.h - 10 - top), in_use, end=True)):
+                    if title and items.get(title) is None:
                         items[title] = count
                 break
-            scroll(g, -5, top, bottom)
+            scroll(g, -3, top, bottom)  # as find_item: every row is whole on some page, in a small window too
             ctl.sleep(0.45)
     finally:
         g.close_menus()
@@ -747,15 +770,21 @@ def read_movespeed(g, ctl):
         # (re-opening the menu per try took ~6 s and buffs building up in a field kept changing, 2026-12-09)
         if not _goto_movespeed(g, ctl):
             return None, "couldn't find Movespeed in the Settings menu's stats"
-        for _ in range(20):
+        # A Haste icon in its last ~5 s is shaded too dark to see and gave 35.6 for 32 (2026-12-23), so the same base
+        # has to come out twice, 5.5 s apart: by then the buff is gone and a wrong one has changed.
+        first, end = None, time.time() + 45
+        while time.time() < end:
             before = _speed_buffs(g)
             v = _movespeed_on_page(g)
             if v and _speed_buffs(g) == before:
-                if not before:
-                    return v, None
-                base = g.unbuffed(v)
-                ctl.log(f"Movespeed {v} read with {before} up: base speed {base}", "info")
-                return base, None
+                base = g.unbuffed(v) if before else v
+                if first is None or abs(base - first[1]) > 0.3:
+                    first = time.time(), base
+                elif time.time() - first[0] >= 5.5:
+                    if before:
+                        ctl.log(f"Movespeed {v} read with {before} up: base speed {base}", "info")
+                    return base, None
+            ctl.sleep(0.4)
         return None, "speed buffs kept changing"
     finally:
         g.close_menus()
@@ -939,7 +968,7 @@ def write_log(acc):
         f"Hive slot: {det.get('hiveSlot') or '-'}" + (f"  ({det['hiveSlotWhy']})" if det.get("hiveSlotWhy") else ""),
         f"Monster respawn time: -{det.get('monsterRespawn', 0):g}%  ({det.get('monsterRespawnWhy', '-')})"])
     counts = acc.get("bees", {})
-    section("Bees", [f"{acc.get('beeTotal')} bees, {len(set(acc.get('beesSeen', [])))} types"] +
+    section("Bees", [f"{acc.get('beeTotal')} bees, {len(counts)} types"] +
             [f"  {b}" + (f" x{counts[b]}" if counts.get(b) else "") + (" (gifted)" if b in acc.get("gifted", []) else "")
              for b in sorted(set(acc.get("beesSeen", [])))])
     section("Amulets", [f"{e['name']}: " + ", ".join(e["lines"]) for e in acc.get("amulets", [])])
@@ -1007,7 +1036,12 @@ def _scan(g, ctl, only=None):
                 f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} Player Snapshot, {what}:\n{traceback.format_exc()}")
             problems.append(f"{what}: error ({type(e).__name__}: {e}); details in settings/debug.log")
             ctl.log(f"Player Snapshot · {what} failed: {e}", "warn")
-            g.close_menus()
+            try:
+                g.close_menus()
+            except (Stop, NoRoblox):
+                raise
+            except Exception:
+                pass  # a Sticker Book that won't close: later parts say so themselves, what was read is still saved
             return empty
         return got
 
@@ -1017,6 +1051,7 @@ def _scan(g, ctl, only=None):
         acc["inUse"] = sorted(in_use)
         if only and not acc["items"] and old.get("items"):  # a re-read that got nothing keeps what you had
             acc["items"], acc["inUse"] = old["items"], old.get("inUse", [])
+            acc["time"] = old.get("time", acc["time"])  # still those counts: what was picked up since stays added
         if not acc["items"]:
             problems.append("Inventory: no items read. The Inventory menu didn't open or its text couldn't be read "
                             "(is something covering the game, or is Roblox minimised?)")
@@ -1063,11 +1098,14 @@ def _scan_bees(g, ctl, acc, part, problems):
     # twice: once here and again for the gifted check)
     bees, gifted = {}, {}
     gifted.update(part("Bees", lambda: read_bee_faces(g, ctl, counts=bees), {}) or {})
-    acc["gifted"] = [k for k, v in gifted.items() if v]
     total = next((int(m.group(1)) for k in bees for m in [re.search(r"have\s+(\d+)\s+bee", k, re.I)] if m), None)
     if total is None:
         problems.append("Bees: couldn't read how many bees you have (the Bees menu header wasn't found)")
+        total = acc.get("beeTotal")  # a re-read that got nothing keeps what you had
     acc["beeTotal"] = total
+    if acc.get("beesSeen") and not any(map(bee_name, bees)):
+        return
+    acc["gifted"] = [k for k, v in gifted.items() if v]
     acc["bees"], acc["beesSeen"] = {}, []
     for title, count in bees.items():
         name = bee_name(title)
@@ -1091,11 +1129,6 @@ def _scan_detect(g, ctl, acc, part, run):
         """Monster Respawn Time reduction: Gifted Vicious Bee hive bonus -15%, plus any "Monster Respawn Time"
         stat on your amulets (Stick Bug Amulets roll it), plus Icicles beequips (Beequip Case)."""
         parts, total = [], 0.0
-        ice, lines, acc["beequips"] = read_icicles(g, ctl)
-        if ice:
-            total += ice
-            parts.append(f"Icicles {ice:g}%")
-        parts += [l for l in lines if "no Monster" in l]
         if "Vicious Bee" in acc.get("gifted", []):
             total += 15
             parts.append("Gifted Vicious Bee 15%")
@@ -1104,6 +1137,15 @@ def _scan_detect(g, ctl, acc, part, run):
                 if "respawn" in stat.lower():
                     total += val
                     parts.append(f"{e['name']} {val:g}%")
+        # Saved before the Beequip Case, which may not open. An earlier total that's higher may have Icicles in it.
+        if total >= (det.get("monsterRespawn") or 0):
+            det["monsterRespawn"] = round(total, 1)
+            det["monsterRespawnWhy"] = ", ".join(parts + ["Icicles not read"])
+        ice, lines, acc["beequips"] = read_icicles(g, ctl)
+        if ice:
+            total += ice
+            parts.append(f"Icicles {ice:g}%")
+        parts += [l for l in lines if "no Monster" in l]
         det["monsterRespawn"] = round(total, 1)
         det["monsterRespawnWhy"] = ", ".join(parts) or "no reductions found"
 

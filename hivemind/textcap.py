@@ -58,8 +58,8 @@ def hives(g, ctl):
     was = [None]
 
     def pause(here):
-        p = g.prompt()
-        new, was[0] = p is not None and was[0] is None, p
+        p = players.at_pad(g)
+        new, was[0] = p is not None and p != was[0], p
         if not new:
             ctl.sleep(0.03)
             return False
@@ -348,6 +348,12 @@ FIELD_TILES = {"Sunflower": (20, 33), "Dandelion": (18, 36), "Mushroom": (32, 23
                "Mountain Top": (24, 28), "Coconut": (30, 21), "Pepper": (21, 27)}
 
 
+# Fields whose route doesn't end in the middle: the legs from there to it, walked before the sprinkler goes down.
+# Pumpkin's cannon flight always ends at its back wall (2026-12-20 and 12-22): the wall cut every walk up short, so
+# each loop slid further down, over the edge and into Cactus. The wall first, so it always starts from the same line.
+TO_MIDDLE = {"Pumpkin": [(["w"], 4), (["s"], 7.5)]}
+
+
 def bloom_slot(field):
     """A gather slot that walks bloom_sweep from the field's middle, looking down with turns 0 (the bloom chaser's
     camera), and bloomBox: the field around that start, 2 tiles in from its real edges (FIELD_TILES), which the chase
@@ -361,7 +367,7 @@ def bloom_slot(field):
         hl, hw = (long_ / 2 - 2, short / 2 - 2) if hl >= hw else (short / 2 - 2, long_ / 2 - 2)
     return {"pattern": "Bloom sweep", "ops": bloom_sweep(field), "size": "M", "width": 1, "cameraTurns": 0,
             "sprinkler": "Center", "sprinklerDist": 0, "invertFB": False, "invertLR": False, "topDown": True,
-            "bloomBox": (-hw, hw, -hl, hl)}
+            "toMiddle": TO_MIDDLE.get(field, []), "bloomBox": (-hw, hw, -hl, hl)}
 
 
 def bloom_field(g, ctl, name, minutes=1.0):

@@ -106,7 +106,8 @@ def owned_from(acc):
     out |= {e.get("name", "") for e in (acc.get("gear") or []) + (acc.get("equipment") or []) if isinstance(e, dict)}
     try:
         from . import planters
-        out |= {f"{p} Planter" for p in planters.owned_types(acc) if p}
+        # the plain type too: What Next? calls the Planter of Plenty that
+        out |= {n for p in planters.owned_types(acc) if p for n in (p, planters.item_name(p))}
     except Exception:
         pass
     return out

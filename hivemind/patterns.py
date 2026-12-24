@@ -13,6 +13,10 @@ import re
 from pathlib import Path
 
 DIR = Path(__file__).resolve().parent / "patterns"
+# shipped with Hive Mind: an imported file never replaces one of these (an update would put it back); keep in step with
+# the .ahk files in git
+BUILTIN = ("Auryn", "CornerXSnake", "Diamonds", "Fork", "Kettle", "Lines", "Skillet", "Slimline", "Snake", "Squares",
+           "Stationary", "SuperCat", "XSnake", "Zephyr", "e_lol")
 SIZE = {"XS": 0.25, "S": 0.5, "M": 1, "L": 1.5, "XL": 2}
 _FUNCS = {"sqrt": math.sqrt, "Sqrt": math.sqrt, "Abs": abs, "Min": min, "Max": max, "Floor": math.floor,
           "Ceil": math.ceil, "Round": round, "Mod": lambda a, b: a % b, "Log": math.log10, "Ln": math.log}

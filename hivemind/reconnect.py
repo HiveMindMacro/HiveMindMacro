@@ -11,7 +11,7 @@ import time
 import numpy as np
 
 from . import ocr, win
-from .game import SLOT_GAP
+from .game import SLOT_GAP, Stop
 
 PLACE_ID = 1537690962  # Bee Swarm Simulator
 # Not "reconnect" on its own: the dialog's title says "Disconnected" anyway, and Hive Mind's own window over Roblox
@@ -23,11 +23,12 @@ _DISCONNECT_WORDS = ("disconnected", "lost connection", "error code", "you were 
 def server_code(link):
     """("LinkCode" | "ShareCode" | None, code) from a private server or share link."""
     link = link or ""
-    m = re.search(r"privateServerLinkCode=([A-Za-z0-9]+)", link)
+    m = re.search(r"privateServerLinkCode=([\w-]+)", link)
     if m:
         return "LinkCode", m.group(1)
-    m = re.search(r"share\?code=([A-Za-z0-9]+).*type=Server", link)
-    if m:
+    # "share?code=..&type=Server" and the address bar's "share-links?code=..", in either order
+    m = re.search(r"share(?:-links)?\?(?:.*&)?code=([\w-]+)", link)
+    if m and re.search(r"[?&]type=Server\b", link):
         return "ShareCode", m.group(1)
     return None, None
 
@@ -132,6 +133,8 @@ def close_roblox(ctl):
                 if k in win.SC:
                     win.tap(k)
                     ctl.sleep(0.3)
+        except Stop:
+            raise  # stopped: leave Roblox open
         except Exception:
             pass
     subprocess.run(["taskkill", "/F", "/IM", "RobloxPlayerBeta.exe"], capture_output=True)
@@ -164,7 +167,7 @@ def _line_up(g, ctl):
     from .game import HOME
     from .players import _sweep
     _sweep(g, "w", 30)
-    g.run_path(HOME)
+    g.run_path(HOME, glide=False)  # as in walk_home
 
 
 def _read(g):
@@ -180,12 +183,13 @@ def _pads(g, ctl, stop_at=None):
     not from counting prompts: over RDP the screen is read slowly and prompts were missed, so it claimed one hive and
     took it for another (owner, 2026-12-18)."""
     g.moved = True
-    pad, was_on, walked, last = 0, False, 0.0, time.time()
+    clock = getattr(g, "clock", time.time)  # (paused time isn't walking)
+    pad, was_on, walked, last = 0, False, 0.0, clock()
     win.key_down("a")
     try:
         while pad < 6 and walked < (5 * SLOT_GAP + 8) * 4:  # as far as the row goes, whatever was missed
             ctl.sleep(0.02)
-            now = time.time()
+            now = clock()
             step = g.speed() * (now - last)
             walked, last = walked + step, now
             on = g.e_key()
@@ -197,7 +201,7 @@ def _pads(g, ctl, stop_at=None):
                     ctl.sleep(0.3)
                     yield pad, _read(g) if g.e_key() else "taken"
                     win.key_down("a")
-                    last = time.time()
+                    last = clock()
                 elif pad > stop_at:
                     return
             was_on = on
@@ -270,6 +274,9 @@ def rejoin(g, ctl, attempts=5, public=False):
     """Close Roblox and join the private server from settings (or a public server). True once loaded.
     public: a public server whatever the settings say (Text training's "New public server": new names)."""
     link = "" if public else ctl.cfg("settings.privateServer", "") or ""
+    if link.strip() and not server_code(link)[0]:
+        ctl.log("That private server link isn't one Hive Mind knows, so it joins a public server. Copy the link again "
+                "from the game's Servers tab (Settings > Reconnect).", "warn")
     for attempt in range(1, attempts + 1):
         url, kind = join_url(link, attempt, ctl)
         ctl.status(f"Reconnecting (try {attempt})")

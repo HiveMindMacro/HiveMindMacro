@@ -68,6 +68,7 @@ HELP = [("?ss", "Screenshot of the game"), ("?start", "Start the macro"), ("?sto
         ("?restart", "Close Hive Mind and open it again (loads updates; the macro stays stopped)"),
         ("?lag", "Kick everyone else, leave, and rejoin your link 10 s later: a fresh, less laggy server"),
         ("?claim s4", "Reset, then walk the hive row like after joining and claim hive slot 4 (1 = by the red cannon)"),
+        ("?link", "Main & alt link: is the other account connected, and where is it? `?link off`, `main` or `alt` switches it"),
         ("?status", "Current task and stats"), ("?field <name>", "Switch gather slot 1's field"),
         ("?set <key> <value>", "Change a setting, e.g. ?set gather.slot1.maxMinutes 15"),
         ("?players", "Player list, hive slots + a picture of each hive"), ("?kick", "Kick a player (pick from a list)"),
@@ -195,12 +196,14 @@ class Bot:
         if cmd in ("help", "h", "commands"):
             return "Commands", "\n".join(f"`{c}` {d}" for c, d in HELP), "info", None
         if cmd in ("ss", "screenshot"):
-            g = Game(mac).refresh()
+            # not the macro's controller: its sleep waits for as long as it's paused, and nothing more was read
+            g = Game(type("Ctl", (), {"sleep": staticmethod(time.sleep)})()).refresh()
             return "Screenshot", "", "info", V.to_png(g.shot(0, 0, g.w, g.h))
         if cmd == "start":
             if mac.state in ("running", "paused"):
                 return "Already running", "", "info", None
-            mac.start()
+            if mac.start() is False:
+                return "Not started", getattr(mac, "last_log", "Hive Mind is busy.") + " (`?stop`)", "warn", None
             return "Started", "The macro is running.", "ok", None
         if cmd == "stop":
             doing = mac.last_status if mac.state in ("running", "paused") else ""
@@ -227,19 +230,35 @@ class Bot:
             return "Field changed", f"Gather slot 1 is now **{hit[0]}** (from its next round).", "ok", None
         if cmd == "set":
             key, _, raw = arg.partition(" ")
-            if not raw or mac.cfg(key) is None or isinstance(mac.cfg(key), dict) or key.startswith("discord."):
+            if not raw or mac.cfg(key) is None or isinstance(mac.cfg(key), dict) or key.startswith(("discord.", "link.code")):
                 return "Can't set that", "Use `?set <existing key> <value>`, e.g. `?set gather.slot1.maxMinutes 15`.", "warn", None
             old = mac.cfg(key)
-            val = {"on": True, "off": False, "true": True, "false": False}.get(raw.lower(), raw)
+            val = {"on": True, "off": False, "true": True, "false": False, "yes": True, "no": False}.get(raw.lower(), raw)
             if isinstance(val, str):
                 try:
                     val = json.loads(val)
                 except ValueError:
                     pass
-            if isinstance(old, (int, float)) and not isinstance(old, bool) and not isinstance(val, (int, float)):
+            if isinstance(old, bool) and not isinstance(val, bool):  # "nope" counted as on
+                return "Needs on or off", f"`{key}` is {'on' if old else 'off'}.", "warn", None
+            if isinstance(old, (int, float)) and not isinstance(old, bool) and (
+                    isinstance(val, bool) or not isinstance(val, (int, float))):
                 return "Needs a number", f"`{key}` is {old}.", "warn", None
+            if key.startswith("gather.") and key.endswith(".field"):  # the macro stopped on "pine tree"
+                val = next((f for f in TO_FIELD if f.lower() == str(val).lower()), None)
+                if not val:
+                    return "Which field?", "Pick one of: " + ", ".join(TO_FIELD), "warn", None
             mac.set_setting(key, val)
             return "Setting changed", f"`{key}`: {old} → {val}", "ok", None
+        if cmd == "link":
+            role = arg.strip().capitalize()
+            if role in ("Off", "Main", "Alt"):
+                mac.set_setting("link.role", role)
+                return "Main & alt link", {"Off": "Turned off.", "Main": "This is the main now: it helps the alt.",
+                                           "Alt": "This is the alt now: it gets help."}[role], "ok", None
+            s = self.app.link_status()
+            return f"Main & alt link: {mac.cfg('link.role', 'Off')}", s["text"] + ("\n" + s["gain"] if s.get("gain") else ""), \
+                {"ok": "ok", "warn": "warn", "err": "err"}.get(s["state"], "info"), None
         if cmd in ("hive", "hivelist"):
             from .scan import folder
             path = folder() / "hive.png"  # misc.hive_picture saves the latest export here
@@ -279,7 +298,9 @@ class Bot:
                 lines.append(f"All {most} slots are planted.")
             return "Planters", "\n".join(lines), "info", None
         if cmd == "players":
-            threading.Thread(target=self._players, daemon=True).start()
+            busy = self._drive("reading the players for Discord", self._players)
+            if busy:
+                return busy
             return "Checking players", "Reading the player list, then walking the hives for slots and pictures. Back in a minute.", \
                 "info", None
         if cmd in ("kick", "ban"):
@@ -291,8 +312,10 @@ class Bot:
             threading.Thread(target=go, daemon=True).start()
             return "Restarting Hive Mind", "Closing and opening it again. The macro stays stopped: send `?start` when it's back.", "info", None
         if cmd == "lag":
-            was = mac.state in ("running", "paused")
-            threading.Thread(target=self._rejoin, args=(was, None, True), daemon=True).start()
+            was = self._alive()
+            busy = self._drive("restarting the server for Discord", self._rejoin, was, None, True)
+            if busy:
+                return busy
             why = ("Stopping the macro first; it starts again after. " if was else "") + \
                 "Kicking everyone else, then leaving and rejoining once you're the only one left. I'll post here when it's done."
             return "Restarting the server", why, "info", None
@@ -300,16 +323,55 @@ class Bot:
             m = re.fullmatch(r"[sS]?([1-6])", arg.strip())
             if not m:
                 return "Which slot?", "`?claim s4` (slots 1-6, 1 = by the red cannon).", "warn", None
-            was = mac.state in ("running", "paused")
-            threading.Thread(target=self._rejoin, args=(was, int(m.group(1))), daemon=True).start()
+            was = self._alive()
+            busy = self._drive("claiming a hive for Discord", self._rejoin, was, int(m.group(1)))
+            if busy:
+                return busy
             why = ("Stopping the macro, claiming, then starting it again. " if was else "") + "I'll post here when it's done."
             return f"Claiming hive slot {m.group(1)}", why, "info", None
         if cmd == "rejoin":
-            was = mac.state in ("running", "paused")
-            threading.Thread(target=self._rejoin, args=(was,), daemon=True).start()
+            was = self._alive()
+            busy = self._drive("rejoining for Discord", self._rejoin, was)
+            if busy:
+                return busy
             why = ("Stopping the macro, rejoining, then starting it again. " if was else "") + "I'll post here when it's done."
             return "Rejoining", why, "info", None
         return "Unknown command", "Try `?help`.", "warn", None
+
+    def _alive(self):
+        """The macro itself is running or paused. Not its state: a snapshot or a training says "running" too, and the
+        command then started a macro that was stopped."""
+        t = self.app.macro.thread
+        return bool(t and t.is_alive())
+
+    def _drive(self, what, fn, *args):
+        """Run a command that drives the game in its own thread (so ?stop is still read), if nothing else but the macro
+        is driving it (app's one lock: two at once pressed each other's keys). None, or the busy answer."""
+        from . import app
+        if not app._GAME_BUSY.acquire(blocking=False):
+            return "Busy", f"Hive Mind is busy {app._GAME_DOING[0]}. Send `?stop` first.", "warn", None
+        app._GAME_DOING[0] = what
+        # a new command: an older stop doesn't apply to it. Here, before the macro is stopped for it: an F5 pressed while
+        # that winds down was wiped
+        self.app.macro.cancel_ev.clear()
+
+        def go():
+            try:
+                fn(*args)
+            finally:
+                app._GAME_BUSY.release()
+        threading.Thread(target=go, daemon=True).start()
+
+    def _go_on(self, was):
+        """After a command that had stopped the macro: it carries on. Stopped with F5 / ?stop meanwhile: it stays
+        stopped, and the session it was in is closed properly."""
+        mac = self.app.macro
+        if was and not mac.cancel_ev.is_set():
+            mac.start(resume=True)
+        elif was and getattr(mac, "_unfinished", False):
+            mac.finish()
+            mac.log("Macro stopped", "warn")
+            mac.notify("startStop", "Macro stopped", self._why_stopped())
 
     def _game(self):
         """A Game for bot commands. Its own controller: the macro's sleep() blocks while it's paused."""
@@ -326,7 +388,6 @@ class Bot:
                 if left <= 0:
                     return
                 time.sleep(min(left, 0.02))
-        mac.cancel_ev.clear()  # a new command: an older stop doesn't apply to it
         ctl = type("BotCtl", (), {"cfg": staticmethod(mac.cfg), "log": staticmethod(mac.log),
                                   "sleep": staticmethod(sleep), "status": staticmethod(lambda *a, **k: None),
                                   "set_setting": staticmethod(mac.set_setting), "notify": staticmethod(mac.notify)})()
@@ -359,7 +420,7 @@ class Bot:
         stopped; it's started again afterwards if it was running."""
         from . import players
         mac = self.app.macro
-        was = mac.state in ("running", "paused")
+        was = self._alive()
         try:
             if was:
                 mac.stop(quiet=True)  # not a real stop: the hourly report and session carry on
@@ -375,6 +436,7 @@ class Bot:
             shots = {}
             self.slots = players.hive_owners(g, ctl, [u for u, _ in names], own=names[0][0] if names else None,
                                              shots=shots)
+            self.slots_at, self.pending = time.time(), None  # numbers mean these slots now
             known = {u for u, _ in names}
             self.players = names + [(u, "") for u in self.slots.values() if u not in known]  # read off a hive only
             self._say("Hive slots", self._listing(), "info", players.slot_diagram(self.slots))
@@ -388,8 +450,12 @@ class Bot:
         finally:
             from . import win
             win.release_all()
-            if was and not mac.cancel_ev.is_set():  # stopped with F5 / ?stop meanwhile: stay stopped
-                mac.start(resume=True)
+            self._go_on(was)
+
+    def _slots(self):
+        """The hive slots from the last ?players walk, or {} once they're over 5 minutes old: people leave and hives
+        change hands, and ?ban 3 then hit whoever had slot 3 before."""
+        return getattr(self, "slots", {}) if time.time() - getattr(self, "slots_at", 0) < 300 else {}
 
     def _remember_me(self, names):
         """Roblox lists you first in the People list: keep your username (in settings, so it survives a
@@ -402,7 +468,7 @@ class Bot:
         slot (6 = left ... 1 = by the red cannon), in slot order; players with no hive found are listed last
         with a dash. Before that, they're numbered 1, 2, 3 in People-list order."""
         people = getattr(self, "players", [])
-        slots = getattr(self, "slots", {})
+        slots = self._slots()
         if not slots:
             return "\n".join(f"{i}. **{u}**" + (f" ({d})" if d else "") for i, (u, d) in enumerate(people, 1))
         shown = dict(people)
@@ -412,29 +478,37 @@ class Bot:
 
     def _kick(self, cmd, arg):
         """?kick / ?ban: with no name, list the players as numbers to pick from (answer with just the number);
-        with a number or a username, type /kick or /ban in the game chat."""
+        with a number or a username, type /kick or /ban in the game chat. The game part runs in its own thread and
+        posts its own answer: ?stop wasn't read until it was done."""
         from . import players
+        slots, pending = self._slots(), getattr(self, "pending", None)
         if not arg:
-            g, ctl = self._game()
-            _, names = self._paused(lambda: players.player_list(g, ctl))
-            self.players = names
-            self._remember_me(names)
-            self.pending = (cmd, names, time.time())
-            if not names:
-                return "No players found", "Couldn't read the player list.", "warn", None
-            return (f"Who should I {cmd}?", self._listing() + "\n\nReply with the number" + (
-                " (their hive slot)" if getattr(self, "slots", None) else "") + ", or `?" + cmd + " username`." + (
-                "" if getattr(self, "slots", None) else " (Send `?players` first to number them by hive slot.)"),
-                "warn", None)
+            def read():
+                g, ctl = self._game()
+                _, names = self._paused(lambda: players.player_list(g, ctl))
+                self.players = names
+                self._remember_me(names)
+                slots = self._slots()
+                self.pending = (cmd, names, time.time(), bool(slots))
+                if not names:
+                    return self._say("No players found", "Couldn't read the player list.", "warn")
+                self._say(f"Who should I {cmd}?", self._listing() + "\n\nReply with the number" + (
+                    " (their hive slot)" if slots else "") + ", or `?" + cmd + " username`." + (
+                    "" if slots else " (Send `?players` first to number them by hive slot.)"), "warn")
+            return self._drive("reading the player list for Discord", self._said, f"?{cmd}", read) or \
+                ("Reading the player list", "I'll post it here.", "info", None)
         names = getattr(self, "players", [])
         if re.fullmatch(r"[sS]\d", arg):
-            user = getattr(self, "slots", {}).get(int(arg[1]))
+            user = slots.get(int(arg[1]))
             if not user:
                 return "Nobody known in that slot", "Send `?players` to read the hive slots.", "warn", None
-        elif arg.isdigit() and getattr(self, "slots", None):  # numbers are hive slots once they're known
-            user = self.slots.get(int(arg))
+        elif arg.isdigit() and slots:  # numbers are hive slots once they're known
+            user = slots.get(int(arg))
             if not user:
-                return "Nobody in that slot", f"Pick one of: {', '.join(map(str, sorted(self.slots)))}.", "warn", None
+                return "Nobody in that slot", f"Pick one of: {', '.join(map(str, sorted(slots)))}.", "warn", None
+        elif arg.isdigit() and getattr(self, "slots", None) and not (pending and not pending[3]):
+            # numbers meant hive slots when they were listed: not the same number in the People list now
+            return "That slot list is too old", "Send `?players` again: people may have moved.", "warn", None
         elif arg.isdigit():
             if not 1 <= int(arg) <= len(names):
                 return "Which one?", f"Pick 1-{len(names)}, or send `?{cmd}` for a fresh list.", "warn", None
@@ -444,12 +518,31 @@ class Bot:
         me = self.app.macro.cfg("settings.robloxUsername", "")
         if me and user.lower() == me.lower():
             return "That's you", f"**{user}** is your own account, so I won't {cmd} it.", "warn", None
+        lk = getattr(self.app, "link", None)
+        if cmd == "ban" and lk and lk.partner and lk.partner["user"].lower() == user.lower():
+            return "That's your linked account", f"**{user}** is the {lk.partner['role'].lower()} in your link, so I won't ban it.", "warn", None
+        def type_it():
+            g, ctl = self._game()
+            self._paused(lambda: players.kick(g, ctl, user, ban=cmd == "ban"))
+            self._say(f"{'Banned' if cmd == 'ban' else 'Kicked'} {user}",
+                      f"Typed `/{cmd} {user}` in the game chat." + (" `/unban` lifts it." if cmd == "ban" else ""), "ok")
+        busy = self._drive(f"typing /{cmd} for Discord", self._said, f"?{cmd}", type_it)
+        if busy:
+            return busy
         self.pending = None
-        g, ctl = self._game()
-        self._paused(lambda: players.kick(g, ctl, user, ban=cmd == "ban"))
-        return (f"{'Banned' if cmd == 'ban' else 'Kicked'} {user}",
-                f"Typed `/{cmd} {user}` in the game chat." + (" `/unban` lifts it." if cmd == "ban" else ""),
-                "ok", None)
+        return f"{'Banning' if cmd == 'ban' else 'Kicking'} {user}", "I'll post here when it's typed.", "info", None
+
+    def _said(self, cmd, fn):
+        """fn(), with a stop or an error reported on Discord."""
+        try:
+            fn()
+        except Exception as e:
+            from . import win
+            win.release_all()
+            if _is_stop(e):
+                self._say(f"{cmd} cancelled", self._why_stopped(), "warn")
+            else:
+                self._say(f"{cmd} failed", str(e), "err")
 
     def _rejoin(self, was=False, slot=None, server=False):
         """?rejoin: works while the macro runs too (owner, 2026-12-09): stopped quietly like ?players (same
@@ -465,7 +558,9 @@ class Bot:
             mac.stop(quiet=True)
             if mac.thread:
                 mac.thread.join(30)
-        mac.stop_ev.clear()
+        if not slot:
+            # another server, other hives and players: an old number must not pick anyone
+            self.slots, self.players, self.pending = {}, [], None
         # The bot's own controller (as ?players): its status updates don't touch the macro's state, so a stopped
         # macro stays stopped and its hourly report doesn't carry on as if it ran (owner, 2026-12-09)
         g, ctl = self._game()
@@ -476,7 +571,8 @@ class Bot:
                 ok = reconnect.claim_hive(g, ctl, want=slot, fallback=False)
             elif server:
                 from . import players
-                ok, msg = players.restart_server(g, ctl)
+                with self.app.link.holding():  # a linked account that gets kicked waits for the new server
+                    ok, msg = players.restart_server(g, ctl)
                 mac.log(f"Server restart: {msg}", "ok" if ok else "err")
             else:
                 ok = reconnect.rejoin(g, ctl) and reconnect.claim_hive(g, ctl)
@@ -492,8 +588,7 @@ class Bot:
         finally:
             from . import win
             win.release_all()
-            if was and not mac.cancel_ev.is_set():  # stopped with F5 / ?stop meanwhile: stay stopped
-                mac.start(resume=True)
+            self._go_on(was)
         token, chan, _ = self._cfg()
         _request(f"{API}/channels/{chan}/messages",
                  {"embeds": [_embed("New server" if ok else "Server restart failed", msg or "See the log.",

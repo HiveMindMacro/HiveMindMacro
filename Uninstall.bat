@@ -1,6 +1,16 @@
 @echo off
 cd /d "%~dp0"
 title Uninstall Hive Mind
+rem Only ever delete Hive Mind's own folder: not a whole drive, not a folder this file was copied to.
+set "own=1"
+if "%~p0"=="\" set "own="
+if not exist "%~dp0main.py" set "own="
+if not exist "%~dp0hivemind\version.json" set "own="
+if not defined own (
+  echo This isn't Hive Mind's own folder, so nothing was removed. Delete Hive Mind's files by hand.
+  pause
+  exit /b 1
+)
 echo This removes Hive Mind from this folder:
 echo   "%~dp0"
 echo.
@@ -23,6 +33,8 @@ del "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Hive Mind.lnk" 2>nu
 set "dir=%~dp0"
 cd /d "%TEMP%"
 rem The folder can't delete itself while this script runs from it, so a second window finishes the job.
-start "" /min cmd /c "timeout /t 2 >nul & rd /s /q ""%dir%"""
+rem /v:on and exclamation marks: that window fills the folder in after it has split up the line, so a space, an and-sign
+rem or brackets in the folder's name can't turn it into another folder.
+start "" /min cmd /v:on /c "timeout /t 2 >nul & rd /s /q "!dir!""
 echo Hive Mind is being removed. You can close this window.
 exit /b 0

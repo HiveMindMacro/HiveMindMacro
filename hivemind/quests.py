@@ -74,7 +74,8 @@ def objective(line):
     """What an objective line asks for: {"field"|"colour"|"mob": ..., "done": bool, "text": line}."""
     t = line.lower()
     # Done only when the box says so: OCR'd progress numbers ("200.OOO.OOO") are too unreliable to compare.
-    o = {"text": line, "done": "complete" in t}
+    # (not the verb: "Complete 1 Polar Bear Quest" always counted as done)
+    o = {"text": line, "done": "complete" in re.sub(r"^\W*complete(?=\s+\w)", "", t)}
     for f in FIELDS:
         if f.lower() in t:
             o["field"] = f
@@ -388,8 +389,9 @@ def run_due(g, ctl):
     mobs = []
     for k in keys:
         objs = q.get(k)
-        if objs and all(o["done"] for o in objs):
-            turn_in(g, ctl, k)
+        if objs and all(o["done"] for o in objs) and tasks.due(f"turnin_{k}", 1800):
+            if turn_in(g, ctl, k) is False:
+                tasks.mark(f"turnin_{k}")  # giver not reached: again in half an hour, not every round
             g._quests = None  # re-read after talking
         elif not objs and tasks.due(f"quest_{k}", 1800):
             # no quest from this giver in the log: go and get one (at most every 30 min, in case it has none to give)
