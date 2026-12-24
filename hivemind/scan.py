@@ -375,8 +375,12 @@ def drag_item(g, ctl, y, tx, ty):
     are used on something (planters on a field, Gumdrops on the Gummy Bear statue)."""
     # Held a moment before it moves, moved in small steps, held still over the target before letting go: the
     # quicker version (0.1 s hold, 0.3 s move) often dropped nothing (planters, owner 2026-12-20)
-    win.mouse_move(g.x + 30, g.y + y)
+    win.mouse_glide(g.x + 30, g.y + y)
     ctl.sleep(0.2)
+    # One click on the icon first, then the drag with the mouse still on it: the press alone was often missed, so
+    # planters weren't picked up (owner, 2026-12-24)
+    win.click()
+    ctl.sleep(0.25)
     win.mouse_button(True)
     ctl.sleep(0.25)  # picked up before it moves
     win.mouse_move(g.x + 36, g.y + y)  # a small first nudge: the game starts the drag on movement

@@ -1,0 +1,1644 @@
+{
+ "reviewed": "2026-12-24",
+ "sources": {
+  "blue-bsgh": [
+   "BSGH Blue Hive Guide",
+   "https://docs.google.com/document/d/1NmaLoyxO-Lb8qTGjGNcXjC-73yInSxhsNTl2f8S4HpQ/edit"
+  ],
+  "blue-def": [
+   "Definitive Blue Hive Guide",
+   "https://docs.google.com/document/d/1i9rz9mGYeVQQD7j2PaBB5p2gZPp_PX1HP-0GltTlWgA/edit"
+  ],
+  "red-bsgh": [
+   "BSGH Red Hive Guide",
+   "https://docs.google.com/document/d/12xa9dllYbmxmLOBoQ_kGCYlWLzNuCJaLSWkGsa6xxQo/edit"
+  ],
+  "white-def": [
+   "Definitive White Hive Guide",
+   "https://docs.google.com/document/d/1WwpRUvpM7i5LpxVoGzjgjVzy6da3xAOmZ9ZxHHL5qzk/edit"
+  ],
+  "mb-blue": [
+   "Meta Bee: Blue",
+   "https://meta-bee.com/ultimate-blue-hive-meta/"
+  ],
+  "mb-red": [
+   "Meta Bee: Red",
+   "https://meta-bee.com/red-hive-guide/"
+  ],
+  "mb-white": [
+   "Meta Bee: White",
+   "https://meta-bee.com/the-ultimate-white-hive-guide-for-endgame/"
+  ],
+  "wax1": [
+   "Myshic: waxing video",
+   "https://www.youtube.com/watch?v=a8k2s27mEM8"
+  ],
+  "wax2": [
+   "WhiteHiveKing: waxing video",
+   "https://www.youtube.com/watch?v=6IJAJqHdPaQ"
+  ],
+  "wiki": [
+   "Wiki: Beequip",
+   "https://bee-swarm-simulator.fandom.com/wiki/Beequip"
+  ]
+ },
+ "hives": {
+  "Blue": [
+   {
+    "equip": "Pinecone",
+    "count": 2,
+    "tier": 1,
+    "bees": [
+     "Bear",
+     "Bumble",
+     "Frosty",
+     "Bucko",
+     "Stubborn",
+     "Carpenter"
+    ],
+    "wants": [
+     [
+      "HB %Pine Tree Forest Capacity",
+      15,
+      19
+     ],
+     [
+      "HB %Pine Tree Forest Pollen",
+      8,
+      11
+     ],
+     [
+      "%Ability Rate",
+      1,
+      2
+     ]
+    ],
+    "why": "The most important one for Blue: it makes Pine Tree the best field to macro in. Ability Rate only matters on the one your Bear Bee wears.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Camphor Lip Balm",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Bubble",
+     "Cool",
+     "Commander",
+     "Stubborn"
+    ],
+    "wants": [
+     [
+      "HB %Bubble Pollen",
+      13,
+      20
+     ],
+     [
+      "HB %Gold Bubble Pollen",
+      1,
+      6
+     ]
+    ],
+    "why": "More pollen from every bubble. While macroing, 1% Gold Bubble Pollen is worth about 3% Bubble Pollen.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Elf Cap",
+    "count": 2,
+    "tier": 1,
+    "bees": [
+     "Diamond",
+     "Tabby",
+     "Gummy",
+     "Buoyant",
+     "any"
+    ],
+    "wants": [
+     [
+      "HB %Honey at Hive",
+      1,
+      6
+     ],
+     [
+      "%Convert Rate at Hive",
+      20,
+      30
+     ],
+     [
+      "HB %Convert Rate at Hive",
+      2,
+      7
+     ]
+    ],
+    "why": "Honey at Hive is extra honey on every convert. Don't run one without it: a 2% one is cheap.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Candy Ring",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Diamond",
+     "Gummy",
+     "Bumble",
+     "Festive",
+     "Stubborn"
+    ],
+    "wants": [
+     [
+      "HB %Honey at Hive",
+      5,
+      10
+     ],
+     [
+      "%Convert Amount",
+      40,
+      50
+     ]
+    ],
+    "why": "The biggest source of Honey at Hive there is, plus a lot of Convert Amount for a Diamond Bee.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Snow Tiara",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Diamond",
+     "Shocked",
+     "Cool",
+     "Frosty",
+     "Stubborn"
+    ],
+    "wants": [
+     [
+      "HB %Blue Field Capacity",
+      5,
+      7
+     ],
+     [
+      "HB %White Field Capacity",
+      4,
+      5
+     ],
+     [
+      "%Convert Amount",
+      25,
+      30
+     ]
+    ],
+    "why": "Blue Field Capacity is hard to find anywhere else: 1% is worth about 1.3% normal Capacity.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Reindeer Antlers",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Puppy"
+    ],
+    "wants": [
+     [
+      "Ability: Focus"
+     ],
+     [
+      "Ability: Reindeer Fetch"
+     ],
+     [
+      "HB %Capacity",
+      1,
+      4
+     ]
+    ],
+    "why": "Reindeer Fetch works out to about 1.1x Capacity, and its Focus can free up another token bee's slot.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Rose Headband",
+    "count": 1,
+    "tier": 2,
+    "bees": [
+     "Diamond"
+    ],
+    "wants": [
+     [
+      "%Convert Amount",
+      60,
+      80
+     ]
+    ],
+    "why": "The highest Convert Amount of any beequip, so it goes on your best Diamond Bee. Worth it from about 58%; its other buffs don't matter for Blue.",
+    "src": [
+     "blue-bsgh",
+     "blue-def"
+    ]
+   },
+   {
+    "equip": "Toy Drum",
+    "count": 1,
+    "tier": 2,
+    "bees": [
+     "Bucko",
+     "Riley",
+     "Brave",
+     "Demo"
+    ],
+    "wants": [
+     [
+      "Ability: Haste"
+     ],
+     [
+      "HB %Bee Ability Pollen",
+      1,
+      5
+     ]
+    ],
+    "why": "Always gives Haste, and Bee Ability Pollen helps the whole hive. Better than a Whistle.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Autumn Sunhat",
+    "count": 1,
+    "tier": 2,
+    "bees": [
+     "Diamond",
+     "Looker",
+     "Exhausted",
+     "Bumble"
+    ],
+    "wants": [
+     [
+      "HB %White Field Capacity",
+      10,
+      14
+     ],
+     [
+      "%Convert Amount",
+      15,
+      20
+     ],
+     [
+      "%Ability Rate",
+      10,
+      15
+     ]
+    ],
+    "why": "Big flat Capacity, Convert Amount and very good Ability Rate in one.",
+    "src": [
+     "blue-bsgh",
+     "blue-def"
+    ]
+   },
+   {
+    "equip": "Bead Lizard",
+    "count": 1,
+    "tier": 2,
+    "bees": [
+     "Basic",
+     "any Rare"
+    ],
+    "wants": [
+     [
+      "Ability: Token Link"
+     ],
+     [
+      "HB %Bubble Pollen",
+      1,
+      3
+     ]
+    ],
+    "why": "Worn for Token Link. Bubble Pollen is the bonus; Gathering Bubble Chance hardly matters.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Festive Wreath",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Festive"
+    ],
+    "wants": [
+     [
+      "HB %Honey at Hive",
+      2,
+      3
+     ]
+    ],
+    "why": "Better than a Tree Hat or Beret once it has 2-3% Honey at Hive. A good one is expensive: improve the others first.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Beret",
+    "count": 2,
+    "tier": 3,
+    "bees": [
+     "Diamond",
+     "Buoyant"
+    ],
+    "wants": [
+     [
+      "HB %Blue Field Capacity",
+      3,
+      4
+     ],
+     [
+      "HB %Capacity",
+      1,
+      2
+     ],
+     [
+      "%Convert Amount",
+      10,
+      15
+     ]
+    ],
+    "why": "Beats a Beesmas Tree Hat only with about 3% Blue Field Capacity and 1-2% Capacity.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Beesmas Tree Hat",
+    "count": 2,
+    "tier": 3,
+    "bees": [
+     "Diamond",
+     "Buoyant"
+    ],
+    "wants": [
+     [
+      "HB %Convert Rate at Hive",
+      4,
+      7
+     ],
+     [
+      "%Convert Amount",
+      10,
+      20
+     ]
+    ],
+    "why": "A cheap placeholder that shortens converting. Replace it with a Festive Wreath or Berets later.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Paperclip",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Exhausted",
+     "any Rare"
+    ],
+    "wants": [
+     [
+      "Ability: Token Link"
+     ],
+     [
+      "HB %Ability Token Lifespan",
+      1,
+      3
+     ]
+    ],
+    "why": "Mostly for hives built around a Digital Bee: tokens stay longer and get pulled in.",
+    "src": [
+     "blue-bsgh",
+     "blue-def"
+    ]
+   },
+   {
+    "equip": "Pink Shades",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Basic"
+    ],
+    "wants": [
+     [
+      "Ability: Focus"
+     ]
+    ],
+    "why": "Only for its Focus, which can let you drop a Looker Bee for another Diamond Bee.",
+    "src": [
+     "blue-bsgh",
+     "blue-def"
+    ]
+   },
+   {
+    "equip": "Whistle",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Cool",
+     "Commander"
+    ],
+    "wants": [
+     [
+      "Ability: Haste"
+     ],
+     [
+      "HB %Bee Movespeed",
+      1,
+      1
+     ],
+     [
+      "Ability: Melody"
+     ]
+    ],
+    "why": "A cheap Haste placeholder until you have something better.",
+    "src": [
+     "blue-bsgh",
+     "blue-def",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Kazoo",
+    "count": 1,
+    "tier": 4,
+    "bees": [
+     "Buoyant",
+     "Shocked"
+    ],
+    "wants": [
+     [
+      "HB %Critical Power",
+      5,
+      10
+     ]
+    ],
+    "why": "Always gives Melody, but three Music Bees already cover that. Filler for a spare slot.",
+    "src": [
+     "blue-bsgh",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Beesmas Top",
+    "count": 1,
+    "tier": 4,
+    "bees": [
+     "any Rare"
+    ],
+    "wants": [
+     [
+      "HB %Critical Power",
+      5,
+      10
+     ]
+    ],
+    "why": "Filler for a spare slot; only one guide mentions it for Blue.",
+    "src": [
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Charm Bracelet",
+    "count": 1,
+    "tier": 4,
+    "bees": [
+     "Ninja",
+     "Music"
+    ],
+    "wants": [
+     [
+      "HB %Honey at Hive",
+      1,
+      1
+     ],
+     [
+      "Ability: Melody"
+     ]
+    ],
+    "why": "The guides disagree: BSGH says a Beret, Tree Hat or Festive Wreath is always better.",
+    "src": [
+     "blue-bsgh",
+     "mb-blue"
+    ]
+   },
+   {
+    "equip": "Sweatband",
+    "count": 1,
+    "tier": 4,
+    "bees": [
+     "Digital"
+    ],
+    "wants": [
+     [
+      "%White Gather Amount",
+      24,
+      35
+     ],
+     [
+      "%Red Gather Amount",
+      24,
+      35
+     ]
+    ],
+    "why": "Only for Robo Bear Challenge, on Digital Bee. Not worth a slot otherwise.",
+    "src": [
+     "blue-bsgh"
+    ]
+   },
+   {
+    "equip": "Snowglobe",
+    "count": 1,
+    "tier": 4,
+    "bees": [
+     "Bucko",
+     "Cool",
+     "Basic"
+    ],
+    "wants": [
+     [
+      "Ability: Snowglobe Shake"
+     ]
+    ],
+    "why": "For alts: the snowflake it leaves gives 1.25x Capacity to whoever takes it. Not for your main.",
+    "src": [
+     "blue-bsgh"
+    ]
+   }
+  ],
+  "Red": [
+   {
+    "equip": "Sweatband",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Digital"
+    ],
+    "wants": [
+     [
+      "%Red Gather Amount",
+      24,
+      35
+     ],
+     [
+      "HB %Red Pollen",
+      1,
+      2
+     ],
+     [
+      "%White Gather Amount",
+      20,
+      30
+     ]
+    ],
+    "why": "A huge buff to Digital Bee's gathering. Skip ones with the White Pollen hive bonus: they overflow your bag.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Camphor Lip Balm",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Stubborn",
+     "Crimson",
+     "Commander"
+    ],
+    "wants": [
+     [
+      "HB xPepper Patch Pollen",
+      6,
+      8
+     ]
+    ],
+    "why": "Pepper Patch is where Red boosts, and this multiplies all of its pollen.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Pink Shades",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Rad",
+     "Basic",
+     "Bomber",
+     "Shy",
+     "Demo",
+     "Honey"
+    ],
+    "wants": [
+     [
+      "HB %Super-Crit Chance",
+      1,
+      1
+     ],
+     [
+      "HB %Super-Crit Power",
+      3,
+      10
+     ],
+     [
+      "Ability: Focus"
+     ]
+    ],
+    "why": "1% Super-Crit Chance is worth about 5% Super-Crit Power, and more than the Focus.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Kazoo",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Shocked",
+     "Buoyant",
+     "Riley",
+     "Brave"
+    ],
+    "wants": [
+     [
+      "Ability: Melody"
+     ],
+     [
+      "HB %Super-Crit Power",
+      1,
+      5
+     ],
+     [
+      "HB %Critical Power",
+      3,
+      8
+     ]
+    ],
+    "why": "Always gives Melody. Super-Crit Power counts for more than Critical Power because of Dark Heat.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Whistle",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Commander",
+     "Rage",
+     "Brave",
+     "Demo"
+    ],
+    "wants": [
+     [
+      "Ability: Haste"
+     ],
+     [
+      "HB %Super-Crit Power",
+      3,
+      8
+     ],
+     [
+      "Ability: Melody"
+     ]
+    ],
+    "why": "Haste plus Super-Crit Power. One with Melody lets you swap out a Melody bee.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Toy Drum",
+    "count": 2,
+    "tier": 1,
+    "bees": [
+     "Riley",
+     "Demo",
+     "Brave"
+    ],
+    "wants": [
+     [
+      "Ability: Haste"
+     ],
+     [
+      "HB %Bee Ability Pollen",
+      2,
+      5
+     ]
+    ],
+    "why": "A Haste source with Bee Ability Pollen for the whole hive.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Toy Horn",
+    "count": 2,
+    "tier": 1,
+    "bees": [
+     "Crimson",
+     "Lion",
+     "Rage",
+     "Brave"
+    ],
+    "wants": [
+     [
+      "Ability: Melody"
+     ],
+     [
+      "HB %Bee Ability Pollen",
+      1,
+      3
+     ]
+    ],
+    "why": "The cheap Melody source, with Bee Ability Pollen for the whole hive.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Smiley Sticker",
+    "count": 1,
+    "tier": 2,
+    "bees": [
+     "Spicy",
+     "any Mythic"
+    ],
+    "wants": [
+     [
+      "Ability: Honey Mark"
+     ],
+     [
+      "HB %Mark Duration",
+      1,
+      2
+     ]
+    ],
+    "why": "With Honey Mark it does a Carpenter Bee's job, so you can run a better bee there.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Paperclip",
+    "count": 1,
+    "tier": 2,
+    "bees": [
+     "Fire",
+     "Hasty",
+     "Exhausted",
+     "Rage"
+    ],
+    "wants": [
+     [
+      "Ability: Token Link"
+     ],
+     [
+      "HB %Bee Ability Pollen",
+      1,
+      3
+     ],
+     [
+      "HB %Ability Token Lifespan",
+      2,
+      5
+     ]
+    ],
+    "why": "Token Link is a must; then Bee Ability Pollen, or Token Lifespan to line up Smileys.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Paper Angel",
+    "count": 2,
+    "tier": 2,
+    "bees": [
+     "Photon",
+     "Shy",
+     "Rascal",
+     "Bomber"
+    ],
+    "wants": [
+     [
+      "Ability: Token Link"
+     ],
+     [
+      "HB %Bee Ability Pollen",
+      1,
+      3
+     ],
+     [
+      "HB %Ability Token Lifespan",
+      1,
+      3
+     ]
+    ],
+    "why": "Always gives Token Link.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Poinsettia",
+    "count": 2,
+    "tier": 2,
+    "bees": [
+     "Tadpole",
+     "Rad",
+     "Riley",
+     "Shy"
+    ],
+    "wants": [
+     [
+      "HB %Red Pollen",
+      6,
+      10
+     ],
+     [
+      "HB %Bee Gather Pollen",
+      2,
+      8
+     ]
+    ],
+    "why": "Red Pollen for the whole hive.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Charm Bracelet",
+    "count": 1,
+    "tier": 2,
+    "bees": [
+     "Carpenter",
+     "Music",
+     "Demon",
+     "Baby"
+    ],
+    "wants": [
+     [
+      "Ability: Melody"
+     ]
+    ],
+    "why": "With Melody you can swap a Lion Bee for another Spicy Bee. A luxury after the core set.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Peppermint Antennas",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Bear"
+    ],
+    "wants": [
+     [
+      "%Ability Rate",
+      2,
+      4
+     ],
+     [
+      "HB %Bee Ability Rate",
+      1,
+      1
+     ]
+    ],
+    "why": "Only worth it on Bear Bee.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Reindeer Antlers",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Puppy"
+    ],
+    "wants": [
+     [
+      "Ability: Focus"
+     ],
+     [
+      "Ability: Baby Love"
+     ]
+    ],
+    "why": "The expensive extra: only for Baby Love.",
+    "src": [
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Bead Lizard",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Hasty",
+     "any Rare"
+    ],
+    "wants": [
+     [
+      "Ability: Token Link"
+     ],
+     [
+      "HB %Bee Ability Pollen",
+      1,
+      3
+     ]
+    ],
+    "why": "Needs both buffs, or a Paperclip is better.",
+    "src": [
+     "red-bsgh",
+     "mb-red"
+    ]
+   },
+   {
+    "equip": "Rose Headband",
+    "count": 1,
+    "tier": 4,
+    "bees": [
+     "Riley",
+     "Rascal",
+     "Basic"
+    ],
+    "wants": [
+     [
+      "HB %Rose Field Pollen",
+      20,
+      30
+     ],
+     [
+      "HB %Red Field Capacity",
+      8,
+      15
+     ]
+    ],
+    "why": "Only if you boost in Rose Field.",
+    "src": [
+     "red-bsgh"
+    ]
+   },
+   {
+    "equip": "Autumn Sunhat",
+    "count": 1,
+    "tier": 4,
+    "bees": [
+     "Hasty",
+     "Exhausted"
+    ],
+    "wants": [
+     [
+      "HB %White Field Capacity",
+      10,
+      14
+     ]
+    ],
+    "why": "Robo Bear Challenge only.",
+    "src": [
+     "red-bsgh"
+    ]
+   },
+   {
+    "equip": "Lei",
+    "count": 1,
+    "tier": 4,
+    "bees": [
+     "Stubborn",
+     "Hasty"
+    ],
+    "wants": [
+     [
+      "Ability: a random Boost"
+     ]
+    ],
+    "why": "Robo Bear Challenge only: with Blue Boost it can replace a Tadpole Bee.",
+    "src": [
+     "red-bsgh"
+    ]
+   }
+  ],
+  "White": [
+   {
+    "equip": "Smiley Sticker",
+    "count": 2,
+    "tier": 1,
+    "bees": [
+     "Honey",
+     "Stubborn",
+     "Vector",
+     "Precise"
+    ],
+    "wants": [
+     [
+      "Ability: Honey Mark"
+     ],
+     [
+      "HB %Mark Duration",
+      1,
+      2
+     ]
+    ],
+    "why": "More marks on the field means more pollen from Triangulate.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Toy Drum",
+    "count": 2,
+    "tier": 1,
+    "bees": [
+     "Demo",
+     "Brave",
+     "Riley"
+    ],
+    "wants": [
+     [
+      "Ability: Haste"
+     ],
+     [
+      "HB %Bee Ability Pollen",
+      2,
+      5
+     ]
+    ],
+    "why": "Haste plus Bee Ability Pollen; aim for 4% on a good one.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Sweatband",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Digital"
+    ],
+    "wants": [
+     [
+      "%White Gather Amount",
+      26,
+      35
+     ],
+     [
+      "HB %White Pollen",
+      1,
+      2
+     ]
+    ],
+    "why": "A huge buff to Smiley tokens.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Whistle",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Commander",
+     "Brave",
+     "Demo",
+     "Rage"
+    ],
+    "wants": [
+     [
+      "Ability: Haste"
+     ],
+     [
+      "HB %Super-Crit Power",
+      3,
+      8
+     ]
+    ],
+    "why": "Haste plus Super-Crit Power. Melody isn't needed on it.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Toy Horn",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Lion",
+     "Brave",
+     "Rage"
+    ],
+    "wants": [
+     [
+      "Ability: Melody"
+     ],
+     [
+      "HB %Bee Ability Pollen",
+      2,
+      4
+     ]
+    ],
+    "why": "Keeps Melody up, with Bee Ability Pollen for the whole hive.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Paper Angel",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Photon",
+     "Bomber",
+     "Shy"
+    ],
+    "wants": [
+     [
+      "Ability: Token Link"
+     ],
+     [
+      "HB %Bee Ability Pollen",
+      2,
+      3
+     ],
+     [
+      "HB %Ability Token Lifespan",
+      1,
+      3
+     ]
+    ],
+    "why": "Always gives Token Link, which lines up Smileys.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Kazoo",
+    "count": 1,
+    "tier": 1,
+    "bees": [
+     "Shocked",
+     "Brave",
+     "Buoyant"
+    ],
+    "wants": [
+     [
+      "Ability: Melody"
+     ],
+     [
+      "HB %Super-Crit Power",
+      1,
+      5
+     ],
+     [
+      "HB %Critical Power",
+      4,
+      8
+     ]
+    ],
+    "why": "Always gives Melody, plus crit power.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Paperclip",
+    "count": 2,
+    "tier": 2,
+    "bees": [
+     "Looker",
+     "Hasty",
+     "Exhausted",
+     "any Rare"
+    ],
+    "wants": [
+     [
+      "HB %Ability Token Lifespan",
+      4,
+      7
+     ],
+     [
+      "HB %Bee Ability Pollen",
+      1,
+      3
+     ],
+     [
+      "Ability: Token Link"
+     ]
+    ],
+    "why": "Keeps tokens on the ground longer.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Pink Shades",
+    "count": 1,
+    "tier": 2,
+    "bees": [
+     "Basic",
+     "Honey",
+     "Bomber",
+     "Demo"
+    ],
+    "wants": [
+     [
+      "HB %Super-Crit Chance",
+      1,
+      1
+     ],
+     [
+      "HB %Super-Crit Power",
+      3,
+      10
+     ]
+    ],
+    "why": "Any Super-Crit Chance is great: 1% is worth about 5% Super-Crit Power.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Peppermint Antennas",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Windy",
+     "Bear"
+    ],
+    "wants": [
+     [
+      "%Ability Rate",
+      2,
+      4
+     ],
+     [
+      "HB %Bee Ability Rate",
+      1,
+      1
+     ]
+    ],
+    "why": "A cheap placeholder; on Windy Bee it gives more White Boosts.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Poinsettia",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Windy",
+     "Tadpole"
+    ],
+    "wants": [
+     [
+      "HB %Bee Gather Pollen",
+      3,
+      10
+     ]
+    ],
+    "why": "Bee Gather Pollen helps Digital Bee.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Bead Lizard",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "any Rare"
+    ],
+    "wants": [
+     [
+      "HB %Bee Ability Pollen",
+      1,
+      3
+     ]
+    ],
+    "why": "A weaker Paperclip: only with Bee Ability Pollen.",
+    "src": [
+     "white-def"
+    ]
+   },
+   {
+    "equip": "Charm Bracelet",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Music",
+     "Carpenter",
+     "Baby"
+    ],
+    "wants": [
+     [
+      "Ability: Melody"
+     ]
+    ],
+    "why": "Usually a second Paper Angel or Peppermint Antennas is better.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Reindeer Antlers",
+    "count": 1,
+    "tier": 3,
+    "bees": [
+     "Puppy"
+    ],
+    "wants": [
+     [
+      "Ability: Focus"
+     ],
+     [
+      "Ability: Baby Love"
+     ]
+    ],
+    "why": "Extremely expensive with Baby Love, which it needs.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Candy Ring",
+    "count": 1,
+    "tier": 4,
+    "bees": [
+     "Gummy"
+    ],
+    "wants": [
+     [
+      "HB %Honey Per Goo",
+      3,
+      7
+     ],
+     [
+      "HB xHoney From Tokens",
+      1,
+      1
+     ]
+    ],
+    "why": "Only with both buffs, and that's extremely rare.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   },
+   {
+    "equip": "Beesmas Top",
+    "count": 1,
+    "tier": 4,
+    "bees": [
+     "any Rare"
+    ],
+    "wants": [
+     [
+      "HB %Critical Power",
+      8,
+      12
+     ]
+    ],
+    "why": "Only when you have nothing else.",
+    "src": [
+     "white-def",
+     "mb-white"
+    ]
+   }
+  ]
+ },
+ "convert_order": [
+  "Rose Headband",
+  "Snow Tiara",
+  "Candy Ring",
+  "Autumn Sunhat",
+  "Elf Cap",
+  "Beesmas Tree Hat",
+  "Beret"
+ ],
+ "wax": {
+  "Pinecone": [
+   "three",
+   "Only wax one that starts at 14%+ Pine Capacity. Three Hard, then Swirl or keep going; stop at 16% or more."
+  ],
+  "Camphor Lip Balm": [
+   "caustic",
+   "Caustic first, Swirl until Gold Bubble Pollen shows up, then Hard. For Pepper Patch Pollen, Hard is enough."
+  ],
+  "Elf Cap": [
+   "three",
+   "Three Hard. Go on if Honey at Hive landed; Swirl if 2-3 waxes stuck without it. 2% or more by the 4th wax is good."
+  ],
+  "Candy Ring": [
+   "three",
+   "Starts above 4% Honey at Hive: Hard only, keep going past 5%. Starts under 3%: Caustic first and Swirl for a big roll."
+  ],
+  "Snow Tiara": [
+   "three",
+   "Hard. Swirl a 4-5 star one that's still under 4.5% Blue Field Capacity."
+  ],
+  "Reindeer Antlers": [
+   "three",
+   "Three Hard, then Swirl or go on: 2% Capacity by the 4th wax, 3% by the 5th. Baby Love needs Caustic and is very rare."
+  ],
+  "Rose Headband": [
+   "hard",
+   "Starts at 55%+ Convert Amount: five Hard. Lower ones: Caustic first, then Swirl."
+  ],
+  "Toy Drum": [
+   "three",
+   "Three Hard, then Swirl or go on: 2% Bee Ability Pollen by the 4th wax, 3% by the 5th."
+  ],
+  "Autumn Sunhat": [
+   "caustic",
+   "Caustic first, Swirl until 4%+ White Pollen or 10%+ White Field Capacity, then Hard."
+  ],
+  "Bead Lizard": [
+   "caustic",
+   "Caustic first, Swirl until Token Link, then Hard."
+  ],
+  "Festive Wreath": [
+   "caustic",
+   "Caustic first, Swirl until Honey at Hive, then Hard. Already 8% Mark Duration and 1% Ability Rate with 4+ stars: five Hard, no Swirl."
+  ],
+  "Beret": [
+   "three",
+   "Hard, and Swirl until Blue Field Capacity lands."
+  ],
+  "Beesmas Tree Hat": [
+   "hard",
+   "Five Hard."
+  ],
+  "Paperclip": [
+   "caustic",
+   "Caustic first, Swirl until Token Link (or 2% Bee Ability Pollen), then Hard."
+  ],
+  "Pink Shades": [
+   "caustic",
+   "Caustic first, Swirl until Focus or Super-Crit, then Hard."
+  ],
+  "Whistle": [
+   "caustic",
+   "Caustic first, then Swirl. Stop at Melody, 4%+ Super-Crit Power, or 2% with Bee Movespeed."
+  ],
+  "Kazoo": [
+   "caustic",
+   "Caustic first, Swirl for Super-Crit Power (1% is worth about 2% Critical Power), then Hard."
+  ],
+  "Beesmas Top": [
+   "three",
+   "Only worth waxing with 4%+ Critical Power to start. Hard."
+  ],
+  "Charm Bracelet": [
+   "caustic",
+   "Caustic, Swirl until Melody, then stop: nothing else on it gets better that matters."
+  ],
+  "Sweatband": [
+   "three",
+   "Three Hard, then Swirl or go on until 23-24% in the colour you want."
+  ],
+  "Snowglobe": [
+   "hard",
+   "Hard, only for Bomb Pollen."
+  ],
+  "Toy Horn": [
+   "three",
+   "Three Hard, then Swirl or go on: 1% Bee Ability Pollen is already good."
+  ],
+  "Smiley Sticker": [
+   "caustic",
+   "Caustic first, Swirl until Honey Mark. After that Hard only if you want Mark Duration."
+  ],
+  "Paper Angel": [
+   "three",
+   "Three Hard, then Swirl or go on for Bee Ability Pollen."
+  ],
+  "Poinsettia": [
+   "three",
+   "Three Hard, then Swirl or go on: 5% Red Pollen by the 4th wax, 6% by the 5th."
+  ],
+  "Peppermint Antennas": [
+   "three",
+   "Hard; Swirl for Ability Rate."
+  ],
+  "Lei": [
+   "caustic",
+   "Caustic, Swirl until the Boost you want, then stop."
+  ],
+  "Bang Snap": [
+   "hard",
+   "The one beequip where Soft is fine."
+  ],
+  "Bandage": [
+   "caustic",
+   "Caustic, Swirl until the Bee Attack hive bonus, then stop."
+  ],
+  "Thumbtack": [
+   "caustic",
+   "Caustic first, then Hard."
+  ],
+  "Single Mitten": [
+   "three",
+   "Three Hard, then decide."
+  ],
+  "Bubble Light": [
+   "three",
+   "Three Hard, then Swirl or go on for Bee Movespeed."
+  ],
+  "Icicles": [
+   "three",
+   "Three Hard, then Swirl or go on for Monster Respawn Time."
+  ],
+  "Bottle Cap": [
+   "none",
+   "Not worth your waxes."
+  ],
+  "Camo Bandana": [
+   "none",
+   "Not worth your waxes."
+  ],
+  "Electric Candle": [
+   "none",
+   "Not worth your waxes."
+  ],
+  "Pink Eraser": [
+   "none",
+   "Not worth your waxes."
+  ],
+  "Warm Scarf": [
+   "none",
+   "Not worth your waxes."
+  ],
+  "Demon Talisman": [
+   "none",
+   "Not worth your waxes."
+  ],
+  "Thimble": [
+   "none",
+   "Not worth your waxes."
+  ],
+  "Lump Of Coal": [
+   "none",
+   "Not worth your waxes."
+  ]
+ }
+}

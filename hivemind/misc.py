@@ -419,6 +419,58 @@ def read_drives(g, at):
     return drive_counts(img)
 
 
+_tag_icons = {}
+
+
+def _tag_icon(name, size):
+    """A beequip's picture the way the card's tag shows it (tilted 5 degrees): (colours, mask)."""
+    if (name, size) not in _tag_icons:
+        from . import beequips
+        ic = Image.open(beequips.DATA / "icons" / f"{name}.png").convert("RGBA")
+        a = np.asarray(ic.resize((size, round(size * ic.height / ic.width)), Image.BICUBIC)
+                       .rotate(5, Image.BICUBIC, expand=True)).astype(np.float32)
+        _tag_icons[name, size] = a[..., :3], a[..., 3] > 200
+    return _tag_icons[name, size]
+
+
+def read_worn(g, at):
+    """The tags left of an open bee card (at = the card's X button): {"beequip": name, "" for none, or None if it
+    wasn't recognized; "mutation": "+25% Convert Amount" or ""}. Measured on the owner's cards (2026-12-24)."""
+    k = g.h / 1009
+    x0, y0 = int(at[0] - 160 * k), int(at[1] + 60 * k)
+    img = np.asarray(g.shot(x0, y0, int(220 * k), int(310 * k))).astype(np.float32)[..., :3]
+    dab = lambda x, y: img[int((y - 60) * k):, int((x + 160) * k):][:5, :10].reshape(-1, 3).mean(0)
+    near = lambda c, want: np.abs(c - want).max() < 30
+    out = {"beequip": "", "mutation": ""}
+    if near(dab(-140, 228), (223, 193, 133)):  # the tag's tan "Beequip" bar
+        from . import beequips
+        best = []
+        cx, cy = 95 * k, 227 * k
+        for name in beequips.stats():
+            a, m = _tag_icon(name, round(78 * k))
+            h, w = m.shape
+            best.append((min(np.abs(img[y:y + h, x:x + w] - a)[m].mean()
+                             for y in range(int(cy - h / 2) - 3, int(cy - h / 2) + 5, 2)
+                             for x in range(int(cx - w / 2) - 3, int(cx - w / 2) + 5, 2)), name))
+        best.sort()
+        # (right ones differ by 9-25, the next best by 45+)
+        out["beequip"] = best[0][1] if best[0][0] < 40 and best[1][0] > best[0][0] * 1.25 else None
+    if near(dab(-60, 97), (67, 255, 88)):  # the green MUTATION bar
+        crop = np.clip(img[int(48 * k):int(130 * k)], 0, 255).astype(np.uint8)
+        words = np.where(crop[..., 1:2] > 150, 0, 255).astype(np.uint8).repeat(3, 2)  # just the bright letters
+        m = None  # (the tag's tilt changes: no one way read all of them)
+        for read in (lambda: ocr.read(crop, scale=2), lambda: ocr.read(words, scale=2), lambda: ocr.read_other(crop, scale=2),
+                     lambda: ocr.read(crop[int(27 * k):], scale=2), lambda: ocr.read_other(words, scale=2)):
+            text = " ".join(t for t, _ in read())
+            m = re.search(r"(\d+)\s*(%?)\s*(Convert|Gather|Ability|Move|Attack|Energy|Critical|Instant)", text, re.I)
+            if m:
+                break
+        full = {"convert": "Convert Amount", "gather": "Gather Amount", "ability": "Ability Rate", "move": "Movespeed",
+                "critical": "Critical Chance", "instant": "Instant Conversion"}
+        out["mutation"] = (f"+{m.group(1)}{m.group(2)} {full.get(m.group(3).lower(), m.group(3).title())}" if m else None)
+    return out
+
+
 def hive_picture(g, ctl, bees_total=None):
     """Reset to your hive, click each cell, read its bee card, close it, and save hive.json + hive.png in your
     profile folder. Missed cells are retried at other spots in the cell over a few passes. Gifted comes from
@@ -492,6 +544,15 @@ def hive_picture(g, ctl, bees_total=None):
                 card["drives"] = read_drives(g, at)
                 ctl.log("Digital Bee drives: " + (", ".join(f"{k} {v}" for k, v in card["drives"].items())
                                                   if card["drives"] else "couldn't read them"))
+            try:
+                card.update(read_worn(g, at))  # its beequip and mutation (Beequips tab)
+                if None in (card["beequip"], card["mutation"]):  # still sliding in (4 of 14 the first time)
+                    ctl.sleep(0.3)
+                    card.update(read_worn(g, at))
+                if None in (card["beequip"], card["mutation"]):
+                    ctl.log(f"Hive picture: slot {slot}'s beequip or mutation tag wasn't readable", "info")
+            except Exception as e:  # never costs the picture itself
+                ctl.log(f"Hive picture: slot {slot}'s tags: {e}", "warn")
             cells[slot] = card
             last = bond
 

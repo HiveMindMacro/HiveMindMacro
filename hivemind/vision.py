@@ -17,13 +17,22 @@ USER = ROOT.parent / "settings" / "templates"  # recaptured templates override t
 _tls = threading.local()
 
 
-def grab(x, y, w, h):
-    """RGB int16 array of a screen region (int16 so colour differences can go negative)."""
+def grab(x, y, w, h, size=None):
+    """RGB int16 array of a screen region (int16 so colour differences can go negative). size (w, h): shrunk to that
+    by picking pixels, before the slow part (for the field model: 28 ms instead of 60, 2026-12-24)."""
     s = getattr(_tls, "sct", None)
     if s is None:
         s = _tls.sct = (mss.MSS if hasattr(mss, "MSS") else mss.mss)()  # mss 10 renamed mss() to MSS()
     a = np.asarray(s.grab({"left": int(x), "top": int(y), "width": int(w), "height": int(h)}))
+    if size:
+        a = pick(a, *size)
     return a[:, :, 2::-1].astype(np.int16)
+
+
+def pick(a, w, h):
+    """The picture at w x h, taking the nearest pixel (no blending)."""
+    ys, xs = ((np.arange(n) + 0.5) * m / n for n, m in ((h, a.shape[0]), (w, a.shape[1])))
+    return a[ys.astype(int)[:, None], xs.astype(int)]
 
 
 def to_jpeg_b64(img, width=640, quality=70):
@@ -543,10 +552,13 @@ def haste_stacks(row, seen=None, now=None):
     """Haste stacks from the buff row image (height ICON). 0 if there's no Haste icon.
     seen: a dict kept between calls. With balloons or the buff timer's shading behind the see-through icon it
     isn't light grey any more and is_haste() missed Haste x10 (read 0 = half speed: walks went far too far and
-    missed the hive, 2026-12-11). So the last clear sighting's grey figure and place are kept for HASTE_MEMORY
-    seconds; when is_haste() finds nothing, that place (or a neighbour: buffs come and go) still counts if its
-    plain-grey figure overlaps the remembered one enough and it has a stack number."""
+    missed the hive, 2026-12-11). So the last clear sighting's grey figure, place and count are kept for HASTE_MEMORY
+    seconds; when is_haste() finds nothing, the figure is looked for around that place, pixel by pixel: the icons slide
+    when a buff before it comes or goes. Over 3 recorded walks home it overlapped 0.28+ while Haste was on and at most
+    0.15 once it was gone (2026-12-24)."""
     n = row.shape[1] // ICON
+    # the row ends at the first empty cell: smooth grey wall after it passed for a Haste icon (2026-12-24)
+    n = next((i for i in range(n) if not is_icon(row[:, i * ICON:(i + 1) * ICON])), n)
     now = time.time() if now is None else now
     # Coconut Haste Surge (Coconut Clogs / Gummy Boots) shows the very same icon with no number, next to the real
     # Haste: every Haste icon is read and the highest count wins (the first one alone read x1 next to Haste x10).
@@ -556,18 +568,26 @@ def haste_stacks(row, seen=None, now=None):
     if found:
         stacks, i = max(found)
         if seen is not None:
-            seen.update(fig=_grey_figure(row[:, i * ICON:(i + 1) * ICON]), at=i, t=now)
+            seen.update(fig=_grey_figure(row[:, i * ICON:(i + 1) * ICON]), at=i, t=now, last=now, n=stacks)
         return stacks
     if seen and now - seen.get("t", 0) <= HASTE_MEMORY:
-        best, score = None, 0.0
-        for i in range(max(0, seen["at"] - 1), min(n, seen["at"] + 2)):
-            cell = row[:, i * ICON:(i + 1) * ICON]
+        best, score, figure = None, 0.0, _haste_shape()[0]
+        # (one cell past the row's end too: an icon just like the wall behind it looks empty)
+        for x in range(max(0, (seen["at"] - 1) * ICON - 6), min(n * ICON, row.shape[1] - ICON, (seen["at"] + 1) * ICON + 6) + 1):
+            cell = row[:, x:x + ICON]
+            r = cell[2:26, 4:34].astype(int)
+            if (r.max(2) - r.min(2))[figure].mean() >= 26:
+                continue
             m = _grey_figure(cell)
             sc = (m & seen["fig"]).sum() / max(1, (m | seen["fig"]).sum())
             if sc > score:
                 best, score = cell, sc
-        if best is not None and score >= 0.35 and read_stack_digit(best) is not None:
-            return _stacks(best)
+        # (a bear icon seconds later looks a bit like it: a weak match only counts soon after a clear sighting, and
+        # not once it was gone for a second)
+        just, number = now - seen["t"] < 3 and now - seen.get("last", seen["t"]) < 1, best is not None and read_stack_digit(best) is not None
+        if score >= (0.22 if just else 0.35) and (just or number):
+            seen["last"] = now
+            return _stacks(best) if number else seen["n"]
     return 0
 
 

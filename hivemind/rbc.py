@@ -796,6 +796,7 @@ def prepare(g, ctl, m, state):
             ctl.log(f"Round {rnd} quest · {say(best)}", "info")
             quest = best["objectives"]
             state["quest"] = best
+            tell_alt(ctl, next_step(quest, state, ctl))  # it's there before the menus are done
             _click(g, ctl, best["at"], 0.8)
             m = _wait_menu(g, ctl, 5)
         elif m["screen"] == "bee":
@@ -985,6 +986,27 @@ def next_step(todo, state, ctl, field=None):
     return reachable(f, ctl)
 
 
+LEAD_AT = 0.5  # how far this field's goals are done when the linked alt is sent ahead to the next one
+
+
+def lead(todo, state, ctl, field):
+    """The field a linked alt should be in (owner, 2026-12-24: "boost the field before it gets there"): the one after
+    this one, once this one's goals are half done; else this one."""
+    left = [o for o in todo if o.get("done", 0) < 1 and (o["field"] or o["colour"])]
+    here = [o for o in left if next_step([o], state, ctl) == field]
+    rest = [o for o in left if o not in here and next_step([o], state, ctl) not in ("convert", "hive")]
+    if rest and here and min(o.get("done", 0) for o in here) >= LEAD_AT:
+        return next_step(rest, state, ctl)
+    return field
+
+
+def tell_alt(ctl, field):
+    """Main & alt link: the field we'll be in next, said once."""
+    lk = getattr(getattr(ctl, "app", None), "link", None)
+    if lk and field not in ("convert", "hive") and lk.mine["field"] != field:
+        lk.say("going", field, {})
+
+
 def crab_there():
     """The Coconut Crab was seen in the last hour."""
     return not tasks.due("crab_seen", 3600)
@@ -1049,6 +1071,7 @@ def play(g, ctl, quest, state):
             field = step
         elif field in (None, "hive"):  # (no pollen to be had at the hive)
             field = reachable(HOME_FIELD[state["hive"]], ctl)
+        tell_alt(ctl, lead(todo, state, ctl, field))
         doing = "converting" if convert else "fighting at the hive" if field == "hive" else field
         ctl.status(f"Robo Bear Challenge · round {state['round']} · {doing}")
         stay = state.pop("want", None) and at == field and not convert  # items used mid-field: go on right here
@@ -1116,6 +1139,7 @@ def play(g, ctl, quest, state):
             if p["cogs"] is not None:
                 state["cogs"] = p["cogs"]
             todo = merge(todo, p["objectives"])
+            tell_alt(ctl, lead(todo, state, ctl, field))
             grown.append((t, sum(o.get("done", 0) for o in todo)))
             # The average pace of all goals: they're done one after another, and the last one alone always looked too slow
             pace = sum(o["done"] for o in todo) / max(1, len(todo)) / max(1, ROUND_SECS - last["left"]) * ROUND_SECS
@@ -1676,13 +1700,21 @@ def run_all(g, ctl):
     """The Play button and the automatic runs: challenge after challenge until the allowed passes (rbc.passes) are
     used, stopping at the first one that went wrong."""
     left, done = max(0, int(ctl.cfg("rbc.passes", 1) or 0)), []
-    while True:
-        r = run(g, ctl, min(1, left))
-        done.append(r)
-        left -= r["passes"]
-        if left <= 0 or not r["ok"] or not r["passes"] and len(done) > 1:
-            return {"ok": any(d["ok"] for d in done), "msg": done[-1]["msg"] if len(done) == 1 else
-                    f"{len(done)} challenges; the last: {done[-1]['msg']}"}
+    lk = getattr(getattr(ctl, "app", None), "link", None)
+    if lk:  # for an alt that follows: from now on our field is the one the challenge needs next
+        lk.mine["field"], lk.robo = None, True
+    try:
+        while True:
+            r = run(g, ctl, min(1, left))
+            done.append(r)
+            left -= r["passes"]
+            if left <= 0 or not r["ok"] or not r["passes"] and len(done) > 1:
+                return {"ok": any(d["ok"] for d in done), "msg": done[-1]["msg"] if len(done) == 1 else
+                        f"{len(done)} challenges; the last: {done[-1]['msg']}"}
+    finally:
+        if lk:
+            lk.robo = False
+            lk.say("home")
 
 
 def _find_pad(g, ctl):

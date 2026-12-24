@@ -542,11 +542,11 @@ class Macro:
             self.log(f"Boosted field: {e}", "warn")
             return None
 
-    def tell(self, phase, field=None, slot=None):
+    def tell(self, phase, field=None, slot=None, boost=None):
         """Main & alt link: what we're doing now, for the other account."""
         lk = getattr(self.app, "link", None)
         if lk:
-            lk.say(phase, field, slot)
+            lk.say(phase, field, slot, boost)
 
     def gather_in(self, n, field, minutes=None, petals=False):
         """Gather slot n's trip, in `field`. Not the slot's own field (a boosted one, or a quest's): with the settings
@@ -590,9 +590,13 @@ class Macro:
             return None
         return slot
 
-    # ---- main & alt link: the main's side (link.py; owner, 2026-12-23)
+    # ---- main & alt link: helping the other account (link.py; owner, 2026-12-23: the main helps the alt; 2026-12-24:
+    # or the alt follows the main)
+    def _other(self):
+        return "main" if self.app.link.role == "Alt" else "alt"
+
     def help_slot(self, want):
-        """How the main gathers next to the alt: at the alt's sprinkler spot with the alt's pattern. Two sprinklers on
+        """How the main gathers next to the alt (or the other way round): at its sprinkler spot with its pattern. Two sprinklers on
         different spots would pull both drift corrections to the wrong one (a Supreme Saturator looks like any other).
         It never goes for blooms or duped tokens: those are the alt's."""
         from . import optimize
@@ -606,7 +610,7 @@ class Macro:
             slot.update(theirs)
         if str(slot["pattern"]).startswith("Zephyr"):
             slot["pattern"] = "Zephyr"
-        if self.cfg("link.mainDoes", "Gather") == "Stand still":
+        if self.app.link.role == "Main" and self.cfg("link.mainDoes", "Gather") == "Stand still":
             slot.update(pattern="Stationary", ops=None)
             if field in EDGE_ANCHOR:  # the look-down view its start spot is found with; re-aligned every 20 s, not every 2
                 slot.update(topDown=True, cameraTurns=0, ops=[("wait", 20, "")])
@@ -615,19 +619,23 @@ class Macro:
 
     def help_check(self, field):
         """Between pattern loops while helping: a reason to go home, or None."""
-        g, want = self.game, self.app.link.wanted()
+        g, want, who = self.game, self.app.link.wanted(), self._other()
+        if self.app.link.shower() and self._shower_new():
+            return "the main summoned a meteor shower"
         if not want:
-            return "the alt stopped, or is busy with something else"
+            return f"the {who} doesn't need help any more, stopped, or is busy with something else"
         if want["field"] and want["field"] != field:
-            return f"the alt is off to {want['field']}"
+            return f"the {who} is off to {want['field']}"
         if want["phase"] == "home" and (g.backpack() or 0) >= 40:
-            return "the alt is at the hive, so it's a good time to convert"
+            return f"the {who} is at the hive, so it's a good time to convert"
         key = str(self.cfg("link.item", "Off"))
         every = max(1.0, float(self.cfg("link.itemMinutes", 5) or 5)) * 60
-        if key.isdigit() and want["phase"] == "gather" and time.time() - getattr(self, "help_item", 0) >= every:
+        # (in Robo Bear the alt is in the main's next field before the main: "going" there counts too)
+        if (key.isdigit() and (want["phase"] == "gather" or want["robo"] and want["phase"] == "going")
+                and time.time() - getattr(self, "help_item", 0) >= every):
             self.help_item = time.time()
             g.tap(key)
-            self.log(f"Used hotbar slot {key} for the alt", "info")
+            self.log(f"Used hotbar slot {key} for the {who}", "info")
         return None
 
     def stay_awake(self, every=600):
@@ -641,32 +649,33 @@ class Macro:
             g.tap(",")
 
     def help_trip(self):
-        """The main's round while the alt needs it: to the alt's field, sprinkler down, gather until the bag is full or
-        the alt goes elsewhere. False when there's nobody to help (then: a normal round).
+        """The main's round while the alt needs it (or the alt's while it follows the main): to its field, sprinkler
+        down, gather until the bag is full or it goes elsewhere. False when there's nobody to help (then: a normal round).
         It walks home instead of resetting: dying takes your sprinkler away (wiki), walking leaves it there watering the
         alt's flowers. For the same reason no errands but planters."""
         lk = getattr(self.app, "link", None)
         want = lk.wanted() if lk else None
         was, self.helping = getattr(self, "helping", False), bool(want)
+        who = self._other() if lk else ""
         if not want:
             if was:
-                self.log("The alt doesn't need help now; back to the normal macro", "info")
+                self.log(f"The {who} doesn't need help now; back to the normal macro", "info")
             return False
         g = self.game
         if not was:
-            self.log(f"Helping the alt{' ' + want['user'] if want['user'] else ''}", "ok")
+            self.log(f"Helping the {who}{' ' + want['user'] if want['user'] else ''}", "ok")
         g.refresh()
         if not g.at_home:
             g.reset()
         self.convert_or_strike()
         self.maybe_empty_balloon(after_gather=False)  # not after every trip: that's 2-4 minutes away from the alt
-        if self.cfg("link.planters", True):
+        if self.cfg("link.planters", True) and not want["robo"]:  # (a round is 5 minutes: no time for planters)
             self.run_extras(planters_only=True)
         end = g.clock() + 180
         while (want := lk.wanted()) and not want["field"]:  # it has only just started: it says where before it leaves
             if g.clock() > end:
                 return False
-            self.status("Waiting for the alt to pick a field")
+            self.status(f"Waiting for the {who} to pick a field")
             self.sleep(1)
         if not want:
             return True  # (the next round finds out what to do)
@@ -676,7 +685,7 @@ class Macro:
             g.goto_field(field)
             want = lk.wanted() or want  # the same field with other settings by now, maybe
             slot = self.help_slot(want if want["field"] == field else dict(want, field=field, slot={}))
-            self.log(f"Helping the alt in {field}", "info")
+            self.log(f"Helping the {who} in {field}", "info")
             self.tell("gather", field)
             from .rbc import _Ctl
             g.ctl = _Ctl(self, slot, lambda: self.help_check(field), name="help")
@@ -692,6 +701,58 @@ class Macro:
             self.log("Didn't find the hive after walking back; resetting", "warn")
             g.reset()
         return True
+
+    # ---- meteor showers (meteor.py; owner, 2026-12-24)
+    def _shower_new(self):
+        """The main's shower is one this alt hasn't been to."""
+        return self.app.link.shower() != getattr(self, "shower_done", 0)
+
+    def shower_trip(self):
+        """The alt's round when the main has just summoned a meteor shower: catch meteors with it, in another field when
+        there's one (what an alt catches also collects pollen for the summoner; wiki). False: there's none."""
+        lk = getattr(self.app, "link", None)
+        began = lk.shower() if lk else 0
+        if not began or not self._shower_new():
+            return False
+        self.shower_done = began
+        from . import meteor
+        self.log("The main summoned a meteor shower: helping to catch the meteors", "ok")
+        self._chase_meteors(lambda: meteor.chase(self.game, self, began, other=lambda: (lk.partner or {}).get("field")))
+        return True
+
+    def summon_shower(self, field):
+        """The main's field is boosted: summon the Mythic Meteor Shower if that's switched on, ready, and the alt is
+        there; then catch meteors until it's over, in the boosted field when it's one of the shower's. True if it did."""
+        from . import meteor, tasks
+        lk = getattr(self.app, "link", None)
+        if (not lk or lk.role != "Main" or not self.cfg("link.meteors", False) or not lk.alive()
+                or not tasks.due("meteor", meteor.COOLDOWN) or 0 < tasks.boost_left(field) < meteor.SHOWER + 60):
+            return False
+        if self.cfg("settings.glider", "Glider") == "None":
+            self.log("Meteor shower: needs a Parachute or Glider to get to the summoner", "warn")
+            return False
+        if not tasks.collect(self.game, self, "meteor"):
+            return False
+        lk.meteor = began = int(time.time())
+        lk.say("going", None, boost=tasks.boost_left(field))  # sends it now
+        self._chase_meteors(lambda: meteor.chase(self.game, self, began, first=field))
+        return True
+
+    def _chase_meteors(self, chase):
+        g = self.game
+        try:
+            n = chase()
+            self.log(f"Meteor shower over: caught {n}", "ok" if n else "info")
+            self.feed(f"Meteor shower over: caught {n}", "ok", bar=True)
+        except (Stop, NoRoblox):
+            raise
+        except Exception as e:  # never the end of the macro
+            self.log(f"Meteor shower: {e}", "warn")
+            (SETTINGS / "debug.log").open("a", encoding="utf-8").write(traceback.format_exc())
+        finally:
+            win.release_all()
+        g.reset()
+        self.convert_or_strike()
 
     def hotbar(self, where, field=None):
         """Boosts > Hotbar and Glitter. Called while the game is being played: "Gather start" (once a trip, standing in the
@@ -721,8 +782,10 @@ class Macro:
         interrupt" stop it when a mob they still need has respawned (from the cached quest log only)."""
         from . import quests, tasks
         lk = getattr(self.app, "link", None)
+        if lk and lk.shower() and self._shower_new():
+            return "the main summoned a meteor shower"
         if lk and (lk.wanted() or {}).get("field"):  # (not before it knows where: help_trip waits for that)
-            return "the alt needs the main in its field"
+            return "the alt needs the main in its field" if lk.role == "Main" else "following the main to its field"
         if tasks.mondo_due(self):
             return "Mondo Chick is up"
         if tasks.vicious_due(self.game, self):
@@ -799,6 +862,7 @@ class Macro:
     # ---- the loop
     def _round(self, n, field):
         """One gather slot's round: reset, convert, errands, gather, back to the hive."""
+        from . import tasks
         g = self.game
         g.refresh()  # a resized window restarts the bar-height vote
         if not g.at_home:  # just walked home: a cannon route goes from there (from_hive)
@@ -808,6 +872,8 @@ class Macro:
         self.run_extras()
         minutes, own = None, field
         bf = self.boosted_field(field)  # before quests, as Natro does: a boost only lasts 15 minutes
+        if bf and self.summon_shower(bf):
+            bf = self.boosted_field(field)  # 3-4 minutes later
         limit = float(self.cfg("quests.maxMinutes", 15) or 0) * 60
         since = getattr(self, "quest_since", None)  # start of the quest trips since the last normal one
         left = limit - (g.clock() - since) if limit and since is not None else limit
@@ -818,7 +884,6 @@ class Macro:
         else:
             qf = None if bf else self.quest_field()
         if bf and bf != field:
-            from . import tasks
             left = tasks.boost_left(bf)
             minutes = max(1, left / 60) if left else None
             self.log(f"{bf} is boosted" + (f" for {left / 60:.0f} more min" if left else "")
@@ -835,7 +900,8 @@ class Macro:
         if on_quest and limit and left < 60 * float(self.cfg(f"gather.slot{n}.maxMinutes", 15) or 15):
             minutes = left / 60
         # said before leaving, so a linked main gets there about as soon as you do
-        self.tell("going", field, {"petals": True} if petals else self.trip_slot(n, field) or self.cfg(f"gather.slot{n}"))
+        self.tell("going", field, {"petals": True} if petals else self.trip_slot(n, field) or self.cfg(f"gather.slot{n}"),
+                  (tasks.boost_left(field) or 300) if bf else 0)  # (300: boosted, but not by a booster Hive Mind pressed)
         try:
             g.goto_field(field)
             self.log(f"Gathering {field}" + (" for bloom petals" if petals else ""), "info")
@@ -852,7 +918,6 @@ class Macro:
         self.feed(f"Done gathering: {why}", "ok", bar=True)
         night = why.startswith("it's night")
         if night:  # straight from the field: it only lasts about 2.5 minutes
-            from . import tasks
             try:
                 tasks.vicious_hunt(g, self)
             except (Stop, NoRoblox):
@@ -874,6 +939,7 @@ class Macro:
         self.hive_misses = 0
         g.at_home = False  # you may have moved since the last run: the first trip starts with a reset
         try:
+            self.app.apply_pin()  # off the game before it's read
             self.countdown("Starting")
             g.refresh()
             g.check_layout()
@@ -887,7 +953,8 @@ class Macro:
                     self.app.js("toast", self.last_log, "err")
             while True:
                 slots = [n for n in (1, 2, 3) if self.cfg(f"gather.slot{n}.enabled")]
-                helper = bool(getattr(self.app, "link", None)) and self.app.link.role == "Main"
+                lk = getattr(self.app, "link", None)
+                helper = bool(lk) and (lk.role == "Main" or lk.follows())
                 if not slots and not helper:
                     raise RuntimeError("No gather slots are enabled")
                 for n in slots or [None]:  # (None: a main that only helps)
@@ -899,12 +966,12 @@ class Macro:
                     # A disconnect, a Roblox crash or a lost hive pad anywhere in the round (errands, walking, resetting)
                     # used to end the run for the night: only the round's first step and the gather were covered.
                     try:
-                        if self.help_trip():
+                        if self.shower_trip() or self.help_trip():
                             continue
                         if n:
                             self._round(n, field)
                         else:
-                            self.status("Waiting for the alt")
+                            self.status(f"Waiting for the {self._other()}")
                             self.stay_awake()
                             self.sleep(5)
                     except Lost as e:  # the next round starts with a reset, which also converts
@@ -998,6 +1065,7 @@ class Api:
             self._app.settings = obj
             write_json(SETTINGS / "settings.json", obj)
             self._app.apply_hotkeys()
+            self._app.apply_window()
             self._app.sync_startup()
 
     def start(self):
@@ -1016,6 +1084,7 @@ class Api:
         hwnd = win.own_window("Hive Mind")
         if not hwnd:
             return False
+        self._app.mini = bool(on)
         if on:
             self._full_size = getattr(self, "_full_size", None) or win.window_size(hwnd)
             win.place_window(hwnd, 380, 300, on_top=bool(on_top), anchor="topright")
@@ -1023,8 +1092,8 @@ class Api:
         else:
             w, h = getattr(self, "_full_size", None) or (1200, 760)
             self._full_size = None
-            win.set_opacity(hwnd, 1)
-            win.place_window(hwnd, max(w, 900), max(h, 600), on_top=False, anchor="topright")
+            win.place_window(hwnd, max(w, 900), max(h, 600), anchor="topright")
+            self._app.apply_window()
         return True
 
     def send_discord_test(self):
@@ -1115,6 +1184,7 @@ class Api:
         write_json(SETTINGS / "state.json", app.state)
         app.js("setFooter", {"profile": name})
         app.apply_hotkeys()  # the page showed the new profile's keys while the old ones still worked
+        app.apply_window()
         app.sync_startup()
         return {"profiles": sorted(p.stem for p in PROFILES.glob("*.json")), "active": name,
                 "settings": app.settings if action in ("switch", "import") else None}
@@ -1674,6 +1744,29 @@ class Api:
         return {"time": a.get("time"), "rows": rows, "icons": icons, "beequipsRead": "beequips" in a,
                 "stickersRead": "stickers" in a}
 
+    def beequips(self, colour="Auto", slots=13):
+        """Beequips tab: your bees from the hive picture, the best beequip for each, and the odds. Reads files only."""
+        import base64
+        from . import beequips as B, optimize, scan
+        hive = self.hatcher_hive()
+        if hive.get("error"):
+            return {"error": "Read your hive first: it clicks each bee once to see its type, mutation and beequip."}
+        cells = {int(k): v for k, v in hive["cells"].items()}
+        acc = read_json(scan.account_file(), None) or {}
+        why = "picked by you"
+        if colour not in ("Blue", "Red", "White"):
+            found = optimize.hive_type(self._app.macro, acc)
+            colour, why = found["type"], found["why"]
+            if colour not in ("Blue", "Red", "White"):
+                colour, why = B.colour_of(cells), "most of your bees"
+        out = B.page(cells, colour, int(slots), acc.get("beequips", []))
+        icons = {}
+        for n in [*B.stats(), "Hard Wax", "Caustic Wax", "Swirled Wax"]:
+            f = B.DATA / "icons" / f"{n}.png"
+            if f.exists():
+                icons[n] = "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
+        return {**out, "why": why, "icons": icons, "caseRead": "beequips" in acc, **hive}
+
     def what_next(self, settings=None):
         """What Next? tab: ranked advice from the snapshot, hive picture and honey (read off the screen if Roblox
         is open; else the last reading). Reads only: no keys or clicks."""
@@ -1830,6 +1923,30 @@ class App:
         except Exception as e:
             self.macro.log(f"Couldn't update the Windows startup shortcut: {e}", "warn")
 
+    mini = False  # the window is the mini panel now, which has its own pin and opacity (Api.set_mini_mode)
+
+    def apply_window(self):
+        """Preferences > Appearance > Main window: always on top, and how see-through (owner, 2026-12-24)."""
+        hwnd = self.apply_pin()
+        if hwnd:
+            cfg = (self.settings.get("settings") or {}).get("window") or {}
+            win.set_opacity(hwnd, float(cfg.get("opacity") or 100) / 100)
+
+    def apply_pin(self):
+        """Always on top, except over Roblox while the macro (or a button that plays the game) runs: it would read and
+        click Hive Mind instead of the game. Then the window waits behind Roblox and is pinned again once that's over
+        (owner, 2026-12-24). The monitor calls this every second, so moving the window counts too."""
+        hwnd = None if self.mini else win.own_window("Hive Mind")
+        if not hwnd:
+            return None
+        want = bool(((self.settings.get("settings") or {}).get("window") or {}).get("onTop"))
+        playing = self.macro.state in ("running", "paused") or _GAME_BUSY.locked()
+        roblox = win.find_roblox() if want and playing else None
+        over = bool(roblox and win.covers(hwnd, roblox))
+        if win.is_on_top(hwnd) != (want and not over):
+            win.set_on_top(hwnd, want and not over, under=roblox if over else None)
+        return hwnd
+
     def apply_hotkeys(self):
         hk = self.settings.get("hotkeys", {})
         self.hotkeys.set({hk.get("start", "F3"): self.macro.start, hk.get("pause", "F4"): self.macro.pause,
@@ -1904,6 +2021,10 @@ class App:
         while True:
             time.sleep(1)
             tick += 1
+            try:
+                self.apply_pin()
+            except Exception:
+                pass
             on = self.macro.state in ("running", "paused")
             if on != awake:  # Windows keeps the screen and the PC on while the macro runs (a screen that's off can't be read)
                 awake = on
@@ -2019,6 +2140,7 @@ class App:
             hwnd = win.own_window("Hive Mind")
             if hwnd:
                 win.set_window_icon(hwnd, BASE / "gui" / "hivemind.ico")
+                self.apply_window()
             threading.Thread(target=self.monitor, daemon=True).start()
             self.js("setStatus", "Ready · press F3 to start", "idle")
             self.js("setFooter", {"profile": self.state.get("profile", "Default")})

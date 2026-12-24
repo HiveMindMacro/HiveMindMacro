@@ -1,5 +1,6 @@
 """Bee Swarm actions: reset, travel, gather, convert. Coordinates are relative to the Roblox client area."""
 import math
+import re
 import threading
 import time
 from collections import Counter
@@ -50,6 +51,9 @@ EDGE_ANCHOR = {"Pine Tree": {"wall": "a", "edge": "s", "up": 12, "in": 9, "box":
 # picture each loop; the full wall re-align (edge_anchor) only every REALIGN_EVERY loops, for the up-down drift
 # (0.6 until 2026-12-23: in 1,400 saved frames every way out was over the far edge or the bottom, never the wall's side)
 ALIGN_FRAC, REALIGN_EVERY = 0.54, 4
+# A leg stops this many tiles from the field's edge, plus what you still cover in EDGE_LAG seconds. PIC_DELAY: a picture
+# shows where you were this long ago (measured in Pine Tree, 6,900 pairs of looks, 2026-12-24)
+EDGE_GAP, EDGE_LAG, PIC_DELAY = 0.8, 0.08, 0.07
 # Zephyr: Duped's look-down view (PgUp x2, turns 0, shift-lock on), as fractions of the window: your feet on screen
 # (1920x1009: the character is the one thing that never moves on screen, x ~938, hat 477 to feet 577, from 250
 # gather frames) and about how many pixels one tile is near you (42-47 px; research/frames/measure_tiles_t2).
@@ -387,8 +391,8 @@ class Game:
         """time.time() without the time spent paused: walked distances and gather minutes are counted with it."""
         return time.time() - getattr(self.ctl, "paused_total", 0)
 
-    def shot(self, x, y, w, h):
-        return V.grab(self.x + x, self.y + y, w, h)
+    def shot(self, x, y, w, h, size=None):
+        return V.grab(self.x + x, self.y + y, w, h, size)
 
     def vote_bar(self):
         """Add one reading of the bar's height (the bar is see-through, so a light background can fool a
@@ -525,12 +529,13 @@ class Game:
         lines = ocr.read_other(band, scale=2) if second else ocr.read(band, scale=2, paddle=paddle)
         return " ".join(t for t, _ in lines).strip()
 
-    def banner_text(self, paddle=False, h=70):
+    def banner_text(self, paddle=False, h=70, second=False):
         """OCR of the prompt banner area under the top bar, E key or not. A machine on cooldown shows its
-        banner in red with the time left and no E key, e.g. "Use the Wealth Clock (53:41)"."""
+        banner in red with the time left and no E key, e.g. "Use the Wealth Clock (53:41)".
+        second=True: with the other reader, as in prompt_text."""
         from . import ocr
         img = self.shot(self.w // 2 - 300, self.offset() + 28, 600, h)
-        return " ".join(t for t, _ in ocr.read(img, scale=2, paddle=paddle)).strip()
+        return " ".join(t for t, _ in (ocr.read_other(img, scale=2) if second else ocr.read(img, scale=2, paddle=paddle))).strip()
 
     def prompt_is(self, *targets):
         """True if the E prompt reads like one of targets (loose match: OCR may get a letter wrong)."""
@@ -566,7 +571,14 @@ class Game:
                 row = self.shot(0, self.offset() + V.ICON_ROW, self.w // 2, V.ICON)
                 if not hasattr(self, "_haste_seen"):
                     self._haste_seen = {}  # the last clearly seen Haste icon (see V.haste_stacks)
-                self._buff = (V.haste_stacks(row, self._haste_seen), V.bear_morph(row), V.speed_buffs(row))
+                stacks = V.haste_stacks(row, self._haste_seen)
+                # Over the yellow honeycomb the see-through icon is lost for a look or two: 0 in the middle of Haste x10
+                # doubled the step back off the hive wall and missed the pad (owner's clip, 2026-12-24)
+                if stacks:
+                    self._haste_last = (now, stacks)
+                elif now - getattr(self, "_haste_last", (0, 0))[0] < 0.6:
+                    stacks = self._haste_last[1]
+                self._buff = (stacks, V.bear_morph(row), V.speed_buffs(row))
             except Exception:
                 pass
         return getattr(self, "_buff", (0, None, set()))
@@ -620,12 +632,14 @@ class Game:
             return False
         return self.ctl.cfg("settings.glideStraights", True) and self.ctl.cfg("settings.glider", "Glider") == "Glider"
 
-    def travel(self, tiles, may_skip=False, glide=False, max_hops=99, interruptible=False):
+    def travel(self, tiles, may_skip=False, glide=False, max_hops=99, interruptible=False, v=None):
         """Keep whatever keys are held down until `tiles` (1 tile = 4 studs) are covered, re-checking
         speed as it goes so Haste gained or lost mid-walk is accounted for.
         With may_skip (straight one-key legs only: diagonal legs slide along walls on purpose to line
         up), if the ground in view stops changing for 2.5s the character is pushed flat against a wall,
         so the rest of the leg is skipped.
+        v: the speed read just before the keys went down. Near the end of a leg the speed isn't read again: a reading
+        takes 60-200 ms with the keys held, up to 3 tiles too far at Haste x10 (2026-12-24).
         With glide, hop (jump, open the glider at GLIDE_OPEN, land after GLIDE_HOP) while a whole hop plus
         GLIDE_END tiles still fit, counting hop time GLIDE_X times walking speed; the end of the leg is walked."""
         self.moved = True  # off the hive pad since the last reset (see from_hive)
@@ -640,7 +654,8 @@ class Game:
                 # Roblox crashed or closed: gathering went on for 71 s, its keys going to the window in front (2026-12-23)
                 if self.hwnd and not win.user32.IsWindow(self.hwnd):
                     raise NoRoblox("Roblox closed")
-                v = self.speed()
+                if v is None or need - done > v * 0.3:
+                    v = self.speed()
                 now = self.clock()
                 if glide and hop is None and max_hops > 0 and v <= GLIDE_MAX_V and need - done >= GLIDE_X * GLIDE_HOP * v + GLIDE_END * 4:
                     hop, phase, max_hops = now, 0, max_hops - 1
@@ -662,11 +677,17 @@ class Game:
                         for k in keys:
                             win.key_up(k)
                         keys.clear()
-                step = 0.02 if hop is not None else max(0.005, min(0.05, (need - done) / v))
+                step = 0.02 if hop is not None or self._rooms is not None else 0.05
+                if hop is None:
+                    step = max(0.005, min(step, (need - done) / v - (now - last)))  # (what the reading took is walked too)
                 self.ctl.sleep(step)
                 now = self.clock()
-                done += v * (now - last) * (GLIDE_X if hop is not None else 1)
+                part = v * (now - last) * (GLIDE_X if hop is not None else 1)
+                done += part
                 last = now
+                self._moved(part / 4, v)
+                if done >= need and self._rooms is not None:
+                    break  # let go now: the looks below take up to 40 ms, over half a tile at Haste x10
                 self.bag_sample()
                 # Backpack full while gathering: stop mid-pattern (Natro checks every second). Only while gathering
                 # (_bag_watch set): the flag stays set after it, and checking it then cut every walk home to nothing.
@@ -675,7 +696,7 @@ class Game:
                 stop = interruptible and getattr(self, "_leg_stop", None)
                 if stop and stop():  # Zephyr: Duped saw a token mid-leg: go for it now, not at the leg's end
                     return done / 4
-                if watch and hop is None and now >= next_look:  # mid-hop the ground moves up and down anyway
+                if watch and hop is None and now >= next_look and need - done > v * 0.5:  # mid-hop the ground moves up and down anyway
                     next_look = now + 0.25
                     try:
                         g = self._ground()
@@ -759,28 +780,74 @@ class Game:
         r, g, b = (img[..., i].astype(np.int16) for i in range(3))
         return int(((g > 170) & (r < 120) & (b < 150) & (g - b > 70) & (g - r > 100)).sum())
 
-    def _edges_near(self, lab, tiles):
-        """The keys that would walk you out of the field within `tiles`, from the field model's picture: the first
-        "outside" to your left and right and below and above your feet. A tree in between hides the edge: not said."""
+    # Staying in the field while gathering (2026-12-24). At Haste x10 you cover 16 tiles a second, over a tile between
+    # two looks: 34 of a night's 43 "Left the field" were at Haste x6+. So the edges are remembered as places, your own
+    # steps are counted in between, and a leg ends while there's still room.
+    _pos, _dir, _rooms = (0.0, 0.0, 0.0, 0.0, 0.0), (0.0, 0.0), None
+
+    def _moved(self, tiles, v):
+        """Count a step of the walk going on. _pos: when, tiles right and down since the start, and how fast (tiles/s)."""
+        _, x, y, _, _ = self._pos
+        dx, dy = self._dir
+        self._pos = (time.time(), x + dx * tiles, y + dy * tiles, dx * v / 4, dy * v / 4)
+
+    def _where(self, ago=0.0):
+        t, x, y, vx, vy = self._pos
+        dt = min(0.1, time.time() - t) - ago
+        return x + vx * dt, y + vy * dt
+
+    @staticmethod
+    def edge_tiles(lab):
+        """{key: (tiles, seen)} from your feet to the field's edge that way, in the field model's picture; seen False:
+        no edge in view for at least that far (the screen's end, the hotbar, or a tree in front). {} off the field."""
         ph, pw = lab.shape
-        fx, fy, n = int(PLAYER_SPOT[0] * pw), int(PLAYER_SPOT[1] * ph) + 2, max(2, int(tiles * TILE_PX * ph))
-        row, col = lab[fy - 1:fy + 2, max(0, fx - n):fx + n + 1], lab[max(0, fy - n):fy + n + 1, fx - 1:fx + 2]
-        mx, my, out = min(n, fx), min(n, fy), set()
-        for key, line in (("d", row[:, mx:]), ("a", row[:, mx::-1]), ("s", col[my:].T), ("w", col[my::-1].T)):
-            if (line[:, 0] != 1).all():
-                continue  # you're not on the field (or behind a tree): off_field's business
-            for px in line.T:
-                if (px == 2).any():
-                    break
-                if (px == 0).all():
-                    out.add(key)
-                    break
+        fx, fy = int(PLAYER_SPOT[0] * pw), int(PLAYER_SPOT[1] * ph) + 2
+        row, col, low = lab[fy - 1:fy + 2], lab[:, fx - 1:fx + 2].T, int(ph * 0.86)
+        if (lab[fy - 1:fy + 2, fx - 1:fx + 2] != 1).all():
+            return {}
+        out = {}
+        for key, line in (("d", row[:, fx:]), ("a", row[:, fx::-1]), ("s", col[:, fy:low]), ("w", col[:, fy::-1])):
+            off, n = (line == 0).all(0), line.shape[1]
+            hit = next((i for i in range(n) if off[i:i + 4].all()), n)  # (a speck isn't the edge)
+            trees = np.nonzero((line == 2).any(0))[0]
+            tree = int(trees[0]) if len(trees) else n
+            i = min(hit, tree)
+            sx, sy = {"d": (fx + i, fy), "a": (fx - i, fy), "s": (fx, fy + i), "w": (fx, fy - i)}[key]
+            at = ground(sx, sy, pw, ph)
+            out[key] = (abs(at[0] if key in "ad" else at[1]), hit < tree)
         return out
 
+    def _see_edges(self, lab, at):
+        """Remember where the edges are, from a picture taken while you stood at `at` (see _where)."""
+        now, rooms = time.time(), dict(self._rooms or {})
+        for key, (d, seen) in self.edge_tiles(lab).items():
+            axis, sign = (0, DIRS[key][0]) if key in "ad" else (1, DIRS[key][1])
+            if seen:
+                rooms[key] = (now, at[axis] + sign * d)
+            elif key in rooms and d > (rooms[key][1] - at[axis]) * sign + 1:
+                del rooms[key]  # clear field past where it was thought to be
+        self._rooms = rooms
+
+    def room(self, key, keep=3.0):
+        """Tiles left to the field's edge that way (steps since the picture taken off), or None if it wasn't seen in
+        the last `keep` seconds."""
+        t, place = (self._rooms or {}).get(key, (0, 0))
+        if time.time() - t > keep:
+            return None
+        axis, sign = (0, DIRS[key][0]) if key in "ad" else (1, DIRS[key][1])
+        return (place - self._where()[axis]) * sign
+
     def _at_edge(self, keys):
-        """While gathering: is the leg you're walking (its keys) about to leave the field? (the looker's last picture)"""
-        seen = getattr(self, "_edges", None)
-        return bool(seen) and time.time() - seen[0] < 0.35 and bool(seen[1] & set(keys or ()))
+        """While gathering: which of these keys are about to walk you out of the field."""
+        if not self._rooms or not keys:
+            return set()
+        gap = EDGE_GAP + self.speed() / 4 * EDGE_LAG
+        return {k for k in keys if k in DIRS and (r := self.room(k)) is not None and r <= gap}
+
+    def _see(self, fm):
+        """The field model's picture of the screen right now."""
+        size = getattr(fm, "size", None)
+        return fm(self.shot(0, 0, self.w, self.h, size) if size else self.shot(0, 0, self.w, self.h))
 
     def off_field(self, confirm=True, lawn=False):
         """Off the field? The ground just below the character, in the look-down view (see grass() below). Checked on
@@ -843,7 +910,7 @@ class Game:
         Returns the tiles walked, or None if it didn't get back in."""
         fm, walked = self.field_model(), 0.0
         for look in range(10):
-            lab = fm(self.shot(0, 0, self.w, self.h))
+            lab = self._see(fm)
             if not self._outside(lab, 0.15 if walked else 0.5):  # once walking: properly in, not just onto the edge
                 return walked
             ph, pw = lab.shape
@@ -912,7 +979,7 @@ class Game:
         """Tiles from your feet down to the field's bottom edge, from the field model's picture of the screen right
         now, or None if it isn't in view (it shows within ~6 tiles; the hotbar covers the bottom) or a tree hides it.
         Rows below the feet are a little closer to the camera, so this reads slightly long: it stops short, not over."""
-        lab = fm(self.shot(0, 0, self.w, self.h))
+        lab = self._see(fm)
         ph, pw = lab.shape
         fx, fy = int(PLAYER_SPOT[0] * pw), int(PLAYER_SPOT[1] * ph)
         for y in range(fy, int(ph * 0.86)):
@@ -1053,7 +1120,7 @@ class Game:
                         # trees on it (owner, 2026-12-10: go for duped tokens in the trees too; a trunk in the way
                         # ends the chase with "couldn't get closer"), not outside the field
                         from . import field as fields
-                        lab = fm(self.shot(0, 0, self.w, self.h))
+                        lab = self._see(fm)
                         pts = [q for q in pts if fields.at(lab, q[0] - UNDER[0] * tile, q[1] - uy * tile,
                                                            self.w, self.h) in (1, 2)]
                         if not pts:
@@ -1437,14 +1504,20 @@ class Game:
         """Walk `tiles` holding `keys`; returns the tiles actually covered (less if gathering stopped for a full
         bag partway). glide: hop along it (route legs only, see travel)."""
         keys = [k for k in keys if k]
+        dirs = [DIRS[k] for k in keys if k in DIRS]
+        n = len(dirs) ** -0.5 if dirs else 0
+        v = self.speed()  # before the keys go down
+        self._dir = (sum(d[0] for d in dirs) * n, sum(d[1] for d in dirs) * n)
         for k in keys:
             win.key_down(k)
         try:
             return self.travel(tiles, may_skip=len(keys) == 1, glide=glide and self.glides(), max_hops=max_hops,
-                               interruptible=interruptible)
+                               interruptible=interruptible, v=v)
         finally:
             for k in keys:
                 win.key_up(k)
+            self._moved(0, 0)
+            self._dir = (0.0, 0.0)
 
     def _skip(self, line):
         """Strip a condition prefix; returns (line, run?)."""
@@ -2021,14 +2094,22 @@ class Game:
         hold left, checking for a prompt the whole way, but only as far as your slot can be (so a miss
         stays within reach of the overshoot check). The moment any E key shows, let go and check it
         says Make Honey; if not, keep walking. Then Natro's overshoot check: wait 0.5s, look,
-        otherwise step 1.5 tiles back right (up to 9 times). If that all fails, line up against the
-        red-cannon end wall again and search once more."""
+        otherwise step 1.5 tiles back right (up to 9 times). If that all fails you were too far from the hives for a
+        prompt (2026-12-24: over the pad's front edge the whole way), so walk up to your hive, step back into HOME's
+        lane from there and look; if that isn't it either, search once more from the red-cannon end."""
         for attempt in range(2):
             if attempt:
-                self.ctl.log("Didn't find the hive; lining up at the red cannon end and searching again", "info")
-                self.walk(1.2, ["w"])  # back to HOME's lane (3 tiles off the wall, clear of hive stands)
+                self.ctl.log("Didn't find the hive; lining up on the hive wall and searching again", "info")
+                self.save_miss("hive")
+                # _overshoot ends 4 tiles right of your pad's middle, up to 9 if you were that far out: there the ramp
+                # stops you later (in game 2026-12-24: 4.4 left ended in the gap beside the hive)
+                self.walk(6.5, ["a"])
+                self.walk(12, ["w"])  # your hive stops this early
+                self.walk(2.9, ["s"])
+                self.ctl.sleep(0.3)
+                if self.at_hive():
+                    return True
                 self.walk(60, ["d"])  # the wall at the ramp end stops this early
-                self.walk(1.2, ["s"])
             if self._sweep_left(self.route_slot() * SLOT_GAP + 4) or self._overshoot():
                 return True
         return False
@@ -2046,10 +2127,15 @@ class Game:
                 done += self.speed() * (now - last)
                 last = now
                 if self.e_key():
+                    # yours by its lettering, or by how far it is from the end wall (as reconnect._pads counts them):
+                    # at Haste x10 the prompt is gone again before it's read
+                    mine = self.make_honey() or abs(done / 4 - 4.1 - (self.route_slot() - 1) * SLOT_GAP) < SLOT_GAP / 2
                     win.key_up("a")
                     self.ctl.sleep(0.3)
                     if self.at_hive():
                         return True
+                    if mine:  # Haste carried you past it: step back now, not after the next hives too
+                        break
                     win.key_down("a")
                     last = self.clock()
         finally:
@@ -2165,7 +2251,7 @@ class Game:
         # A look of its own: the gather's last picture was often left behind half a second old, and then the check waited
         # for a new one that never came and passed. Only looking down: the model learned the field from that view.
         fm = self.field_model() if may_reset and field in EDGE_ANCHOR and self.tilted else None
-        if fm and all(self._outside(fm(self.shot(0, 0, self.w, self.h))) for _ in range(2)):
+        if fm and all(self._outside(self._see(fm)) for _ in range(2)):
             # The route home starts by walking into the field's corner, so it only works from inside the field.
             # Off it (a speed burst carried you out as the bag filled: owner's idea for the 24 misses, 2026-12-11)
             # it ends somewhere else at the hive: reset instead (a reset converts too).
@@ -2194,6 +2280,18 @@ class Game:
         self.ctl.log(f"Walk home: {'found the hive' if self.at_home else 'hive NOT found'} in {time.time() - t0:.0f}s; "
                      f"speed {v0:.1f} at the start ({buffs}), {self.speed():.1f} at the end, {self.hops} glide hops", "info")
         return self.at_home
+
+    def save_miss(self, what):
+        """A walk that didn't get there: the screen right now, in settings/captures/<date>/missed (local), so the cause
+        can be seen afterwards (owner, 2026-12-24: "failed bad, check what just happened", and there was no picture)."""
+        try:
+            from PIL import Image
+            d = Path(__file__).resolve().parent.parent / "settings" / "captures" / time.strftime("%Y-%m-%d") / "missed"
+            d.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(self.shot(0, 0, self.w, self.h).astype("uint8")).save(
+                d / f"{time.strftime('%H%M%S')}_{re.sub(r'[^A-Za-z0-9]+', '_', what)}.jpg", quality=88)
+        except Exception as e:
+            self.ctl.log(f"No picture of the miss: {e}", "info")
 
     def _start_capture(self):
         """Vision > "Capture training frames": while gathering, save a frame every "Capture every" seconds into
@@ -2409,8 +2507,8 @@ class Game:
         capturing = self._start_capture()
         seen, looking = [0.0], threading.Event()
         fm = self.field_model() if top_down else None
-        self._field = self._edges = self._leg_keys = None
-        edge_stop = bool(fm and anchored)
+        self._field = self._leg_keys = None
+        self._rooms = {} if fm and anchored else None  # (None: no edge stops in this gather)
         if chase or fm or bchase:
             # Looks WHILE you walk: for tokens (so the pattern only stops when there is one to chase; looking
             # between legs made it stall at every turn, owner 2026-12-10) and with the field model, so the off-field
@@ -2425,13 +2523,14 @@ class Game:
                         time.sleep(0.05)
                         continue
                     try:
-                        img = self.shot(0, 0, self.w, self.h)
+                        t, at = time.time(), self._where(PIC_DELAY)
+                        img = self.shot(0, 0, self.w, self.h) if det or bdet else None  # (these need the full picture)
                         if fm:
-                            t, lab = time.time(), fm(img)
+                            lab = self._see(fm) if img is None else fm(img)
                             if looking.is_set():  # (a look still going when the gather ended left its picture behind)
                                 self._field = (t, lab)
-                                if edge_stop:  # as far ahead as you get before the next picture, and a bit
-                                    self._edges = (t, self._edges_near(lab, 0.8 + self.speed() / 4 * 0.15))
+                                if self._rooms is not None and not getattr(self, "_chasing", False):
+                                    self._see_edges(lab, at)
                         if det and any(n == "Smiley" or n.startswith("Duped") for _, n, _ in det(img, CHASE_CONF)):
                             seen[0] = time.time()
                         if bdet:
@@ -2474,8 +2573,13 @@ class Game:
                         pos = None  # the chaser's field box needs a known start
                     elif not aligned and fm:
                         self.field_align(ALIGN_FRAC)  # after the wall re-align: over to the spot across the field
-                    elif fm and (d := self._edge_below(fm)) is not None and EDGE_ANCHOR[field]["up"] - d > 2.5:
-                        self.walk(EDGE_ANCHOR[field]["up"] - d, [OPPOSITE[EDGE_ANCHOR[field]["edge"]]])  # drifted down
+                    elif fm and (d := self.room(EDGE_ANCHOR[field]["edge"], 25)) is not None:
+                        # up or down every loop too, from where this loop saw the bottom edge (14 of a night's 43 ways
+                        # out were over the bottom, 2026-12-24)
+                        up, edge = EDGE_ANCHOR[field]["up"] - d, EDGE_ANCHOR[field]["edge"]
+                        if abs(up) > 1.5:
+                            self.walk(min(5, abs(up)), [OPPOSITE[edge] if up > 0 else edge])
+                            self.ctl.log(f"Field re-align: {abs(up):.1f} tiles {'up' if up > 0 else 'down'}", "info")
                 loops += 1
                 strayed = False
                 if self.clock() - t0 >= max_min * 60:
@@ -2499,11 +2603,19 @@ class Game:
                             self.ctl.sleep(min(1.0, left))
                             left -= 1.0
                             self.bag_sample()
+                    keys = op[2]
                     while op[0] == "walk":
-                        self._leg_keys = op[2]
-                        done.append(("walk", self.walk(left, op[2], interruptible=True) or 0, op[2]))
+                        out = self._at_edge(keys)
+                        if out:  # only the key that leads out is let go: a diagonal leg carries on along the edge
+                            left *= (len(set(keys) - out) / len(keys)) ** 0.5
+                            keys = [k for k in keys if k not in out]
+                            self.ctl.sleep(0.02)
+                            if left < 0.3:
+                                break
+                        self._leg_keys = keys
+                        done.append(("walk", self.walk(left, keys, interruptible=True) or 0, keys))
                         self._leg_keys = None
-                        left = 0 if self._at_edge(op[2]) else left - done[-1][1]
+                        left -= done[-1][1]
                         if self._bag_full:
                             break
                         if fm and anchored and self.off_field():
@@ -2522,21 +2634,22 @@ class Game:
                             # walked off the field (a diagonal swing past a corner, 2026-12-09): undo that leg and one
                             # tile more, inward. Uses only the field's edge, not the sprinkler (a second Supreme
                             # Saturator in the field looks the same as yours).
-                            back = [{"w": "s", "s": "w", "a": "d", "d": "a"}.get(k, k) for k in op[2]]
+                            back = [{"w": "s", "s": "w", "a": "d", "d": "a"}.get(k, k) for k in keys]
                             self.walk(done[-1][1] + 1, back)
                             self.ctl.log(f"Left the field; walked back in ({'+'.join(back)})", "warn")
                             left = 0  # the leg was walked back: the rest of it is dropped
                             # pos stays where it was before that leg (the leg was walked back): chasing goes on
                         elif pos is not None:
-                            n = len([k for k in op[2] if k in DIRS]) ** -0.5 if op[2] else 0
-                            pos[0] += sum(DIRS[k][0] for k in op[2] if k in DIRS) * done[-1][1] * n
-                            pos[1] += sum(DIRS[k][1] for k in op[2] if k in DIRS) * done[-1][1] * n
+                            n = len([k for k in keys if k in DIRS]) ** -0.5 if keys else 0
+                            pos[0] += sum(DIRS[k][0] for k in keys if k in DIRS) * done[-1][1] * n
+                            pos[1] += sum(DIRS[k][1] for k in keys if k in DIRS) * done[-1][1] * n
                         if chase and pos is not None and time.time() - seen[0] < 0.4 and time.time() > quiet:
                             self._chasing = True
                             try:
                                 chased += self.chase_duped(pos[0], pos[1], box)
                             finally:
                                 self._chasing, seen[0] = False, 0.0
+                                self._rooms = {} if self._rooms is not None else None  # its steps aren't counted
                             if not self.chase_found:  # only ones it won't chase (off the field, too far): don't
                                 quiet = time.time() + 2  # stop for them again at every leg
                             if self._bag_full:
@@ -2593,7 +2706,7 @@ class Game:
             if qev:  # first: a stop ends this block at its first sleep, and the watch then ran on into later gathers
                 qev.set()
             self._bag_watch = None  # stop sampling: walks outside gathering never stop for the bag
-            self._leg_stop = self._edges = None
+            self._leg_stop = self._rooms = None
             looking.clear()
             self._field = None  # no model looks after gathering: off_field() goes back to the colour check
             looking.clear()

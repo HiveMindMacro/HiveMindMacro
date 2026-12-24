@@ -7,7 +7,10 @@ The link code (made on the main, pasted on the alt) holds the channel and a secr
 secret count, and all they can say is "I'm in this field, with this sprinkler spot": every value is checked against
 what this Hive Mind knows itself (read()), so nobody in the channel can make it do anything else.
 
-This file only talks to Discord. What the main does with it: app.Macro.help_trip."""
+The other way round (owner, 2026-12-24): with "Follow the main" on, the alt goes where the main gathers while its field
+is boosted, and in a Robo Bear Challenge to the field the main needs next. The main then plays its own macro.
+
+This file only talks to Discord. What they do with it: app.Macro.help_trip."""
 import base64
 import hashlib
 import hmac
@@ -27,6 +30,8 @@ POLL = 3         # seconds between looks at the channel
 BEAT = 30        # the message is edited at least this often, so the other one knows it's still there
 STALE = 120      # nothing new for this long: the other one is gone
 AWAY = 600       # the alt hasn't been on a field trip for this long (Robo Bear, a long bug run): the main does its own thing
+BOOST_MAX = 960  # a field boost lasts 15 minutes: an end further away than this isn't one
+SHOWER_NEWS = 150  # a meteor shower this old isn't worth setting off for (it lasts 180 s)
 HOLD_MAX = 600   # longest wait for the other one's server restart
 ROLES = {"Main": "Alt", "Alt": "Main"}
 MARK = re.compile(r"HM1\.([\w-]+)\.([\w-]+)")
@@ -83,9 +88,17 @@ def read(secret, text):
                 "phase": str(s.get("phase"))[:10], "field": s.get("field") if s.get("field") in TO_FIELD else None,
                 "slot": clean_slot(s.get("slot")), "user": re.sub(r"\W", "", str(s.get("user") or ""))[:20],
                 "server": str(s.get("server") or "")[:16], "hold": bool(s.get("hold")),
-                "how": "Stand still" if s.get("how") == "Stand still" else "Gather"}
+                "how": "Stand still" if s.get("how") == "Stand still" else "Gather",
+                # (since 1.0.20; an older one doesn't send these)
+                "follow": s.get("follow") is True, "robo": s.get("robo") is True,
+                "boost": _when(s.get("boost")), "meteor": _when(s.get("meteor"))}
     except (ValueError, TypeError, KeyError, AttributeError):
         return None
+
+
+def _when(v):
+    """A clock time from the other one (Unix seconds), 0 when it isn't one."""
+    return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1e11 else 0
 
 
 def clean_slot(slot):
@@ -134,6 +147,8 @@ class Link:
         self.trip_at = 0.0                         # when the alt was last on its way to a field or in one
         self.error = ""
         self.mine = {"phase": "home", "field": None, "slot": {}}
+        self.robo = False                          # in a Robo Bear Challenge
+        self.meteor = 0                            # when our last meteor shower began (Unix seconds)
         self._holds = 0
         self._blind = False                        # messages come without their text: the bot's intent is off
         self._wake = threading.Event()
@@ -155,12 +170,14 @@ class Link:
         return r if r in ROLES and read_code(self.cfg("code", "")) else None
 
     # ---- what the macro says and asks (any thread)
-    def say(self, phase, field=None, slot=None):
-        """What we're doing: going (to a field), gather (in it) or home. The field stays known while at home."""
+    def say(self, phase, field=None, slot=None, boost=None):
+        """What we're doing: going (to a field), gather (in it) or home. The field stays known while at home.
+        boost: seconds its field boost still lasts, said when leaving for it."""
         if phase == "going":
             self._helped, self._t, self._gap = {}, None, False
         self.mine = {"phase": phase, "field": field or self.mine["field"],
-                     "slot": clean_slot(slot) if slot is not None else self.mine["slot"]}
+                     "slot": clean_slot(slot) if slot is not None else self.mine["slot"],
+                     "boost": int(time.time() + (boost or 0)) if phase == "going" else self.mine.get("boost", 0)}
         self._wake.set()
 
     def alive(self):
@@ -168,12 +185,35 @@ class Link:
         p = self.partner
         return bool(self.role and p and p["on"] and time.time() - self.seen_at < STALE)
 
+    def follows(self):
+        """This is an alt that follows the main (for its boosts, its Robo Bear Challenges, or both)."""
+        return self.role == "Alt" and bool(self.cfg("followBoost", False) or self.cfg("followRobo", False))
+
     def wanted(self):
-        """For the main: the alt's state when it should be helped, else None (then the main does its own macro).
-        Its field is None when the alt has only just started: it'll say so soon."""
-        if self.role != "Main" or not self.alive() or time.time() - self.trip_at > AWAY:
+        """The other one's state when it should be helped, else None (then this one does its own macro). For the main:
+        the alt, unless that follows the main itself. Its field is None when the alt has only just started: it'll say
+        so soon. For an alt that follows: the main, while its field is boosted or it's in a Robo Bear Challenge."""
+        if not self.alive():
             return None
-        return self.partner
+        p = self.partner
+        if self.role == "Main":
+            return None if p["follow"] or time.time() - self.trip_at > AWAY else p
+        if not self.follows() or not p["field"]:
+            return None
+        from .optimize import zone_bees
+        if zone_bees(p["field"]) > int(self.app.macro.cfg("settings.beeCount", 50) or 0):
+            return None  # the alt can't get in there
+        if p["robo"]:
+            return p if self.cfg("followRobo", False) else None
+        left = p["boost"] - time.time()
+        return p if self.cfg("followBoost", False) and 30 < left < BOOST_MAX else None
+
+    def shower(self):
+        """When the main's meteor shower began, for an alt that joins in (link.meteors); 0 when there's none on."""
+        if self.role != "Alt" or not self.cfg("meteors", False) or not self.alive():
+            return 0
+        began = self.partner["meteor"]
+        return began if -30 < time.time() - began < SHOWER_NEWS else 0
 
     @contextmanager
     def holding(self):
@@ -241,6 +281,10 @@ class Link:
             return {"state": "ok", "text": f"Connected to the {who}. Its macro is stopped."}
         where = {"going": "on its way to", "gather": "in"}.get(p["phase"])
         doing = f"It's {where} {p['field']}." if where and p["field"] else "It's at the hive or busy."
+        if p["robo"]:
+            doing = "It's playing the Robo Bear Challenge" + (f"; next field: {p['field']}." if p["field"] else ".")
+        elif p["follow"]:
+            doing += " It follows this one."
         return {"state": "ok", "text": f"Connected to the {who}. {doing}"}
 
     # ---- Discord
@@ -264,12 +308,15 @@ class Link:
 
     def _state(self):
         mac = self.app.macro
-        on = bool(mac.thread and mac.thread.is_alive()) or getattr(mac, "_unfinished", False)  # (?players: a short stop)
+        on = bool(mac.thread and mac.thread.is_alive()) or getattr(mac, "_unfinished", False) or self.robo  # (?players: a short stop; Robo Bear: its Play button)
         mine = dict(self.mine, phase="home") if mac.state == "paused" else self.mine  # not in a field all night long
         return {"role": self.role, "id": self._id(), "on": on, "user": mac.cfg("settings.robloxUsername", ""),
-                "server": self._server(), "hold": self._holds > 0, "how": self.cfg("mainDoes", "Gather"), **mine}
+                "server": self._server(), "hold": self._holds > 0, "how": self.cfg("mainDoes", "Gather"),
+                "follow": self.follows(), "robo": self.robo, "meteor": self.meteor, **mine}
 
     def _say_text(self, s):
+        if s["robo"] and s["on"] and s["field"]:
+            return f"**{s['role']}** {s['user']}: in the Robo Bear Challenge, next field {s['field']}"
         what = {"going": f"going to {s['field']}", "gather": f"in {s['field']}"}.get(s["phase"], "at the hive or busy")
         return f"**{s['role']}** {s['user']}: " + ("restarting the server" if s["hold"] else what if s["on"] else "macro stopped")
 

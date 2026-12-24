@@ -264,6 +264,9 @@ BOOST_FIELDS = {"blueboost": ("Pine Tree", "Bamboo", "Blue Flower", "Stump"),
                 "mountainboost": ("Cactus", "Pumpkin", "Pineapple", "Spider", "Clover", "Dandelion", "Sunflower")}
 
 
+# Collected by itself, not on its own cooldown with the others: the main's meteor shower (app.summon_shower)
+from . import meteor
+EXTRA = {"meteor": ("Mythic Meteor Shower", meteor.COOLDOWN, ("meteor",), meteor.SUMMON)}
 MATCH_COLS = {"normalmm": 4, "megamm": 4, "extrememm": 5, "wintermm": 5}  # Memory Match boards
 ONLY_IF_CHOSEN = {*BOOST_FIELDS, *MATCH_COLS}  # off for anyone without the setting
 
@@ -366,7 +369,7 @@ def _search(g, ctl, words):
 def collect(g, ctl, name):
     """Reset, walk Natro's path, press E if the prompt is the right free machine. Two tries, as Natro."""
     from .game import NoRoblox, Stop
-    label, cooldown, words, path = COLLECT[name]
+    label, cooldown, words, path = COLLECT.get(name) or EXTRA[name]
     if (name in COLLECT_CANNON and ctl.cfg("settings.moveMethod", "Cannon") == "Cannon"
             and ctl.cfg("settings.glider", "Glider") != "None"):
         path = COLLECT_CANNON[name]
@@ -388,17 +391,28 @@ def collect(g, ctl, name):
                 break
             if used is None:
                 continue  # walk there again
-        text = _look(g, ctl, words) or _search(g, ctl, words)
+        text = _look(g, ctl, words)
+        if not text:
+            g.save_miss(label)  # where the walk ended, before the search steps around
+            text = _search(g, ctl, words)
         left = time_left(text)
+        if text and left is None and not g.e_key():  # Windows leaves out "(21:29:45)" on a second line (2026-12-24)
+            left = time_left(g.banner_text(second=True))
         if left is not None and any(w in text.lower() for w in words):
             mark(name, time.time() - cooldown + left + 5)
             ctl.log(f"{label} is on cooldown for {int(left // 60)}m {int(left % 60)}s", "info")
             return False
+        if text and left is None and not g.e_key():
+            # The search hops, so it can see the prompt mid-hop and land just out of its reach: that counted as "on
+            # cooldown" and skipped a ready booster for an hour (2026-12-24). Really on cooldown = the banner stays up.
+            ctl.sleep(0.6)
+            text = _look(g, ctl, words, tries=2) or _search(g, ctl, words)
         if text and (not g.e_key() or g.prompt() == "red"):
             # No E key / red banner = on cooldown, even when the time wasn't read (Glue and Royal Jelly
             # 2026-12-07: the time was missed, E was pressed and logged as collected). Look again in an hour.
             mark(name, time.time() - cooldown + 3600)
-            ctl.log(f"{label} is on cooldown (time not read); checking again in an hour", "info")
+            g.save_miss(label + " cooldown")
+            ctl.log(f"{label} is on cooldown (time not read: {text!r}); checking again in an hour", "info")
             return False
         if prompt_ok(text, words):
             before = boosted_now(g) if name in BOOST_FIELDS else []

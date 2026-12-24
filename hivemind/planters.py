@@ -722,6 +722,7 @@ def harvest(g, ctl, entry, travel=True, on_harvested=None):
             if on_harvested:
                 on_harvested()
             return True
+        g.save_miss(f"harvest {entry['field']}")
         ctl.log(f"No planter prompt in {entry['field']}", "warn")
         return False
     for _ in range(4):
@@ -830,7 +831,9 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
         # Each spot gets two drags (Natro drags again until the Yes shows) and ~4 s for the Yes to appear.
         spots = ((g.w // 2, g.h // 2), (g.w // 2, int(g.h * 0.7)), (g.w // 2 - 250, int(g.h * 0.75)),
                  (g.w // 2 + 250, int(g.h * 0.75)))
-        for tx, ty in (p for p in spots for _ in (0, 1)):
+        for n, (tx, ty) in enumerate(p for p in spots for _ in (0, 1)):
+            if n:
+                ctl.log(f"Dragging {name} out didn't take (drag {n}); again", "info")
             scan.drag_item(g, ctl, y, tx, ty)
             t_yes = time.time()
             for _ in range(20):

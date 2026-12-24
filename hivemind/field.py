@@ -9,9 +9,8 @@ models/field_hivemind.onnx, run with onnxruntime + DirectML.
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
 
-from . import tokens
+from . import tokens, vision
 
 MODEL = Path(__file__).resolve().parent.parent / "models" / "field_hivemind.onnx"
 
@@ -21,18 +20,19 @@ class FieldModel:
         self.s = session
         self.inp = session.get_inputs()[0]
         self.ih, self.iw = self.inp.shape[2:]
+        self.size = (self.iw, self.ih)  # a picture already this size goes in as it is
 
     def __call__(self, img, conf=0.3):
-        x = Image.fromarray(np.ascontiguousarray(img[..., :3]).astype("uint8")).resize((self.iw, self.ih),
-                                                                                       Image.BILINEAR)
+        # nearest pixels, not blended: 1.6 ms instead of 17, and the edges came out the same (110 frames, 2026-12-24)
+        x = img[..., :3] if img.shape[:2] == (self.ih, self.iw) else vision.pick(img, self.iw, self.ih)[..., :3]
+        x = np.ascontiguousarray(x.transpose(2, 0, 1), np.float32)[None] / 255
         with tokens.GPU:
-            out, protos = self.s.run(None, {self.inp.name: (np.asarray(x, np.float32) / 255).transpose(2, 0, 1)[None]})
+            out, protos = self.s.run(None, {self.inp.name: x})
         out, protos = out[0], protos[0]  # [4 + kinds + 32, N], [32, h/4, w/4]
         nk = out.shape[0] - 4 - len(protos)
         ph, pw = protos.shape[1:]
         lab = np.zeros((ph, pw), np.uint8)
         sc, ci = out[4:4 + nk].max(0), out[4:4 + nk].argmax(0)
-        yy, xx = np.mgrid[:ph, :pw]
         for kind in range(nk):  # field first, then trees painted over it (a tree in front hides the field)
             m = (sc > conf) & (ci == kind)
             if not m.any():
@@ -40,11 +40,11 @@ class FieldModel:
             cx, cy, bw, bh = out[:4, m]
             boxes = np.stack([cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2], 1) * (pw / self.iw)
             keep = tokens.nms(boxes, sc[m])
-            coef = out[4 + nk:, m][:, keep].T
-            masks = (coef @ protos.reshape(len(protos), -1)).reshape(-1, ph, pw) > 0  # sigmoid > 0.5
-            for k, b in zip(range(len(keep)), boxes[keep]):
-                inside = (xx >= b[0]) & (xx <= b[2]) & (yy >= b[1]) & (yy <= b[3])
-                lab[masks[k] & inside] = kind + 1
+            for coef, b in zip(out[4 + nk:, m][:, keep].T, boxes[keep]):
+                x1, y1 = (max(0, int(np.ceil(v))) for v in b[:2])
+                x2, y2 = (max(0, int(v) + 1) for v in b[2:])
+                mask = np.tensordot(coef, protos[:, y1:y2, x1:x2], 1) > 0  # sigmoid > 0.5
+                lab[y1:y2, x1:x2][mask] = kind + 1
         return lab
 
 

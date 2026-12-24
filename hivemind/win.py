@@ -336,6 +336,26 @@ def place_window(hwnd, w, h, on_top=None, anchor=None):
     user32.SetWindowPos(hwnd, after, x, y, pw, ph, flags)
 
 
+def set_on_top(hwnd, on, under=None):
+    """Keep a window above the others, or not, where it is (safe from any thread, see place_window).
+    under: when letting go, slide it behind this window; otherwise it stays in front of it until that one is clicked."""
+    # "Not on top" first: Windows says yes to a fresh window's first "on top" but does nothing (2026-12-24)
+    for after in (-2, -1) if on else (under or -2,):
+        user32.SetWindowPos(hwnd, W.HWND(after), 0, 0, 0, 0, 0x0013)  # NOSIZE | NOMOVE | NOACTIVATE
+
+
+def is_on_top(hwnd):
+    return bool(user32.GetWindowLongW(W.HWND(hwnd), -20) & 8)  # GWL_EXSTYLE, WS_EX_TOPMOST
+
+
+def covers(hwnd, other):
+    """True if the window lies over part of the other window's inside (not when minimized)."""
+    r = W.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(r))
+    x, y, w, h = client_rect(other)
+    return min(r.right, x + w) - max(r.left, x) > 20 and min(r.bottom, y + h) - max(r.top, y) > 20
+
+
 def window_size(hwnd):
     """(width, height) in logical px (DPI-scaled back), so place_window can put it back the same."""
     r = W.RECT()

@@ -576,6 +576,33 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
 .wnlist li:first-child{border-top:0}
 .invbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .invbar .txt{flex:1;min-width:180px;height:32px;font-size:13px}
+/* Beequips tab */
+.bqtop{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:16px;align-items:start}
+.bqtop .hpick{max-height:none;overflow:visible;padding:4px 0 6px}
+.bqtop .hcell{width:58px;height:54px}.bqtop .hcell.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 40%,transparent);z-index:1}
+.bqtop .hcell .bq{position:absolute;right:-5px;bottom:-5px;width:30px;height:30px;padding:2px;border-radius:8px;background:var(--elev);border:1.5px solid var(--line2)}
+.bqtop .hcell .bq.ok{border-color:var(--good)}.bqtop .hcell .bq.need{opacity:.55;border-style:dashed}
+.bqtop .hcell.plain>img:first-child{opacity:.45}
+.bqleg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:11px;color:var(--dim)}
+.bqhead{display:flex;gap:12px;align-items:center}.bqhead>img{width:58px;height:58px;object-fit:contain;border-radius:12px;background:var(--input);padding:5px}
+.bqhead h2{font-size:17px;margin:0}.bqhead .tag{margin-left:6px;vertical-align:2px}
+.bqsub{color:var(--dim);font-size:12px}
+.bqsec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.bqsec h3{font-size:12px;margin:0 0 6px;color:var(--dim);font-weight:650}
+.bqtab{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.bqtab th{text-align:left;color:var(--faint);font-weight:600;font-size:11px;padding:3px 8px 5px 0}.bqtab td{padding:7px 8px 7px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);vertical-align:top}
+.bqtab td:first-child{font-weight:600}.bqtab small{display:block;color:var(--faint);font-weight:400;font-size:11px}
+.bqtab .w{white-space:nowrap}.bqtab .w img{width:18px;height:18px;vertical-align:-4px;margin-right:4px}
+.bqstars{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);margin-bottom:4px;flex-wrap:wrap}
+.bqstars button{width:28px;height:26px;border-radius:7px;border:1px solid var(--line2);background:var(--input);color:var(--text);cursor:pointer}.bqstars button[aria-pressed=true]{background:var(--acc);color:var(--ink);border-color:var(--acc);font-weight:700}
+.bqpick{display:flex;flex-wrap:wrap;gap:6px}
+.bqpick button{display:flex;align-items:center;gap:6px;padding:4px 9px 4px 5px;border-radius:9px;border:1px solid var(--line2);background:var(--input);color:var(--text);font-size:12px;cursor:pointer}
+.bqpick button:hover,.bqpick button[aria-pressed=true]{border-color:var(--acc)}.bqpick img{width:24px;height:24px;object-fit:contain}.bqpick small{color:var(--good)}
+.bqlist{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.bqlist button{display:grid;grid-template-columns:34px 1fr auto;gap:9px;align-items:center;width:100%;text-align:left;padding:6px 10px 6px 6px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--text);cursor:pointer}
+.bqlist button:hover{border-color:var(--acc)}.bqlist img{width:32px;height:32px;object-fit:contain}.bqlist b{display:block;font-size:12.5px}.bqlist small{color:var(--dim);font-size:11px}
+.bqlist .st{font-size:11px;font-weight:650;color:var(--dim)}.bqlist .st.ok{color:var(--good)}.bqlist .st.have{color:var(--warn)}
+#bqMain details summary{cursor:pointer;font-size:12px;color:var(--dim)}
+@media (max-width:1000px){.bqtop{grid-template-columns:minmax(0,1fr)}}
 .invlist{list-style:none;margin-top:6px}
 .invlist li{display:grid;grid-template-columns:30px minmax(0,1fr) 80px 110px;gap:10px;align-items:center;padding:6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .invlist li:first-child{border-top:0}
@@ -1264,6 +1291,23 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
           <div class="wnhelp">Drag to move · wheel to zoom · click a bubble for details · ⤢ fits it again</div></div></div>
     </section>
 
+    <!-- BEEQUIPS -->
+    <section class="panel" id="p-beequips" role="tabpanel" aria-labelledby="t-beequips">
+      <div class="th"><div><h1>Beequips</h1><p id="bqSub">The best beequip for every bee in your hive</p></div>
+        <div class="acts"><button class="btn sm" id="bqRead" data-i="refresh">Read my hive</button></div></div>
+      <div class="card" id="bqSet"></div>
+      <div class="card mt" id="bqEmpty" hidden><p class="hint" id="bqMsg"></p></div>
+      <div id="bqMain" hidden>
+        <div class="bqtop mt">
+          <div class="card"><div class="row"><span class="lbl">Show</span><span class="seg" role="radiogroup" aria-label="Show on the hive"><input type="radio" name="bqView" id="bqNow" value="now"><label for="bqNow">On now</label><input type="radio" name="bqView" id="bqBest" value="best" checked><label for="bqBest">Best setup</label></span></div>
+            <div class="hpick" id="bqGrid"></div><div class="bqleg" id="bqLeg"></div></div>
+          <div class="card" id="bqInfo" aria-live="polite"></div>
+        </div>
+        <div class="card mt"><div class="ch"><h2>Your best setup</h2></div><ul class="bqlist mt" id="bqList"></ul></div>
+        <p class="hint mt" id="bqSrc"></p>
+      </div>
+    </section>
+
     <!-- INVENTORY -->
     <section class="panel" id="p-inv" role="tabpanel" aria-labelledby="t-inv">
       <div class="th"><div><h1>Inventory</h1><p>Everything your last Player Snapshot saw, plus pickups since</p></div>
@@ -1409,7 +1453,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
         </div>
         <div class="card"><div class="ch" data-i="bell"><h3>Notify me about</h3></div><div id="dNotify"></div></div>
       </div>
-      <div class="card mt" id="linkCard"><div class="ch" data-i="user"><h3>Main &amp; alt link</h3><div class="r">Your main goes wherever your alt gathers and helps it there</div></div>
+      <div class="card mt" id="linkCard"><div class="ch" data-i="user"><h3>Main &amp; alt link</h3><div class="r">Your two accounts help each other gather</div></div>
         <div id="lkRole"></div>
         <div data-show="link.role=Main|Alt">
           <div class="lkst" id="lkStatus" role="status" data-s="off"><i></i><span>Not connected yet.</span></div>
@@ -1421,7 +1465,9 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
               <div class="prow" data-show="link.role=Main"><button type="button" class="btn sm" id="lkMake" data-i="key">Make a code</button><button type="button" class="btn sm ghost" id="lkCopy" data-i="copy">Copy</button></div></div>
           </div>
           <div id="lkMain" data-show="link.role=Main"></div>
-          <details class="help"><summary>How it works</summary><span class="hint">Both accounts play in the same private server, each with its own Hive Mind and a bot token (Connection, above). The alt says which field it's going to before it leaves the hive. The main goes there too, puts its sprinkler on the same spot and gathers, so the flowers grow back faster and get pollinated. It walks home to convert, because a reset takes your sprinkler away. Fields without a cannon route still need a reset, so there it places the sprinkler again each trip. When the alt's macro is stopped, or it's busy with something long, the main plays its own macro. Field boosts look personal, so the main leaves the boosters alone and follows your alt to its own boosted field ("Gather in boosted field" on the alt).</span></details>
+          <div id="lkAlt" data-show="link.role=Alt"></div>
+          <div id="lkBoth"></div>
+          <details class="help"><summary>How it works</summary><span class="hint">Both accounts play in the same private server, each with its own Hive Mind and a bot token (Connection, above). The alt says which field it's going to before it leaves the hive. The main goes there too, puts its sprinkler on the same spot and gathers, so the flowers grow back faster and get pollinated. It walks home to convert, because a reset takes your sprinkler away. Fields without a cannon route still need a reset, so there it places the sprinkler again each trip. When the alt's macro is stopped, or it's busy with something long, the main plays its own macro. Field boosts look personal, so the main leaves the boosters alone and follows your alt to its own boosted field ("Gather in boosted field" on the alt). With "Follow the main" on, it's the other way round: the alt goes to the main's boosted field, or ahead of it in Robo Bear, and the main plays its own macro.</span></details>
         </div></div>
       <div class="card mt"><div class="ch" data-i="term"><h3>Bot commands</h3><div class="r">Send these in the command channel</div></div><div class="cmds" id="cmds"></div></div>
     </section>
@@ -1471,6 +1517,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
         <div class="card"><div class="ch" data-i="palette"><h3>Theme</h3></div>
           <div class="themes" role="radiogroup" aria-label="Theme"><input type="radio" name="theme" id="th-honey" value="honey" data-key="settings.theme" checked><label for="th-honey"><span class="tpv" data-theme="honey" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="honey">Honey</span></label><input type="radio" name="theme" id="th-paper" value="paper" data-key="settings.theme"><label for="th-paper"><span class="tpv" data-theme="paper" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="paper">Paper Hive</span></label><input type="radio" name="theme" id="th-beeswax" value="beeswax" data-key="settings.theme"><label for="th-beeswax"><span class="tpv" data-theme="beeswax" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="beeswax">Beeswax</span></label><input type="radio" name="theme" id="th-bluehive" value="bluehive" data-key="settings.theme"><label for="th-bluehive"><span class="tpv" data-theme="bluehive" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="bluehive">Blue Hive</span></label><input type="radio" name="theme" id="th-crimson" value="crimson" data-key="settings.theme"><label for="th-crimson"><span class="tpv" data-theme="crimson" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="crimson">Crimson Hive</span></label><input type="radio" name="theme" id="th-bubble" value="bubble" data-key="settings.theme"><label for="th-bubble"><span class="tpv" data-theme="bubble" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="bubble">Bubble</span></label><input type="radio" name="theme" id="th-moonlight" value="moonlight" data-key="settings.theme"><label for="th-moonlight"><span class="tpv" data-theme="moonlight" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="moonlight">Moonlight</span></label><input type="radio" name="theme" id="th-pine" value="pine" data-key="settings.theme"><label for="th-pine"><span class="tpv" data-theme="pine" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="pine">Pine Forest</span></label><input type="radio" name="theme" id="th-contrast" value="contrast" data-key="settings.theme"><label for="th-contrast"><span class="tpv" data-theme="contrast" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="contrast">High Contrast</span></label><input type="radio" name="theme" id="th-midnight" value="midnight" data-key="settings.theme"><label for="th-midnight"><span class="tpv" data-theme="midnight" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="midnight">Midnight</span></label><input type="radio" name="theme" id="th-frost" value="frost" data-key="settings.theme"><label for="th-frost"><span class="tpv" data-theme="frost" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="frost">Frost</span></label></div><div class="row" style="margin-top:10px"><label for="k-settings-reduceMotion">Reduce animations<span class="tip" tabindex="0" role="note" aria-label="Turns off movement: page fades, hover lifts, number count-ups. Status colours stay." data-tip="Turns off movement: page fades, hover lifts, number count-ups. Status colours stay.">?</span></label><input type="checkbox" class="tg" role="switch" id="k-settings-reduceMotion" data-key="settings.reduceMotion"></div></div>
         <div class="card"><div class="ch" data-i="refresh"><h3>Windows</h3></div><div id="sWin"></div></div>
+        <div class="card"><div class="ch" data-i="pin"><h3>Main window</h3></div><div id="sWindow"></div></div>
         <div class="card"><div class="ch" data-i="mini"><h3>Mini mode</h3></div><div id="sMini"></div>
           <div class="prow"><button class="btn sm" id="miniGo" data-i="mini">Enter mini mode</button></div></div>
       </div>
@@ -1574,6 +1621,7 @@ const I = {
   menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
   honey:'<path d="M12 3.5s6.2 6.6 6.2 10.8a6.2 6.2 0 0 1-12.4 0C5.8 10.1 12 3.5 12 3.5z"/><path d="M9.2 14.5a2.9 2.9 0 0 0 2.4 2.8"/>',
   hive:'<path d="M12 3l3.9 2.25v4.5L12 12l-3.9-2.25v-4.5zM7.9 10l3.9 2.25v4.5L7.9 19 4 16.75v-4.5zM16.1 10l3.9 2.25v4.5L16.1 19l-3.9-2.25v-4.5z"/>',
+  crown:'<path d="M4 8l4 4 4-6 4 6 4-4-1.6 10H5.6zM6 21h12"/>',
   bag:'<path d="M6.2 8.5h11.6l-1 11.2a1 1 0 0 1-1 .8H8.2a1 1 0 0 1-1-.8zM9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   chart:'<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4.5 3 2.5 4.5-6"/>',
@@ -1646,7 +1694,7 @@ let patNames = Object.keys(PATTERNS);
 const SIZES = ['XS','S','M','L','XL'];
 const NAV = ['Operations', ['dash','Overview','dash'],['next','What Next','compass'],['gather','Gather','gather'],['collect','Collect','collect'],['kill','Combat','kill'],
   'Progression', ['boost','Boosts','boost'],['planters','Planters','planters'],['quests','Quests','quest'],['rbc','Robo Bear','ticket'],
-  'Account', ['inv','Inventory','bag'],
+  'Account', ['inv','Inventory','bag'],['beequips','Beequips','crown'],
   'Systems', ['discord','Discord','discord'],['vision','Vision Lab','vision'],['settings','Preferences','settings']];
 
 /* ---------- control builders (trusted constants only) ---------- */
@@ -1801,10 +1849,13 @@ fill('rbItems', R('Use items', TG('rbc.items.enabled', false), 'The main switch.
 fill('mHatch', R('Max eggs', NUM('misc.hatcher.maxEggs', 50, 1, 1000)) + R('Stop on gifted', TG('misc.hatcher.stopGifted', true)));
 
 /* ---------- build: discord ---------- */
-fill('lkRole', R('This account is', SEG('link.role', ['Off', 'Main', 'Alt'], 'Off', 'This account is'), 'Main: the strong account that helps. Alt: the account being helped; it plays its own macro as usual.'));
-fill('lkMain', R('In the alt\'s field', SEG('link.mainDoes', ['Gather', 'Stand still'], 'Gather', 'In the alt\'s field'), 'Gather runs the alt\'s pattern, so your bees pollinate more flowers. Stand still leaves more pollen for the alt. The alt\'s page shows which one fills its bag faster.') +
-  R('Do my planters meanwhile', TG('link.planters', true), 'Your own planters are still harvested and replanted between trips. Quests, bugs and collecting wait until the alt is done.') +
-  R('Use a hotbar slot for the alt', SEL('link.item', ['Off', '2', '3', '4', '5', '6', '7'], 'Off'), 'Presses that hotbar slot while you\'re both in the field, for example gumdrops or a cloud vial. This uses up your items!') +
+fill('lkRole', R('This account is', SEG('link.role', ['Off', 'Main', 'Alt'], 'Off', 'This account is'), 'Main: the strong account. Alt: the other one. Normally the main helps the alt; with a "Follow the main" switch on (on the alt), the alt helps the main instead.'));
+fill('lkMain', R('In the alt\'s field', SEG('link.mainDoes', ['Gather', 'Stand still'], 'Gather', 'In the alt\'s field'), 'Gather runs the alt\'s pattern, so your bees pollinate more flowers. Stand still leaves more pollen for the alt. The alt\'s page shows which one fills its bag faster.'));
+fill('lkAlt', R('Follow the main to its boosted field', TG('link.followBoost', false), 'When the main\'s field is boosted, this account goes there and helps until the boost ends. The rest of the time it plays its own macro.') +
+  R('Follow the main in Robo Bear', TG('link.followRobo', false), 'While the main plays the Robo Bear Challenge, this account goes ahead to the field it needs next, so the flowers are ready when it gets there. With either switch on, the main doesn\'t come to help this account.'));
+fill('lkBoth', R('Meteor showers', TG('link.meteors', false), 'Turn this on for both accounts. When the main\'s field is boosted and the shower is ready (every 22 hours), the main summons it at the Badge Bearer\'s Guild. Both then fly to the fields it hits, stand in the purple circles and collect the tokens. The main needs 3 different Mythic bees and a Parachute or Glider.') +
+  R('Do my planters meanwhile', TG('link.planters', true), 'While helping, your own planters are still harvested and replanted between trips (not in Robo Bear). Quests, bugs and collecting wait.') +
+  R('Use a hotbar slot while helping', SEL('link.item', ['Off', '2', '3', '4', '5', '6', '7'], 'Off'), 'Presses that hotbar slot while you\'re helping in the field, for example gumdrops or a cloud vial. This uses up your items!') +
   R('Every (min)', NUM('link.itemMinutes', 5, 1, 60), 'How often that slot is pressed.').replace('class="row"', 'class="row" data-needs="link.item=2|3|4|5|6|7"'));
 fill('dNotify', [['startStop','Start / stop','button',1],['disconnects','Disconnects','wifi',1],['deaths','Deaths','warn',1],['vicious','Vicious Bee','vicious',1],['planters','Planters','planters',0],['hourly','Hourly report','chart',1],['main','Live feed (#main)','list',1],['pingCritical','Ping on critical events','bell',1],['screenshots','Attach screenshots','vision',1]].map(a => ITEM('discord.notify.' + a[0], a[1], a[2], a[3])).join(''));
 fill('cmds', [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?link','Main & alt link: status, or off / main / alt'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']].map(([c, d]) => `<div class="cmd"><code></code><span></span></div>`).join(''));
@@ -1835,6 +1886,8 @@ fill('sPlayer', R('Harvester', SEL('settings.harvester', HARVESTERS, 'Porcelain 
 fill('sKeys', [['start','Start','F3'],['pause','Pause','F4'],['stop','Stop','F5']].map(([k, n, v]) => `<div class="row"><label for="${kid('hotkeys.' + k)}">${n}</label><button type="button" class="hk" id="${kid('hotkeys.' + k)}" data-key="hotkeys.${k}" value="${v}">${v}</button></div>`).join(''));
 fill('sWin', R('Open when Windows starts', TG('settings.startup.withWindows', false), 'Hive Mind opens when you log in to Windows, so it tracks your pickups (Inventory) even when you play without the macro. Planter timers are kept either way.') +
   R('Start minimized', TG('settings.startup.minimized', false), 'When it opens with Windows, start minimized to the taskbar instead of on screen.'));
+fill('sWindow', R('Always on top', TG('settings.window.onTop', false), 'Keep the Hive Mind window above every other window. If it covers Roblox, it goes behind the game while the macro runs (the macro reads and clicks the screen) and comes back on top when the macro stops.') +
+  R('Opacity', RNG('settings.window.opacity', 100, 40, 100, 5), 'How solid the Hive Mind window is. Lower lets you see what is behind it.'));
 fill('sMini', R('Always on top', TG('settings.mini.onTop', true)) + R('Opacity', RNG('settings.mini.opacity', 95, 50, 100, 5)) + R('Show backpack bar', TG('settings.mini.showBag', true)));
 
 /* ---------- decorate data-i headers ---------- */
@@ -1984,6 +2037,7 @@ function showTab(t, focus) {
   if (t === 'dash') requestAnimationFrame(drawChart);
   if (t === 'next' && window.wnShown) requestAnimationFrame(window.wnShown);
   if (t === 'inv') invLoad();
+  if (t === 'beequips') bqLoad();
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('.nv'); if (b) showTab(b.dataset.t); });
 // Collapse / expand the left menu (remembered between runs)
@@ -2594,7 +2648,7 @@ function syncSlotList() {
   const S = [['game', 'Hive & movement', [C('#sHive'), C('#sMove'), C('#sRec')]],
              ['player', 'Player', [C('#sPlayer'), C('#accSum')]],
              ['controls', 'Controls', [C('#prio'), C('#sKeys'), C('#chk')]],
-             ['appearance', 'Appearance', [C('.themes'), C('#sMini'), C('#sWin')]],
+             ['appearance', 'Appearance', [C('.themes'), C('#sWindow'), C('#sMini'), C('#sWin')]],
              ['profiles', 'Profiles', [C('#profSel')]],
              ['tools', 'Account tools', [C('#mHiveRes'), C('#mAmuRes'), C('#mHatch')]]];
   const nav = mk('div', 'ptabs'), body = mk('div', 'pbody'); nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'Preference sections');
@@ -2971,6 +3025,95 @@ window.wnShow = wnShow;  // also lets the GUI preview be filled with test data
 $('#wnCats').addEventListener('click', e => { const b = e.target.closest('.wnchip'); if (!b) return; WN.cat = b.dataset.c; wnShow(WN.data); });
 $('#wnGo').onclick = wnLoad;
 $('#wnBack').onclick = () => { WN.cat = 'all'; wnShow(WN.data); };
+
+/* ---------- Beequips tab ---------- */
+// Your hive from the hive picture (as in the hatcher's picker): click a bee for its best beequip. Everything comes in one
+// call (app.py beequips), so clicking around is instant.
+fill('bqSet', R('Hive colour', SEG('beequips.hive', ['Auto','Blue','Red','White'], 'Auto', 'Hive colour'), 'Auto uses your hive type. Pick another to see what that hive would wear.')
+  + R('Beequip slots', SEG('beequips.slots', ['13','14','15'], '13', 'Beequip slots'), 'Everyone has 13. The 14th and 15th came from old Beesmas events. Your Beequip Case shows it as Slots Used.'));
+const BQ = { d: null, slot: null, eq: null, stars: 4, view: null };
+const BQT = { 1: ['Must have', 'acc'], 2: ['Good', 'acc'], 3: ['Optional', ''], 4: ['Filler', ''], 9: ['Not in the guides', ''] };
+const bqNum = (b, v) => v === null || v === undefined ? '' : (b.kind === '+' ? Number(v).toLocaleString('en-US') : v + '%');
+const bqSpan = (b, a, z) => a === z ? bqNum(b, a) : b.kind === '+' ? `${bqNum(b, a)}–${bqNum(b, z)}` : `${a}–${z}%`;
+const bqPct = p => p >= .995 ? '99%+' : p >= .1 ? Math.round(p * 100) + '%' : p >= .001 ? +(p * 100).toFixed(1) + '%' : p > 0 ? 'under 0.1%' : '0%';
+const bqImg = n => BQ.d.icons[n] ? `<img src="${BQ.d.icons[n]}" alt="">` : '';
+const bqWorn = s => { const c = BQ.d.cells[s]; return c && c.beequip || ''; };
+const bqHow = s => { const n = BQ.d.best[s]; return !n ? '' : bqWorn(s) === n ? 'ok' : BQ.d.kinds[n].own ? 'have' : 'need'; };
+const bqRank = s => Object.keys(BQ.d.kinds).indexOf(BQ.d.best[s]);  // the guides' order, most important first
+async function bqLoad() {
+  const v = k => { const r = $(`[data-key="beequips.${k}"]:checked`); return r && r.value; };
+  const r = await call('beequips', v('hive') || 'Auto', +(v('slots') || 13));
+  bqShow(r);
+}
+function bqShow(r) {
+  const ok = !!(r && !r.error); BQ.d = ok ? r : null;
+  $('#bqMain').hidden = !ok; $('#bqEmpty').hidden = ok;
+  if (!ok) { $('#bqMsg').textContent = r ? r.error : 'Needs the Hive Mind backend.'; return; }
+  if (!BQ.view) { BQ.view = r.read ? 'now' : 'best'; $(BQ.view === 'now' ? '#bqNow' : '#bqBest').checked = true; }
+  if (!BQ.slot || !(r.cells[BQ.slot] || {}).name) BQ.slot = +Object.keys(r.best).sort((a, b) => bqRank(a) - bqRank(b))[0] || 1;
+  const right = Object.keys(r.best).filter(s => bqHow(s) === 'ok').length;
+  $('#bqSub').textContent = `${r.colour} hive (${r.why}) · ${r.slots} slots` + (r.read ? ` · ${right} of ${Object.keys(r.best).length} already right` : '') + ` · hive read ${r.time}`;
+  const src = [...new Set(Object.values(r.kinds).flatMap(k => k.src))].concat('wax1', 'wax2');
+  $('#bqSrc').textContent = 'From: ' + [...new Set(src)].map(k => r.sources[k][0]).join(', ') + '. Odds are worked out from the game\'s own tables.';
+  bqDraw();
+}
+function bqDraw() { bqGrid(); bqInfo(); bqList(); }
+function bqGrid() {
+  const d = BQ.d, now = BQ.view === 'now', grid = $('#bqGrid'); grid.innerHTML = '';
+  for (let c = 0; c < 5; c++) {
+    const col = el('div', { className: 'col' });
+    for (let r = 0; r < 10; r++) {
+      const s = c * 10 + (10 - r), b = d.cells[s] && d.cells[s].name ? d.cells[s] : null, n = b ? (now ? bqWorn(s) : d.best[s]) : '';
+      const cell = el('button', { type: 'button', className: 'hcell' + (b ? n ? '' : ' plain' : ' empty') + (s === BQ.slot ? ' on' : ''), disabled: !b,
+        ariaLabel: b ? `Slot ${s}: ${b.name}, ${n || 'no beequip'}` : `Slot ${s}: empty`, title: b ? `${b.name}${n ? ' · ' + n : ''}` : '' });
+      if (b) {
+        if (d.faces[b.name]) cell.append(el('img', { src: d.faces[b.name], alt: '' })); else cell.append(el('span', { textContent: b.name.replace(' Bee', ''), style: 'font-size:9px' }));
+        if (n && d.icons[n]) cell.append(el('img', { src: d.icons[n], alt: '', className: 'bq ' + (now ? (d.best[s] === n ? 'ok' : '') : bqHow(s)) }));
+        cell.onclick = () => { BQ.slot = s; BQ.eq = null; bqDraw(); };
+      }
+      col.append(cell);
+    }
+    grid.append(col);
+  }
+  $('#bqLeg').textContent = now ? (d.read ? 'Green edge: already the best one for that bee' : 'Press Read my hive to see what your bees wear now')
+    : 'Green: wearing it · solid: you own it · faded: still to get';
+}
+function bqInfo() {
+  const d = BQ.d, s = BQ.slot, b = d.cells[s] || {}, best = d.best[s], n = BQ.eq || best || (d.fits[s] || [])[0], k = d.kinds[n], worn = bqWorn(s), esc = invEsc;
+  if (!k) { $('#bqInfo').innerHTML = `<p class="hint">Nothing fits ${esc(b.name || 'this bee')}.</p>`; return; }
+  const how = n === worn ? 'Wearing it now' : k.own ? `You own ${k.own}` : d.caseRead || d.read ? "You don't have one" : '';
+  const want = k.buffs.filter(x => x.good), rest = k.buffs.filter(x => !x.good), st = BQ.stars;
+  const wax = x => x.always ? 'None' : x.only === 'caustic' ? bqImg('Caustic Wax') + 'Caustic' : x.odds && x.odds[0].hard !== undefined ? bqImg('Hard Wax') + 'Hard' : 'None';
+  const rows = want.map(x => { const o = x.odds && x.odds[st], good = x.good.length ? bqSpan(x, x.good[0], x.good[1]) : 'Yes';
+    const chance = x.always ? 'Always there' : o.base !== undefined ? bqPct(o.base) + '<small>as you get it</small>'
+      : x.only === 'caustic' ? `${bqPct(o.caustic)}<small>per Swirl, once a Caustic landed</small>` : `${bqPct(o.hard)}<small>with 5 Hard</small>${bqPct(o.caustic)}<small>per Swirl, once a Caustic landed</small>`;
+    return `<tr><td>${esc(x.label)}<small>${x.hive ? 'Hive bonus' : 'This bee only'}</small></td><td>${good}</td><td>${x.max === undefined ? '' : bqNum(x, x.max)}</td><td class="w">${wax(x)}</td><td>${chance}</td></tr>`; }).join('');
+  const caus = want.filter(x => x.only === 'caustic'), one = caus.length ? caus.reduce((a, x) => x.odds[st].caustic > a.odds[st].caustic ? x : a) : null, p = one && one.odds[st].caustic;
+  $('#bqInfo').innerHTML = `<div class="bqhead">${bqImg(n)}<div><h2>${esc(n)}<span class="tag ${BQT[k.tier][1]}">${BQT[k.tier][0]}</span></h2>
+      <div class="bqsub">Slot ${s} · ${b.gifted ? 'Gifted ' : ''}${esc(b.name)}${b.level ? ' Lv ' + b.level : ''}${b.mutation ? ' · ' + esc(b.mutation) : ''}</div>
+      <div class="bqsub">${worn ? 'Wears: ' + esc(worn) : b.beequip === '' ? 'Wears nothing now' : 'Current beequip not read yet'}${how ? ' · ' + how : ''}</div></div></div>
+    ${best ? '' : `<p class="hint mt">Your ${d.slots} slots do more on other bees. This is what would suit it.</p>`}
+    <div class="bqsec"><h3>${n === best ? 'Why this one' : 'What it does'}</h3><p>${esc(k.why)}</p><p class="bqsub">Can wear it: ${esc(k.rules)}${k.limit ? ` · up to ${k.limit} in a hive` : ''}</p></div>
+    ${rows ? `<div class="bqsec"><h3>Buffs you want</h3><div class="bqstars"><span>Stars (potential) on yours</span>${[0,1,2,3,4,5].map(i => `<button type="button" data-st="${i}" aria-pressed="${i === st}">${i}</button>`).join('')}</div>
+      <table class="bqtab"><thead><tr><th>Buff</th><th>Look for</th><th>Max</th><th>Wax</th><th>Chance</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    <div class="bqsec"><h3>How to wax it</h3><p>${esc(k.wax[1])}</p>${one ? `<p class="bqsub">A Caustic Wax only works 1 time in 4, and a fail destroys the beequip: about 4 Caustics and 3 lost beequips for each one that lands. After that each Swirled Wax rolls it again${p > 0 ? `: about ${Math.max(1, Math.round(1 / p)).toLocaleString('en-US')} for ${esc(one.label)}` : ''}.</p>` : ''}</div>
+    ${rest.length ? `<div class="bqsec"><details><summary>Other buffs it can have (${rest.length})</summary><table class="bqtab"><tbody>${rest.map(x => `<tr><td>${esc(x.label)}<small>${x.hive ? 'Hive bonus' : 'This bee only'}</small></td><td>${x.kind === 'ability' ? (x.always ? 'Always' : '') : x.lo === null ? 'From wax' : 'Starts at ' + bqSpan(x, x.lo, x.hi)}</td><td>${x.kind === 'ability' ? '' : 'Max ' + bqNum(x, x.max)}</td><td class="w">${x.only === 'caustic' ? bqImg('Caustic Wax') + 'Caustic only' : ''}</td></tr>`).join('')}</tbody></table></details></div>` : ''}
+    <div class="bqsec"><h3>Also fits this bee</h3><div class="bqpick">${(d.fits[s] || []).filter(x => d.kinds[x].tier < 9 || d.kinds[x].own).map(x => `<button type="button" data-eq="${esc(x)}" aria-pressed="${x === n}">${bqImg(x)}<span>${esc(x)}${d.kinds[x].own ? ' <small>owned</small>' : ''}</span></button>`).join('')}</div></div>`;
+}
+function bqList() {
+  const d = BQ.d, T = { ok: 'Wearing it', have: 'You own it', need: 'To get' };
+  $('#bqList').innerHTML = Object.keys(d.best).sort((a, b) => bqRank(a) - bqRank(b)).map(s => `<li><button type="button" data-s="${s}">${bqImg(d.best[s])}<span><b>${invEsc(d.best[s])}</b><small>${invEsc(d.cells[s].name)} · slot ${s}</small></span><span class="st ${bqHow(s)}">${T[bqHow(s)]}</span></button></li>`).join('');
+}
+window.bqShow = bqShow;  // also lets the GUI preview be filled with test data
+$('#bqInfo').addEventListener('click', e => { const b = e.target.closest('[data-eq],[data-st]'); if (!b) return; if (b.dataset.eq) BQ.eq = b.dataset.eq; else BQ.stars = +b.dataset.st; bqInfo(); });
+$('#bqList').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { BQ.slot = +b.dataset.s; BQ.eq = null; bqDraw(); $('#bqInfo').scrollIntoView({ block: 'nearest' }); } });
+$$('[name=bqView]').forEach(r => r.onchange = () => { BQ.view = r.value; bqGrid(); });
+$$('[data-key^="beequips."]').forEach(r => r.addEventListener('change', bqLoad));
+$('#bqRead').onclick = async () => {
+  const r = call('hive_picture'); if (!r) return toast('Needs the Hive Mind backend.', 'ai');
+  const b = $('#bqRead'); b.disabled = true; const res = await r; b.disabled = false;
+  toast(res && res.msg || 'Failed.', 'info'); BQ.view = null; bqLoad();
+};
 
 /* ---------- Inventory tab ---------- */
 const INV = { data: null, kind: 'All' };
