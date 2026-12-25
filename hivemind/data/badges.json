@@ -1,0 +1,1425 @@
+{
+ "tiers": [
+  "Cadet",
+  "Hotshot",
+  "Ace",
+  "Master",
+  "Grandmaster"
+ ],
+ "no_tier": "Junior",
+ "note": "need = lifetime totals (the menu's count never resets between tiers). A higher tier replaces the lower bonus, it does not add. Playtime need is in seconds; the menu shows days:hours:minutes. menu_order counts from 1. unit = the words after the need in the menu. need_seen = tiers whose need was read off the live menu; the other amounts come from guide sites.",
+ "gates": [
+  {
+   "need": "15 badges of any tier",
+   "what": "Badge Bearer's Guild (sprinklers, Blender)"
+  },
+  {
+   "need": "10 Cadet badges",
+   "what": "Basic Sprinkler"
+  },
+  {
+   "need": "10 Hotshot badges",
+   "what": "Silver Soakers"
+  },
+  {
+   "need": "10 Ace badges",
+   "what": "Golden Gushers"
+  },
+  {
+   "need": "10 Master badges",
+   "what": "Diamond Drenchers"
+  },
+  {
+   "need": "10 Grandmaster badges",
+   "what": "The Supreme Saturator"
+  },
+  {
+   "need": "1 Ace badge",
+   "what": "Ace Shop: Honey Mask, Honeycomb Belt, Cobalt Guard, Crimson Guard"
+  },
+  {
+   "need": "Goo Hotshot",
+   "what": "Gummy Bear's Lair"
+  }
+ ],
+ "gates_note": "Each tier seems to count as its own badge: the quest Breaking Down Badges asks for \"2 Battle Badges\" and there is one Battle line (worked out from that, not seen stated). Sources: hivemind/data/progression.json, bssmeta activities.",
+ "badges": [
+  {
+   "key": "honey",
+   "name": "Honey",
+   "menu_order": 1,
+   "group": "other",
+   "counts": "Honey made (lifetime)",
+   "unit": null,
+   "need": [
+    1000000,
+    10000000,
+    100000000,
+    1000000000,
+    20000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "x1.3 Convert Rate",
+    "x1.6 Convert Rate",
+    "x1.9 Convert Rate",
+    "x2.2 Convert Rate",
+    "x2.5 Convert Rate"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": null
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "quest",
+   "name": "Quest",
+   "menu_order": 2,
+   "group": "quest",
+   "counts": "Quests completed",
+   "unit": "Quests",
+   "need": [
+    10,
+    50,
+    250,
+    1000,
+    5000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Ace",
+    "Grandmaster"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "x1.25 Capacity",
+    "x1.5 Capacity",
+    "x1.75 Capacity",
+    "x2.0 Capacity",
+    "x2.25 Capacity"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "quest"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "battle",
+   "name": "Battle",
+   "menu_order": 3,
+   "group": "mob",
+   "counts": "Battle Points from defeated mobs and bosses",
+   "unit": "Battle Points",
+   "need": [
+    100,
+    1000,
+    10000,
+    50000,
+    500000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Grandmaster"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+10% Critical Power",
+    "+20% Critical Power",
+    "+40% Critical Power",
+    "+70% Critical Power",
+    "+100% Critical Power"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "mob",
+    "what": "any"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)",
+   "points": {
+    "ladybug": 1,
+    "rhino": 1,
+    "cave monster": 1,
+    "mantis": 5,
+    "scorpion": 5,
+    "spider": 10,
+    "werewolf": 25,
+    "king beetle": 150,
+    "tunnel bear": 200,
+    "coconut crab": 400,
+    "stump snail": 500
+   },
+   "points_note": "techwiser.com/bee-swarm-simulator-player-mechanics-guide, same values in a search summary of the wiki's Battle Points page; mobs not listed give 0. bloxodes.com says werewolf 50, older pages say King Beetle 200-250."
+  },
+  {
+   "key": "ability",
+   "name": "Ability",
+   "menu_order": 4,
+   "group": "token",
+   "counts": "Ability tokens collected",
+   "unit": "Ability Tokens",
+   "need": [
+    2500,
+    25000,
+    100000,
+    1000000,
+    5000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Grandmaster"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+25k Capacity",
+    "+50k Capacity",
+    "+100k Capacity",
+    "+150k Capacity",
+    "+250k Capacity"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "token",
+    "what": "Ability Tokens"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "goo",
+   "name": "Goo",
+   "menu_order": 5,
+   "group": "goo",
+   "counts": "Goo collected",
+   "unit": null,
+   "need": [
+    500000,
+    5000000,
+    50000000,
+    500000000,
+    10000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+2% Honey Per Pollen",
+    "+4% Honey Per Pollen",
+    "+6% Honey Per Pollen",
+    "+8% Honey Per Pollen",
+    "+10% Honey Per Pollen"
+   ],
+   "unlocks": [
+    {
+     "tier": "Hotshot",
+     "what": "Gummy Bear's Lair: Glue Dispenser, Gummy Mask, Gummy Boots, Gummyballer, Gummy Bear's quests"
+    },
+    {
+     "tier": "each",
+     "what": "A better Goo badge gives more Glue from the Glue Dispenser"
+    }
+   ],
+   "do": {
+    "type": "goo"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "playtime",
+   "name": "Playtime",
+   "menu_order": 6,
+   "group": "playtime",
+   "counts": "Total time played, in seconds",
+   "unit": "Playtime",
+   "need": [
+    28800,
+    86400,
+    604800,
+    2592000,
+    8640000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Master"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+1% Bee Movespeed",
+    "+2% Bee Movespeed",
+    "+3% Bee Movespeed",
+    "+4% Bee Movespeed",
+    "+5% Bee Movespeed"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "playtime"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "sticker_stack",
+   "name": "Sticker Stack",
+   "menu_order": 7,
+   "group": "other",
+   "counts": "Stickers in the Sticker Stack (each sticker type counts once)",
+   "unit": "Stickers in Stack",
+   "need": [
+    25,
+    50,
+    100,
+    250,
+    500
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Cadet",
+    "Ace"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+5% Pollen from Bee Gathering",
+    "+10% Pollen from Bee Gathering",
+    "+15% Pollen from Bee Gathering",
+    "+20% Pollen from Bee Gathering",
+    "+25% Pollen from Bee Gathering"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "manual",
+    "why": "Stacking uses up a sticker for good and each type counts once, so you pick which ones to give"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "sunflower",
+   "name": "Sunflower",
+   "menu_order": 8,
+   "group": "field",
+   "counts": "Pollen collected in the Sunflower field",
+   "unit": "Sunflower Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Master"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+10% Capacity",
+    "+20% Capacity",
+    "+30% Capacity",
+    "+40% Capacity",
+    "+50% Capacity"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Sunflower"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "dandelion",
+   "name": "Dandelion",
+   "menu_order": 9,
+   "group": "field",
+   "counts": "Pollen collected in the Dandelion field",
+   "unit": "Dandelion Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Grandmaster"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+3% Honey At Hive",
+    "+6% Honey At Hive",
+    "+9% Honey At Hive",
+    "+12% Honey At Hive",
+    "+15% Honey At Hive"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Dandelion"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "mushroom",
+   "name": "Mushroom",
+   "menu_order": 10,
+   "group": "field",
+   "counts": "Pollen collected in the Mushroom field",
+   "unit": "Mushroom Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Ace"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+3% Instant Red Conversion",
+    "+6% Instant Red Conversion",
+    "+9% Instant Red Conversion",
+    "+12% Instant Red Conversion",
+    "+15% Instant Red Conversion"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Mushroom"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "blue_flower",
+   "name": "Blue Flower",
+   "menu_order": 11,
+   "group": "field",
+   "counts": "Pollen collected in the Blue Flower field",
+   "unit": "Blue Flower Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Ace"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+3% Instant Blue Conversion",
+    "+6% Instant Blue Conversion",
+    "+9% Instant Blue Conversion",
+    "+12% Instant Blue Conversion",
+    "+15% Instant Blue Conversion"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Blue Flower"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "clover",
+   "name": "Clover",
+   "menu_order": 12,
+   "group": "field",
+   "counts": "Pollen collected in the Clover field",
+   "unit": "Clover Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Master"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+10% Loot Luck",
+    "+20% Loot Luck",
+    "+30% Loot Luck",
+    "+40% Loot Luck",
+    "+50% Loot Luck"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Clover"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "spider",
+   "name": "Spider",
+   "menu_order": 13,
+   "group": "field",
+   "counts": "Pollen collected in the Spider field",
+   "unit": "Spider Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Master"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+10% White Pollen",
+    "+15% White Pollen",
+    "+20% White Pollen",
+    "+25% White Pollen",
+    "+30% White Pollen"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Spider"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "strawberry",
+   "name": "Strawberry",
+   "menu_order": 14,
+   "group": "field",
+   "counts": "Pollen collected in the Strawberry field",
+   "unit": "Strawberry Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Master"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+5% Red Pollen",
+    "+10% Red Pollen",
+    "+15% Red Pollen",
+    "+20% Red Pollen",
+    "+25% Red Pollen"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Strawberry"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "bamboo",
+   "name": "Bamboo",
+   "menu_order": 15,
+   "group": "field",
+   "counts": "Pollen collected in the Bamboo field",
+   "unit": "Bamboo Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Ace"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+5% Blue Pollen",
+    "+10% Blue Pollen",
+    "+15% Blue Pollen",
+    "+20% Blue Pollen",
+    "+25% Blue Pollen"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Bamboo"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "pineapple",
+   "name": "Pineapple",
+   "menu_order": 16,
+   "group": "field",
+   "counts": "Pollen collected in the Pineapple field",
+   "unit": "Pineapple Patch Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Master"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+3% Instant White Conversion",
+    "+6% Instant White Conversion",
+    "+9% Instant White Conversion",
+    "+12% Instant White Conversion",
+    "+15% Instant White Conversion"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Pineapple"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "pumpkin",
+   "name": "Pumpkin",
+   "menu_order": 17,
+   "group": "field",
+   "counts": "Pollen collected in the Pumpkin field",
+   "unit": "Pumpkin Patch Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Master"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "x1.2 Convert Rate at Hive",
+    "x1.4 Convert Rate at Hive",
+    "x1.6 Convert Rate at Hive",
+    "x1.8 Convert Rate at Hive",
+    "x2.0 Convert Rate at Hive"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Pumpkin"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "cactus",
+   "name": "Cactus",
+   "menu_order": 18,
+   "group": "field",
+   "counts": "Pollen collected in the Cactus field",
+   "unit": "Cactus Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Master"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+1% Instant Conversion",
+    "+2% Instant Conversion",
+    "+3% Instant Conversion",
+    "+4% Instant Conversion",
+    "+5% Instant Conversion"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Cactus"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "rose",
+   "name": "Rose",
+   "menu_order": 19,
+   "group": "field",
+   "counts": "Pollen collected in the Rose field",
+   "unit": "Rose Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Grandmaster"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+5% Red Field Capacity",
+    "+10% Red Field Capacity",
+    "+15% Red Field Capacity",
+    "+20% Red Field Capacity",
+    "+25% Red Field Capacity"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Rose"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "pine_tree",
+   "name": "Pine Tree",
+   "menu_order": 20,
+   "group": "field",
+   "counts": "Pollen collected in the Pine Tree field",
+   "unit": null,
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+5% Blue Field Capacity",
+    "+10% Blue Field Capacity",
+    "+15% Blue Field Capacity",
+    "+20% Blue Field Capacity",
+    "+25% Blue Field Capacity"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Pine Tree"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "stump",
+   "name": "Stump",
+   "menu_order": 21,
+   "group": "field",
+   "counts": "Pollen collected in the Stump field",
+   "unit": "Stump Field Pollen",
+   "need": [
+    250000,
+    2500000,
+    25000000,
+    250000000,
+    5000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Ace"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+5% Tool Pollen",
+    "+10% Tool Pollen",
+    "+15% Tool Pollen",
+    "+20% Tool Pollen",
+    "+25% Tool Pollen"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Stump"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "coconut",
+   "name": "Coconut",
+   "menu_order": 22,
+   "group": "field",
+   "counts": "Pollen collected in the Coconut field",
+   "unit": "Coconut Field Pollen",
+   "need": [
+    50000000,
+    500000000,
+    5000000000,
+    50000000000,
+    1000000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Cadet",
+    "Grandmaster"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "x1.04 White Pollen",
+    "x1.08 White Pollen",
+    "x1.12 White Pollen",
+    "x1.16 White Pollen",
+    "x1.20 White Pollen"
+   ],
+   "unlocks": [
+    {
+     "tier": "each",
+     "what": "A better Coconut badge gives more from the Coconut Dispenser"
+    }
+   ],
+   "do": {
+    "type": "gather",
+    "field": "Coconut"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "pepper",
+   "name": "Pepper",
+   "menu_order": 23,
+   "group": "field",
+   "counts": "Pollen collected in the Pepper field",
+   "unit": "Pepper Patch Pollen",
+   "need": [
+    50000000,
+    500000000,
+    5000000000,
+    50000000000,
+    1000000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Cadet"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+5% Flame Pollen",
+    "+10% Flame Pollen",
+    "+15% Flame Pollen",
+    "+20% Flame Pollen",
+    "+25% Flame Pollen"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Pepper"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "hive_hub",
+   "name": "Hive Hub",
+   "menu_order": 24,
+   "group": "field",
+   "counts": "Pollen collected in the Hub Field (in the Hive Hub)",
+   "unit": "Hub Field Pollen",
+   "need": [
+    10000000,
+    100000000,
+    1000000000,
+    10000000000,
+    100000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Cadet",
+    "Ace"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+2% Instant Gifted Bee Conversion",
+    "+4% Instant Gifted Bee Conversion",
+    "+6% Instant Gifted Bee Conversion",
+    "+8% Instant Gifted Bee Conversion",
+    "+10% Instant Gifted Bee Conversion"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "manual",
+    "why": "Hive Mind has no Hub Field in its field list and no route there"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "mountain_top",
+   "name": "Mountain Top",
+   "menu_order": 25,
+   "group": "field",
+   "counts": "Pollen collected in the Mountain Top field",
+   "unit": "Mountain Top Field Pollen",
+   "need": [
+    100000000,
+    10000000000,
+    1000000000000,
+    100000000000000,
+    1000000000000000
+   ],
+   "need_kind": "total",
+   "need_seen": [
+    "Cadet",
+    "Ace"
+   ],
+   "rewards": [
+    {
+     "Ticket": 5
+    },
+    {
+     "Ticket": 10
+    },
+    {
+     "Ticket": 15
+    },
+    {
+     "Ticket": 25
+    },
+    {
+     "Ticket": 40
+    }
+   ],
+   "bonus": [
+    "+1% Gifted Bee Pollen",
+    "+2% Gifted Bee Pollen",
+    "+3% Gifted Bee Pollen",
+    "+4% Gifted Bee Pollen",
+    "+5% Gifted Bee Pollen"
+   ],
+   "unlocks": [],
+   "do": {
+    "type": "gather",
+    "field": "Mountain Top"
+   },
+   "seasonal": false,
+   "source": "Name, order, bonuses and the need_seen amounts: live Badges menu 2026-12-13, 12-18 and 12-24. Other amounts: techwiser.com/bee-swarm-simulator-badges-list, bssmeta.org/guides/activities (Fandom data checked 2026-11-22)"
+  },
+  {
+   "key": "hive_combo",
+   "name": "Hive Combo",
+   "menu_order": null,
+   "group": "event",
+   "counts": "Different Hive Combos discovered",
+   "unit": null,
+   "need": [
+    null,
+    null,
+    null,
+    100,
+    null
+   ],
+   "need_kind": "total",
+   "need_seen": [],
+   "rewards": [
+    null,
+    null,
+    null,
+    {
+     "Ticket": 25
+    },
+    null
+   ],
+   "bonus": [
+    "+10% Lob Pollen",
+    "+20% Lob Pollen",
+    "+30% Lob Pollen",
+    "+40% Lob Pollen",
+    "+50% Lob Pollen"
+   ],
+   "unlocks": [
+    {
+     "tier": "Cadet",
+     "what": "Bamboo rune (Bamboo Shoots)"
+    },
+    {
+     "tier": "Hotshot",
+     "what": "Sunflower rune (Sunflower Beams)"
+    },
+    {
+     "tier": "Ace",
+     "what": "Rose rune (Rose Bud Brambles)"
+    }
+   ],
+   "do": {
+    "type": "manual",
+    "why": "Needs bees moved into exact shapes in the hive"
+   },
+   "seasonal": true,
+   "source": "Test server only, Dec 2026, not in the live menu on 2026-12-24: research/notes/beesmas_2026/beesmas_2026_research.md 2.3; bssmeta.org/guides/hive-combos (updated 2026-12-22): a screenshot at Ace (+30%) shows 39 of 100 and 25 Tickets, so Ace needs 39 or fewer"
+  }
+ ],
+ "claim": {
+  "how": "Probably: open the Badges menu (4th tab, top left) and click the finished badge's row, which pays the Tickets and turns the bonus on. No walking either way. Unproven: one guide says it is automatic, so check it live before relying on it.",
+  "confidence": "medium-low: BSSMeta and Game8 say you claim in the menu, boundbyflame says it is automatic, and no capture shows a finished row waiting (every row on two accounts already has the tier its count earns)",
+  "ui": {
+   "title": "\"<Name> Badge - <Tier>\", e.g. \"Quest Badge - Master\": the tier you HAVE. No tier yet = \"Junior\"",
+   "steps": "Five small boxes with the bonus of each tier; the one you have is lit green, the rest greyed (none lit at Junior). Bonus name to the right",
+   "progress": "\"<have> / <need> <unit>\" towards the next tier, on a bar that fills green over red. Wraps onto a second line; with very long numbers the end of the unit is cut off, so match the badge by its title",
+   "progress_seen": [
+    "150 / 250 Quests",
+    "52,886 / 500,000 Battle Points",
+    "1,397,132 / 5,000,000 Ability Tokens",
+    "27:16:11 / 30:00:00 Playtime",
+    "5 / 25 Stickers in Stack",
+    "141,012,598 / 250,000,000 Sunflower Field Pollen",
+    "138,677,039 / 250,000,000 Pineapple Patch Pollen",
+    "2,688 / 10,000,000 Hub Field Pollen",
+    "294,866,453,457 / 1,000,000,000,000 Coconut Field"
+   ],
+   "reward": "A ticket icon with xN at the right end of the bar: the next tier's Tickets (x5, x15, x25 and x40 seen)",
+   "maxed": "\"Complete! (Total: 532,855)\" with a ticket icon and no xN: Grandmaster is done, NOT something to claim",
+   "playtime": "days:hours:minutes, e.g. \"27:16:11 / 30:00:00 Playtime\", \"Complete! (Total: 219:22:51)\"",
+   "row_colours": {
+    "Junior": "peach",
+    "Hotshot": "white/grey",
+    "Ace": "gold",
+    "Master": "cyan",
+    "Grandmaster": "green"
+   },
+   "layout": "1920x1009 window: panel x 0-306, y 170-890, one row every 125 px, scrolls; about 6 rows show at once",
+   "claim_text": null,
+   "coming": "The Beesmas 2026 update adds a grid view (top-left button) and splits badges into General and Fields: the rows may move"
+  },
+  "sources": [
+   "research/frames/progress_1224/sheet_badges.png (whole menu, 2026-12-24)",
+   "settings/captures/2026-12-13/menus/m010519_0231.jpg, m010521_0235.jpg, m010535_0258.jpg",
+   "settings/captures/2026-12-18/train/m191101_0058.jpg",
+   "bssmeta.org/guides/activities (claim in the menu)",
+   "game8.co/games/Roblox/archives/581190 (search summary only, page refused: click a completed objective to claim)",
+   "boundbyflame.com/?p=38890 (says automatic)",
+   "research/notes/beesmas_2026/beesmas_2026_research.md (grid menus)"
+  ]
+ },
+ "unknown": [
+  "Whether claiming is a click or automatic; if a click, what a finished but unclaimed row looks like, its text, and whether several finished tiers need one click each",
+  "The Cadet row colour, and the unit words for Honey, Goo and Pine Tree (all Grandmaster in our captures)",
+  "Hive Combo: combos needed for Cadet, Hotshot, Ace (39 or fewer) and Grandmaster, and their Tickets; whether it stays after Beesmas",
+  "Amounts not in need_seen (all of Honey, Goo and Pine Tree) come from guide sites, which agree with each other",
+  "Battle Points for Werewolf (25 or 50) and King Beetle (150, 200 or 250); none listed for Mondo Chick, Commando Chick, Vicious Bee",
+  "Event badges (about 30, no longer obtainable, not in the live menu) are left out"
+ ]
+}

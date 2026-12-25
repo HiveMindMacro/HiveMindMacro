@@ -40,14 +40,47 @@ def hive_cells(g):
 # limit: the same every time, unlike tapping) and step sideways. The hive then sits beside where the bee card opens
 # (screen middle), so cells are clicked one after another while the card stays open and just switches bee.
 # Slots 1-5 step LEFT (hive on the right of the screen); slot 6 has obstacles to its left, so it steps RIGHT (hive on
-# the left), owner 2026-12-08. The walk doesn't end in exactly the same spot, so the hive is found each time: its
-# orange cell rims are matched against a saved reference for that side (data/hive_side_ref*.npy, half-size, cut from
-# its box) and the measured cell spots (tables below, middle of each bee icon at 1920x1009) are moved by that shift.
-SIDE_WALK = 8
-_SIDE = {  # side: (walk key, reference file, reference box y1 y2 x1 x2 half-size, search dx range half-size)
-    "left": ("a", "hive_side_ref.npy", (40, 260, 590, 730), (-120, 300)),
-    "right": ("d", "hive_side_ref_right.npy", (40, 260, 190, 400), (-180, 260)),
-}
+# the left), owner 2026-12-08.
+# The columns LEAN, and by how much depends on where the character stopped: sliding one fixed set of spots sideways was
+# right at the bottom and up to 25 px off at the top, onto the neighbour's cell (owner, 2026-12-24: a bee logged
+# twice). So the whole honeycomb is fitted in perspective: its four corners (one cell outside the outer cells' middles)
+# are moved until the 50 outlines lie on the cells' rims.
+_SIDE = {"left": ("a", 350), "right": ("d", -400)}  # side: (walk key, where the hive's foot should come to rest: px right
+# of the screen's middle at 1009 tall). Further out on the left of the screen: the open card's tags hang out to its left.
+_STEP = 39  # px the hive moves per unit walked
+
+
+def _corners(x, front=False):
+    """The honeycomb's corners at 1920x1009 (clockwise from the top left) with its foot x px right of the middle."""
+    if front:  # right after a reset, not zoomed out
+        return np.array([(834, 93), (1052, 93), (1047, 501), (839, 501)], float) + [x, 0]
+    top, tilt = 960 + 1.24 * x, x / 55  # (measured on four accounts' hives; the other side is its mirror image)
+    return np.array([(top - 118, 90 - tilt), (top + 118, 90 + tilt), (960 + x + 97, 498 - tilt), (960 + x - 97, 498 + tilt)])
+
+
+# The honeycomb itself: columns 1.5 apart, rows sqrt(3), every second column half a cell higher (y down)
+_SLOTS = [c * 10 + 10 - r for c in range(5) for r in range(10)]
+_COMB = np.array([(c * 1.5, r * 1.732 - c % 2 * 0.866) for c in range(5) for r in range(10)])
+# ... and where cells would be just outside it: a column on either side, a row below
+_AROUND = np.array([(c * 1.5, r * 1.732 - c % 2 * 0.866) for c in (-1, 5) for r in range(10)] +
+                   [(c * 1.5, 17.32 - c % 2 * 0.866) for c in range(5)])
+_COMB_BOX = np.array([(-1, -1.8), (7, -1.8), (7, 16.6), (-1, 16.6)])
+# Points on a flat-top hexagon's outline (corner radius 1; the edges are 0.866 out, not 1)
+_RIM = np.array([(np.cos(np.radians(a)), np.sin(np.radians(a))) for a in range(0, 360, 18)]) * \
+    np.array([0.866 / np.cos(np.radians((a % 60) - 30)) for a in range(0, 360, 18)])[:, None]
+# Ways to move the four corners: all of them, the top two, the right two, one at a time; sideways and up/down
+_MOVES = np.array([[[on * (ax == 0), on * (ax == 1)] for on in who] for who in
+                   ((1, 1, 1, 1), (1, 1, 0, 0), (0, 1, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))
+                   for ax in (0, 1)], float)
+_MOVES = np.concatenate([_MOVES, -_MOVES])
+
+
+def front_cell(g, slot):
+    """Client (x, y) of a hive slot right after a reset: lined up with what's on screen, else where it usually is."""
+    usual = next(((x, y) for s, x, y in hive_cells(g) if s == slot), None)
+    aim = usual and hive_aim(g, 0, span=24, front=True)
+    seen = aim and aim["cells"][slot]
+    return seen if seen and max(abs(seen[0] - usual[0]), abs(seen[1] - usual[1])) < 22 * g.h / 1009 else usual
 
 
 def hive_side(g):
@@ -55,229 +88,164 @@ def hive_side(g):
     return "right" if g.route_slot() == 6 else "left"
 
 
-def side_view(g, side="left"):
-    """From the hive pad: zoom out to the limit (key held), step to that side until the hive is in place."""
-    key = _SIDE[side][0]
+def side_view(g, side="left", rows=10):
+    """From the hive pad: zoom out to the limit (key held), step to that side until the hive is in place.
+    Returns hive_aim's answer there, or None when the hive isn't found."""
+    key, rest = _SIDE[side]
     win.key_down("o")
     try:
         g.ctl.sleep(3.5)
     finally:
         win.key_up("o")
     g.ctl.sleep(0.2)
-    g.walk(SIDE_WALK - 2, [key])
-    g.ctl.sleep(0.5)
-    # Then step by what's seen, not by distance: speed buffs (Haste, bear morph...) change how far a timed walk
-    # goes, and the hive must sit where the reference cells were measured. Walking left moves the hive right on
-    # screen and walking right moves it left, on either side.
+    # Your hive starts in the middle of the screen and is followed from there, a few steps at a time: the hives beside it
+    # look just the same, 356 px over. Steps go by what's seen: speed buffs (Haste, bear morph...) change how far a
+    # timed walk goes.
+    x, per, aim = 0.0, _STEP, None
     for _ in range(10):
-        s = hive_shift(g, side)
-        if s is None:
-            g.walk(0.5, [key])  # not in view yet
-        elif abs(s[0]) <= 12:
-            return
+        todo = rest - x
+        if abs(todo) <= 40:
+            break
+        steps = min(3.0 if aim else 2.0, abs(todo) / per)
+        back = (todo > 0) != (rest > 0)  # walked too far
+        g.walk(steps, [("d" if key == "a" else "a") if back else key])
+        g.ctl.sleep(0.5)
+        way = 1 if todo > 0 else -1
+        guess = x + way * steps * per
+        # It moved between not at all (a wall) and twice as far as planned, always less than to the next hive
+        far = min(270, 2 * steps * per)
+        aim = hive_aim(g, x + way * far / 2, rows, far / 2 + 30)
+        if aim:
+            moved, x = abs(aim["x"] - x), aim["x"]
+            if steps > 1:
+                if moved < 10:  # something is in the way (the ramp, right of hive 1): the hive reads fine from here too
+                    break
+                per = min(80.0, max(20.0, moved / steps))
         else:
-            win.tap("a" if s[0] < 0 else "d", min(0.25, 0.03 + abs(s[0]) / 1200))
-        g.ctl.sleep(0.35)
-
-
-def hive_shift(g, side="left"):
-    """(dx, dy) in client px between where the hive is now and the reference view, or None if not found."""
-    _, ref_file, box, (dx0, dx1) = _SIDE[side]
-    ref = np.load(Path(__file__).resolve().parent / "data" / ref_file).astype(np.float32)
-    k = g.h / 1009
-    m = _border_mask(g.shot(0, 0, g.w, g.h)[::2, ::2])
-    if abs(k - 1) > 0.02:  # other window size: bring the mask to the reference's scale first
-        im = Image.fromarray(m.astype(np.uint8) * 255).resize((int(m.shape[1] / k), int(m.shape[0] / k)))
-        m = np.asarray(im) > 127
-    # ... and to its width, around the middle of the screen: the view is centred, and hive_cells_side() counts from the
-    # centre too. Without this, any window that isn't 1920:1009 (16:10 laptops, ultrawide, 1366x768) looked for the hive
-    # in the wrong place: it stepped too far sideways and clicked every slot off, by up to 7 columns (a friend's PC,
-    # 2026-12-15).
-    pad = 480 - m.shape[1] // 2
-    m = np.pad(m, ((0, 0), (pad, pad))) if pad > 0 else m[:, -pad:m.shape[1] + pad] if pad < 0 else m
-    m = m.astype(np.float32)
-    y1, y2, x1, x2 = box
-    best = (0.0, 0, 0)
-    # coarse (every 4 px) over a wide range: where the walk ends varies by up to a few hundred px; then fine
-    for dy in range(-40, 41, 4):
-        for dx in range(dx0, dx1, 4):
-            if y1 + dy < 0 or x1 + dx < 0:
-                continue
-            sub = m[y1 + dy:y2 + dy, x1 + dx:x2 + dx]
-            if sub.shape != ref.shape:
-                continue
-            s = float((sub * ref).sum())
-            if s > best[0]:
-                best = (s, dx, dy)
-    _, bx, by = best
-    for dy in range(by - 3, by + 4):
-        for dx in range(bx - 3, bx + 4):
-            if y1 + dy < 0 or x1 + dx < 0:
-                continue
-            sub = m[y1 + dy:y2 + dy, x1 + dx:x2 + dx]
-            if sub.shape != ref.shape:
-                continue
-            s = float((sub * ref).sum())
-            if s > best[0]:
-                best = (s, dx, dy)
-    if best[0] < ref.sum() * 0.2:  # under a fifth of the rims line up: the hive isn't in view
+            x = guess
+    if not aim:
         return None
-    return best[1] * 2 * k, best[2] * 2 * k
+    g.ctl.sleep(0.4)  # the camera glides on for a moment
+    return hive_aim(g, x, rows, 60) or aim
 
 
-# Fitted to the hexagon outlines on two resets (2026-12-07): (slot: x, y) at 1920x1009 in the reference view.
-# The rows bunch up toward the bottom (perspective), hence a table rather than an even grid.
-_SIDE_CELLS = {
-    10: (1229.5, 121.6), 9: (1224.3, 167.2), 8: (1220.0, 211.4), 7: (1216.4, 254.2), 6: (1213.6, 295.6),
-    5: (1211.6, 335.6), 4: (1210.4, 374.2), 3: (1210.0, 411.4), 2: (1210.4, 447.2), 1: (1211.6, 481.6),
-    20: (1278.7, 106.2), 19: (1271.9, 150.9), 18: (1265.9, 194.2), 17: (1260.7, 236.1), 16: (1256.3, 276.6),
-    15: (1252.7, 315.7), 14: (1249.9, 353.4), 13: (1247.8, 389.7), 12: (1246.6, 424.7), 11: (1246.2, 458.2),
-    30: (1328.0, 130.8), 29: (1319.6, 174.6), 28: (1312.0, 217.0), 27: (1305.2, 258.0), 26: (1299.1, 297.6),
-    25: (1293.9, 335.8), 24: (1289.4, 372.7), 23: (1285.8, 408.1), 22: (1282.9, 442.1), 21: (1280.8, 474.7),
-    40: (1377.2, 115.4), 39: (1367.2, 158.3), 38: (1357.9, 199.8), 37: (1349.5, 239.9), 36: (1341.8, 278.6),
-    35: (1335.0, 316.0), 34: (1328.9, 351.9), 33: (1323.6, 386.4), 32: (1319.1, 419.5), 31: (1315.4, 451.2),
-    50: (1426.5, 140.0), 49: (1414.9, 182.0), 48: (1404.0, 222.6), 47: (1393.9, 261.8), 46: (1384.6, 299.7),
-    45: (1376.1, 336.1), 44: (1368.4, 371.1), 43: (1361.5, 404.7), 42: (1355.4, 436.9), 41: (1350.1, 467.8)}
-# The same for the right-hand view (slot 6), fitted on two resets 2026-12-08.
-_SIDE_CELLS_RIGHT = {
-    1: (571.6, 487.7), 2: (564.1, 450.7), 3: (555.9, 413.4), 4: (546.9, 376.0), 5: (537.3, 338.2),
-    6: (527.0, 300.3), 7: (515.9, 262.1), 8: (504.1, 223.7), 9: (491.7, 185.0), 10: (478.5, 146.2),
-    11: (611.7, 458.4), 12: (605.4, 421.3), 13: (598.5, 384.1), 14: (590.9, 346.5), 15: (582.5, 308.8),
-    16: (573.4, 270.8), 17: (563.7, 232.6), 18: (553.2, 194.2), 19: (542.0, 155.6), 20: (530.1, 116.7),
-    21: (645.7, 485.6), 22: (640.7, 448.6), 23: (635.1, 411.3), 24: (628.7, 373.8), 25: (621.6, 336.0),
-    26: (613.8, 298.0), 27: (605.3, 259.8), 28: (596.1, 221.4), 29: (586.2, 182.7), 30: (575.5, 143.8),
-    31: (685.8, 456.3), 32: (682.1, 419.2), 33: (677.7, 381.9), 34: (672.6, 344.4), 35: (666.8, 306.6),
-    36: (660.3, 268.6), 37: (653.1, 230.4), 38: (645.1, 191.9), 39: (636.5, 153.2), 40: (627.1, 114.2),
-    41: (719.8, 483.5), 42: (717.4, 446.5), 43: (714.3, 409.1), 44: (710.5, 371.6), 45: (705.9, 333.8),
-    46: (700.7, 295.8), 47: (694.7, 257.5), 48: (688.1, 219.0), 49: (680.7, 180.3), 50: (672.6, 141.4)}
-_SIDE_NUDGE = {"left": (-4, 6), "right": (2, 5)}  # the fits sat a touch off the icon middles
+def _bend(corners):
+    """The 3x3 matrices that take _COMB_BOX to each set of four corners (n, 4, 2)."""
+    n, x, y = len(corners), _COMB_BOX[:, 0], _COMB_BOX[:, 1]
+    A, b = np.zeros((n, 8, 8)), corners.reshape(n, 8, 1)
+    A[:, 0::2, 0] = A[:, 1::2, 3] = x
+    A[:, 0::2, 1] = A[:, 1::2, 4] = y
+    A[:, 0::2, 2] = A[:, 1::2, 5] = 1
+    A[:, :, 6] = -b[..., 0] * np.repeat(x, 2)
+    A[:, :, 7] = -b[..., 0] * np.repeat(y, 2)
+    return np.concatenate([np.linalg.solve(A, b)[..., 0], np.ones((n, 1))], 1).reshape(n, 3, 3)
 
 
-def hive_cells_side(g, shift=(0, 0), side="left"):
-    """[(slot, x, y)] client coords from the side view; slot 1 = bottom of the left column, up each column."""
-    k = g.h / 1009
-    table, (nx, ny) = (_SIDE_CELLS_RIGHT if side == "right" else _SIDE_CELLS), _SIDE_NUDGE[side]
-    return sorted((s, int(g.w / 2 + (x + nx - 960) * k + shift[0]), int(g.h / 2 + (y + ny - 504.5) * k + shift[1]))
-                  for s, (x, y) in table.items())
+def _on_screen(corners, pts):
+    """Where the honeycomb's points (m, 2) are for each set of corners: (n, m, 2)."""
+    z = np.einsum("nij,mj->nmi", _bend(corners), np.column_stack([pts, np.ones(len(pts))]))
+    return z[..., :2] / z[..., 2:]
 
 
-def _border_mask(img):
-    """The hive cells' bright orange rims (the yellow hive walls are less red, so they don't count)."""
-    a = img.astype(int)
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    return (r > 190) & (g > 110) & (g < 175) & (b < 70) & (g < 0.78 * r)
+def _blur(m, n):
+    c = np.pad(m, ((n + 1, n), (n + 1, n))).cumsum(0).cumsum(1)
+    w = 2 * n + 1
+    return (c[w:, w:] - c[:-w, w:] - c[w:, :-w] + c[:-w, :-w]) / w / w
 
 
-def _blobs(free):
-    """4-connected regions of True in a small bool array: [(area, mean_y, mean_x, touches_edge)]."""
-    h, w = free.shape
-    seen = np.zeros_like(free)
-    out = []
-    for y0 in range(h):
-        for x0 in range(w):
-            if not free[y0, x0] or seen[y0, x0]:
-                continue
-            stack, ys, xs, edge = [(y0, x0)], [], [], False
-            seen[y0, x0] = True
-            while stack:
-                y, x = stack.pop()
-                ys.append(y); xs.append(x)
-                edge = edge or y in (0, h - 1) or x in (0, w - 1)
-                for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
-                    if 0 <= ny < h and 0 <= nx < w and free[ny, nx] and not seen[ny, nx]:
-                        seen[ny, nx] = True
-                        stack.append((ny, nx))
-            out.append((len(ys), sum(ys) / len(ys), sum(xs) / len(xs), edge))
-    return out
+def hive_aim(g, x=0, rows=10, span=170, front=False):
+    """Finds your hive's honeycomb on screen, in perspective (~0.5 s), zoomed out, or (front) right after a reset.
+    x: where its foot should be, px right of the middle (at 1009 tall), give or take span. rows: how many rows of 5
+    you're sure to have (from the bottom).
+    {"cells": {slot: (x, y) client px, the middle of each cell}, "rows": how many rows are really there,
+     "x": where the foot is, "score"}, or None when it isn't in view."""
+    rows = min(10, max(5, rows))  # a new player's hive has 25 slots
+    # Half of 1920x1009 for every window: the view is scaled by the window's height, around its middle
+    s = 504.5 / g.h
+    im = Image.fromarray(np.clip(np.asarray(g.shot(0, 0, g.w, g.h))[..., :3], 0, 255).astype(np.uint8))
+    a = np.asarray(im.resize((round(g.w * s), 504), Image.BILINEAR)).astype(np.float32)
+    red, green, blue = a[..., 0], a[..., 1], a[..., 2]
+    # the rims, orange or (low graphics) bright yellow; a hive's yellow wall counts too, but is the same all over
+    m = np.clip((red - blue - 60) / 100, 0, 1) * ((green > 0.45 * red) & (green < 0.97 * red))
+    if m.mean() < 0.002:
+        return None  # (a loading screen: nothing has a honeycomb's colour)
+    maps = _blur(m, 2), _blur(m, 1)
+    lum, edges = a.mean(2), np.zeros(m.shape, np.float32)
+    edges[1:, 1:] = np.abs(np.diff(lum, axis=0))[:, 1:] + np.abs(np.diff(lum, axis=1))[1:]
+    edges = _blur(edges, 4)
+    H, W = m.shape
+    base = lambda x: _corners(x, front) / 2 + [W / 2 - 480, 0]
+    use = np.isin(_SLOTS, [c * 10 + r + 1 for c in range(5) for r in range(rows)])
+    around = _AROUND[np.concatenate([np.tile(np.arange(10) >= 10 - rows, 2), np.ones(5, bool)])]
 
+    def look(C, m, comb):  # rim minus inside, for each set of corners and each cell
+        out = []
+        for pts in (comb[:, None] + _RIM * 0.93, comb[:, None] + _RIM[::2] * 0.5):
+            x, y = np.rint(_on_screen(C, pts.reshape(-1, 2))).astype(int).transpose(2, 0, 1)
+            v = m[y.clip(0, H - 1), x.clip(0, W - 1)] * ((x >= 0) & (x < W) & (y >= 0) & (y < H))
+            out.append(v.reshape(len(C), len(pts), -1).mean(2))
+        return out[0] - out[1]
 
-def _lattice(x0, y0, R, lean, sq):
-    """Centres (50, 2) of the hive's 5x10 flat-top hexagons: column c, row r (0 = top); odd columns sit half a
-    cell higher; each row down shifts x by `lean` (the wall leans away); columns are 1.5 R apart (times `sq`,
-    the sideways squash of seeing the wall at an angle) and rows sqrt(3) R apart."""
-    c = np.repeat(np.arange(5), 10)
-    r = np.tile(np.arange(10), 5)
-    py = 1.732 * R
-    return np.stack([x0 + c * 1.5 * R * sq + r * lean, y0 + r * py - (c % 2) * py / 2], 1)
+    def score(C, m):
+        # One column over and half a cell up, the honeycomb nearly fits itself again. So cells just outside it count
+        # against it (an edge shared with a real cell gives up to 0.4), and so does a foot at the wrong height: it's
+        # the same everywhere (+-3 here), but 8 higher while you stand on the pad's ring. That tells the column when a
+        # balloon hides one (2026-12-24: half a cell is 8 too, and it had slid one over)
+        off, side = lambda y: np.abs(C[:, 2:, 1] - y).max(1), np.abs(C[:, 2:, 0].mean(1) - W / 2) * 2
+        off = np.where((side > 110) & (side < 245), np.minimum(off(249), off(241)), off(249))
+        # A cell behind a balloon still has edges, bare wall has none: two columns over, the honeycomb fits itself exactly
+        x, y = np.rint(_on_screen(C, (_COMB[use][:, None] + _RIM[::4] * 0.4).reshape(-1, 2))).astype(int).transpose(2, 0, 1)
+        e = edges[y.clip(0, H - 1), x.clip(0, W - 1)].reshape(len(C), -1, 5).mean(2)
+        bare = (e < 0.3 * np.median(e, 1, keepdims=True)).mean(1)
+        return (look(C, m, _COMB[use]).mean(1) - np.clip(look(C, m, around) - 0.4, 0, None).mean(1) - bare * 0.4
+                - (0 if front else np.clip(off - 4, 0, None) * 0.05))  # (that height is the zoomed out view's)
 
+    # A rough look over the whole range, then the best few exactly
+    start = np.array([base(at) + [[lean, 0], [lean, 0], [0, 0], [0, 0]]
+                      for at in np.arange(x - span, x + span + 1, 8) for lean in (-8, -4, 0, 4, 8)])
+    v = np.concatenate([score(part, maps[0]) for part in np.array_split(start, 8)])
+    pick = []
+    for i in np.argsort(-v):
+        if all(abs(start[i][3, 0] - p[3, 0]) > 7 for p in pick):
+            pick.append(start[i])
+        if len(pick) == 2:
+            break
 
-# Points on a flat-top hexagon's outline (corner radius 1; the edges are 0.866 out, not 1)
-_RIM = np.array([(np.cos(np.radians(a)), np.sin(np.radians(a))) for a in range(0, 360, 6)]) * \
-    np.array([0.866 / np.cos(np.radians((a % 60) - 30)) for a in range(0, 360, 6)])[:, None]
+    def settle(C, m, steps):
+        now = score(C[None], m)[0]
+        for step in steps:
+            for _ in range(25):
+                v = score(C + _MOVES * step, m)
+                j = int(v.argmax())
+                if v[j] <= now + 1e-6:
+                    break
+                now, C = v[j], C + _MOVES[j] * step
+        return float(now), C
 
+    foot = lambda C: float((C[2:, 0].mean() - W / 2) * 2)
 
-def find_cells(g, debug=None):
-    """[(slot, x, y)] client coords of the 50 cells, found on screen: the hive's orange cell rims are masked
-    and a 5x10 hexagon grid is fitted to them (size, slant, squash and position: whichever puts the most
-    hexagon outlines on rim pixels). Bees flying in front hide a few rims; the grid as a whole still fits.
-    Centres are the middle of each bee icon. Slot 1 = bottom of the left column. None if no hive is found."""
-    S = 2  # half size: plenty for ~40 px cells
-    m = _border_mask(g.shot(0, 0, g.w, g.h)[::S, ::S])
-    d = m.copy()  # one pixel thicker: outlines don't have to hit the 1-2 px rims exactly
-    d[1:] |= m[:-1]; d[:-1] |= m[1:]; d[:, 1:] |= m[:, :-1]; d[:, :-1] |= m[:, 1:]
-    H, W = d.shape
-    ys, xs = np.nonzero(m)
-    if len(xs) < 500:
+    def rank(t):  # (never the hive next to where yours can be)
+        return t[0] if abs(foot(t[1]) - x) <= span + 30 else -1.0
+
+    best = max((settle(C, maps[0], (4, 2)) for C in pick), key=rank)
+    for _ in range(3):  # one column over, half a cell up or down: does it fit better there?
+        there = [_on_screen(best[1][None], _COMB_BOX + (dx, dy))[0] for dx in (-1.5, 1.5) for dy in (-0.866, 0.866)]
+        other = max((settle(C, maps[0], (4, 2)) for C in there), key=rank)
+        if rank(other) <= rank(best) + 0.005:
+            break
+        best = other
+    best = settle(best[1], maps[1], (2, 1, 0.5))
+    now, C = best
+    if now < 0.12 or rank(best) < 0:  # (0.18-0.68 on real hives, balloons and all; 0.06 at most without one)
         return None
-    # rough area: the busiest 160 px-wide band of rim pixels (the hive), then its vertical extent
-    hist = np.bincount(xs, minlength=W).astype(float)
-    band = np.convolve(hist, np.ones(80), "same")
-    cx = int(np.argmax(band))
-    sel = np.abs(xs - cx) < 80
-    # cell size: the flat tops/bottoms of the hexagons repeat down the hive every sqrt(3) R; that repeat is the
-    # strongest lag of the row profile of rim pixels in the band (the bounding box alone also caught the name
-    # and stickers around the hive and guessed cells twice too big)
-    rowp = np.bincount(ys[sel], minlength=H).astype(float)
-    rowp -= rowp.mean()
-    # lags from 14 (half size): neighbouring columns sit half a cell apart, so flat edges also repeat every half
-    # cell; at the fixed zoom a cell is ~20 px tall here, so the half repeat (~10) is ruled out
-    ac = [float((rowp[:-L] * rowp[L:]).sum()) for L in range(14, 45)]
-    pitch = 14 + int(np.argmax(ac))
-    Rg = pitch / 1.732
-    dense = np.nonzero(np.convolve(rowp + rowp.mean() > 2, np.ones(pitch), "same") > pitch * 0.3)[0]
-    top = float(dense.min()) if len(dense) else float(np.percentile(ys[sel], 2))
-    best = (-1, None)
-
-    def score(p):
-        pts = _lattice(*p)[:, None, :] + _RIM[None] * p[2] * np.array([p[4], 1])
-        px, py = pts[..., 0].round().astype(int), pts[..., 1].round().astype(int)
-        ok = (px >= 0) & (px < W) & (py >= 0) & (py < H)
-        return d[py.clip(0, H - 1), px.clip(0, W - 1)][ok].sum() / pts[..., 0].size
-
-    # coarse search, then a finer one around the best
-    for R in np.linspace(Rg * 0.92, Rg * 1.08, 3):
-        for lean in np.linspace(-0.4 * R, 0.1 * R, 6):
-            for sq in (0.8, 0.9, 1.0):
-                w5 = 6 * R * sq
-                for x0 in np.arange(cx - w5 / 2 - 20, cx - w5 / 2 + 21 + R, 2):
-                    for y0 in np.arange(top - R, top + R * 2.5, 2):
-                        s = score((x0, y0, R, lean, sq))
-                        if s > best[0]:
-                            best = (s, (x0, y0, R, lean, sq))
-    s, p = best
-    for it in range(2):
-        x0, y0, R, lean, sq = p
-        for dR in (-0.6, 0, 0.6):
-            for dl in (-1, 0, 1):
-                for dsq in (-0.04, 0, 0.04):
-                    for dx in (-2, -1, 0, 1, 2):
-                        for dy in (-2, -1, 0, 1, 2):
-                            q = (x0 + dx, y0 + dy, R + dR, lean + dl, sq + dsq)
-                            sc = score(q)
-                            if sc > s:
-                                s, p = sc, q
-    if debug is not None:
-        debug.append(('best', round(float(s), 3), p, (cx, top, Rg)))
-    if s < 0.35:  # under a third of the outlines on rims: not a hive (or something covers it)
-        return None
-    cen = _lattice(*p)
-    if debug is not None:
-        debug.append((s, p))
-    out = []
-    for i, (x, y) in enumerate(cen):
-        c, r = divmod(i, 10)
-        out.append((c * 10 + (10 - r), int(x * S), int(y * S)))
-    return sorted(out)
+    # Rows that are there: an unbought row has no cells at all
+    each = look(C[None], maps[1], _COMB)[0].reshape(5, 10)[:, ::-1]  # [column][row from the bottom]
+    there = (each > 0.6 * np.median(each[:, :rows])).sum(0) >= 2  # (a missing row's cells share an edge with the next: 0.4)
+    while rows < 10 and there[rows]:
+        rows += 1
+    xy = (_on_screen(C[None], _COMB)[0] - [W / 2, 252]) / s + [g.w / 2, g.h / 2]
+    return {"cells": {slot: (int(x), int(y)) for slot, (x, y) in sorted(zip(_SLOTS, xy))}, "rows": rows,
+            "x": foot(C), "score": now}
 
 
 def _card_text(g, at, paddle=False):
@@ -328,15 +296,39 @@ def _card_x(g, near=None):
 _LEVEL_LOOKALIKE = str.maketrans({"I": "1", "l": "1", "|": "1", "O": "0", "o": "0"})  # level digits misread as letters
 
 
+PLAIN_WINGS = np.array([(152, 181, 191), (172, 191, 191), (89, 106, 117)])  # most bees; Music + Commander; Carpenter
+
+
+def read_gifted(g, at):
+    """Is this very bee gifted? From its picture on the open card (at = the card's X button); the card's text never says.
+    True / False, None when its wing isn't in the picture. A gifted bee has a star instead of a stripe, and its wings take
+    the star's colour with a pattern in it; a normal bee's wing is one flat colour, nearly always the same pale blue. The
+    card's picture has its own light, so the colours are the same day and night. On 87 cards of two accounts (2026-12-24)
+    normal wings were pale blue or 62-83% one colour, gifted ones never pale blue and 17-43%."""
+    k = g.h / 1009
+    a = np.asarray(g.shot(int(at[0] + 70 * k), int(at[1] + 45 * k), int(48 * k), int(95 * k)))[..., :3].astype(int).reshape(-1, 3)
+    a = a[np.abs(a - (42, 40, 35)).max(1) > 20]  # (the picture's dark background)
+    if len(a) < 120 * k * k:
+        return None
+    colours, n = np.unique(a, axis=0, return_counts=True)
+    main = colours[n.argmax()]
+    flat = (np.abs(a - main).max(1) <= 2).mean()
+    if np.abs(PLAIN_WINGS - main).max(1).min() <= 4 or flat >= 0.56:
+        return False
+    return True if flat <= 0.49 else None
+
+
 def read_bee_card(g, at=None, lines=None):
-    """The bee info card (after clicking a hive cell): {name, level, rarity, gifted} or None. With `at` (the
+    """The bee info card (after clicking a hive cell): {name, level, rarity, gifted, gifted_card} or None. With `at` (the
     card's X button), only the card's top strip is read: far faster than OCR over most of the screen. With
-    `lines`, those OCR lines are parsed instead of reading again."""
+    `lines`, those OCR lines are parsed instead of reading again. gifted_card: None = its star couldn't be seen."""
     if lines is None:
+        at = at or _card_x(g)
         if at:
             lines = _card_lines(g, at)
         else:
             lines = [t for t, _ in ocr.read(g.shot(g.w // 2 - 260, 0, 520, int(g.h * 0.65)), scale=1.5)]
+    star = read_gifted(g, at) if at else None
     text = " | ".join(lines)
     # The title is "Buoyant Bee (Lvl 20)", but OCR drops the ")" ("(Lvi 20"), splits "Fuzzy" / "Bee" over two
     # lines, or turns letters into symbols ("Nin•a"): match loosely (any non-space name, line breaks allowed,
@@ -360,7 +352,7 @@ def read_bee_card(g, at=None, lines=None):
     if not name:  # misread ("a Bee"): treat as a miss so the cell is clicked again on the next pass
         return None
     return {"name": name, "level": int(m.group(2).translate(_LEVEL_LOOKALIKE)), "rarity": rarity.strip(),
-            "gifted": "gifted" in text.lower()}
+            "gifted": bool(star), "gifted_card": star}
 
 
 # Click spots tried per cell, in order: the middle, then a little off it (a bee flying past blocks the click,
@@ -473,8 +465,7 @@ def read_worn(g, at):
 
 def hive_picture(g, ctl, bees_total=None):
     """Reset to your hive, click each cell, read its bee card, close it, and save hive.json + hive.png in your
-    profile folder. Missed cells are retried at other spots in the cell over a few passes. Gifted comes from
-    the Bees menu (filled star = you own the gifted version of that type)."""
+    profile folder."""
     from .scan import folder, read_bee_faces
     try:
         gifted_types = json.loads((folder() / "gifted.json").read_text(encoding="utf-8"))
@@ -484,12 +475,6 @@ def hive_picture(g, ctl, bees_total=None):
     if not g.at_hive():
         return {"msg": "Couldn't get to your hive."}
     g.shift_lock(False)  # once here, so the quick clicks below can reach the cells
-    side = hive_side(g)
-    side_view(g, side)  # zoomed out to the limit, a few steps to the side: see _SIDE
-    shift = hive_shift(g, side)
-    if shift is None:
-        return {"msg": "Couldn't see your hive from the side (something in the way?). Try again."}
-    k = g.h / 1009
     # How many bees you have: unbought slots are empty, and clicking them never opens a card, so without this
     # the reader kept retrying them until its time limit (owner, 2026-12-08)
     # bees_total: the count the Player Snapshot just read (owner, 2026-12-11: the saved snapshot still said 50 after
@@ -500,61 +485,115 @@ def hive_picture(g, ctl, bees_total=None):
         want = 0
     want = want or int(ctl.cfg("settings.beeCount", 0) or 0)
     want = want if 0 < want <= 50 else 50
-    cells, t0, last, near = {}, time.time(), None, None
+    side = hive_side(g)
+    aim = side_view(g, side, -(-want // 5))  # zoomed out to the limit, a few steps to the side: see _SIDE
+    if not aim:
+        return {"msg": "Couldn't see your hive from the side (something in the way?). Try again."}
+    cells, t0, near = {}, time.time(), None
+    seen, last = {}, None  # {a bee's bond number: its slot}, the slot of the card that's open
     # ONE pass over the slots and ONE click per slot, never more (owner, 2026-12-11: going back over them re-clicked
     # the empty top slots and broke). No new bee card after the click = an empty or unbought slot: on to the next.
     bees = lambda: sum(1 for c in cells.values() if c.get("name"))
     # Unbought slots are whole rows at the TOP (the hive grows a row of 5 at a time from the bottom; owner,
-    # 2026-12-11: with 45 bees the top cell of every column is empty): never clicked. Row from the top r = 10 - (slot
-    # - 1) % 10 - 1, so with 45 bees row 0 (slots 10, 20, 30, 40, 50) is skipped.
-    top_rows = (50 - want) // 5
-    unbought = {c * 10 + 10 - r for c in range(5) for r in range(top_rows)}
-    for slot, x, y in hive_cells_side(g, shift, side):
-        if bees() >= want:
-            break  # every bee you own is read: the rest are empty (below)
-        if slot in unbought:
-            continue
-        ctl.status(f"Reading your hive · {bees()}/{want} bees · slot {slot}")
-        cells[slot] = {"empty": True}
-        g.quick_click(int(x), int(y))
+    # 2026-12-11: with 45 bees the top cell of every column is empty): never clicked. The rows are seen in the picture
+    # itself (fewer bees than slots: the empty slot can be in any row).
+    rows = max(aim["rows"], -(-want // 5))
+
+    def click(slot):
+        """Click this slot: (the open card's place or None, its lines, its bee's bond number)."""
+        nonlocal near
+        g.quick_click(*aim["cells"][slot])
         ctl.sleep(0.25)  # the card opens or switches to this bee
         at = _card_x(g, near) or (ctl.sleep(0.2) or _card_x(g, near))
         near = at or near
         if not at:
-            continue  # no card: an empty or unbought slot
+            return None, [], None  # no card: an empty or unbought slot
         # Did the card switch to this bee? Its bond number says (names alone skipped every second Buoyant
         # Bee: same type and level read the same; the card's picture changes anyway as its bars animate).
         lines = _card_lines(g, at)
-        bond = _bond(lines)
-        if bond is not None and bond == last:
+        if _bond(lines) in seen:
             # Still the last bee: a late card, or an empty slot. One more look before deciding: a late card read
             # as empty here put the next slot's click onto this bee and shifted the rest (2026-12-11).
             ctl.sleep(0.3)
             lines = _card_lines(g, at)
-            bond = _bond(lines)
-        if bond is not None and bond == last:
-            ctl.log(f"Hive picture: slot {slot} still showed the last bee's card (bond {bond}): counted empty")
-            continue  # unchanged: the click missed this cell, or it's empty
-        card = read_bee_card(g, lines=lines)
-        if not card:
-            ctl.log(f"Hive picture: slot {slot}'s card wasn't readable: {' | '.join(lines)[:160]!r}")
-        if card:
-            card["gifted"] = card["gifted"] or bool(gifted_types.get(card["name"]))
-            if card["name"] == "Digital Bee":
-                card["drives"] = read_drives(g, at)
-                ctl.log("Digital Bee drives: " + (", ".join(f"{k} {v}" for k, v in card["drives"].items())
-                                                  if card["drives"] else "couldn't read them"))
-            try:
-                card.update(read_worn(g, at))  # its beequip and mutation (Beequips tab)
-                if None in (card["beequip"], card["mutation"]):  # still sliding in (4 of 14 the first time)
-                    ctl.sleep(0.3)
-                    card.update(read_worn(g, at))
-                if None in (card["beequip"], card["mutation"]):
-                    ctl.log(f"Hive picture: slot {slot}'s beequip or mutation tag wasn't readable", "info")
-            except Exception as e:  # never costs the picture itself
-                ctl.log(f"Hive picture: slot {slot}'s tags: {e}", "warn")
-            cells[slot] = card
-            last = bond
+        return at, lines, _bond(lines)
+
+    def read_all(slots=range(1, 51)):
+        nonlocal aim, last
+        for slot in slots:
+            if bees() >= want:
+                break  # every bee you own is read: the rest are empty (below)
+            if (slot - 1) % 10 >= rows:
+                continue
+            ctl.status(f"Reading your hive · {bees()}/{want} bees · slot {slot}")
+            cells[slot] = {"empty": True}
+            at, lines, bond = click(slot)
+            if not at:
+                continue
+            if bond in seen and seen[bond] == last:
+                ctl.log(f"Hive picture: slot {slot} still showed the last bee's card (bond {bond}): counted empty")
+                continue  # unchanged: the click missed this cell, or it's empty
+            if bond in seen:
+                # A bee that was read in another slot already: one of the two clicks was off its cell (owner, 2026-12-24:
+                # a bee logged twice). Line up again and click this one more time; what shows now counts.
+                other = seen[bond]
+                aim = hive_aim(g, aim["x"], rows, 60) or aim
+                at, lines, bond = click(slot)
+                ctl.log(f"Hive picture: slot {slot} showed slot {other}'s bee; lined up again: " +
+                        ("no card" if not at else "the same bee, so it's this slot's" if seen.get(bond) == other else "another bee"))
+                if not at:
+                    continue
+                if bond in seen:
+                    cells[seen[bond]] = {"empty": True}
+            card = read_bee_card(g, at, lines)
+            if not card:
+                ctl.log(f"Hive picture: slot {slot}'s card wasn't readable: {' | '.join(lines)[:160]!r}")
+            if card:
+                if card["gifted_card"] is None:  # the next best: you have (or had) a gifted one of its type
+                    card["gifted"] = bool(gifted_types.get(card["name"]))
+                    ctl.log(f"Hive picture: couldn't see if slot {slot}'s {card['name']} is gifted, going by your Bees menu", "info")
+                if card["name"] == "Digital Bee":
+                    card["drives"] = read_drives(g, at)
+                    ctl.log("Digital Bee drives: " + (", ".join(f"{k} {v}" for k, v in card["drives"].items())
+                                                      if card["drives"] else "couldn't read them"))
+                try:
+                    card.update(read_worn(g, at))  # its beequip and mutation (Beequips tab)
+                    if None in (card["beequip"], card["mutation"]):  # still sliding in (4 of 14 the first time)
+                        ctl.sleep(0.3)
+                        card.update(read_worn(g, at))
+                    if None in (card["beequip"], card["mutation"]):
+                        ctl.log(f"Hive picture: slot {slot}'s beequip or mutation tag wasn't readable", "info")
+                except Exception as e:  # never costs the picture itself
+                    ctl.log(f"Hive picture: slot {slot}'s tags: {e}", "warn")
+                cells[slot] = card
+            last = slot
+            if bond:
+                seen[bond] = slot
+
+    read_all()
+    # A balloon can hide a column or two, and the honeycomb then fits itself one or two columns over: whole columns at one
+    # side hold nothing although you own bees there. Then (only then) it moves over that far and reads once more.
+    column = lambda c: any((cells.get(c * 10 + r + 1) or {}).get("name") for r in range(rows))
+    left, right = next((c for c in range(5) if column(c)), 0), next((c for c in range(5) if column(4 - c)), 0)
+    if bees() and want > 5 * (rows - 1) and max(left, right) and bees() <= want - (rows - 1) * max(left, right):
+        wide = (aim["cells"][41][0] - aim["cells"][1][0]) / 4 * 1009 / g.h  # px between two columns
+        again = hive_aim(g, aim["x"] + (left if left >= right else -right) * wide, rows, 15)
+        if again and abs(again["x"] - aim["x"]) > wide / 2:
+            ctl.log(f"Hive picture: {max(left, right)} column(s) at the side showed no bees: I was that far off, reading again", "warn")
+            before, count = dict(cells), bees()
+            aim, last = again, None
+            cells.clear()
+            seen.clear()
+            read_all()
+            if bees() < count:  # (it was right the first time)
+                cells.clear()
+                cells.update(before)
+    # With as many bees as slots in those rows, one that gave no card can't be empty: a bee flew in front of it (2 of 45 on
+    # 2026-12-24). Only those get a second click, never a slot that may be empty.
+    missed = [s for s in range(1, 51) if (s - 1) % 10 < rows and not (cells.get(s) or {}).get("name")]
+    if 0 < len(missed) <= 10 and len(missed) == want - bees():
+        ctl.log(f"Hive picture: slot {', '.join(map(str, missed))} had something in front of it: once more", "info")
+        read_all(missed)
 
     at = _card_x(g)
     if at:  # close the card at the end
@@ -715,7 +754,7 @@ def render_hive(cells):
 def _find_choice(g):
     """Where the game's amulet keep/replace card is: a yellow card titled "You created a..." (or the drop
     message), the amulet's name, an "Old:" and a "New:" header over two columns of stats, then Keep Old / Replace
-    buttons. Returns {name, old_x, new_x, top, bottom, keep (x, y)} in client coords, or None."""
+    buttons. Returns {name, old_x, new_x, top, bottom, keep (x, y), replace (x, y) or None} in client coords, or None."""
     x0, y0 = max(0, g.w // 2 - 500), int(g.h * 0.1)
     lines = ocr.read(g.shot(x0, y0, min(1000, g.w - x0), int(g.h * 0.8)), scale=1.5)
     find = lambda *ws: next(((t, b) for t, b in lines if any(ocr.similar(t, w, 0.8) for w in ws)), None)
@@ -725,7 +764,10 @@ def _find_choice(g):
     if not (old and new and keep and name):
         return None
     cx = lambda b: x0 + b[0] + b[2] // 2
-    return {"name": name[0].strip(), "old_x": cx(old[1]), "new_x": cx(new[1]),
+    # (the button beside Keep Old, not the word in the text above)
+    swap = next((b for t, b in lines if t.lower().strip(" .!").startswith("replace") and len(t) < 14
+                 and abs(b[1] - keep[1][1]) < 0.03 * g.h and abs(cx(b) - cx(keep[1])) > 60), None)
+    return {"name": name[0].strip(), "replace": swap and (cx(swap), y0 + swap[1] + swap[3] // 2), "old_x": cx(old[1]), "new_x": cx(new[1]),
             "top": y0 + old[1][1] + old[1][3] + 4, "bottom": y0 + keep[1][1] - 4,
             "keep": (cx(keep[1]), y0 + keep[1][1] + keep[1][3] // 2)}
 
@@ -807,7 +849,7 @@ def hatch(g, ctl, slot, expect):
     slot = int(slot)
     max_eggs = int(ctl.cfg("misc.hatcher.maxEggs", 50))
     g.reset()
-    cell = next(((x, y) for s, x, y in hive_cells(g) if s == slot), None)
+    cell = front_cell(g, slot)
     if cell is None:
         return {"ok": False, "msg": f"There's no hive slot {slot}."}
     g.click_at(*cell)
@@ -818,6 +860,8 @@ def hatch(g, ctl, slot, expect):
         return {"ok": False, "msg": f"Slot {slot} holds {card['name'] if card else 'nothing I can read'} now, but your "
                                     f"hive picture says {expect}. Nothing was hatched: make a new hive picture and "
                                     "pick again."}
+    if card["gifted_card"] is None:
+        return {"ok": False, "msg": f"Couldn't see if the bee in slot {slot} is gifted, so nothing was hatched. Try again."}
     if card["name"] == "Basic Bee" and card["gifted"]:
         return {"ok": True, "msg": f"Slot {slot} is already a gifted Basic Bee."}
     for n in range(1, max_eggs + 1):
@@ -849,7 +893,7 @@ def hatch(g, ctl, slot, expect):
             ctl.sleep(0.6)
             card = read_bee_card(g)
             g.close_bee_card()
-            if card:
+            if card and card["gifted_card"] is not None:
                 break
         else:  # it could be the gifted one: another egg would replace it
             return {"ok": False, "msg": f"Couldn't read slot {slot} after egg {n}; stopped, check your hive."}

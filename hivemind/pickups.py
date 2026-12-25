@@ -7,6 +7,7 @@ banner moves to the bottom showing "+3 Treats". A banner that's still showing an
 difference (here +1, not +3); a banner that went away and comes back is a new pickup (owner, 2026-12-08)."""
 import json
 import re
+import threading
 import time
 from difflib import get_close_matches
 
@@ -17,6 +18,7 @@ from . import ocr
 BLUE = np.array([35, 87, 165])
 _LINE = re.compile(r"^([+-])\s*(\d[\d,\. ]*?)\s+([^\d\s].*?)\s*(?:\((?:from|x).*)?$", re.I)  # "+1 720 Honey": OCR spaces
 _SKIP = ("honey", "pollen", "bond", "ticket from")  # honey/pollen aren't items; they're read elsewhere
+_LOCK = threading.RLock()  # the banners are read on another thread than the macro's
 GONE_AFTER = 4.0  # seconds a banner can be missing (read misses, flicker) before it counts as gone
 
 
@@ -33,12 +35,14 @@ def load():
 
 
 def save(st):
-    _file().write_text(json.dumps(st, indent=1), encoding="utf-8")
+    from .app import write_json
+    write_json(_file(), st)  # (in one go: a half written file read as "nothing picked up")
 
 
 def reset(since):
     """A new Player Snapshot is the new baseline: counts picked up before it are in it already."""
-    save({"since": since, "delta": {}, "log": [], "gear": []})
+    with _LOCK:
+        save({"since": since, "delta": {}, "log": [], "gear": []})
 
 
 def singular(name, known=()):
@@ -131,11 +135,12 @@ class Tracker:
             thing = match_item(m.group(3), own)
             if thing:  # a planter or gear: only something you didn't have before counts, once
                 if m.group(1) == "+" and thing not in owned and thing not in load().get("gear", []):
-                    st = load()
-                    st.setdefault("gear", []).append(thing)
-                    st["delta"][thing] = 1
-                    st["log"] = (st["log"] + [[round(now), thing, 1, "new"]])[-2000:]
-                    save(st)
+                    with _LOCK:
+                        st = load()
+                        st.setdefault("gear", []).append(thing)
+                        st["delta"][thing] = 1
+                        st["log"] = (st["log"] + [[round(now), thing, 1, "new"]])[-2000:]
+                        save(st)
                     if log:
                         log(f"New: {thing}", "ok")
                 continue
@@ -170,12 +175,18 @@ class Tracker:
 
 def record(item, d, why=""):
     """Count d more (or, negative, fewer) of an item: from the feed, or when the macro uses one itself
-    (an egg in the hatcher, a Wind Shrine donation, a planter placed or harvested)."""
+    (an egg in the hatcher, a Wind Shrine donation, a planter placed or harvested). What was spent can come from both, the
+    macro (with a why) and the game's banner: within a minute, the same number of the same item counts once."""
     try:
-        st = load()
-        st["delta"][item] = st["delta"].get(item, 0) + d
-        st["log"] = (st["log"] + [[round(time.time()), item, d] + ([why] if why else [])])[-2000:]
-        save(st)
+        with _LOCK:
+            st, now = load(), time.time()
+            twin = next((e for e in reversed(st["log"]) if e[1:3] == [item, d] and now - e[0] < 60 and len(e) == (3 if why else 4)), None)
+            if twin:
+                twin[3:] = [why or twin[3], "banner"]
+            else:
+                st["delta"][item] = st["delta"].get(item, 0) + d
+                st["log"] = (st["log"] + [[round(now), item, d] + ([why] if why else [])])[-2000:]
+            save(st)
     except Exception:
         pass  # bookkeeping must never stop the macro
 
@@ -183,10 +194,11 @@ def record(item, d, why=""):
 def event(text):
     """Something worth knowing that isn't a count (a new amulet offered, ...): kept with the pickups."""
     try:
-        st = load()
-        st.setdefault("events", []).append([round(time.time()), text])
-        st["events"] = st["events"][-200:]
-        save(st)
+        with _LOCK:
+            st = load()
+            st.setdefault("events", []).append([round(time.time()), text])
+            st["events"] = st["events"][-200:]
+            save(st)
     except Exception:
         pass
 
@@ -208,7 +220,7 @@ def live_items(acc):
 def summary(since, until=None):
     """{item: count} picked up in [since, until)."""
     out = {}
-    for t, item, d in load().get("log", []):
+    for t, item, d, *_ in load().get("log", []):
         if t >= since and (until is None or t < until):
             out[item] = out.get(item, 0) + d
     return out

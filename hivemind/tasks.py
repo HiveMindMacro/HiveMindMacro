@@ -8,6 +8,8 @@ import json
 import time
 from pathlib import Path
 
+import numpy as np
+
 from . import ocr
 
 TIMERS = None  # a file to use instead of the profile's (tests)
@@ -65,7 +67,7 @@ def _snowmachine(slot):
 
 _FIRE = "cannon\ndown e\nwait 0.1\nup e"
 _BLUE_BOOST_END = "jump 0.1\nw 6 w\nw 5 d\nw 9 d s\nw 4 d\nw 2 a\nw 21 s\nw 3.4 w a\nw 16 a"  # inside Blue HQ
-_MEGA_END = "w 1 s\nwait 0.2\nw 25 d\nwait 0.2\nrot r 2\nwait 0.2\nw 15 w\nw 1 w d\nw 7 w\nw 4 s\nw 3 a\nwait 1"  # in the badge shop
+_MEGA_END = "w 1 s\nwait 0.2\nw 14 d\ndoor\nw 11 d\nwait 0.2\nrot r 2\nwait 0.2\nw 15 w\nw 1 w d\nw 7 w\nw 4 s\nw 3 a\nwait 1"  # in the badge shop
 _RAMP_JUMP ="ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30"  # up onto the ramp ledge
 
 # name: (label, cooldown s, words the E prompt should contain, path or path(route_slot))
@@ -192,7 +194,7 @@ COLLECT_CANNON = {
                    "down d\nwait 2.65\ntap space\nup w d\nrot l 4\nwait 1.5",
     "normalmm": _FIRE + "\nwait 2.5\nw 30 w\nw 2 s\nw 22 a\nw 12 d\nw 3 a\nw 5 w\nrot r 2\nwait 1",
     "megamm": _FIRE + "\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\ntap space\nup d\nwait 0.6\n"
-              "w 10 w a\nw 10 a w\n" + _MEGA_END,
+              "w 4 w\nw 15 w a\nw 10 a\n" + _MEGA_END,
     "wintermm": _FIRE + "\ndown d s\nwait 1.15\nglide\nwait 4.05\nup s\nwait 1\nup d\nwait 2.2\nrot r 4\nw 14 a\nw 4 w a\n"
                 "jump 0.5\ndown a\ngo 8.5\nup a",
     "blueboost": _FIRE + "\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\nrot l 2\nw 4 s a\n"
@@ -205,12 +207,40 @@ COLLECT_CANNON = {
 }
 
 
+def _statue_ring(g):
+    """The green ring on the ground under the Gummy Bear statue: (middle x, middle y, width, height) or None."""
+    img, k = g.shot(0, 0, g.w, int(g.h * 0.88)), g.h / 1009  # (below it: the Gumdrops in the hotbar)
+    r, gr, b = img[..., 0], img[..., 1], img[..., 2]
+    ys, xs = np.nonzero((r < 70) & (gr > 205) & (b > 90) & (b < 180))  # (it glows: the same at night)
+    if len(xs) < 1500 * k * k:
+        return None
+    (x0, x1), (y0, y1) = np.percentile(xs, (0.5, 99.5)), np.percentile(ys, (0.5, 99.5))
+    return (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+
+
+def _in_lair(g):
+    """The lair: a pink floor and nothing around it (at night half as bright)."""
+    img = g.shot(0, g.h // 2, g.w, g.h // 3).astype(int)
+    r, gr, b = img[..., 0], img[..., 1], img[..., 2]
+    return float(((r > 60) & (abs(r - b) < 40) & (r > 1.5 * gr)).mean()) > 0.3
+
+
+def _on_statue(g):
+    """Whether the flight ended on the statue or its wing: there a Gumdrop lets you in at once, beside or under it it's
+    used up for nothing (owner, 2026-12-24). Seen from there the ring lies in front of you and a little to the left."""
+    ring = _statue_ring(g)
+    if not ring:
+        return True  # can't tell: the game only asks "Use Gumdrops?" near the statue, so trying is safe
+    x, y, wide, high = ring  # (the ring is about 7 tiles across; your feet are at 0.503, 0.565 of the screen)
+    return -4 < 7 * (x - 0.503 * g.w) / wide < 1.5 and 7 * (y - 0.565 * g.h) / high > 1
+
+
 def _gumdrop_in(g, ctl):
     """Natro's nm_GlueDis: the Glue path ends on the Gummy Bear statue; dragging Gumdrops from the Inventory onto
     it (uses one) teleports you into the lair, then 6 tiles forward reach the dispenser. Whether it was used shows in
     the count: one drag alone sometimes did nothing (owner, 2026-12-16; the row was still moving after the scroll).
     Returns True, False = no Gumdrops, None = the game didn't take one (not close enough?)."""
-    from . import scan
+    from . import scan, shop
     from .rbc import _rows_now
     g.shift_lock(False)
     g.open_menu("Inventory")
@@ -226,6 +256,15 @@ def _gumdrop_in(g, ctl):
             had = row() or (None, y)
             scan.drag_item(g, ctl, had[1], g.w // 2, g.h // 2)
             ctl.sleep(0.5)
+            if shop.answer(g, ctl, ["gumdrop"]):  # near the statue the game asks "Use Gumdrops?" (owner, 2026-12-24)
+                for _ in range(8):
+                    if _in_lair(g):
+                        used = True
+                        break
+                    ctl.sleep(0.25)
+                if not used:
+                    ctl.log("The Gumdrop didn't let you in", "info")
+                break
             now = row()
             if not had[0] or not now or not now[0]:
                 used = True  # can't tell: go on as if it worked
@@ -386,6 +425,10 @@ def collect(g, ctl, name):
             ctl.log(f"{label}: {e}", "warn")
             continue
         if name == "gluedis":
+            if not _on_statue(g):
+                g.save_miss(label)
+                ctl.log("The flight came down beside the Gummy Bear statue", "info")
+                continue  # fly again
             used = _gumdrop_in(g, ctl)
             if used is False:
                 break
@@ -1085,6 +1128,8 @@ def run_due(g, ctl):
     if "Quests" in order and "Bug run" in order and order.index("Quests") > order.index("Bug run"):
         order.remove("Quests")  # quests first: they can make mobs due for the bug run
         order.insert(order.index("Bug run"), "Quests")
+    if ctl.cfg("progress.on", False) and "Quests" in order:
+        order.remove("Quests")  # Auto Progress does them, by its own plan
     if planters.needs_work(ctl):
         order.remove("Planters")
         order.insert(0, "Planters")
@@ -1102,7 +1147,7 @@ def run_due(g, ctl):
             mark("rbc_waiting")
             ctl.log(f"Robo Bear Challenge is due; waiting for {missing}", "info")
     from . import misc
-    if ctl.cfg("boost.windShrine", False) and due("windshrine", float(ctl.cfg("boost.windShrineHours", 1)) * 3600):
+    if ctl.cfg("boost.windShrine", False) and due("windshrine", max(1, float(ctl.cfg("boost.windShrineHours", 1) or 1)) * 3600):
         misc.wind_shrine(g, ctl)
         mark("windshrine")  # tried: don't walk there again before the next interval either way
     misc.answer_amulet_prompt(g, ctl)  # boss drops can leave a keep/replace prompt open

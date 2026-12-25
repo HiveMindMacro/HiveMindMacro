@@ -7,7 +7,7 @@ import re
 import time
 from pathlib import Path
 
-from . import ocr, tasks, vision as V, win
+from . import ocr, questbook, tasks, vision as V, win
 
 GIVERS = {  # GUI key: (name as the game writes it, Natro walking path to stand at the giver)
     "polarBear": ("Polar Bear",
@@ -74,8 +74,9 @@ def objective(line):
     """What an objective line asks for: {"field"|"colour"|"mob": ..., "done": bool, "text": line}."""
     t = line.lower()
     # Done only when the box says so: OCR'd progress numbers ("200.OOO.OOO") are too unreliable to compare.
-    # (not the verb: "Complete 1 Polar Bear Quest" always counted as done)
-    o = {"text": line, "done": "complete" in re.sub(r"^\W*complete(?=\s+\w)", "", t)}
+    # Its last word, or before "Talk to ...": not the verb ("Complete 1 Polar Bear Quest", "Help Complete 25 Robo
+    # Parties"), nor a line that got glued on behind it
+    o = {"text": line, "done": bool(re.search(r"complete\W*(?:.{0,4}|talk\b.*)$", t))}
     for f in FIELDS:
         if f.lower() in t:
             o["field"] = f
@@ -99,9 +100,12 @@ def objective(line):
 
 # Words a quest objective starts with (the BSS wiki's Quests page, 2026-12-11: "Obtain 1 Red Drive" was glued onto
 # the line above). "Complete" only with a word after it: the log's own "Complete!" ends an objective.
+# The ones a wrapped line can also start with ("Boost Tokens", "Match Games") need a number or "a/the" behind them.
 _VERB = re.compile(r"^\W*(c?ollect|catch|defeat|kill|use|pop|give|find|feed|craft|claim|talk|make|earn|"
-                   r"gather|plant|harvest|hatch|open|buy|travel|visit|donate|score|reach|discover|raise|obtain|"
-                   r"purchase|share|match|deliver|put|choose|discard|get|equip|grant|spawn|add|print|help|reroll|"
+                   r"gather|plant|harvest|hatch|open|buy|travel|visit|donate|reach|discover|raise|obtain|"
+                   r"purchase|deliver|put|choose|discard|get|equip|grant|spawn|add|print|help|reroll|convert|chase|"
+                   r"summon|admire|pollinate|apply|capture|destroy|gander|drink|"
+                   r"(?:score|match|share|boost|check|stick|deal|die|dig)(?=\s+(?:\d|an?\b|the\b|any\b|your|in\b|at\b|for\b|to\b|mother\b))|"
                    r"complete(?=\s+\w))\b", re.I)
 
 
@@ -114,14 +118,34 @@ OTHER_GIVERS = {"motherBear": "Mother Bear", "pandaBear": "Panda Bear", "science
 # Story quests show in the log as just their title ("Subsidized Agriculture", no "Science Bear:" in front), so
 # whose they are comes from every giver's quest names (the BSS wiki's Quests page, 2026-12-11)
 QUEST_TITLES = json.loads((Path(__file__).parent / "data" / "quest_titles.json").read_text(encoding="utf-8"))
+for _q in questbook.QUESTS:  # and the full quest library: later quests, repeating ones, Beesmas (2026-12-24)
+    QUEST_TITLES.setdefault(_q["giver"], []).append(_q["name"])
 
 
 def _title_giver(line, names):
-    """The giver whose quest is titled `line` (OCR typos allowed), among `names`; None if it's no known title."""
-    t = line.strip()
-    return next((k for k, titles in QUEST_TITLES.items() if k in names
-                 for title in titles if ocr.similar(t, title, 0.85) and len(_norm(t)) <= len(_norm(title)) + 3),
-                None)
+    """The giver whose quest is titled `line` (OCR typos allowed), among `names`; None if it's no known title. The best
+    match wins: "Polar Bear's Beesmas Feast" isn't Polar Bear's own quest."""
+    t = _norm(line)
+    best, who = 0.85, None
+    for k, titles in QUEST_TITLES.items():
+        if k.removeprefix(questbook.BEESMAS) in names:
+            for title in titles:
+                n = _norm(title)
+                r = 1.0 if n == t else questbook._ratio(t, n) if len(t) > 3 and abs(len(t) - len(n)) <= 3 else 0
+                if r > best:
+                    best, who = r, k
+    return who
+
+
+def _named_giver(line, names):
+    """The giver a header starts with ("Polar Bear: Candied Beetles", "Gifted Riley Bee"), not one it only mentions
+    ("Quality Time With Polar Bear")."""
+    t = _norm(line.split(":")[0]).removeprefix("gifted")
+    for k, name in names.items():
+        n = _norm(name)
+        if t.startswith(n) or questbook._ratio(t[:len(n)], n) >= 0.85:
+            return k
+    return None
 
 
 def _norm(s):
@@ -140,14 +164,15 @@ def parse(lines, all_givers=False, titles=None):
     out, cur = {}, None
     for item in lines:
         line, kind = item if isinstance(item, tuple) else (item, None)
-        giver = next((k for k, name in names.items() if ocr.similar(line.split(":")[0], name, 0.85)), None)
-        titled = None if giver or _VERB.match(line) else _title_giver(line, names)
-        if kind == "h" or (kind is None and (giver or titled) and not _VERB.match(line)):
-            cur = giver or titled
+        verb = _VERB.match(line)
+        titled = None if verb and kind != "h" else _title_giver(line, names)  # ("Get Red-y" is a title, and a verb)
+        giver = titled or _named_giver(line, names)
+        if kind == "h" or (kind is None and giver and not verb):
+            cur = giver
             if cur:
                 out.setdefault(cur, [])
                 if titles is not None:
-                    titles[cur] = line.split(":", 1)[1].strip() if giver and ":" in line else line.strip()
+                    titles[cur] = line.split(":", 1)[1].strip() if not titled and ":" in line else line.strip()
             continue
         if not cur:
             continue
@@ -280,7 +305,8 @@ def state(g, ctl, max_age=300):
     cached = getattr(g, "_quests", None)
     if cached and time.time() - cached[0] < max_age:
         return cached[1]
-    q = parse(read_log(g, ctl), all_givers=True)  # every giver for the Quests tab; runs only use the enabled ones
+    g._titles = {}
+    q = parse(read_log(g, ctl), all_givers=True, titles=g._titles)  # every giver for the Quests tab; runs only use the enabled ones
     g._quests = (time.time(), q)
     app = getattr(ctl, "app", None)
     if app:  # Quests tab: each objective with its progress
@@ -292,6 +318,7 @@ def for_gui(q):
     """The Quests tab's objectives from a parsed quest log (a live read or the Player Snapshot's): giver, the
     objective's words, and its progress from the "164/292" at the end (done = full)."""
     names = {**{k: n for k, (n, _) in GIVERS.items()}, **OTHER_GIVERS}
+    names.update({questbook.BEESMAS + k: n + " (Beesmas)" for k, n in names.items()})
     out = []
     for k, objs in (q or {}).items():
         if k not in names:
@@ -315,7 +342,7 @@ def show(g, ctl, key):
     """Open the Quests menu with `key`'s quest at the top and leave it open: gathering for a quest keeps it in view
     and watches it (view) to stop as soon as its part is done (owner 2026-12-21). True if its header was found."""
     from .scan import scroll as scan_scroll, to_top
-    name = GIVERS[key][0]
+    name = questbook.giver_name(key)
     g.open_menu("Quests")
     panel = _panel(g)
     top, bottom = panel[1], panel[1] + panel[3]
@@ -324,7 +351,7 @@ def show(g, ctl, key):
     for _ in range(12):
         img = g.shot(*panel)
         for t, (x, y, w, h) in ocr.read(img, scale=1.5, paddle=True):
-            if ocr.similar(t.split(":")[0], name, 0.85) or _title_giver(t, {key: name}) == key:
+            if (_title_giver(t, {key: name}) or _named_giver(t, {key: name})) == key:
                 if y >= 100:  # its header near the top, so its objectives show below it (~100 px a notch)
                     scan_scroll(g, -int(y // 100), top, bottom)
                     ctl.sleep(0.4)

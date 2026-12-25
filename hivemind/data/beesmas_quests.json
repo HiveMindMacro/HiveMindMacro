@@ -1,0 +1,4161 @@
+{
+ "year": 2025,
+ "status": "last year's",
+ "checked": "2026-12-24",
+ "note": "Beesmas 2026 is not in the main game yet and nobody has published its quests or machines. Everything under givers is from past events (each quest has its own year). Use it only when a title or prompt read in game matches it; never go looking for a quest because this file lists it. Objective extras: 'with' = only pollen collected with that tool, mask or bee type counts; 'field_other' = a place that isn't in quests.py FIELDS; 'one_of' = any one of these; 'random' = the game picks one of these for you; 'level'/'rarity'/'round'/'rank' = a minimum, not an amount; 'needs' = other quests here whose machine the quest uses.",
+ "sources": [
+  "research/notes/quests.json (Fandom wiki, read 2026-12-08)",
+  "research/notes/beesmas_2026/beesmas_2026_research.md",
+  "https://bssmeta.org/updates",
+  "https://bssmeta.org/guides/beesmas"
+ ],
+ "givers": {
+  "blackBear": {
+   "name": "Black Bear",
+   "where": "Near Sunflower Field, Ticket Tent, Red Cannon",
+   "gate": {
+    "bees": 0,
+    "text": "None (start area)"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:blackBear:1",
+     "n": 1,
+     "name": "Black Bear's Honey Wreath",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 5,000 Pollen.",
+       "type": "pollen",
+       "amount": 5000
+      },
+      {
+       "text": "Convert 5,000 Pollen at the hive.",
+       "type": "other",
+       "what": "convert pollen at the hive",
+       "amount": 5000
+      },
+      {
+       "text": "Collect 500 Honey from Bloom Petals.",
+       "type": "honey",
+       "amount": 500,
+       "what": "from Bloom Petals"
+      },
+      {
+       "text": "Collect 50 Honey Tokens.",
+       "type": "token",
+       "what": "Honey",
+       "amount": 50
+      },
+      {
+       "text": "Collect 5 Tokens from Leaves in the Dandelion Field.",
+       "type": "leaf",
+       "amount": 5,
+       "field": "Dandelion"
+      },
+      {
+       "text": "Collect 5 Tokens from Leaves in the Blue Flower Field.",
+       "type": "leaf",
+       "amount": 5,
+       "field": "Blue Flower"
+      }
+     ],
+     "rewards": {
+      "Honey": 25000,
+      "Ticket": 5,
+      "Micro-Converter": 5,
+      "Royal Jelly": 1,
+      "Gingerbread Bear": 1
+     },
+     "rewards_other": [
+      "Access to the Honey Wreath"
+     ]
+    }
+   ]
+  },
+  "motherBear": {
+   "name": "Mother Bear",
+   "where": "Near Sunflower Field and Treat Shop",
+   "gate": {
+    "bees": 0,
+    "text": "None (start area)"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:motherBear:1",
+     "n": 1,
+     "name": "Mother Bear's Gingerbread House",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 100 Treat Tokens.",
+       "type": "token",
+       "what": "Treat",
+       "amount": 100
+      },
+      {
+       "text": "Collect 100 Strawberry Tokens.",
+       "type": "token",
+       "what": "Strawberry",
+       "amount": 100
+      },
+      {
+       "text": "Collect 50 Gumdrops Tokens.",
+       "type": "token",
+       "what": "Gumdrops",
+       "amount": 50
+      },
+      {
+       "text": "Feed 50 Blueberries to your bees.",
+       "type": "feed",
+       "item": "Blueberry",
+       "amount": 50
+      },
+      {
+       "text": "Feed 5 Moon Charms to your bees.",
+       "type": "feed",
+       "item": "Moon Charm",
+       "amount": 5
+      },
+      {
+       "text": "Use 1 Royal Jelly.",
+       "type": "use",
+       "item": "Royal Jelly",
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Honey": 100000,
+      "Ticket": 5,
+      "Glue": 1,
+      "Jelly Beans": 5,
+      "Gingerbread Bear": 1
+     },
+     "rewards_other": [
+      "Access to the Gingerbread House"
+     ]
+    }
+   ]
+  },
+  "brownBear": {
+   "name": "Brown Bear",
+   "where": "Behind Clover Field, next to Wealth Clock",
+   "gate": {
+    "bees": 0,
+    "text": "None (start area)"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:brownBear:1",
+     "n": 1,
+     "name": "Brown Bear's Stockings",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 2,500,000 Pollen from the Clover Field.",
+       "type": "pollen",
+       "amount": 2500000,
+       "field": "Clover"
+      },
+      {
+       "text": "Pop 10 Blooms in the Clover Field.",
+       "type": "other",
+       "what": "bloom",
+       "amount": 10,
+       "field": "Clover"
+      },
+      {
+       "text": "Complete 10 Rounds in the Retro Swarm Challenge.",
+       "type": "other",
+       "what": "Retro Swarm Challenge",
+       "unit": "rounds",
+       "amount": 10
+      },
+      {
+       "text": "Collect 250 Brick Tokens.",
+       "type": "token",
+       "what": "Brick",
+       "amount": 250
+      },
+      {
+       "text": "Collect 5 Field Dice",
+       "type": "token",
+       "what": "Field Dice",
+       "amount": 5
+      },
+      {
+       "text": "Defeat 25 Ladybugs",
+       "type": "mob",
+       "what": "ladybug",
+       "amount": 25
+      },
+      {
+       "text": "Defeat 25 Rhino Beetles",
+       "type": "mob",
+       "what": "rhino",
+       "amount": 25
+      }
+     ],
+     "rewards": {
+      "Honey": 5000000,
+      "Ticket": 10,
+      "Star Jelly": 1,
+      "Smooth Dice": 1,
+      "Snowflake": 25
+     },
+     "rewards_other": [
+      "Access to the Stockings"
+     ]
+    }
+   ]
+  },
+  "pandaBear": {
+   "name": "Panda Bear",
+   "where": "Hill between Blue Flower Field and Bamboo Field, by Gumdrop Shop",
+   "gate": {
+    "bees": 5,
+    "text": "5 bees"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:pandaBear:1",
+     "n": 1,
+     "name": "Panda Bear's Snowbear",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Defeat 5 Spiders.",
+       "type": "mob",
+       "what": "spider",
+       "amount": 5
+      },
+      {
+       "text": "Defeat 5 Vicious Bees.",
+       "type": "mob",
+       "what": "viciousBee",
+       "amount": 5
+      },
+      {
+       "text": "Catch 25 Black Bloom Petals.",
+       "type": "petal",
+       "colour": "black",
+       "amount": 25
+      },
+      {
+       "text": "Collect 100 Snowflake Tokens.",
+       "type": "token",
+       "what": "Snowflake",
+       "amount": 100
+      },
+      {
+       "text": "Obtain 6 Blueberries to give to Panda Bear.",
+       "type": "donate",
+       "item": "Blueberry",
+       "to": "Panda Bear",
+       "amount": 6
+      }
+     ],
+     "rewards": {
+      "Honey": 500000,
+      "Ticket": 10,
+      "Ant Pass": 3,
+      "Stinger": 10,
+      "Gingerbread Bear": 1
+     },
+     "rewards_other": [
+      "Access to summoning Snowbear"
+     ]
+    }
+   ]
+  },
+  "scienceBear": {
+   "name": "Science Bear",
+   "where": "Under Red Teleporter destination, next to Yellow Cannon",
+   "gate": {
+    "bees": 10,
+    "text": "10 bees (Brave Bee Gate)"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:scienceBear:1",
+     "n": 1,
+     "name": "Science Bear's Beesmas Lights",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 2,120,120 Pollen from the Pineapple Patch.",
+       "type": "pollen",
+       "amount": 2120120,
+       "field": "Pineapple"
+      },
+      {
+       "text": "Collect 400,000 Pollen with the Pulsar.",
+       "type": "pollen",
+       "amount": 400000,
+       "with": "Pulsar"
+      },
+      {
+       "text": "Collect 150,000 Pollen with the Electro-Magnet.",
+       "type": "pollen",
+       "amount": 150000,
+       "with": "Electro-Magnet"
+      },
+      {
+       "text": "Collect 60,000 Pollen with the Magnet.",
+       "type": "pollen",
+       "amount": 60000,
+       "with": "Magnet"
+      },
+      {
+       "text": "Catch 11 Grey Bloom Petals.",
+       "type": "petal",
+       "colour": "grey",
+       "amount": 11
+      },
+      {
+       "text": "Chase 211 Fireflies.",
+       "type": "other",
+       "what": "fireflies",
+       "amount": 211
+      },
+      {
+       "text": "Use 25 Micro-Converters.",
+       "type": "use",
+       "item": "Micro-Converter",
+       "amount": 25
+      },
+      {
+       "text": "Collect 4 Neonberries.",
+       "type": "token",
+       "what": "Neonberry",
+       "amount": 4
+      },
+      {
+       "text": "Earn 1 Sticker Stack Badge.",
+       "type": "other",
+       "what": "Sticker Stack badge",
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Honey": 5759599,
+      "Ticket": 10,
+      "Loaded Dice": 1,
+      "Enzymes": 5,
+      "Snowflake": 25
+     },
+     "rewards_other": [
+      "Activates Beesmas Lights"
+     ]
+    }
+   ]
+  },
+  "dapperBear": {
+   "name": "Dapper Bear",
+   "where": "Inside Dapper Bear's Shop next to Stump Field",
+   "gate": {
+    "bees": 10,
+    "text": "10 bees + Propeller Hat + Hiking Boots (or better)"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:dapperBear:1",
+     "n": 1,
+     "name": "Dapper Bear's Samovar",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 25,000,000 Blue Pollen.",
+       "type": "pollen",
+       "amount": 25000000,
+       "colour": "blue"
+      },
+      {
+       "text": "Collect 1 Day of Nectar",
+       "type": "nectar",
+       "kind": null,
+       "hours": 24,
+       "amount": 24
+      },
+      {
+       "text": "Obtain 3 Random Leaf Stickers to give to Dapper Bear.",
+       "type": "donate",
+       "item": "Random Leaf Sticker",
+       "to": "Dapper Bear",
+       "amount": 3
+      },
+      {
+       "text": "Obtain one of the following to give to Dapper Bear:",
+       "type": "donate",
+       "item": null,
+       "to": "Dapper Bear",
+       "amount": 1,
+       "one_of": [
+        {
+         "item": "Yellow Right Arrow Sticker",
+         "amount": 3
+        },
+        {
+         "item": "Yellow Left Arrow Sticker",
+         "amount": 3
+        },
+        {
+         "item": "Green SELL Sticker",
+         "amount": 3
+        },
+        {
+         "item": "Rubber Duck Sticker",
+         "amount": 3
+        },
+        {
+         "item": "Standing Caterpillar Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Simple Skyscraper Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Small Tickseed Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Small White Daisy Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Sprout Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Green Circle Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Waxing Crescent Moon Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Small Dandelion Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Silly Tongue Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Happy Fish Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Red Palm Hand Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Baseball Swing Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Window Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Spore Covered Puffshroom Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Coiled Snake Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Eighth Note Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Tiny House Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Colorful Buttons Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Honey Dipper Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Scooper Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Scissors Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Super-Scooper Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Magnet Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Vacuum Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Pulsar Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Electro-Magnet Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Small Blue Chick Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Clippers Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Grey Diamond Logo Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Doodle S Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Rake Sticker",
+         "amount": 1
+        },
+        {
+         "item": "AFK Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Simple Cloud Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Small Flame Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Fork And Knife Sticker",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "text": "Obtain 1 Yellow Coffee Mug Sticker to give to Dapper Bear.",
+       "type": "donate",
+       "item": "Yellow Coffee Mug Sticker",
+       "to": "Dapper Bear",
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Honey": 100000000,
+      "Ticket Planter": 1,
+      "Refreshing Vial": 1,
+      "Swirled Wax": 1,
+      "Snowflake": 25
+     },
+     "rewards_other": [
+      "Access to the Samovar"
+     ]
+    }
+   ]
+  },
+  "honeyBee": {
+   "name": "Honey Bee",
+   "where": "On the rock near Pine Tree Forest",
+   "gate": {
+    "bees": 15,
+    "text": "15 bees (no Translator needed)"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:honeyBee:1",
+     "n": 1,
+     "name": "Honey Bee's Honey Wreath?",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 99,999,999 Honey from Bloom Petals.",
+       "type": "honey",
+       "amount": 99999999,
+       "what": "from Bloom Petals"
+      },
+      {
+       "text": "Complete 99,999 Honey Conversion Links",
+       "type": "other",
+       "what": "Honey Conversion Links",
+       "amount": 99999
+      },
+      {
+       "text": "Collect 99,999 Honey Tokens.",
+       "type": "token",
+       "what": "Honey",
+       "amount": 99999
+      },
+      {
+       "text": "Collect 9,999 Tokens from Honeystorms.",
+       "type": "token",
+       "what": "from Honeystorms",
+       "amount": 9999
+      },
+      {
+       "text": "Collect 999 Honey Tokens in the Hub Field.",
+       "type": "token",
+       "what": "Honey",
+       "amount": 999,
+       "field_other": "Hub Field"
+      },
+      {
+       "text": "Collect 999 Honey Tokens in the Sunflower Field.",
+       "type": "token",
+       "what": "Honey",
+       "amount": 999,
+       "field": "Sunflower"
+      },
+      {
+       "text": "Collect 999 Honey Gift Tokens.",
+       "type": "token",
+       "what": "Honey Gift",
+       "amount": 999
+      },
+      {
+       "text": "Collect 99 Tokens from the Honey Wreath.",
+       "type": "token",
+       "what": "from the Honey Wreath",
+       "amount": 99
+      },
+      {
+       "text": "Catch 99 Merigold Bloom Petals.",
+       "type": "petal",
+       "colour": "marigold",
+       "amount": 99
+      }
+     ],
+     "rewards": {
+      "Honey": 9999999999,
+      "Ticket": 99,
+      "Treat": 999999,
+      "Bloom Shaker": 9,
+      "Enzymes": 9,
+      "Tropical Drink": 9,
+      "Marshmallow Bee": 9,
+      "Gingerbread Bear": 9,
+      "Pink Shades": 1
+     },
+     "rewards_other": [
+      "Conversion Boost (2 hours)",
+      "Summons a Honeystorm",
+      "An upgrade to the Honey Wreath"
+     ],
+     "needs": [
+      "beesmas:blackBear:1"
+     ]
+    }
+   ]
+  },
+  "polarBear": {
+   "name": "Polar Bear",
+   "where": "On the path up to Mountain Top, above Cactus Field",
+   "gate": {
+    "bees": 15,
+    "text": "15 bees (past Honey Bee Gate)"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:polarBear:1",
+     "n": 1,
+     "name": "Polar Bear's Beesmas Feast",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 10,000,000 Pollen from the Pumpkin Patch.",
+       "type": "pollen",
+       "amount": 10000000,
+       "field": "Pumpkin"
+      },
+      {
+       "text": "Catch 50 Bloom Petals in the Pumpkin Patch.",
+       "type": "petal",
+       "colour": null,
+       "amount": 50,
+       "field": "Pumpkin"
+      },
+      {
+       "text": "Defeat 50 Ants.",
+       "type": "mob",
+       "what": "ant",
+       "amount": 50
+      },
+      {
+       "text": "Pop 10 Puffshrooms.",
+       "type": "puffshroom",
+       "amount": 10
+      },
+      {
+       "text": "Pop 1 Rare Puffshroom.",
+       "type": "puffshroom",
+       "amount": 1,
+       "rarity": "Rare"
+      },
+      {
+       "text": "Collect 500 Sunflower Seeds.",
+       "type": "token",
+       "what": "Sunflower Seed",
+       "amount": 500
+      },
+      {
+       "text": "Collect 50 Bitterberries.",
+       "type": "token",
+       "what": "Bitterberry",
+       "amount": 50
+      }
+     ],
+     "rewards": {
+      "Honey": 25000000,
+      "Ticket": 10,
+      "White Balloon": 1,
+      "Oil": 5,
+      "Gingerbread Bear": 3
+     },
+     "rewards_other": [
+      "Access to the Beesmas Feast"
+     ]
+    }
+   ]
+  },
+  "roboBear": {
+   "name": "Robo Bear",
+   "where": "Behind Rose Field, next to Red HQ",
+   "gate": {
+    "bees": 15,
+    "text": "15 bees"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:roboBear:1",
+     "n": 1,
+     "name": "Robo Bear's Party Cake",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 134,217,728 Goo.",
+       "type": "goo",
+       "amount": 134217728
+      },
+      {
+       "text": "Collect 512 Cogs.",
+       "type": "token",
+       "what": "Cog",
+       "amount": 512
+      },
+      {
+       "text": "Complete Round 5+ in Robo Bear's Challenge 64 times.",
+       "type": "robo_challenge",
+       "amount": 64,
+       "what": "finish a round",
+       "round": 5
+      },
+      {
+       "text": "Choose 8 Common Bees in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 8,
+       "what": "choose Common Bees"
+      },
+      {
+       "text": "Defeat 8 Golden Cogmowers.",
+       "type": "mob",
+       "what": "goldenCogmower",
+       "amount": 8
+      },
+      {
+       "text": "Complete 2 \"Collect Mountain Top Field Pollen\" Quests in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 2,
+       "what": "quest: Collect Mountain Top Field Pollen"
+      },
+      {
+       "text": "Complete 2 \"Collect Strawberry Field Pollen\" Quests in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 2,
+       "what": "quest: Collect Strawberry Field Pollen"
+      },
+      {
+       "text": "Complete 2 \"Collect Spider Field Pollen\" Quests in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 2,
+       "what": "quest: Collect Spider Field Pollen"
+      },
+      {
+       "text": "Complete 2 \"Collect Bamboo Field Pollen\" Quests in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 2,
+       "what": "quest: Collect Bamboo Field Pollen"
+      },
+      {
+       "text": "Purchase the White Noise Upgrade in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 1,
+       "what": "upgrade: White Noise"
+      },
+      {
+       "text": "Purchase the Fission Upgrade in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 1,
+       "what": "upgrade: Fission"
+      },
+      {
+       "text": "Purchase the beeBay Upgrade in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 1,
+       "what": "upgrade: beeBay"
+      },
+      {
+       "text": "Purchase the RGB Upgrade in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 1,
+       "what": "upgrade: RGB"
+      }
+     ],
+     "rewards": {
+      "Honey": 2147483648,
+      "Snowflake": 128,
+      "Ticket": 64,
+      "Whirligig": 32,
+      "Hard Wax": 16,
+      "Micro-Converter": 16,
+      "Magic Bean": 8,
+      "Caustic Wax": 4,
+      "Bloom Shaker": 2,
+      "Sweatband": 1
+     },
+     "rewards_other": [
+      "Access to Robo Party Cake."
+     ]
+    }
+   ]
+  },
+  "riley": {
+   "name": "Gifted Riley Bee",
+   "where": "Red HQ",
+   "gate": {
+    "bees": 15,
+    "text": "15 bees + 4 red bee types discovered + Translator"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:riley:1",
+     "n": 1,
+     "name": "Riley Bee's Honeyday Candles",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 500,000,000 Pollen from the Rose Field.",
+       "type": "pollen",
+       "amount": 500000000,
+       "field": "Rose"
+      },
+      {
+       "text": "Collect 50,000,000 Pollen from the Red Brick Field.",
+       "type": "pollen",
+       "amount": 50000000,
+       "field_other": "Red Brick Field"
+      },
+      {
+       "text": "Catch 1,000 Red Bloom Petals.",
+       "type": "petal",
+       "colour": "red",
+       "amount": 1000
+      },
+      {
+       "text": "Catch 100 Scarlet Bloom Petals.",
+       "type": "petal",
+       "colour": "scarlet",
+       "amount": 100
+      },
+      {
+       "text": "Use 25 Soft Waxes.",
+       "type": "use",
+       "item": "Soft Wax",
+       "amount": 25
+      },
+      {
+       "text": "Use 25 Hard Waxes.",
+       "type": "use",
+       "item": "Hard Wax",
+       "amount": 25
+      },
+      {
+       "text": "Spawn 5,000 Flames.",
+       "type": "other",
+       "what": "flames",
+       "amount": 5000
+      },
+      {
+       "text": "Defeat 5 Fire Ants.",
+       "type": "mob",
+       "what": "fireAnt",
+       "amount": 5
+      }
+     ],
+     "rewards": {
+      "Honey": 2000000000,
+      "Ticket": 25,
+      "Red Extract": 25,
+      "Red Balloon": 1,
+      "Swirled Wax": 5,
+      "Electric Candle": 1,
+      "Gingerbread Bear": 5
+     },
+     "rewards_other": [
+      "Access to the Honeyday Candles"
+     ]
+    }
+   ]
+  },
+  "bucko": {
+   "name": "Gifted Bucko Bee",
+   "where": "Blue HQ, 2nd floor",
+   "gate": {
+    "bees": 0,
+    "text": "4 blue bee types discovered + Translator"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:bucko:1",
+     "n": 1,
+     "name": "Bucko Bee's Snow Machine",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 250,000,000 Pollen from the Stump Field.",
+       "type": "pollen",
+       "amount": 250000000,
+       "field": "Stump"
+      },
+      {
+       "text": "Collect 100,000,000 Pollen with Epic Bees.",
+       "type": "pollen",
+       "amount": 100000000,
+       "with": "Epic Bees"
+      },
+      {
+       "text": "Catch 200 Cyan Bloom Petals.",
+       "type": "petal",
+       "colour": "cyan",
+       "amount": 200
+      },
+      {
+       "text": "Catch 100 Violet Bloom Petals.",
+       "type": "petal",
+       "colour": "violet",
+       "amount": 100
+      },
+      {
+       "text": "Use 250 Snowflakes.",
+       "type": "use",
+       "item": "Snowflake",
+       "amount": 250
+      },
+      {
+       "text": "Use 100 Cloud Vials.",
+       "type": "use",
+       "item": "Cloud Vial",
+       "amount": 100
+      },
+      {
+       "text": "Pop 5 Puffshrooms in the Bamboo Field.",
+       "type": "puffshroom",
+       "amount": 5,
+       "field": "Bamboo"
+      },
+      {
+       "text": "Pop 5 Puffshrooms in the Blue Flower Field.",
+       "type": "puffshroom",
+       "amount": 5,
+       "field": "Blue Flower"
+      }
+     ],
+     "rewards": {
+      "Honey": 2000000000,
+      "Ticket": 25,
+      "Blue Extract": 25,
+      "Comforting Vial": 1,
+      "Tropical Drink": 10,
+      "Beret": 1,
+      "Snowflake": 50
+     },
+     "rewards_other": [
+      "Access to the Snow Machine"
+     ]
+    }
+   ]
+  },
+  "stickBug": {
+   "name": "Stick Bug",
+   "where": "Top of the tallest mushroom in Mushroom Field",
+   "gate": {
+    "bees": 0,
+    "text": "Translator"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:stickBug:1",
+     "n": 1,
+     "name": "Stick Bug's Nymph Hats",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 9,000,000,000 Pollen from the Pineapple Patch.",
+       "type": "pollen",
+       "amount": 9000000000,
+       "field": "Pineapple"
+      },
+      {
+       "text": "Catch 1,000 Petals in the Sunflower Field.",
+       "type": "petal",
+       "colour": null,
+       "amount": 1000,
+       "field": "Sunflower"
+      },
+      {
+       "text": "Collect 4,000,000,000 Pollen with Rare Bees.",
+       "type": "pollen",
+       "amount": 4000000000,
+       "with": "Rare Bees"
+      },
+      {
+       "text": "Collect 6,000 Tokens from Stick Bug.",
+       "type": "token",
+       "what": "from Stick Bug",
+       "amount": 6000
+      },
+      {
+       "text": "Collect 5,000 Tokens from Stick Bug Defense Totems.",
+       "type": "token",
+       "what": "from Stick Bug Defense Totems",
+       "amount": 5000
+      },
+      {
+       "text": "Discard 20 Beequips.",
+       "type": "other",
+       "what": "discard Beequips",
+       "amount": 20
+      },
+      {
+       "text": "Use 20 Red Extracts.",
+       "type": "use",
+       "item": "Red Extract",
+       "amount": 20
+      },
+      {
+       "text": "Defeat 100 Mechsquitoes.",
+       "type": "mob",
+       "what": "mechsquito",
+       "amount": 100
+      },
+      {
+       "text": "Defeat 10 Werewolves.",
+       "type": "mob",
+       "what": "werewolf",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 4 Aphids.",
+       "type": "mob",
+       "what": "aphid",
+       "amount": 4
+      },
+      {
+       "text": "Defeat 4 Coconut Crabs.",
+       "type": "mob",
+       "what": "coconutCrab",
+       "amount": 4
+      },
+      {
+       "text": "Obtain 1 Walking Stick Nymph Sticker to give to Stick Bug.",
+       "type": "donate",
+       "item": "Walking Stick Nymph Sticker",
+       "to": "Stick Bug",
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Ticket Voucher": 1,
+      "Turpentine": 1,
+      "Pinecone": 1,
+      "Black Balloon": 1,
+      "Swirled Wax": 5,
+      "Gingerbread Bear": 10
+     },
+     "rewards_other": [
+      "Starts the Stick Bug Challenge",
+      "Allows Festive Nymphs to spawn during the Stick Bug Challenge"
+     ]
+    }
+   ]
+  },
+  "onett": {
+   "name": "Onett",
+   "where": "Past the Bear Gate (30 bee zone)",
+   "gate": {
+    "bees": 30,
+    "text": "30 bees"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:onett:1",
+     "n": 1,
+     "name": "Onett's Yard Art on the Lid",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Pop 1,000 Level 5+ Blooms.",
+       "type": "other",
+       "what": "bloom",
+       "amount": 1000,
+       "level": 5
+      },
+      {
+       "text": "Catch 1,000 Petals in the Mountain Top Field.",
+       "type": "petal",
+       "colour": null,
+       "amount": 1000,
+       "field": "Mountain Top"
+      },
+      {
+       "text": "Collect 10,000,000 Pollen with Bumble Bees.",
+       "type": "pollen",
+       "amount": 10000000,
+       "with": "Bumble Bees"
+      },
+      {
+       "text": "Collect 12 Hours of Motivating Nectar.",
+       "type": "nectar",
+       "kind": "Motivating",
+       "hours": 12,
+       "amount": 12
+      },
+      {
+       "text": "Collect 250 Stacks of Inspire.",
+       "type": "token",
+       "what": "Inspire",
+       "amount": 250,
+       "stacks": true
+      },
+      {
+       "text": "Collect 250 Baby Love Tokens.",
+       "type": "token",
+       "what": "Baby Love",
+       "amount": 250
+      },
+      {
+       "text": "Collect 25 Tabby Love Tokens.",
+       "type": "token",
+       "what": "Tabby Love",
+       "amount": 25
+      },
+      {
+       "text": "Boost the Mountain Top Field 10 times.",
+       "type": "boost",
+       "amount": 10,
+       "field": "Mountain Top"
+      },
+      {
+       "text": "Defeat 3 Giant Ants.",
+       "type": "mob",
+       "what": "giantAnt",
+       "amount": 3
+      },
+      {
+       "text": "Defeat 2 King Beetles.",
+       "type": "mob",
+       "what": "kingBeetle",
+       "amount": 2
+      },
+      {
+       "text": "Defeat 1 Stump Snail.",
+       "type": "mob",
+       "what": "stumpSnail",
+       "amount": 1
+      },
+      {
+       "text": "Obtain 1 Shining Star, Cyan Star, or Black Star Sticker to give to Onett.",
+       "type": "donate",
+       "item": null,
+       "to": "Onett",
+       "amount": 1,
+       "one_of": [
+        {
+         "item": "Shining Star Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Cyan Star Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Black Star Sticker",
+         "amount": 1
+        }
+       ]
+      }
+     ],
+     "rewards": {
+      "Honey": 500000000,
+      "Ticket Voucher": 1,
+      "Festive Planter": 1,
+      "Star Jelly": 1,
+      "Super Smoothie": 1,
+      "Gingerbread Bear": 5
+     },
+     "rewards_other": [
+      "Access to Onett's Lid Art"
+     ]
+    }
+   ]
+  },
+  "spiritBear": {
+   "name": "Spirit Bear",
+   "where": "Between Coconut Field and Pepper Patch",
+   "gate": {
+    "bees": 35,
+    "text": "35 bees"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:spiritBear:1",
+     "n": 1,
+     "name": "Galentine Shrine",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 4,000,000,000 White Pollen.",
+       "type": "pollen",
+       "amount": 4000000000,
+       "colour": "white"
+      },
+      {
+       "text": "Catch 1,100 White Bloom Petals.",
+       "type": "petal",
+       "colour": "white",
+       "amount": 1100
+      },
+      {
+       "text": "Catch 440 Pink Bloom Petals.",
+       "type": "petal",
+       "colour": "pink",
+       "amount": 440
+      },
+      {
+       "text": "Collect 1,100 Tokens from Wild Windy Bee.",
+       "type": "token",
+       "what": "from Wild Windy Bee",
+       "amount": 1100
+      },
+      {
+       "text": "Collect 12 Hours of Satisfying Nectar.",
+       "type": "nectar",
+       "kind": "Satisfying",
+       "hours": 12,
+       "amount": 12
+      },
+      {
+       "text": "Collect 400 Tokens from Festive Gifts.",
+       "type": "token",
+       "what": "from Festive Gifts",
+       "amount": 400
+      },
+      {
+       "text": "Share 400 Jelly Bean Tokens.",
+       "type": "token",
+       "what": "Jelly Bean",
+       "amount": 400,
+       "share": true
+      },
+      {
+       "text": "Match 80 Pairs in Memory Match Games.",
+       "type": "memory_match",
+       "amount": 80
+      },
+      {
+       "text": "Find 20 Hidden Stickers on Surfaces around the map.",
+       "type": "other",
+       "what": "hidden stickers on the map",
+       "amount": 20
+      },
+      {
+       "text": "Donate 10 Red Extracts to the Wind Shrine.",
+       "type": "donate",
+       "item": "Red Extract",
+       "to": "Wind Shrine",
+       "amount": 10
+      },
+      {
+       "text": "Donate 1 Purple Potion to the Wind Shrine.",
+       "type": "donate",
+       "item": "Purple Potion",
+       "to": "Wind Shrine",
+       "amount": 1
+      },
+      {
+       "text": "Donate 1 Star Jelly to the Wind Shrine.",
+       "type": "donate",
+       "item": "Star Jelly",
+       "to": "Wind Shrine",
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Festive Planter": 1,
+      "Glitter": 10,
+      "Pink Balloon": 3,
+      "Nectar Shower Vial": 1,
+      "Hard Wax": 10,
+      "Snowflake": 100
+     },
+     "rewards_other": [
+      "Summons a Snow Storm",
+      "Access to the Winter Memory Match",
+      "Turns Wind Shrine into Galentine Shrine"
+     ]
+    }
+   ]
+  },
+  "gummyBear": {
+   "name": "Gummy Bear",
+   "where": "Gummy Bear's Lair",
+   "gate": {
+    "bees": 20,
+    "text": "20 bees + Goo Hotshot badge + any Gummy gear bought"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:gummyBear:1",
+     "n": 1,
+     "name": "Goo Years Beacon",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 1,000,000,000,000 Goo from White Flowers.",
+       "type": "goo",
+       "amount": 1000000000000,
+       "colour": "white"
+      },
+      {
+       "text": "Use 2,500 Gumdrops.",
+       "type": "use",
+       "item": "Gumdrops",
+       "amount": 2500
+      },
+      {
+       "text": "Collect 1,000 Tokens from Gummy Bee.",
+       "type": "token",
+       "what": "from Gummy Bee",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 10,000 Battle Tokens.",
+       "type": "token",
+       "what": "Battle",
+       "amount": 10000
+      },
+      {
+       "text": "Complete 10 \"Collect Goo\" Quests in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 10,
+       "what": "quest: Collect Goo"
+      },
+      {
+       "text": "Purchase the Fluid Simulation Upgrade in Robo Bear's Challenge.",
+       "type": "robo_challenge",
+       "amount": 1,
+       "what": "upgrade: Fluid Simulation"
+      },
+      {
+       "text": "Deal 2,500,000 Damage with the Rocket Launcher.",
+       "type": "other",
+       "what": "Retro Swarm Challenge",
+       "unit": "damage with the Rocket Launcher",
+       "amount": 2500000
+      },
+      {
+       "text": "Defeat 2,000 Slimes.",
+       "type": "mob",
+       "what": "slime",
+       "amount": 2000
+      },
+      {
+       "text": "Defeat 500 Party Cogmowers.",
+       "type": "mob",
+       "what": "partyCogmower",
+       "amount": 500
+      },
+      {
+       "text": "Summon and Defeat a Level 16 Snowbear.",
+       "type": "mob",
+       "what": "snowbear",
+       "level": 16,
+       "amount": 1
+      },
+      {
+       "text": "Pop 1 Legendary Puffshroom.",
+       "type": "puffshroom",
+       "amount": 1,
+       "rarity": "Legendary"
+      },
+      {
+       "text": "Use the Blue Cannon 25 Times.",
+       "type": "other",
+       "what": "Blue Cannon",
+       "amount": 25
+      },
+      {
+       "text": "Use the Yellow Cannon 25 Times.",
+       "type": "other",
+       "what": "Yellow Cannon",
+       "amount": 25
+      },
+      {
+       "text": "Use the Red Cannon 25 Times.",
+       "type": "other",
+       "what": "Red Cannon",
+       "amount": 25
+      },
+      {
+       "text": "Obtain a randomly assigned Sticker of the following to give to Gummy Bear:",
+       "type": "donate",
+       "item": null,
+       "to": "Gummy Bear",
+       "amount": 1,
+       "one_of": [
+        {
+         "item": "Fuzz Bomb Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Dark Flame Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Small Shield Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Precise Eye Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Black Diamond Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Purple 4-Point Flower",
+         "amount": 1
+        }
+       ],
+       "random": true
+      },
+      {
+       "text": "Obtain a randomly assigned Sticker of the following to give to Gummy Bear:",
+       "type": "donate",
+       "item": null,
+       "to": "Gummy Bear",
+       "amount": 1,
+       "one_of": [
+        {
+         "item": "Yellow Sticky Hand Sticker",
+         "amount": 1
+        },
+        {
+         "item": "TNT Sticker",
+         "amount": 1
+        }
+       ],
+       "random": true
+      }
+     ],
+     "rewards": {
+      "Ticket": 100,
+      "Candy Ring": 1,
+      "Bang Snap": 1,
+      "Mythic Egg": 1,
+      "Festive Bean": 1,
+      "Caustic Wax": 5,
+      "Bloom Shaker": 10,
+      "Glue": 50,
+      "Snowflake": 500
+     },
+     "rewards_other": [
+      "Access to the Gummy Beacon"
+     ],
+     "needs": [
+      "beesmas:pandaBear:1"
+     ]
+    }
+   ]
+  },
+  "beeBear": {
+   "name": "Bee Bear",
+   "where": "Next to All-Time Top Honeymakers board (recent visits)",
+   "gate": {
+    "bees": 0,
+    "text": "None (seasonal traveler)"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:beeBear:1",
+     "n": 1,
+     "name": "Beesmas Begins",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Convert 4,000 Pollen at Hive.",
+       "type": "other",
+       "what": "convert pollen at the hive",
+       "amount": 4000
+      },
+      {
+       "text": "Collect 200 Pollen from the Dandelion Field.",
+       "type": "pollen",
+       "amount": 200,
+       "field": "Dandelion"
+      },
+      {
+       "text": "Collect 200 Red Pollen.",
+       "type": "pollen",
+       "amount": 200,
+       "colour": "red"
+      },
+      {
+       "text": "Collect 5 Snowflakes.",
+       "type": "token",
+       "what": "Snowflake",
+       "amount": 5
+      }
+     ],
+     "rewards": {
+      "Honey": 2000,
+      "Ticket": 5,
+      "Royal Jelly": 1,
+      "Cloud Vial": 1,
+      "Gingerbread Bear": 1
+     },
+     "rewards_other": []
+    },
+    {
+     "id": "beesmas:beeBear:2",
+     "n": 2,
+     "name": "Blooms For Beesmas",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 2,500 Blue Pollen.",
+       "type": "pollen",
+       "amount": 2500,
+       "colour": "blue"
+      },
+      {
+       "text": "Collect 25 Ability Tokens.",
+       "type": "token",
+       "what": "Ability",
+       "amount": 25
+      },
+      {
+       "text": "Catch 50 Petals.",
+       "type": "petal",
+       "colour": null,
+       "amount": 50
+      }
+     ],
+     "rewards": {
+      "Honey": 20000,
+      "Ticket": 5,
+      "Present": 1,
+      "Gingerbread Bear": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:3",
+     "n": 3,
+     "name": "Time To Decorate",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 20,000 Pollen from the Clover Field.",
+       "type": "pollen",
+       "amount": 20000,
+       "field": "Clover"
+      },
+      {
+       "text": "Collect 10,000 White Pollen.",
+       "type": "pollen",
+       "amount": 10000,
+       "colour": "white"
+      },
+      {
+       "text": "Pop 10 Level 3+ Blooms.",
+       "type": "other",
+       "what": "bloom",
+       "amount": 10,
+       "level": 3
+      },
+      {
+       "text": "Catch 10 Green Bloom Petals.",
+       "type": "petal",
+       "colour": "green",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 1 Spider.",
+       "type": "mob",
+       "what": "spider",
+       "amount": 1
+      },
+      {
+       "text": "Give 1 Present to NPCs.",
+       "type": "donate",
+       "item": "Present",
+       "to": "NPCs",
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Honey": 100000,
+      "Ticket": 5,
+      "Whirligig": 5,
+      "Paper Planter": 1,
+      "Gingerbread Bear": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:2"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:4",
+     "n": 4,
+     "name": "A Season For Stickers",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Catch 250 Bloom Petals.",
+       "type": "petal",
+       "colour": null,
+       "amount": 250
+      },
+      {
+       "text": "Catch 50 Pink Bloom Petals.",
+       "type": "petal",
+       "colour": "pink",
+       "amount": 50
+      },
+      {
+       "text": "Collect 50 Strawberries.",
+       "type": "token",
+       "what": "Strawberry",
+       "amount": 50
+      },
+      {
+       "text": "Collect a Sticker (without Trading).",
+       "type": "token",
+       "what": "Sticker",
+       "amount": 1
+      },
+      {
+       "text": "Stick a Sticker to your Hive.",
+       "type": "other",
+       "what": "stick a Sticker to the hive",
+       "amount": 1
+      },
+      {
+       "text": "Collect 100,000 Red Pollen.",
+       "type": "pollen",
+       "amount": 100000,
+       "colour": "red"
+      },
+      {
+       "text": "Collect 100 Bomb Tokens.",
+       "type": "token",
+       "what": "Bomb",
+       "amount": 100
+      }
+     ],
+     "rewards": {
+      "Present": 1,
+      "Honey": 500000,
+      "Ticket": 5,
+      "Jelly Beans": 5,
+      "Gingerbread Bear": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:3"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:5",
+     "n": 5,
+     "name": "Searching for Snowflakes",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Pop 10 Level 4+ Blooms.",
+       "type": "other",
+       "what": "bloom",
+       "amount": 10,
+       "level": 4
+      },
+      {
+       "text": "Catch 50 Petals in the Spider Field.",
+       "type": "petal",
+       "colour": null,
+       "amount": 50,
+       "field": "Spider"
+      },
+      {
+       "text": "Catch 50 Petals in the Pineapple Patch.",
+       "type": "petal",
+       "colour": null,
+       "amount": 50,
+       "field": "Pineapple"
+      },
+      {
+       "text": "Collect 100 Snowflakes.",
+       "type": "token",
+       "what": "Snowflake",
+       "amount": 100
+      },
+      {
+       "text": "Defeat 3 Mantis.",
+       "type": "mob",
+       "what": "mantis",
+       "amount": 3
+      },
+      {
+       "text": "Open 2 Gift Boxes.",
+       "type": "other",
+       "what": "gift boxes",
+       "amount": 2
+      },
+      {
+       "text": "Admire Black Bear's Honey Wreath (x2).",
+       "type": "dispenser",
+       "what": "Honey Wreath",
+       "amount": 2
+      },
+      {
+       "text": "Purchase 1 Bee Bear's Catalog item.",
+       "type": "buy",
+       "what": "Bee Bear's Catalog item",
+       "amount": 1
+      },
+      {
+       "text": "Collect 100,000 White Pollen.",
+       "type": "pollen",
+       "amount": 100000,
+       "colour": "white"
+      },
+      {
+       "text": "Collect 5,000 Goo.",
+       "type": "goo",
+       "amount": 5000
+      }
+     ],
+     "rewards": {
+      "Gingerbread Bear": 1,
+      "Honey": 500000,
+      "Ticket Planter": 1,
+      "Oil": 1,
+      "Atomic Treat": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:4",
+      "beesmas:blackBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:6",
+     "n": 6,
+     "name": "Let Beesmas Joy Sprout",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Catch 300 Yellow Bloom Petals.",
+       "type": "petal",
+       "colour": "yellow",
+       "amount": 300
+      },
+      {
+       "text": "Catch 50 Violet Bloom Petals.",
+       "type": "petal",
+       "colour": "violet",
+       "amount": 50
+      },
+      {
+       "text": "Collect 10 Gumdrops.",
+       "type": "token",
+       "what": "Gumdrops",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 3 Spiders.",
+       "type": "mob",
+       "what": "spider",
+       "amount": 3
+      },
+      {
+       "text": "Summon and Defeat a Level 5 Snowbear.",
+       "type": "mob",
+       "what": "snowbear",
+       "level": 5,
+       "amount": 1
+      },
+      {
+       "text": "Collect 250,000 Pollen from the Sunflower Field.",
+       "type": "pollen",
+       "amount": 250000,
+       "field": "Sunflower"
+      },
+      {
+       "text": "Collect 50 Tokens from Sprouts.",
+       "type": "sprout",
+       "amount": 50
+      }
+     ],
+     "rewards": {
+      "Gingerbread Bear": 2,
+      "Present": 1,
+      "Honey": 1500000,
+      "Ticket": 5,
+      "Smooth Dice": 3,
+      "Magic Bean": 3
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:5",
+      "beesmas:pandaBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:7",
+     "n": 7,
+     "name": "The Presents of Planters",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 800,000 Pollen from the Bamboo Field.",
+       "type": "pollen",
+       "amount": 800000,
+       "field": "Bamboo"
+      },
+      {
+       "text": "Collect 500,000 Pollen from the Mushroom Field.",
+       "type": "pollen",
+       "amount": 500000,
+       "field": "Mushroom"
+      },
+      {
+       "text": "Collect 2 Hours of Nectar.",
+       "type": "nectar",
+       "kind": null,
+       "hours": 2,
+       "amount": 2
+      },
+      {
+       "text": "Collect 25 Tokens from Planters in the Bamboo Field.",
+       "type": "planter",
+       "amount": 25,
+       "field": "Bamboo",
+       "planter": null
+      },
+      {
+       "text": "Collect 25 Tokens from Planters in the Mushroom Field.",
+       "type": "planter",
+       "amount": 25,
+       "field": "Mushroom",
+       "planter": null
+      },
+      {
+       "text": "Collect 200 Tokens from Sparkles.",
+       "type": "sparkle",
+       "amount": 200
+      },
+      {
+       "text": "Collect 50 Snowflakes.",
+       "type": "token",
+       "what": "Snowflake",
+       "amount": 50
+      },
+      {
+       "text": "Pop a Level 7+ Bloom.",
+       "type": "other",
+       "what": "bloom",
+       "amount": 1,
+       "level": 7
+      },
+      {
+       "text": "Defeat 2 Werewolfs.",
+       "type": "mob",
+       "what": "werewolf",
+       "amount": 2
+      },
+      {
+       "text": "Admire Black Bear's Honey Wreath (x3).",
+       "type": "dispenser",
+       "what": "Honey Wreath",
+       "amount": 3
+      }
+     ],
+     "rewards": {
+      "Gingerbread Bear": 2,
+      "Honey": 4000000,
+      "Ticket": 5,
+      "Soft Wax": 3,
+      "Box-O-Frogs": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:6",
+      "beesmas:blackBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:8",
+     "n": 8,
+     "name": "Slaying the Slimey Scrooges",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Deal 10,000 Damage with the Slingshot.",
+       "type": "other",
+       "what": "Retro Swarm Challenge",
+       "unit": "damage with the Slingshot",
+       "amount": 10000
+      },
+      {
+       "text": "Drink 1 Bloxiade in the Retro Swarm Challenge.",
+       "type": "other",
+       "what": "Retro Swarm Challenge",
+       "unit": "Bloxiade",
+       "amount": 1
+      },
+      {
+       "text": "Complete Round 8 in the Retro Swarm Challenge.",
+       "type": "other",
+       "what": "Retro Swarm Challenge",
+       "unit": "round",
+       "amount": 1,
+       "round": 8
+      },
+      {
+       "text": "Catch 50 Cyan Petals.",
+       "type": "petal",
+       "colour": "cyan",
+       "amount": 50
+      },
+      {
+       "text": "Purchase 2 Bee Bear's Catalog items.",
+       "type": "buy",
+       "what": "Bee Bear's Catalog item",
+       "amount": 2
+      },
+      {
+       "text": "Collect 2,000,000 Blue Pollen.",
+       "type": "pollen",
+       "amount": 2000000,
+       "colour": "blue"
+      },
+      {
+       "text": "Collect 300,000 Pollen from the Blue Brick Field.",
+       "type": "pollen",
+       "amount": 300000,
+       "field_other": "Blue Brick Field"
+      },
+      {
+       "text": "Collect 100 Brick Bloom Tokens.",
+       "type": "token",
+       "what": "Brick Bloom",
+       "amount": 100
+      }
+     ],
+     "rewards": {
+      "Present": 1,
+      "Honey": 10000000,
+      "Ticket": 10,
+      "Enzymes": 3,
+      "Gingerbread Bear": 2
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:7"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:9",
+     "n": 9,
+     "name": "Festive Fetching Frolic",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Catch 250 Petals in the Hub Field.",
+       "type": "petal",
+       "colour": null,
+       "amount": 250,
+       "field_other": "Hub Field"
+      },
+      {
+       "text": "Catch 50 Marigold Bloom Petals.",
+       "type": "petal",
+       "colour": "marigold",
+       "amount": 50
+      },
+      {
+       "text": "Catch 25 Periwinkle Bloom Petals.",
+       "type": "petal",
+       "colour": "periwinkle",
+       "amount": 25
+      },
+      {
+       "text": "Collect 100 Snowflake Tokens.",
+       "type": "token",
+       "what": "Snowflake",
+       "amount": 100
+      },
+      {
+       "text": "Collect 100 Sunflower Seeds.",
+       "type": "token",
+       "what": "Sunflower Seed",
+       "amount": 100
+      },
+      {
+       "text": "Collect 10 Magic Beans.",
+       "type": "token",
+       "what": "Magic Bean",
+       "amount": 10
+      },
+      {
+       "text": "Defeat 5 Giant Ants.",
+       "type": "mob",
+       "what": "giantAnt",
+       "amount": 5
+      },
+      {
+       "text": "Check Mother Bear's Gingerbread House twice.",
+       "type": "dispenser",
+       "what": "Gingerbread House",
+       "amount": 2
+      },
+      {
+       "text": "Catch 10 Falling Beesmas Lights.",
+       "type": "other",
+       "what": "falling Beesmas Lights",
+       "amount": 10
+      },
+      {
+       "text": "Make 25,000,000 Honey.",
+       "type": "honey",
+       "amount": 25000000
+      }
+     ],
+     "rewards": {
+      "Gingerbread Bear": 2,
+      "Honey": 25000000,
+      "Ticket": 10,
+      "Micro-Converter": 5,
+      "Bloom Shaker": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:8",
+      "beesmas:motherBear:1",
+      "beesmas:scienceBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:10",
+     "n": 10,
+     "name": "An Extra Merry Mission",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 15,000,000 White Pollen.",
+       "type": "pollen",
+       "amount": 15000000,
+       "colour": "white"
+      },
+      {
+       "text": "Collect 10,000,000 Pollen from the Strawberry Field.",
+       "type": "pollen",
+       "amount": 10000000,
+       "field": "Strawberry"
+      },
+      {
+       "text": "Pop a Level 7+ Bloom.",
+       "type": "other",
+       "what": "bloom",
+       "amount": 1,
+       "level": 7
+      },
+      {
+       "text": "Catch 500 Red Bloom Petals.",
+       "type": "petal",
+       "colour": "red",
+       "amount": 500
+      },
+      {
+       "text": "Catch 100 Scarlet Bloom Petals.",
+       "type": "petal",
+       "colour": "scarlet",
+       "amount": 100
+      },
+      {
+       "text": "Collect 100 Tokens from Festive Gifts.",
+       "type": "token",
+       "what": "from Festive Gifts",
+       "amount": 100
+      },
+      {
+       "text": "Collect 250 Snowflakes.",
+       "type": "token",
+       "what": "Snowflake",
+       "amount": 250
+      },
+      {
+       "text": "Collect 10 Honeysuckles.",
+       "type": "token",
+       "what": "Honeysuckle",
+       "amount": 10
+      },
+      {
+       "text": "Feed 100 Treats.",
+       "type": "feed",
+       "item": "Treat",
+       "amount": 100
+      },
+      {
+       "text": "Feed 50 Pineapples.",
+       "type": "feed",
+       "item": "Pineapple",
+       "amount": 50
+      },
+      {
+       "text": "Use 10 Soft Wax.",
+       "type": "use",
+       "item": "Soft Wax",
+       "amount": 10
+      },
+      {
+       "text": "Feed 1 Gingerbread Bear.",
+       "type": "feed",
+       "item": "Gingerbread Bear",
+       "amount": 1
+      },
+      {
+       "text": "Collect 5 Stickers (without Trading).",
+       "type": "token",
+       "what": "Sticker",
+       "amount": 5
+      },
+      {
+       "text": "Collect 10 Tokens from Brown Bear's Stockings.",
+       "type": "token",
+       "what": "from Brown Bear's Stockings",
+       "amount": 10
+      },
+      {
+       "text": "Summon and Defeat a Level 7 Snowbear.",
+       "type": "mob",
+       "what": "snowbear",
+       "level": 7,
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Honey": 50000000,
+      "Ticket Voucher": 1,
+      "Festive Planter": 1,
+      "Gingerbread Bear": 2,
+      "Present": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:9",
+      "beesmas:brownBear:1",
+      "beesmas:pandaBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:11",
+     "n": 11,
+     "name": "The Night Before Beesmas",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 25,000,000 Red Pollen.",
+       "type": "pollen",
+       "amount": 25000000,
+       "colour": "red"
+      },
+      {
+       "text": "Collect 3 Hours of Invigorating Nectar.",
+       "type": "nectar",
+       "kind": "Invigorating",
+       "hours": 3,
+       "amount": 3
+      },
+      {
+       "text": "Pop 500 Level 5+ Blooms.",
+       "type": "other",
+       "what": "bloom",
+       "amount": 500,
+       "level": 5
+      },
+      {
+       "text": "Catch 50 Grey Bloom Petals in the Rose Field.",
+       "type": "petal",
+       "colour": "grey",
+       "amount": 50,
+       "field": "Rose"
+      },
+      {
+       "text": "Catch 5 Violet Bloom Petals in the Strawberry Field.",
+       "type": "petal",
+       "colour": "violet",
+       "amount": 5,
+       "field": "Strawberry"
+      },
+      {
+       "text": "Collect 150 Tokens from Sprouts.",
+       "type": "sprout",
+       "amount": 150
+      },
+      {
+       "text": "Collect 100 Moon Charms.",
+       "type": "token",
+       "what": "Moon Charm",
+       "amount": 100
+      },
+      {
+       "text": "Collect 5 Gingerbread Bears.",
+       "type": "token",
+       "what": "Gingerbread Bear",
+       "amount": 5
+      },
+      {
+       "text": "Use the Moon Amulet Generator 3 Times.",
+       "type": "other",
+       "what": "Moon Amulet Generator",
+       "amount": 3
+      },
+      {
+       "text": "Defeat 4 Scorpions.",
+       "type": "mob",
+       "what": "scorpion",
+       "amount": 4
+      },
+      {
+       "text": "Defeat 2 Werewolves.",
+       "type": "mob",
+       "what": "werewolf",
+       "amount": 2
+      },
+      {
+       "text": "Defeat 8 Vicious Bees.",
+       "type": "mob",
+       "what": "viciousBee",
+       "amount": 8
+      },
+      {
+       "text": "Deliver 5 Presents.",
+       "type": "donate",
+       "item": "Present",
+       "to": "NPCs",
+       "amount": 5
+      }
+     ],
+     "rewards": {
+      "Honey": 75000000,
+      "Ticket": 10,
+      "Red Extract": 3,
+      "Red Balloon": 3,
+      "Hard Wax": 3,
+      "Gingerbread Bear": 3
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:10"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:12",
+     "n": 12,
+     "name": "Family Festivities",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 40,000,000 Pollen from the Pumpkin Patch.",
+       "type": "pollen",
+       "amount": 40000000,
+       "field": "Pumpkin"
+      },
+      {
+       "text": "Collect 40,000,000 Pollen with Bomb.",
+       "type": "pollen",
+       "amount": 40000000,
+       "with": "Bomb"
+      },
+      {
+       "text": "Catch 750 Yellow Bloom Petals.",
+       "type": "petal",
+       "colour": "yellow",
+       "amount": 750
+      },
+      {
+       "text": "Boost the Pumpkin Patch 3 times.",
+       "type": "boost",
+       "amount": 3,
+       "field": "Pumpkin"
+      },
+      {
+       "text": "Collect 100 Sunflower Seeds from Planters.",
+       "type": "planter",
+       "amount": 100,
+       "field": null,
+       "planter": null,
+       "item": "Sunflower Seed"
+      },
+      {
+       "text": "Collect 500 Focus Tokens.",
+       "type": "token",
+       "what": "Focus",
+       "amount": 500
+      },
+      {
+       "text": "Share 100 Jelly Bean Tokens.",
+       "type": "token",
+       "what": "Jelly Bean",
+       "amount": 100,
+       "share": true
+      },
+      {
+       "text": "Pop 10 Puffshrooms in the Pumpkin Patch.",
+       "type": "puffshroom",
+       "amount": 10,
+       "field": "Pumpkin"
+      },
+      {
+       "text": "Complete 6 Polar Bear Quests.",
+       "type": "other",
+       "what": "Polar Bear quests",
+       "amount": 6
+      },
+      {
+       "text": "Dig in to Polar Bear's Beesmas Feast 3 times.",
+       "type": "dispenser",
+       "what": "Beesmas Feast",
+       "amount": 3
+      }
+     ],
+     "rewards": {
+      "Honey": 150000000,
+      "Present": 1,
+      "Gingerbread Bear": 3,
+      "Ticket": 10,
+      "Star Jelly": 1,
+      "Oil": 3
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:11",
+      "beesmas:polarBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:13",
+     "n": 13,
+     "name": "Black Beesmas",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Catch 1,500 Black Bloom Petals.",
+       "type": "petal",
+       "colour": "black",
+       "amount": 1500
+      },
+      {
+       "text": "Catch 20 Black Bloom Petals in the Dandelion Field.",
+       "type": "petal",
+       "colour": "black",
+       "amount": 20,
+       "field": "Dandelion"
+      },
+      {
+       "text": "Catch 15 Black Bloom Petals in the Bamboo Field.",
+       "type": "petal",
+       "colour": "black",
+       "amount": 15,
+       "field": "Bamboo"
+      },
+      {
+       "text": "Catch 10 Black Bloom Petals in the Mushroom Field.",
+       "type": "petal",
+       "colour": "black",
+       "amount": 10,
+       "field": "Mushroom"
+      },
+      {
+       "text": "Catch 5 Black Bloom Petals in the Pine Tree Forest.",
+       "type": "petal",
+       "colour": "black",
+       "amount": 5,
+       "field": "Pine Tree"
+      },
+      {
+       "text": "Defeat 5 Spiders.",
+       "type": "mob",
+       "what": "spider",
+       "amount": 5
+      },
+      {
+       "text": "Purchase 4 Bee Bear's Catalog items.",
+       "type": "buy",
+       "what": "Bee Bear's Catalog item",
+       "amount": 4
+      },
+      {
+       "text": "Convert 50,000,000 Pollen at the Hive.",
+       "type": "other",
+       "what": "convert pollen at the hive",
+       "amount": 50000000
+      }
+     ],
+     "rewards": {
+      "Honey": 200000000,
+      "Glitter": 3,
+      "Gingerbread Bear": 3,
+      "Ticket": 10,
+      "Black Balloon": 1,
+      "Bloom Shaker": 3
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:12"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:14",
+     "n": 14,
+     "name": "Stocking Up On Stickers",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Catch 1,000 Pink Bloom Petals.",
+       "type": "petal",
+       "colour": "pink",
+       "amount": 1000
+      },
+      {
+       "text": "Catch 50 Green Bloom Petals in the Hub Field.",
+       "type": "petal",
+       "colour": "green",
+       "amount": 50,
+       "field_other": "Hub Field"
+      },
+      {
+       "text": "Collect 5 Tokens from Sticker Sprouts.",
+       "type": "sprout",
+       "amount": 5,
+       "what": "Sticker Sprout"
+      },
+      {
+       "text": "Collect 5 Tokens from Brown Bear's Stockings.",
+       "type": "token",
+       "what": "from Brown Bear's Stockings",
+       "amount": 5
+      },
+      {
+       "text": "Collect 400 Snowflakes.",
+       "type": "token",
+       "what": "Snowflake",
+       "amount": 400
+      },
+      {
+       "text": "Collect 20 Soft Waxes.",
+       "type": "token",
+       "what": "Soft Wax",
+       "amount": 20
+      },
+      {
+       "text": "Collect 10 Glues.",
+       "type": "token",
+       "what": "Glue",
+       "amount": 10
+      },
+      {
+       "text": "Collect 20 Stickers (without Trading).",
+       "type": "token",
+       "what": "Sticker",
+       "amount": 20
+      },
+      {
+       "text": "Collect 100,000,000 White Pollen.",
+       "type": "pollen",
+       "amount": 100000000,
+       "colour": "white"
+      },
+      {
+       "text": "Donate 3 Stickers to the Public Sticker Board.",
+       "type": "donate",
+       "item": "any Sticker",
+       "to": "Public Sticker Board",
+       "amount": 3
+      },
+      {
+       "text": "Use Dapper Bear's Samovar 2 times.",
+       "type": "dispenser",
+       "what": "Samovar",
+       "amount": 2
+      },
+      {
+       "text": "Obtain one of the following stickers to give to Bee Bear:",
+       "type": "donate",
+       "item": null,
+       "to": "Bee Bear",
+       "amount": 1,
+       "one_of": [
+        {
+         "item": "Flying Brave Bee Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Flying Ninja Bee Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Wobbly Looker Bee Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Shocked Hive Slot Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Round Rascal Bee Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Flying Rad Bee Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Blob Bumble Bee Sticker",
+         "amount": 1
+        }
+       ]
+      }
+     ],
+     "rewards": {
+      "Honey": 300000000,
+      "Present": 1,
+      "Ticket": 10,
+      "Sticker Planter": 1,
+      "Purple Potion": 1,
+      "Bloom Shaker": 1,
+      "Gingerbread Bear": 3
+     },
+     "rewards_other": [
+      "10 Ticket (if the player completed the quest before the 2026-04-23 update)"
+     ],
+     "needs": [
+      "beesmas:beeBear:13",
+      "beesmas:brownBear:1",
+      "beesmas:dapperBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:15",
+     "n": 15,
+     "name": "Festive Bee's Trial",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 25,000,000 Honey from Bloom Petals.",
+       "type": "honey",
+       "amount": 25000000,
+       "what": "from Bloom Petals"
+      },
+      {
+       "text": "Pop 100 Level 8+ Blooms.",
+       "type": "other",
+       "what": "bloom",
+       "amount": 100,
+       "level": 8
+      },
+      {
+       "text": "Catch 250 Periwinkle Bloom Petals.",
+       "type": "petal",
+       "colour": "periwinkle",
+       "amount": 250
+      },
+      {
+       "text": "Catch 25 Periwinkle Bloom Petals in the Stump Field.",
+       "type": "petal",
+       "colour": "periwinkle",
+       "amount": 25,
+       "field": "Stump"
+      },
+      {
+       "text": "Catch 25 Red Bloom Petals in the Spider Field.",
+       "type": "petal",
+       "colour": "red",
+       "amount": 25,
+       "field": "Spider"
+      },
+      {
+       "text": "Catch 5 Merigold Bloom Petals in the Mountain Top Field.",
+       "type": "petal",
+       "colour": "marigold",
+       "amount": 5,
+       "field": "Mountain Top"
+      },
+      {
+       "text": "Complete Round 15 in the Retro Swarm Challenge.",
+       "type": "other",
+       "what": "Retro Swarm Challenge",
+       "unit": "round",
+       "amount": 1,
+       "round": 15
+      },
+      {
+       "text": "Deal 100,000 Damage with the Illumina.",
+       "type": "other",
+       "what": "Retro Swarm Challenge",
+       "unit": "damage with the Illumina",
+       "amount": 100000
+      },
+      {
+       "text": "Collect 150,000,000 Red Pollen.",
+       "type": "pollen",
+       "amount": 150000000,
+       "colour": "red"
+      },
+      {
+       "text": "Collect 1000 Red Bomb Tokens.",
+       "type": "token",
+       "what": "Red Bomb",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 100 Tokens from Festive Gifts.",
+       "type": "token",
+       "what": "from Festive Gifts",
+       "amount": 100
+      },
+      {
+       "text": "Collect 250 Tokens from Snowbear.",
+       "type": "token",
+       "what": "from Snowbear",
+       "amount": 250
+      },
+      {
+       "text": "Collect 10 Micro-Converters.",
+       "type": "token",
+       "what": "Micro-Converter",
+       "amount": 10
+      },
+      {
+       "text": "Collect 10 Glitters.",
+       "type": "token",
+       "what": "Glitter",
+       "amount": 10
+      },
+      {
+       "text": "Catch 40 Mythic Meteors.",
+       "type": "other",
+       "what": "mythic meteors",
+       "amount": 40
+      },
+      {
+       "text": "Check Mother Bear's Gingerbread House 3 times.",
+       "type": "dispenser",
+       "what": "Gingerbread House",
+       "amount": 3
+      },
+      {
+       "text": "Defeat a Level 9+ Snowbear",
+       "type": "mob",
+       "what": "snowbear",
+       "level": 9,
+       "amount": 1
+      },
+      {
+       "text": "Admire Black Bear's Honey Wreath 3 times.",
+       "type": "dispenser",
+       "what": "Honey Wreath",
+       "amount": 3
+      }
+     ],
+     "rewards": {
+      "Honey": 500000000,
+      "Ticket": 25,
+      "Super Smoothie": 1,
+      "Bloom Shaker": 3,
+      "Gingerbread Bear": 5
+     },
+     "rewards_other": [
+      "1 Cub Buddy or 1 Cub Buddy Voucher"
+     ],
+     "needs": [
+      "beesmas:beeBear:14",
+      "beesmas:blackBear:1",
+      "beesmas:motherBear:1",
+      "beesmas:pandaBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:16",
+     "n": 16,
+     "name": "Presents for Petal Cub (1/5): Daisies",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 250,000,000 Pollen.",
+       "type": "pollen",
+       "amount": 250000000
+      },
+      {
+       "text": "Collect 50,000,000 Goo.",
+       "type": "goo",
+       "amount": 50000000
+      },
+      {
+       "text": "Collect 4 Hours of Satisfying Nectar.",
+       "type": "nectar",
+       "kind": "Satisfying",
+       "hours": 4,
+       "amount": 4
+      },
+      {
+       "text": "Catch 3,000 White Bloom Petals.",
+       "type": "petal",
+       "colour": "white",
+       "amount": 3000
+      },
+      {
+       "text": "Catch 500 Grey Bloom Petals.",
+       "type": "petal",
+       "colour": "grey",
+       "amount": 500
+      },
+      {
+       "text": "Catch a White Bloom Petal in the Sunflower Field.",
+       "type": "petal",
+       "colour": "white",
+       "amount": 1,
+       "field": "Sunflower"
+      },
+      {
+       "text": "Catch a White Bloom Petal in the Strawberry Field.",
+       "type": "petal",
+       "colour": "white",
+       "amount": 1,
+       "field": "Strawberry"
+      },
+      {
+       "text": "Catch a White Bloom Petal in the Mountain Top Field.",
+       "type": "petal",
+       "colour": "white",
+       "amount": 1,
+       "field": "Mountain Top"
+      },
+      {
+       "text": "Collect 1,000 Mark Tokens.",
+       "type": "token",
+       "what": "Mark",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 10 Gingerbread Bears.",
+       "type": "token",
+       "what": "Gingerbread Bear",
+       "amount": 10
+      },
+      {
+       "text": "Collect 50 Stacks of Mondo Chick Blessing.",
+       "type": "token",
+       "what": "Mondo Chick Blessing",
+       "amount": 50,
+       "stacks": true
+      },
+      {
+       "text": "Collect 250 Tokens from Cub Buddy.",
+       "type": "token",
+       "what": "from Cub Buddy",
+       "amount": 250
+      },
+      {
+       "text": "Pop 1 Rare Puffshroom in the Dandelion Field.",
+       "type": "puffshroom",
+       "amount": 1,
+       "rarity": "Rare",
+       "field": "Dandelion"
+      },
+      {
+       "text": "Collect 3 Hours of Cool Breeze from Snowflakes.",
+       "type": "other",
+       "what": "hours of Cool Breeze (use Snowflakes)",
+       "amount": 3
+      },
+      {
+       "text": "Obtain 1 Small White Daisy Sticker to give to Petal Cub.",
+       "type": "donate",
+       "item": "Small White Daisy Sticker",
+       "to": "Petal Cub",
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Honey": 1000000000,
+      "Ticket Voucher": 1,
+      "Bloom Shaker": 2,
+      "Swirled Wax": 5,
+      "Tropical Drink": 5,
+      "White Balloon": 1,
+      "Gingerbread Bear": 5,
+      "Present": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:15"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:17",
+     "n": 17,
+     "name": "Presents for Petal Cub (2/5): Forget-Me-Nots",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 1,000,000,000 Pollen.",
+       "type": "pollen",
+       "amount": 1000000000
+      },
+      {
+       "text": "Collect 8 Hours of Comforting Nectar.",
+       "type": "nectar",
+       "kind": "Comforting",
+       "hours": 8,
+       "amount": 8
+      },
+      {
+       "text": "Catch 4,000 Blue Bloom Petals.",
+       "type": "petal",
+       "colour": "blue",
+       "amount": 4000
+      },
+      {
+       "text": "Catch 50 Cyan Bloom Petals in the Blue Flower Field.",
+       "type": "petal",
+       "colour": "cyan",
+       "amount": 50,
+       "field": "Blue Flower"
+      },
+      {
+       "text": "Catch 1 Blue Bloom Petal in the Cactus Field.",
+       "type": "petal",
+       "colour": "blue",
+       "amount": 1,
+       "field": "Cactus"
+      },
+      {
+       "text": "Catch 1 Blue Bloom Petal in the Coconut Field.",
+       "type": "petal",
+       "colour": "blue",
+       "amount": 1,
+       "field": "Coconut"
+      },
+      {
+       "text": "Catch 1 Blue Bloom Petal in the Stump Field.",
+       "type": "petal",
+       "colour": "blue",
+       "amount": 1,
+       "field": "Stump"
+      },
+      {
+       "text": "Collect 500 Sparkles Tokens.",
+       "type": "sparkle",
+       "amount": 500
+      },
+      {
+       "text": "Pop 2,500 Bubbles.",
+       "type": "other",
+       "what": "bubbles",
+       "amount": 2500
+      },
+      {
+       "text": "Match 50 Pairs in Memory Match.",
+       "type": "memory_match",
+       "amount": 50
+      },
+      {
+       "text": "Collect 50 Blue Extracts.",
+       "type": "token",
+       "what": "Blue Extract",
+       "amount": 50
+      },
+      {
+       "text": "Collect 25 Enzymes.",
+       "type": "token",
+       "what": "Enzymes",
+       "amount": 25
+      },
+      {
+       "text": "Collect 10 Whirligigs.",
+       "type": "token",
+       "what": "Whirligig",
+       "amount": 10
+      },
+      {
+       "text": "Use Bucko Bee's Snow Machine 4 times.",
+       "type": "dispenser",
+       "what": "Snow Machine",
+       "amount": 4
+      },
+      {
+       "text": "Purchase 7 Bee Bear's Catalog Items.",
+       "type": "buy",
+       "what": "Bee Bear's Catalog item",
+       "amount": 7
+      },
+      {
+       "text": "Obtain one of the following to give to Petal Cub:",
+       "type": "donate",
+       "item": null,
+       "to": "Petal Cub",
+       "amount": 1,
+       "one_of": [
+        {
+         "item": "Waving Townsperson Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Blue Square Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Blowing Leaf Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Small Dandelion Sticker",
+         "amount": 1
+        }
+       ]
+      }
+     ],
+     "rewards": {
+      "Honey": 5000000000,
+      "Ticket Voucher": 1,
+      "Bloom Shaker": 4,
+      "Glitter": 5,
+      "Caustic Wax": 5,
+      "Loaded Dice": 5,
+      "Black Balloon": 1,
+      "Gingerbread Bear": 5
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:16",
+      "beesmas:bucko:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:18",
+     "n": 18,
+     "name": "Presents for Petal Cub (3/5): Tulips",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 5,000,000,000 Pollen.",
+       "type": "pollen",
+       "amount": 5000000000
+      },
+      {
+       "text": "Collect 12 Hours of Refreshing Nectar.",
+       "type": "nectar",
+       "kind": "Refreshing",
+       "hours": 12,
+       "amount": 12
+      },
+      {
+       "text": "Catch 3,000 Yellow Bloom Petals.",
+       "type": "petal",
+       "colour": "yellow",
+       "amount": 3000
+      },
+      {
+       "text": "Catch 500 Pink Bloom Petals.",
+       "type": "petal",
+       "colour": "pink",
+       "amount": 500
+      },
+      {
+       "text": "Catch 1 Pink Bloom Petal in the Mountain Top Field.",
+       "type": "petal",
+       "colour": "pink",
+       "amount": 1,
+       "field": "Mountain Top"
+      },
+      {
+       "text": "Catch 1 Pink Bloom Petal in the Coconut Field.",
+       "type": "petal",
+       "colour": "pink",
+       "amount": 1,
+       "field": "Coconut"
+      },
+      {
+       "text": "Catch 1 Pink Bloom Petal in the Pepper Patch.",
+       "type": "petal",
+       "colour": "pink",
+       "amount": 1,
+       "field": "Pepper"
+      },
+      {
+       "text": "Collect 50 Red Extracts.",
+       "type": "token",
+       "what": "Red Extract",
+       "amount": 50
+      },
+      {
+       "text": "Collect 50 Oils.",
+       "type": "token",
+       "what": "Oil",
+       "amount": 50
+      },
+      {
+       "text": "Collect 50 Honeysuckles.",
+       "type": "token",
+       "what": "Honeysuckle",
+       "amount": 50
+      },
+      {
+       "text": "Collect 50 Stacks of Puffshroom Blessing.",
+       "type": "token",
+       "what": "Puffshroom Blessing",
+       "amount": 50,
+       "stacks": true
+      },
+      {
+       "text": "Defeat 1 Rare Puffshroom in the Sunflower Field.",
+       "type": "puffshroom",
+       "amount": 1,
+       "rarity": "Rare",
+       "field": "Sunflower"
+      },
+      {
+       "text": "Catch 50 Falling Beesmas Lights.",
+       "type": "other",
+       "what": "falling Beesmas Lights",
+       "amount": 50
+      },
+      {
+       "text": "Admire Riley Bee's Honeyday Candles 3 times.",
+       "type": "dispenser",
+       "what": "Honeyday Candles",
+       "amount": 3
+      },
+      {
+       "text": "Obtain a Small Pink Tulip sticker to give to Petal Cub.",
+       "type": "donate",
+       "item": "Small Pink Tulip Sticker",
+       "to": "Petal Cub",
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Honey": 25000000000,
+      "Ticket Voucher": 1,
+      "Bloom Shaker": 6,
+      "Nectar Shower Vial": 3,
+      "Magic Bean": 10,
+      "Glue": 10,
+      "Pink Balloon": 10,
+      "Gingerbread Bear": 5,
+      "Present": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:17",
+      "beesmas:riley:1",
+      "beesmas:scienceBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:19",
+     "n": 19,
+     "name": "Presents for Petal Cub (4/5): Lilacs",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 10,000,000,000 Pollen.",
+       "type": "pollen",
+       "amount": 10000000000
+      },
+      {
+       "text": "Collect 500,000,000 Honey from Bloom Petals.",
+       "type": "honey",
+       "amount": 500000000,
+       "what": "from Bloom Petals"
+      },
+      {
+       "text": "Collect 16 Hours Motivating Nectar.",
+       "type": "nectar",
+       "kind": "Motivating",
+       "hours": 16,
+       "amount": 16
+      },
+      {
+       "text": "Catch 2,000 Violet Bloom Petals.",
+       "type": "petal",
+       "colour": "violet",
+       "amount": 2000
+      },
+      {
+       "text": "Catch 500 Green Bloom Petals.",
+       "type": "petal",
+       "colour": "green",
+       "amount": 500
+      },
+      {
+       "text": "Catch 1 Violet Bloom Petal in the Bamboo Field.",
+       "type": "petal",
+       "colour": "violet",
+       "amount": 1,
+       "field": "Bamboo"
+      },
+      {
+       "text": "Catch 1 Violet Bloom Petal in the Pineapple Patch.",
+       "type": "petal",
+       "colour": "violet",
+       "amount": 1,
+       "field": "Pineapple"
+      },
+      {
+       "text": "Catch 1 Violet Bloom Petal in the Stump Field.",
+       "type": "petal",
+       "colour": "violet",
+       "amount": 1,
+       "field": "Stump"
+      },
+      {
+       "text": "Collect 250 Melody Tokens.",
+       "type": "token",
+       "what": "Melody",
+       "amount": 250
+      },
+      {
+       "text": "Catch 250 Falling Coconuts.",
+       "type": "other",
+       "what": "falling coconuts",
+       "amount": 250
+      },
+      {
+       "text": "Collect 50 Neonberry.",
+       "type": "token",
+       "what": "Neonberry",
+       "amount": 50
+      },
+      {
+       "text": "Collect 25 Purple Potions.",
+       "type": "token",
+       "what": "Purple Potion",
+       "amount": 25
+      },
+      {
+       "text": "Defeat 25 Rhino Beetles.",
+       "type": "mob",
+       "what": "rhino",
+       "amount": 25
+      },
+      {
+       "text": "Help Complete 25 Robo Parties.",
+       "type": "robo_challenge",
+       "amount": 25,
+       "what": "Robo Party"
+      },
+      {
+       "text": "Gander at Onett's Lid Art 2 times.",
+       "type": "dispenser",
+       "what": "Lid Art",
+       "amount": 2
+      },
+      {
+       "text": "Obtain one of the following to give to Petal Cub:",
+       "type": "donate",
+       "item": null,
+       "to": "Petal Cub",
+       "amount": 1,
+       "one_of": [
+        {
+         "item": "Purple 4-Point Flower Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Precise Eye Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Purple Fleuron Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Prism Painting Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Banana Painting Sticker",
+         "amount": 1
+        }
+       ]
+      }
+     ],
+     "rewards": {
+      "Honey": 100000000000,
+      "Ticket Voucher": 1,
+      "Bloom Shaker": 8,
+      "Caustic Wax": 5,
+      "Purple Potion": 25,
+      "Festive Bean": 1,
+      "Gingerbread Bear": 5,
+      "Present": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:18",
+      "beesmas:onett:1",
+      "beesmas:roboBear:1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:20",
+     "n": 20,
+     "name": "Presents for Petal Cub (5/5): The Final Bouquet",
+     "year": 2025,
+     "objs": [
+      {
+       "text": "Collect 25,000,000,000 Pollen.",
+       "type": "pollen",
+       "amount": 25000000000
+      },
+      {
+       "text": "Collect 48 Hours of Nectar.",
+       "type": "nectar",
+       "kind": null,
+       "hours": 48,
+       "amount": 48
+      },
+      {
+       "text": "Pollinate 2,500 Flowers.",
+       "type": "other",
+       "what": "pollinate flowers",
+       "amount": 2500
+      },
+      {
+       "text": "Pop 500 Level 10+ Blooms.",
+       "type": "other",
+       "what": "bloom",
+       "amount": 500,
+       "level": 10
+      },
+      {
+       "text": "Catch 1,000 Petals in the Hub Field.",
+       "type": "petal",
+       "colour": null,
+       "amount": 1000,
+       "field_other": "Hub Field"
+      },
+      {
+       "text": "Catch 500 Red Bloom Petals.",
+       "type": "petal",
+       "colour": "red",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 White Bloom Petals.",
+       "type": "petal",
+       "colour": "white",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Blue Bloom Petals.",
+       "type": "petal",
+       "colour": "blue",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Yellow Bloom Petals.",
+       "type": "petal",
+       "colour": "yellow",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Merigold Bloom Petals.",
+       "type": "petal",
+       "colour": "marigold",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Green Bloom Petals.",
+       "type": "petal",
+       "colour": "green",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Pink Bloom Petals.",
+       "type": "petal",
+       "colour": "pink",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Violet Bloom Petals.",
+       "type": "petal",
+       "colour": "violet",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Cyan Bloom Petals.",
+       "type": "petal",
+       "colour": "cyan",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Periwinkle Bloom Petals.",
+       "type": "petal",
+       "colour": "periwinkle",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Scarlet Bloom Petals.",
+       "type": "petal",
+       "colour": "scarlet",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Grey Bloom Petals.",
+       "type": "petal",
+       "colour": "grey",
+       "amount": 500
+      },
+      {
+       "text": "Catch 500 Black Bloom Petals.",
+       "type": "petal",
+       "colour": "black",
+       "amount": 500
+      },
+      {
+       "text": "Collect 1,000 Brick Bloom Tokens.",
+       "type": "token",
+       "what": "Brick Bloom",
+       "amount": 1000
+      },
+      {
+       "text": "Share 250 Jelly Beans.",
+       "type": "token",
+       "what": "Jelly Bean",
+       "amount": 250,
+       "share": true
+      },
+      {
+       "text": "Collect 250 Bitterberries.",
+       "type": "token",
+       "what": "Bitterberry",
+       "amount": 250
+      },
+      {
+       "text": "Collect 50 Hard Waxes.",
+       "type": "token",
+       "what": "Hard Wax",
+       "amount": 50
+      },
+      {
+       "text": "Collect 25 Gingerbread Bears.",
+       "type": "token",
+       "what": "Gingerbread Bear",
+       "amount": 25
+      },
+      {
+       "text": "Apply 500 Stacks of Field Boosts.",
+       "type": "boost",
+       "amount": 500
+      },
+      {
+       "text": "Boost the Mountain Top Field 10 times.",
+       "type": "boost",
+       "amount": 10,
+       "field": "Mountain Top"
+      },
+      {
+       "text": "Defeat 1 Epic Puffshroom in the Rose Field.",
+       "type": "puffshroom",
+       "amount": 1,
+       "rarity": "Epic",
+       "field": "Rose"
+      },
+      {
+       "text": "Purchase 9 Bee Bear's Catalog Items.",
+       "type": "buy",
+       "what": "Bee Bear's Catalog item",
+       "amount": 9
+      },
+      {
+       "text": "Complete Robo Party Rank 18.",
+       "type": "robo_challenge",
+       "amount": 1,
+       "what": "Robo Party",
+       "rank": 18
+      },
+      {
+       "text": "Use Dapper Bear's Samovar 4 times.",
+       "type": "dispenser",
+       "what": "Samovar",
+       "amount": 4
+      },
+      {
+       "text": "Defeat a Level 12+ Snowbear.",
+       "type": "mob",
+       "what": "snowbear",
+       "level": 12,
+       "amount": 1
+      },
+      {
+       "text": "Give 10 Presents.",
+       "type": "donate",
+       "item": "Present",
+       "to": "NPCs",
+       "amount": 10
+      },
+      {
+       "text": "Obtain 1 of the following to give to Petal Cub:",
+       "type": "donate",
+       "item": null,
+       "to": "Petal Cub",
+       "amount": 1,
+       "one_of": [
+        {
+         "item": "Diamond Trim Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Cyan Decorative Border Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Diamond Cluster Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Yellow Swirled Marble Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Blue And Green Marble Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Orange Swirled Marble Sticker",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "text": "Obtain a Small Tickseed sticker to give to Petal Cub.",
+       "type": "donate",
+       "item": "Small Tickseed Sticker",
+       "to": "Petal Cub",
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Honey": 250000000000,
+      "Ticket Voucher": 1,
+      "Bloom Shaker": 10,
+      "Festive Planter": 1,
+      "Festive Bean": 1,
+      "Super Smoothie": 5,
+      "Gingerbread Bear": 10,
+      "Petal Cub": 1
+     },
+     "rewards_other": [
+      "Summons nighttime"
+     ],
+     "needs": [
+      "beesmas:beeBear:19",
+      "beesmas:dapperBear:1",
+      "beesmas:pandaBear:1",
+      "beesmas:roboBear:1"
+     ]
+    }
+   ]
+  },
+  "bubbleBeeMan": {
+   "name": "Bubble Bee Man",
+   "where": "Inner top of the Bear Gate (30 bee zone)",
+   "gate": {
+    "bees": 30,
+    "text": "30 bees, night time, Moon Amulet owned"
+   },
+   "kind": "event",
+   "quests": [
+    {
+     "id": "beesmas:bubbleBeeMan:1",
+     "n": 1,
+     "name": "2024 Beesmas Winter Quest - BBM's Naughty List",
+     "year": 2024,
+     "objs": [
+      {
+       "text": "Make 19,999,911,999,911 Honey.",
+       "type": "honey",
+       "amount": 19999911999911
+      },
+      {
+       "text": "Collect 1,800,237,627,929 Blue Pollen from the Mountain Top Field.",
+       "type": "pollen",
+       "amount": 1800237627929,
+       "colour": "blue",
+       "field": "Mountain Top"
+      },
+      {
+       "text": "Collect 777,931,111,111 White Pollen from the Stump Field.",
+       "type": "pollen",
+       "amount": 777931111111,
+       "colour": "white",
+       "field": "Stump"
+      },
+      {
+       "text": "Collect 3,628,448,966,423 Pollen with Gifted Bees.",
+       "type": "pollen",
+       "amount": 3628448966423,
+       "with": "Gifted Bees"
+      },
+      {
+       "text": "Collect 777,666,555,443 Pollen with Rare Bees.",
+       "type": "pollen",
+       "amount": 777666555443,
+       "with": "Rare Bees"
+      },
+      {
+       "text": "Collect 222,111,000,456 Pollen with Bubble Bees.",
+       "type": "pollen",
+       "amount": 222111000456,
+       "with": "Bubble Bees"
+      },
+      {
+       "text": "Collect 17,000,000,000 Pollen with Brave Bees.",
+       "type": "pollen",
+       "amount": 17000000000,
+       "with": "Brave Bees"
+      },
+      {
+       "text": "Collect 17,000,000,000 Pollen with Rascal Bees.",
+       "type": "pollen",
+       "amount": 17000000000,
+       "with": "Rascal Bees"
+      },
+      {
+       "text": "Collect 17,000,000,000 Pollen with Bumble Bees.",
+       "type": "pollen",
+       "amount": 17000000000,
+       "with": "Bumble Bees"
+      },
+      {
+       "text": "Collect 17,000,000,000 Pollen with Looker Bees.",
+       "type": "pollen",
+       "amount": 17000000000,
+       "with": "Looker Bees"
+      },
+      {
+       "text": "Collect 17,000,000,000 Pollen with Rad Bees.",
+       "type": "pollen",
+       "amount": 17000000000,
+       "with": "Rad Bees"
+      },
+      {
+       "text": "Collect 17,000,000,000 Pollen with Cool Bees.",
+       "type": "pollen",
+       "amount": 17000000000,
+       "with": "Cool Bees"
+      },
+      {
+       "text": "Collect 17,000,000,000 Pollen with Stubborn Bees.",
+       "type": "pollen",
+       "amount": 17000000000,
+       "with": "Stubborn Bees"
+      },
+      {
+       "text": "Collect 17,000,000,000 Pollen with Bomber Bees.",
+       "type": "pollen",
+       "amount": 17000000000,
+       "with": "Bomber Bees"
+      },
+      {
+       "text": "Collect 17,000,000,000 Pollen with Hasty Bees.",
+       "type": "pollen",
+       "amount": 17000000000,
+       "with": "Hasty Bees"
+      },
+      {
+       "text": "Collect 1,800,737,368,669 Goo.",
+       "type": "goo",
+       "amount": 1800737368669
+      },
+      {
+       "text": "Collect 439,282,446,968 Goo from Red Flowers.",
+       "type": "goo",
+       "amount": 439282446968,
+       "colour": "red"
+      },
+      {
+       "text": "Collect 404,404,404 Goo from the Blue Flower Field.",
+       "type": "goo",
+       "amount": 404404404,
+       "field": "Blue Flower"
+      },
+      {
+       "text": "Collect 404,404,404 Goo from the Mixed Brick Field.",
+       "type": "goo",
+       "amount": 404404404,
+       "field_other": "Mixed Brick Field"
+      },
+      {
+       "text": "Collect 23 Days 7 Hours 38 Mins 7 Seconds of Motivating Nectar.",
+       "type": "nectar",
+       "kind": "Motivating",
+       "hours": 559.63,
+       "amount": 559.63
+      },
+      {
+       "text": "Collect 239 Beesmas Cheer Tokens.",
+       "type": "token",
+       "what": "Beesmas Cheer",
+       "amount": 239
+      },
+      {
+       "text": "Collect 3,210 Duped Ability Tokens.",
+       "type": "token",
+       "what": "Duped Ability",
+       "amount": 3210
+      },
+      {
+       "text": "Collect 4,321 Epic Bee Ability Tokens.",
+       "type": "token",
+       "what": "Epic Bee Ability",
+       "amount": 4321
+      },
+      {
+       "text": "Collect 4,568 Brick Tokens.",
+       "type": "token",
+       "what": "Brick",
+       "amount": 4568
+      },
+      {
+       "text": "Collect 3,457 Tokens from Snowbears.",
+       "type": "token",
+       "what": "from Snowbears",
+       "amount": 3457
+      },
+      {
+       "text": "Pop 123,457 Bubbles.",
+       "type": "other",
+       "what": "bubbles",
+       "amount": 123457
+      },
+      {
+       "text": "Pop 1,989 Gold Bubbles.",
+       "type": "other",
+       "what": "gold bubbles",
+       "amount": 1989
+      },
+      {
+       "text": "Capture 1,111 Marks in Triangulates.",
+       "type": "other",
+       "what": "marks in Triangulates",
+       "amount": 1111
+      },
+      {
+       "text": "Spawn 333 Precise Marks.",
+       "type": "other",
+       "what": "Precise Marks",
+       "amount": 333
+      },
+      {
+       "text": "Collect 10,001 Stacks of Coconut Combo.",
+       "type": "token",
+       "what": "Coconut Combo",
+       "amount": 10001,
+       "stacks": true
+      },
+      {
+       "text": "Collect 1,001 Stacks of Mechsquito Toxin.",
+       "type": "token",
+       "what": "Mechsquito Toxin",
+       "amount": 1001,
+       "stacks": true
+      },
+      {
+       "text": "Use 14 Glitched Drives.",
+       "type": "use",
+       "item": "Glitched Drive",
+       "amount": 14
+      },
+      {
+       "text": "Destroy 49 Beequips with Caustic Waxes.",
+       "type": "other",
+       "what": "destroy Beequips with Caustic Wax",
+       "amount": 49
+      },
+      {
+       "text": "Grant a Bee a Mutation 48 times.",
+       "type": "other",
+       "what": "grant a mutation",
+       "amount": 48
+      },
+      {
+       "text": "Pop 4 Legendary Puffshrooms in the Pine Tree Forest.",
+       "type": "puffshroom",
+       "amount": 4,
+       "rarity": "Legendary",
+       "field": "Pine Tree"
+      },
+      {
+       "text": "Pop 20 Level 20+ Puffshrooms.",
+       "type": "puffshroom",
+       "amount": 20,
+       "level": 20
+      },
+      {
+       "text": "Die to a Ladybug 38 times.",
+       "type": "other",
+       "what": "die to a mob",
+       "amount": 38
+      },
+      {
+       "text": "Die to a Festive Nymph 9 times.",
+       "type": "other",
+       "what": "die to a mob",
+       "amount": 9
+      },
+      {
+       "text": "Die to a Cogturret's Cog 4 times.",
+       "type": "other",
+       "what": "die to a mob",
+       "amount": 4
+      },
+      {
+       "text": "Die to a Party Cogmower 4 times.",
+       "type": "other",
+       "what": "die to a mob",
+       "amount": 4
+      },
+      {
+       "text": "Die to a Golden Cogmower 1 time.",
+       "type": "other",
+       "what": "die to a mob",
+       "amount": 1
+      },
+      {
+       "text": "Obtain 2 (randomised) Field Stamp Stickers to give to BBM.",
+       "type": "donate",
+       "item": "random Field Stamp Sticker",
+       "to": "BBM",
+       "amount": 2
+      },
+      {
+       "text": "Obtain 2 Right Shining Diamond Fleuron Stickers, OR 2 Right Mythic Gem Fleuron Stickers to give to BBM.",
+       "type": "donate",
+       "item": null,
+       "to": "BBM",
+       "amount": 2,
+       "one_of": [
+        {
+         "item": "Right Shining Diamond Fleuron Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Right Mythic Gem Fleuron Sticker",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "text": "Obtain 2 Left Shining Diamond Fleuron Stickers, OR 2 Left Mythic Gem Fleuron Stickers to give to BBM.",
+       "type": "donate",
+       "item": null,
+       "to": "BBM",
+       "amount": 2,
+       "one_of": [
+        {
+         "item": "Left Shining Diamond Fleuron Sticker",
+         "amount": 2
+        },
+        {
+         "item": "Left Mythic Gem Fleuron Sticker",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "text": "Obtain 3 Flying Bee Bear Stickers to give to BBM.",
+       "type": "donate",
+       "item": "Flying Bee Bear Sticker",
+       "to": "BBM",
+       "amount": 3
+      },
+      {
+       "text": "Obtain 1 Ant Field Stamp Sticker, OR 1 Festive Pea Sticker to give to BBM.",
+       "type": "donate",
+       "item": null,
+       "to": "BBM",
+       "amount": 1,
+       "one_of": [
+        {
+         "item": "Ant Field Stamp Sticker",
+         "amount": 1
+        },
+        {
+         "item": "Festive Pea Sticker",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "text": "Obtain 1 Flying Festive Bee Sticker to give to BBM.",
+       "type": "donate",
+       "item": "Flying Festive Bee Sticker",
+       "to": "BBM",
+       "amount": 1
+      },
+      {
+       "text": "Obtain 1 Tadpole Sticker to give to BBM.",
+       "type": "donate",
+       "item": "Tadpole Sticker",
+       "to": "BBM",
+       "amount": 1
+      },
+      {
+       "text": "Obtain 1 Prismatic Mushroom Sticker to give to BBM.",
+       "type": "donate",
+       "item": "Prismatic Mushroom Sticker",
+       "to": "BBM",
+       "amount": 1
+      },
+      {
+       "text": "Summon and Defeat a Level 21 Snowbear.",
+       "type": "mob",
+       "what": "snowbear",
+       "level": 21,
+       "amount": 1
+      }
+     ],
+     "rewards": {
+      "Honey": 40023627477283,
+      "Royal Jelly": 1,
+      "Sunflower Seed": 5,
+      "Jelly Beans": 644,
+      "Box-O-Frogs": 10,
+      "Nectar Shower Vial": 7,
+      "Nectar Tester": 1,
+      "Debug Wax": 1,
+      "Gifted Bubble Bee Egg": 1
+     },
+     "rewards_other": [
+      "Access to BBM's Naughty List"
+     ],
+     "needs": [
+      "beesmas:pandaBear:1",
+      "beesmas:stickBug:1"
+     ]
+    }
+   ]
+  }
+ },
+ "machines": [
+  {
+   "name": "Honey Wreath",
+   "giver": "blackBear",
+   "cooldown_s": 1800,
+   "gives": "Converts the whole bag and drops 8 tokens. After Honey Bee's quest: +50% honey and a level 20 Honey Bee for 30 min.",
+   "needs": "beesmas:blackBear:1",
+   "collect_key": null,
+   "note": "Best used with a full bag."
+  },
+  {
+   "name": "Stockings",
+   "giver": "brownBear",
+   "cooldown_s": 3600,
+   "gives": "A random Beesmas beequip and two items",
+   "needs": "beesmas:brownBear:1",
+   "collect_key": "stockings",
+   "note": "Beequip storage can fill up."
+  },
+  {
+   "name": "Beesmas Feast",
+   "giver": "polarBear",
+   "cooldown_s": 5400,
+   "gives": "Bond for all bees, Treats, Bitterberries; more with Polar Power",
+   "needs": "beesmas:polarBear:1",
+   "collect_key": "feast"
+  },
+  {
+   "name": "Snowbear Summoner",
+   "giver": "pandaBear",
+   "cooldown_s": 5400,
+   "gives": "A Snowbear in the Spider Field, 60 s to beat it; it gains a level with each win",
+   "needs": "beesmas:pandaBear:1",
+   "collect_key": null,
+   "note": "Every player's bees can attack it; the one who summoned it gets more. High levels can kill you."
+  },
+  {
+   "name": "Snow Machine",
+   "giver": "bucko",
+   "cooldown_s": 7200,
+   "gives": "A 30 s snow storm (Snowflakes)",
+   "needs": "beesmas:bucko:1",
+   "collect_key": "snowmachine"
+  },
+  {
+   "name": "Gingerbread House",
+   "giver": "motherBear",
+   "cooldown_s": 7200,
+   "gives": "1 Gingerbread Bear per 2 h played, stored until you collect it",
+   "needs": "beesmas:motherBear:1",
+   "collect_key": "gingerbread",
+   "note": "Nothing is lost by coming late."
+  },
+  {
+   "name": "Robo Party Cake",
+   "giver": "roboBear",
+   "cooldown_s": 10800,
+   "gives": "A party of robots to beat within 3 min; the rank goes up with a win and down with a loss",
+   "needs": "beesmas:roboBear:1",
+   "collect_key": null,
+   "note": "The whole server can help. Don't start one the hive can't win."
+  },
+  {
+   "name": "Honeyday Candles",
+   "giver": "riley",
+   "cooldown_s": 14400,
+   "gives": "Three level 10 red bees for 30 min and three waxes",
+   "needs": "beesmas:riley:1",
+   "collect_key": "candles"
+  },
+  {
+   "name": "Winter Memory Match",
+   "giver": "spiritBear",
+   "cooldown_s": 14400,
+   "gives": "Memory Match with Beesmas items",
+   "needs": "beesmas:spiritBear:1",
+   "collect_key": "wintermm",
+   "note": "Costs something to play: Snowflakes according to a search summary, not checked in game."
+  },
+  {
+   "name": "Samovar",
+   "giver": "dapperBear",
+   "cooldown_s": 21600,
+   "gives": "Nectar and Honeysuckle that grow per use, plus a cycling item; the 25th use gives Turpentine",
+   "needs": "beesmas:dapperBear:1",
+   "collect_key": "samovar"
+  },
+  {
+   "name": "Onett's Lid Art",
+   "giver": "onett",
+   "cooldown_s": 28800,
+   "gives": "Three temporary bees, a Guiding Star, field snacks, 1 Gingerbread Bear and two items",
+   "needs": "beesmas:onett:1",
+   "collect_key": "lidart"
+  },
+  {
+   "name": "Gummy Beacon",
+   "giver": "gummyBear",
+   "cooldown_s": 28800,
+   "gives": "Not checked: no source read says what it gives",
+   "needs": "beesmas:gummyBear:1",
+   "collect_key": null
+  },
+  {
+   "name": "Beesmas Lights",
+   "giver": "scienceBear",
+   "cooldown_s": 0,
+   "gives": "Every 25 ability tokens (at most once per 30 s) lights fall; catching one gives Inspire",
+   "needs": "beesmas:scienceBear:1",
+   "collect_key": null,
+   "note": "Works by itself while gathering."
+  },
+  {
+   "name": "Galentine Shrine",
+   "giver": "spiritBear",
+   "cooldown_s": null,
+   "gives": "The Wind Shrine's Beesmas version",
+   "needs": "beesmas:spiritBear:1",
+   "collect_key": null,
+   "note": "It takes donated items: follow the Wind Shrine settings."
+  },
+  {
+   "name": "Festive Nymphs",
+   "giver": "stickBug",
+   "cooldown_s": null,
+   "gives": "Festive Nymphs during the Stick Bug Challenge",
+   "needs": "beesmas:stickBug:1",
+   "collect_key": null
+  }
+ ],
+ "items": [
+  {
+   "item": "Gingerbread Bear",
+   "do": "save",
+   "why": "Bee Bear asks for up to 25 collected and 1 fed; pays for his catalog; leftovers become Aged Gingerbread Bears at the next Beesmas. Feed only when a quest asks.",
+   "quest_may_use": 1
+  },
+  {
+   "item": "Snowflake",
+   "do": "save",
+   "why": "Pays for Bee Bear's Catalog and quests (Bucko Bee's asked to use 250). Reported to be useless after the event, so spend what's left before the end.",
+   "quest_may_use": 250
+  },
+  {
+   "item": "Present",
+   "do": "use",
+   "why": "Give to NPCs: quests asked for 1, 5 and 10. Giving one also gives an ornament."
+  },
+  {
+   "item": "Festive Bean",
+   "do": "save",
+   "why": "Plants a Festive Sprout; 2 h between plantings, and only the planter gets the Festive Blessing. Plant when both accounts are there."
+  },
+  {
+   "item": "Festive Planter",
+   "do": "save",
+   "why": "Reward planter. Use it only if the owner picks it in the planter list."
+  },
+  {
+   "item": "Bloom Shaker",
+   "do": "save",
+   "why": "Makes blooms: keep for quests that ask for petals or high-level blooms."
+  },
+  {
+   "item": "Magic Bean",
+   "do": "save",
+   "why": "A sprout on demand for 'Tokens from Sprouts' objectives."
+  },
+  {
+   "item": "Ticket Voucher",
+   "do": "save",
+   "why": "Rare quest reward; the owner decides."
+  },
+  {
+   "item": "Bitterberry",
+   "do": "save",
+   "why": "Quests asked for 50 and 250 collected; also needed for mutations, which some 2026 hive combos want."
+  },
+  {
+   "item": "Neonberry",
+   "do": "save",
+   "why": "Same as Bitterberry (quests asked for 4 and 50 collected)."
+  },
+  {
+   "item": "Stickers (rare or last copy)",
+   "do": "never use",
+   "why": "Several quests take a named sticker for good. Always ask the owner first."
+  },
+  {
+   "item": "Star Jelly",
+   "do": "never use",
+   "why": "Rare. One 2025 quest took 1 for the Wind Shrine: ask first."
+  },
+  {
+   "item": "Turpentine",
+   "do": "never use",
+   "why": "Very rare; the owner decides."
+  },
+  {
+   "item": "Caustic Wax",
+   "do": "never use",
+   "why": "It can destroy a beequip."
+  },
+  {
+   "item": "Swirled Wax",
+   "do": "never use",
+   "why": "Rare and spent on beequips; the owner decides."
+  },
+  {
+   "item": "Loaded Dice",
+   "do": "save",
+   "why": "Rare; Smooth and Field Dice do for boost objectives."
+  },
+  {
+   "item": "Super Smoothie",
+   "do": "save",
+   "why": "Rare; the owner decides."
+  },
+  {
+   "item": "Slot Swapper (new in 2026)",
+   "do": "never use",
+   "why": "Moves bees around the hive; costs 5 Tickets, +5 each time up to 100. Owner only."
+  },
+  {
+   "item": "Rune Shard (new in 2026)",
+   "do": "save",
+   "why": "Starts the new field anomalies. Seen on the test realm only."
+  }
+ ],
+ "test_realm_2026": [
+  "Hive Combos (204): bees placed in a set pattern pay a reward and raise a badge. Moving or replacing a bee can break one, so automatic hive changes must warn or skip.",
+  "Runes and anomalies: Bamboo Shoots (needs the Cadet Hive Combo badge), Sunflower Beams (Hotshot; red beams can defeat you), Rose Bud Brambles (Ace). About 3 min each; rune shapes change about every 2 h.",
+  "Quest log: quests can be sorted, reordered, collapsed and pinned. A collapsed quest hides its objectives from the reader.",
+  "Items and Badges get a grid view, which the inventory scan can't read as a list.",
+  "Planters ask before an early harvest; wax and Royal Jelly ask for confirmation; Royal Jelly only works at the hive.",
+  "Basic Bee Egg, Slot Swapper, Auto-Jelly 'Until Bee Type' with no cap."
+ ],
+ "unknown": [
+  "The hour Beesmas 2026 starts. December 25 is Onett's stated target, not a promise.",
+  "All 2026 quests, givers, rewards, machines and gift boxes. Onett only said there will most likely be some sticker quests.",
+  "Whether past machines keep their cooldowns, places and quests this year.",
+  "When it ends. The 2025 event ran from 2025-12-25 to 2026-06-08.",
+  "Gift box places and how many NPCs each needs this year (2025: between 3 and 16 NPCs helped).",
+  "Where Bee Bear stands and how many quests are out on day one (2025: quests 1-10 came about two days in, 11-15 in January, 16-20 on 2026-04-23).",
+  "Cooldowns of the Galentine Shrine and the Festive Nymphs, and what Winter Memory Match costs.",
+  "Whether Bubble Bee Man's 2024 list is offered again. None was seen in 2025.",
+  "Walking paths to the Honey Wreath, Snowbear Summoner, Robo Party Cake, Gummy Beacon, Bee Bear and the gift boxes: hivemind/tasks.py has none.",
+  "How the 2026 quest log writes its objectives once sorting and pinning are in."
+ ]
+}

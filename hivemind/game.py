@@ -71,6 +71,9 @@ GLOW_UP = -1.7
 SPRINKLER_OFF = 6  # tiles the added-up spot may be wrong by after a petal chase
 
 
+GUILD_ROW, GUILD_TILE = 617, 28  # face_guild_door: the pad's row when level with it, rows per tile (of 1009)
+
+
 def ground(sx, sy, w, h):
     """Screen point -> (tiles right, tiles down) on the ground from your feet, for the look-down camera (PgUp x2,
     zoomed out, turns 0). None at or above the horizon."""
@@ -1542,6 +1545,19 @@ class Game:
         6 5 4 3 2 1 from left to right, 1 = the hive next to the ramp and red cannon)."""
         return max(1, min(6, int(self.ctl.cfg("settings.hiveSlot", 3))))
 
+    def face_guild_door(self):
+        """Left of the Badge Bearer's Guild's door: line up with it. The flight there lands a tile or two off at times, and
+        walking right then went past the door (owner, 2026-12-24). The pad's row on the screen only depends on how far
+        up or down you stand: GUILD_ROW when you're level with the door."""
+        for _ in range(4):
+            row = V.guild_pad(self.shot(0, 0, self.w, self.h))
+            off = None if row is None else (row * 1009 / self.h - GUILD_ROW) / GUILD_TILE  # tiles
+            self.ctl.log("Guild door: " + ("its pad isn't in view" if off is None else f"{abs(off):.1f} tiles {'down' if off > 0 else 'up'}"), "info")
+            if off is None or abs(off) < 0.5:
+                return
+            self.walk(min(abs(off), 4), ["s" if off > 0 else "w"])
+            self.ctl.sleep(0.4)
+
     def run_path(self, text, glide=True):
         self.moved = True  # routes also move by held keys and jumps, not only walk legs
         self.at_home = False
@@ -1578,6 +1594,8 @@ class Game:
                         self.ctl.sleep(float(a[0]) if a else 0.1)
                     finally:
                         win.key_up("space")
+                elif op == "door":
+                    self.face_guild_door()
                 elif op == "seek":  # seek <tiles> <key> <word>: walk until a prompt or banner naming <word> shows
                     for _ in range(int(float(a[0]))):
                         # On cooldown a machine shows a red banner with no E key: that counts as arrived too.
@@ -1912,8 +1930,9 @@ class Game:
         img = self.shot(self.w // 2 - 200, int(self.h * 0.76), 400, int(self.h * 0.12))
         return V.shop_panel(img) and self.e_key()
 
-    def leave_shop(self):
-        """If a walk accidentally pressed E next to a shop, press E again to leave it (as Natro does)."""
+    def leave_shop(self, meant=False):
+        """If a walk accidentally pressed E next to a shop, press E again to leave it (as Natro does). meant: it was opened
+        on purpose, so that's not worth a warning."""
         left = False
         for _ in range(3):
             if not self.in_shop():
@@ -1921,7 +1940,7 @@ class Game:
             self.tap("e")
             self.ctl.sleep(1.2)
             left = True
-        if left:
+        if left and not meant:
             self.ctl.log("Left a shop the character had walked into", "warn")
         return left
 
@@ -1987,6 +2006,10 @@ class Game:
             tab = self.open_tab()
             if tab is None or (keep and tab == V.MENU_TABS.index(keep)):
                 break
+            if attempt:  # an open Yes/No box covers everything, the menus too: No
+                from . import shop
+                if shop.asked(self):
+                    shop.answer(self, self.ctl, ())
             self.click_at(*self.tab_at(tab))
             self.ctl.log(f"Closing the {V.MENU_TABS[tab]} menu" + (f" (try {attempt + 1})" if attempt else ""), "info")
             closed = True
@@ -2380,7 +2403,7 @@ class Game:
         drop the cached quest log so the next round reads what's next. Returns the event that ends it (set when the
         gather ends)."""
         from . import quests
-        name, done = quests.GIVERS[key][0], threading.Event()
+        name, done = quests.questbook.giver_name(key), threading.Event()
 
         def run():
             while not done.wait(QUEST_LOOK):

@@ -645,6 +645,7 @@ def use_items(g, ctl, names, state):
     if used:
         _keep(g, "items")
         ctl.log("Used " + ", ".join(f"{ITEMS[n][2]} {n}" if ITEMS[n][2] > 1 else n for n in used), "ok")
+    return used
 
 
 # ------------------------------------------------------------------ running it
@@ -1626,12 +1627,13 @@ def drive_order(ctl):
     return ("Red",) if have >= 500 else ("White",)
 
 
-def _shop_item(g):
-    """(the item's name, the button's text, the button's middle) in the open shop."""
+def _shop_item(g, half=110):
+    """(the item's name, the button's text, the button's middle) in the open shop. half: how far left and right of the
+    middle the button is read (a long price needs more)."""
     k = g.h / 1009
     x0, y0, w, h = g.w - int(222 * k), int(236 * k), int(208 * k), int(44 * k)  # the title only: the chat can overlap
     name = " ".join(t for t, _ in _lines(g.shot(x0, y0, w, h)))
-    bx, by, bw, bh = g.w // 2 - int(110 * k), int(795 * k), int(220 * k), int(60 * k)
+    bx, by, bw, bh = g.w // 2 - int(half * k), int(795 * k), int(2 * half * k), int(60 * k)
     button = " ".join(t for t, _ in _lines(g.shot(bx, by, bw, bh)))
     return name, button, (g.w // 2 - int(30 * k), int(824 * k))
 

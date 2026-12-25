@@ -1,7 +1,8 @@
 """Discord: webhook notifications and a ?command bot (stdlib only). The bot polls the command channel over
-Discord's REST API every few seconds, so it needs no gateway/websocket library, and it only obeys the user ID
-set in the GUI."""
+Discord's REST API every few seconds, and it only obeys the user ID set in the GUI. The buttons of ?panel come in over
+the live connection (gateway.py) and are handled in panel.py."""
 import json
+import math
 import queue
 import re
 import threading
@@ -34,7 +35,11 @@ def _request(url, payload, png=None, headers=None, method="POST"):
 
 
 def _embed(title, text, kind, png):
-    e = {"title": title, "description": text[:4000], "color": COLOURS.get(kind, COLOURS["info"])}
+    e = {"title": title, "color": COLOURS.get(kind, COLOURS["info"])}
+    if isinstance(text, list):  # [(heading, text)]
+        e["fields"] = [{"name": n[:256], "value": t[:1024]} for n, t in text[:25]]
+    else:
+        e["description"] = text[:4000]
     if png:
         e["image"] = {"url": "attachment://screen.png"}
     return e
@@ -63,19 +68,22 @@ def _is_stop(e):
     return isinstance(e, Stop)
 
 
-HELP = [("?ss", "Screenshot of the game"), ("?start", "Start the macro"), ("?stop", "Stop the macro"),
-        ("?pause", "Pause or resume"), ("?rejoin", "Rejoin the server (the macro carries on after)"),
-        ("?restart", "Close Hive Mind and open it again (loads updates; the macro stays stopped)"),
-        ("?lag", "Kick everyone else, leave, and rejoin your link 10 s later: a fresh, less laggy server"),
-        ("?claim s4", "Reset, then walk the hive row like after joining and claim hive slot 4 (1 = by the red cannon)"),
-        ("?link", "Main & alt link: is the other account connected, and where is it? `?link on`, `off`, `main` or `alt` switches it"),
-        ("?linkstart", "Start the macro on every linked account"), ("?linkstop", "Stop the macro on every linked account"),
-        ("?status", "Current task and stats"), ("?field <name>", "Switch gather slot 1's field"),
-        ("?set <key> <value>", "Change a setting, e.g. ?set gather.slot1.maxMinutes 15"),
-        ("?players", "Player list, hive slots + a picture of each hive"), ("?kick", "Kick a player (pick from a list)"),
-        ("?ban", "Ban a player from the server (pick from a list)"), ("?timers", "Planter and collect timers"),
-        ("?planters", "Planters out, empty slots, and clear the skip list so empty slots are planted next round"), ("?report", "Report for the last 60 minutes, right now"),
-        ("?hive", "The most recent hive list picture (from Misc > hive picture)"), ("?help", "List commands")]
+# ?help, in groups (the page's Bot commands list has the same ones). Short lines: they have to fit a phone.
+HELP = [("🎛️ Control panel", [("?panel", "buttons and menus: settings, start and stop, planters, Auto Progress")]),
+        ("▶️ Macro", [("?start", "start it"), ("?pause", "pause, or carry on"), ("?stop", "stop everything at once"),
+                      ("?status", "what it's doing now"), ("?ss", "screenshot of the game")]),
+        ("📊 Reports", [("?report", "the last 60 minutes"), ("?timers", "what's ready when"),
+                        ("?planters", "planters out; tries skipped ones again"), ("?hive", "your last hive picture")]),
+        ("⚙️ Settings", [("?field rose", "change gather slot 1's field"),
+                         ("?set gather.slot1.maxMinutes 15", "change one setting by its key (`?panel` is easier)")]),
+        ("🧭 Auto Progress", [("?progress", "what it's doing and what comes next"), ("?yes 1", "say yes to its question 1"),
+                              ("?no 1", "say no to its question 1")]),
+        ("🌐 Server and players", [("?rejoin", "leave and rejoin; the macro carries on"), ("?lag", "fresh server: kicks everyone else first"),
+                                  ("?claim s4", "claim hive slot 4 (1 is by the red cannon)"), ("?players", "who's here, with their hives"),
+                                  ("?kick", "kick a player, picked from a list"), ("?ban", "ban a player, picked from a list")]),
+        ("🔗 Main & alt", [("?link", "is the other account there? Also `?link on`, `off`, `main`, `alt`"),
+                          ("?linkstart", "start every linked account"), ("?linkstop", "stop every linked account")]),
+        ("♻️ Hive Mind", [("?restart", "close it and open it again (the macro stays stopped)"), ("?help", "this list")])]
 
 
 def _dur(s):
@@ -90,6 +98,9 @@ class Bot:
         self.app = app
         self.last = None   # newest message id seen; None = skip whatever was sent before we started
         self.state = "off"  # off / online / error (shown in the footer)
+        from .panel import Panel
+        self.panel = Panel(self)
+        self.panel.start()
         threading.Thread(target=self._loop, daemon=True).start()
 
     def post(self, chan, title, text="", kind="info", png=None, ping_user=None):
@@ -184,8 +195,12 @@ class Bot:
                 title, body, kind, png = self.handle(text)
             except Exception as e:
                 title, body, kind, png = ("Cancelled", self._why_stopped(), "warn", None) if _is_stop(e) else                     ("Command failed", str(e), "err", None)
+            if title is None:
+                continue  # another account's question (?yes 101): that one answers
             payload = {"embeds": [_embed(title, body, kind, png)], "message_reference": {"message_id": m["id"]},
                        "allowed_mentions": {"parse": []}}
+            if isinstance(body, list):  # ?help: the panel is one tap away
+                payload["components"] = self.panel.help_row()
             _request(f"{API}/channels/{chan}/messages", payload, png, auth)
 
     # ---- commands: each returns (title, text, kind, png or None)
@@ -196,7 +211,9 @@ class Bot:
         cmd, _, arg = text[1:].partition(" ")
         cmd, arg = cmd.lower(), arg.strip()
         if cmd in ("help", "h", "commands"):
-            return "Commands", "\n".join(f"`{c}` {d}" for c, d in HELP), "info", None
+            return "Hive Mind commands", [(head, "\n".join(f"`{c}` {d}" for c, d in cmds)) for head, cmds in HELP], "info", None
+        if cmd in ("panel", "menu", "gui", "settings"):
+            return self.panel.command()
         if cmd in ("ss", "screenshot"):
             # not the macro's controller: its sleep waits for as long as it's paused, and nothing more was read
             g = Game(type("Ctl", (), {"sleep": staticmethod(time.sleep)})()).refresh()
@@ -237,12 +254,16 @@ class Bot:
                 if session is not None:
                     lines.append(f"Honey: {session:,} this session" + (f" · {rate:,.0f}/hr" if rate else ""))
             return "Status", "\n".join(lines), "info", None
+        if cmd in ("progress", "yes", "no"):
+            from . import autoplay
+            return (*autoplay.command(self.app, cmd, arg), None)
         if cmd == "field":
             hit = [f for f in TO_FIELD if f.lower() == arg.lower()] or [f for f in TO_FIELD if f.lower().startswith(arg.lower())]
             if not arg or len(hit) != 1:
                 return "Which field?", "Pick one of: " + ", ".join(hit if len(hit) > 1 else TO_FIELD), "warn", None
             mac.set_setting("gather.slot1.field", hit[0])
-            return "Field changed", f"Gather slot 1 is now **{hit[0]}** (from its next round).", "ok", None
+            return "Field changed", f"Gather slot 1 is now **{hit[0]}** " + (
+                "(used when Auto Progress is off: it picks its own fields)." if mac.cfg("progress.on", False) else "(from its next round)."), "ok", None
         if cmd == "set":
             key, _, raw = arg.partition(" ")
             if key == "link.role" and raw:  # "alt" and off -> False were saved as they are, and no role is called that
@@ -250,17 +271,33 @@ class Bot:
             if not raw or mac.cfg(key) is None or isinstance(mac.cfg(key), dict) or key.startswith(("discord.", "link.code")):
                 return "Can't set that", "Use `?set <existing key> <value>`, e.g. `?set gather.slot1.maxMinutes 15`.", "warn", None
             old = mac.cfg(key)
-            val = {"on": True, "off": False, "true": True, "false": False, "yes": True, "no": False}.get(raw.lower(), raw)
-            if isinstance(val, str):
+            val, page = raw, self.app.setting_info(key) or {}  # its control on the page: the choices, or the lowest and highest
+            if isinstance(old, bool):
+                val = {"on": True, "off": False, "true": True, "false": False, "yes": True, "no": False}.get(raw.lower(), raw)
+            elif isinstance(old, str):  # ("off" was saved as False, which no choice is called: planting went on by itself)
+                if page.get("options"):
+                    val = next((o for o in page["options"] if o.lower() == raw.strip().lower()), None)
+                    if val is None:
+                        return "Can't set that", f"`{key}` is one of: " + ", ".join(page["options"][:40]) + ".", "warn", None
+            else:
                 try:
-                    val = json.loads(val)
+                    val = json.loads(raw)
                 except ValueError:
                     pass
+                if isinstance(old, list) and (not isinstance(val, list) or sorted(map(str, val)) != sorted(map(str, old))):
+                    return "Can't set that", f"`{key}` is an order: change it in `?panel`.", "warn", None
             if isinstance(old, bool) and not isinstance(val, bool):  # "nope" counted as on
                 return "Needs on or off", f"`{key}` is {'on' if old else 'off'}.", "warn", None
             if isinstance(old, (int, float)) and not isinstance(old, bool) and (
                     isinstance(val, bool) or not isinstance(val, (int, float))):
                 return "Needs a number", f"`{key}` is {old}.", "warn", None
+            if isinstance(val, float) and not math.isfinite(val):
+                return "Needs a number", f"`{key}` is {old}.", "warn", None
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                low, high = (page[k] if isinstance(page.get(k), (int, float)) else d for k, d in (("min", val), ("max", val)))
+                if not low <= val <= high or page.get("options") and str(val) not in page["options"]:
+                    return "Out of range", f"`{key}` goes from {low:g} to {high:g}." if not page.get("options") else \
+                        f"`{key}` is one of: " + ", ".join(page["options"]) + ".", "warn", None
             if key.startswith("gather.") and key.endswith(".field"):  # the macro stopped on "pine tree"
                 val = next((f for f in TO_FIELD if f.lower() == str(val).lower()), None)
                 if not val:
@@ -284,7 +321,7 @@ class Bot:
             from .scan import folder
             path = folder() / "hive.png"  # misc.hive_picture saves the latest export here
             if not path.exists():
-                return "No hive list yet", "Make one in Hive Mind: Misc > hive picture.", "warn", None
+                return "No hive list yet", "Make one: `?panel`, then More, then Make a hive picture.", "warn", None
             when = time.strftime("%Y-%m-%d %H:%M", time.localtime(path.stat().st_mtime))
             return "Hive list", f"Exported {when}.", "info", path.read_bytes()
         if cmd == "report":
@@ -310,7 +347,9 @@ class Bot:
             if skip:
                 lines.append("Cleared the skip list: " + ", ".join(s["type"] for s in skip))
             empty = most - len(out)
-            if not mac.cfg("planters.enabled", False) or mac.cfg("planters.mode", "Off") == "Off":
+            if mac.cfg("progress.on", False) and getattr(mac, "quest_planters", None):
+                lines.append("Auto Progress plants for a quest now.")
+            elif not mac.cfg("planters.enabled", False) or mac.cfg("planters.mode", "Off") == "Off":
                 lines.append("Planters are turned off in Hive Mind.")
             elif empty > 0:
                 lines.append(f"{empty} empty slot{'s' if empty > 1 else ''}: "
@@ -357,7 +396,7 @@ class Bot:
                 return busy
             why = ("Stopping the macro, rejoining, then starting it again. " if was else "") + "I'll post here when it's done."
             return "Rejoining", why, "info", None
-        return "Unknown command", "Try `?help`.", "warn", None
+        return "Unknown command", "`?help` lists them all, and `?panel` has buttons instead.", "warn", None
 
     def _alive(self):
         """The macro itself is running or paused. Not its state: a snapshot or a training says "running" too, and the
@@ -387,9 +426,9 @@ class Bot:
         """After a command that had stopped the macro: it carries on. Stopped with F5 / ?stop meanwhile: it stays
         stopped, and the session it was in is closed properly."""
         mac = self.app.macro
-        if was and not mac.cancel_ev.is_set():
-            mac.start(resume=True)
-        elif was and getattr(mac, "_unfinished", False):
+        if was and not mac.cancel_ev.is_set() and mac.start(resume=True) is not False:
+            return
+        if was and mac.cancel_ev.is_set() and getattr(mac, "_unfinished", False):
             mac.finish()
             mac.log("Macro stopped", "warn")
             mac.notify("startStop", "Macro stopped", self._why_stopped())
@@ -424,7 +463,7 @@ class Bot:
         try:
             return fn()
         finally:
-            if was:
+            if was and mac.state == "paused":  # (?linkstart may have done it already)
                 mac.pause()  # toggles back to running
 
     def _why_stopped(self):

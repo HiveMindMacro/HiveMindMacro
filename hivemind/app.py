@@ -26,20 +26,44 @@ COUNT_LOGS = (("Fought mobs", "Bug Runs"), ("Placed ", "Planters"), ("Disconnect
 RECAPTURE_TO_TEMPLATE = {"eButton": "e_button", "convert": "makehoney"}
 
 
-def read_json(p, default):
-    try:
-        return json.loads(Path(p).read_text("utf-8"))
-    except Exception:
-        return default
+def read_json(p, default, keep=False):
+    """keep: settings, which get written over when they can't be read: a file held open by another program (antivirus, a
+    sync) is tried again, and a damaged one is kept beside it as .bad."""
+    for i in range(20):
+        try:
+            return json.loads(Path(p).read_text("utf-8"))
+        except (FileNotFoundError, NotADirectoryError):
+            return default
+        except OSError:
+            if not keep or i == 19:
+                return default
+            time.sleep(0.25)
+        except ValueError:
+            if keep and Path(p).stat().st_size:
+                bad = Path(p).with_name(Path(p).name + ".bad")
+                bad.write_bytes(Path(p).read_bytes())
+                DAMAGED.append(bad)
+            return default
+
+
+DAMAGED = []  # settings files that couldn't be read: shown once the window is there
 
 
 def migrate_settings(s):
     """Hive slots used to be numbered 1-6 left to right in the GUI; they're Natro's 6-1 now (1 by the red
     cannon). Converts an older settings dict in place so it points at the same hive. Returns s."""
-    if isinstance(s, dict) and s and s.get("hiveNumbering") != "natro":
+    if not isinstance(s, dict):
+        return {}
+    for k in [k for k in ("settings", "gather", "vision", "planters", "progress", "link", "quests", "boost", "collect", "kill", "misc",
+                          "discord", "whatnext", "rbc", "hotkeys") if k in s and not isinstance(s[k], dict)]:
+        del s[k]  # (a damaged or hand-made file: the page fills in its defaults)
+    if s and s.get("hiveNumbering") != "natro":
         st = s.setdefault("settings", {})
-        if "hiveSlot" in st:
-            st["hiveSlot"] = 7 - max(1, min(6, int(st["hiveSlot"])))
+        try:
+            if "hiveSlot" in st:
+                st["hiveSlot"] = 7 - max(1, min(6, int(st["hiveSlot"])))
+        except (TypeError, ValueError):
+            del st["hiveSlot"]
         s["hiveNumbering"] = "natro"
     link = s.get("link") if isinstance(s, dict) else None
     if link is None and isinstance(s, dict):
@@ -127,15 +151,26 @@ class Macro:
 
     def set_setting(self, key, value):
         """Change one setting from the macro side (e.g. the hive slot it had to claim) and show it in the GUI."""
-        cur = self.app.settings
-        *path, last = key.split(".")
-        for part in path:
-            cur = cur.setdefault(part, {})
-        cur[last] = value
+        self.set_settings({key: value})
+
+    def set_settings(self, new):
+        """Several at once ({key: value}, the Discord panel), saved as the page saves them."""
+        for key, value in new.items():
+            cur = self.app.settings
+            *path, last = key.split(".")
+            for part in path:
+                if not isinstance(cur.get(part), dict):
+                    cur[part] = {}
+                cur = cur[part]
+            cur[last] = value
         self.app.js("applySettings", self.app.settings)  # (first: a page that isn't told saves the old value again)
         write_json(SETTINGS / "settings.json", self.app.settings)
-        if key.startswith("hotkeys."):
+        if any(k.startswith("hotkeys.") for k in new):
             self.app.apply_hotkeys()
+        if any(k.startswith("settings.window.") for k in new):
+            self.app.apply_window()
+        if any(k.startswith("settings.startup.") for k in new):
+            self.app.sync_startup()
 
     def sleep(self, secs):
         end = time.time() + secs
@@ -319,9 +354,14 @@ class Macro:
             self.log(msg, "warn")
             self.app.js("toast", msg, "err")
             return False
+        self.quest_planters, self.progress_mobs = None, set()  # (another profile's, maybe: Auto Progress finds out again)
         self.rec_stop.set()  # a Record menus still running ends when the macro takes over
         self.stop_ev.clear()
-        self.cancel_ev.clear()
+        if not resume:
+            self.cancel_ev.clear()
+        elif self.cancel_ev.is_set():  # F5 or Stop just now, while a Discord command starts the macro again: it was wiped here
+            self.stop_ev.set()
+            return False
         self.run_ev.set()
         self.state = "running"
         self.quiet = self._unfinished = False
@@ -352,6 +392,9 @@ class Macro:
             self.app.js("setStatus", "Paused", "paused")
             self.log("Paused", "warn")
         elif self.state == "paused":
+            panel = getattr(getattr(self.app, "bot", None), "panel", None)
+            if panel and panel.resumed():  # settings saved in the Discord panel meanwhile: it starts again with those
+                return
             self._split_at = time.time()
             self.phases.append((self._split_at, getattr(self, "_paused_phase", "other")))
             self.state = "running"
@@ -366,11 +409,11 @@ class Macro:
         self.quiet = quiet
         if not quiet:
             self.stop_why = why
+            self.cancel_ev.set()  # (first: _start looks at it after it has cleared stop_ev)
         self.rec_stop.set()  # Record menus too: F5 stops everything
         self.stop_ev.set()
         self.run_ev.set()
         if not quiet:
-            self.cancel_ev.set()
             win.release_all()  # let go of every key now, not when the running step notices the stop
 
     def notify(self, event, title, text="", kind="info", shot=False, png=None):
@@ -488,6 +531,9 @@ class Macro:
         self.save_session()
         self.ended = time.time()
         self._keep_dash()  # the Dashboard shows this run until the next one (also after a restart)
+        if self.honey_hist:
+            from . import scan
+            scan.last_honey(self.app, self.honey_hist[-1][1])
 
     def _claim(self, what):
         """In the server again: claim a hive. One walk along the hives can miss (still loading, a player in the way),
@@ -578,7 +624,7 @@ class Macro:
     def tell(self, phase, field=None, slot=None, boost=None):
         """Main & alt link: what we're doing now, for the other account."""
         lk = getattr(self.app, "link", None)
-        if lk:
+        if lk and (phase == "home" or self._linked()):  # (home always: else it says it's in a field it left long ago)
             lk.say(phase, field, slot, boost)
 
     def gather_in(self, n, field, minutes=None, petals=False):
@@ -654,8 +700,9 @@ class Macro:
 
     def help_check(self, field):
         """Between pattern loops while helping: a reason to go home, or None."""
-        g, want, who = self.game, self.app.link.wanted(), self._other()
-        if self.app.link.shower() and self._shower_new():
+        g, who = self.game, self._other()
+        want = self.app.link.wanted() if self._linked() else None  # (switched off in the meantime)
+        if want and self.app.link.shower() and self._shower_new():
             return "the main summoned a meteor shower"
         if not want:
             return f"the {who} doesn't need help any more, stopped, or is busy with something else"
@@ -706,7 +753,7 @@ class Macro:
         self.maybe_empty_balloon(after_gather=False)  # not after every trip: that's 2-4 minutes away from the alt
         if self.cfg("link.planters", True) and not want["robo"]:  # (a round is 5 minutes: no time for planters)
             self.run_extras(planters_only=True)
-        end = g.clock() + 180
+        end = g.clock() + 45  # (longer: it's on a quest or a mob; it's helped as soon as it names a field, see gather_interrupt)
         while (want := lk.wanted()) and not want["field"]:  # it has only just started: it says where before it leaves
             if g.clock() > end:
                 return False
@@ -747,9 +794,12 @@ class Macro:
         there's one (what an alt catches also collects pollen for the summoner; wiki). False: there's none."""
         lk = getattr(self.app, "link", None)
         began = lk.shower() if lk else 0
-        if not began or not self._shower_new():
+        if not began or not self._shower_new() or not self._linked():
             return False
         self.shower_done = began
+        if self.cfg("settings.glider", "Glider") == "None":
+            self.log("Meteor shower: needs a Parachute or Glider to catch meteors", "warn")
+            return False
         from . import meteor
         self.log("The main summoned a meteor shower: helping to catch the meteors", "ok")
         began += (lk.main() or {}).get("off", 0)  # (on our clock)
@@ -814,19 +864,32 @@ class Macro:
             self.game.tap(key)
             self.log(f"Used Glitter (hotbar slot {key}) in {field}, which is boosted", "ok")
 
+    def _my_turn(self):
+        """A main on Auto Progress takes turns: a trip to help the alt, then a job of its own (the alt nearly always needs it)."""
+        return bool(self.cfg("progress.on", False)) and getattr(self, "helped", False)
+
+    def _linked(self):
+        """The link counts now: always, but with Auto Progress on only when that may use it."""
+        return not self.cfg("progress.on", False) or bool(self.cfg("progress.useLink", False))
+
     def gather_interrupt(self):
         """Checked after each pattern loop: a reason to stop gathering early, or None. Quests with "Allow gather
         interrupt" stop it when a mob they still need has respawned (from the cached quest log only)."""
         from . import quests, tasks
         lk = getattr(self.app, "link", None)
-        if lk and lk.shower() and self._shower_new():
+        if lk and self._linked() and lk.shower() and self._shower_new():
             return "the main summoned a meteor shower"
-        if lk and (lk.wanted() or {}).get("field"):  # (not before it knows where: help_trip waits for that)
+        if lk and self._linked() and not self._my_turn() and (lk.wanted() or {}).get("field"):  # (not before it knows where: help_trip waits for that)
             return f"the {self._other()} needs the main in its field" if lk.role == "Main" else f"following the {self._other()} to its field"
         if tasks.mondo_due(self):
             return "Mondo Chick is up"
         if tasks.vicious_due(self.game, self):
             return "it's night: looking for a Vicious Bee"
+        if self.cfg("progress.on", False):  # Auto Progress picks the mobs itself (and does goo quests)
+            from . import autoplay
+            autoplay.drop_goo(self)
+            m = next((m for m in getattr(self, "progress_mobs", ()) if tasks.mob_due(m, self)), None)
+            return f"{m.title()} respawned for a quest" if m else None
         cached = getattr(self.game, "_quests", None)  # quest mobs are killed even with the Kill tab off (Natro)
         if not cached:
             return None
@@ -952,6 +1015,12 @@ class Macro:
         self.log(f"Done gathering: {why}", "info")
         if not on_quest:
             self.quest_since = None
+        self.come_home(n, field, why)
+
+    def come_home(self, n, field, why):
+        """The end of a gathering trip that ended because of `why`: back to the hive, convert, balloon."""
+        from . import tasks
+        g = self.game
         self.feed(f"Done gathering: {why}", "ok", bar=True)
         night = why.startswith("it's night")
         if night:  # straight from the field: it only lasts about 2.5 minutes
@@ -992,20 +1061,32 @@ class Macro:
                 slots = [n for n in (1, 2, 3) if self.cfg(f"gather.slot{n}.enabled")]
                 lk = getattr(self.app, "link", None)
                 helper = bool(lk and lk.role)  # (also an alt: who it follows can be stopped, or not heard yet)
+                if self.cfg("progress.on", False):  # Auto Progress: its own jobs instead of the gather slots
+                    slots, helper = [0], helper and self._linked()
                 if not slots and not helper:
                     raise RuntimeError("No gather slots are enabled")
                 for n in slots or [None]:  # (None: a main that only helps)
                     field = self.cfg(f"gather.slot{n}.field")
-                    if n and field not in TO_FIELD:
+                    if n and field not in TO_FIELD:  # (0: Auto Progress)
                         raise RuntimeError(f"No walk path for {field} yet. Pick one of: {', '.join(TO_FIELD)}")
                     self.app.js("setActiveSlot", n or 1)
                     self.check_connection()
                     # A disconnect, a Roblox crash or a lost hive pad anywhere in the round (errands, walking, resetting)
                     # used to end the run for the night: only the round's first step and the gather were covered.
                     try:
-                        if self.shower_trip() or self.help_trip():
+                        turn = self._my_turn()
+                        if self.shower_trip():
                             continue
-                        if n:
+                        if (n != 0 or helper) and not turn and self.help_trip():
+                            self.helped = lk.role == "Main"
+                            continue
+                        if n == 0:
+                            from . import autoplay
+                            try:
+                                autoplay.step(self)  # (its turn lasts until the job is done)
+                            finally:
+                                self.helped = False
+                        elif n:
                             self._round(n, field)
                         else:
                             if not getattr(self, "told_idle", False):
@@ -1210,7 +1291,10 @@ class Api:
                     if isinstance(last, dict) and old in last:
                         last[name] = last.pop(old)
         if action == "switch":
-            app.settings = migrate_settings(read_json(PROFILES / f"{name}.json", app.settings))
+            fresh = read_json(PROFILES / f"{name}.json", None, keep=True)
+            if not isinstance(fresh, dict) and (PROFILES / f"{name}.json").exists():  # (else this account's token and name go in there)
+                return {"error": f"The settings of {name} can't be read. A copy was kept in settings\\profiles\\{name}.json.bad"}
+            app.settings = migrate_settings(app.settings if fresh is None else fresh)
         elif action == "new":  # (it used to be blank here while the page went on showing the old settings)
             app.settings = json.loads(json.dumps(app.settings))
             app.settings.get("settings", {}).pop("robloxUsername", None)  # each profile is its own account
@@ -1830,15 +1914,9 @@ class Api:
             pass
         st = self._app.state
         prof = st.get("profile", "Default")
-        mine = lambda r: r.get("profile", prof) == prof  # each profile is its own account (older lines don't say)
-        last = st.get("lastHoney")
-        last = last if isinstance(last, dict) else {prof: last}  # it was one number for every profile
-        if honey:
-            last[prof] = honey
-            st["lastHoney"] = last
-            write_json(SETTINGS / "state.json", st)
-        else:
-            honey = last.get(prof) or (m.honey_hist[-1][1] if m.honey_hist else None)
+        older = prof if scan.alone() else None
+        mine = lambda r: r.get("profile", older) == prof  # each profile is its own account (older lines don't say)
+        honey = scan.last_honey(self._app, honey)
         rate = m.honey_stats()[1] if m.honey_hist else None
         if not rate:  # not running now: the last session long enough to have a rate
             try:
@@ -1856,7 +1934,28 @@ class Api:
             fills = [t for t in map(json.loads, lines) if time.time() - t.get("time", 0) < 3 * 86400 and mine(t)][-30:]
         except (OSError, ValueError):
             pass
-        return whatnext.recommend(acc, cells, settings or self._app.settings, honey, rate, ignored, fills)
+        settings = settings or self._app.settings
+        from . import autoplay
+        ap, wn = autoplay.load(), settings.get("whatnext")
+        settings = {**settings, "whatnext": {**(wn if isinstance(wn, dict) else {}), "altSwapped": ap.get("altHive"), "altReady": ap.get("altReady"),
+                                             "altSkip": [i[5:] for i in ignored if str(i).startswith("gear:")]}}
+        acc = dict(acc, bought=autoplay.progress.bought(acc, ap))
+        r = whatnext.recommend(acc, cells, settings, honey, rate, ignored, fills)
+        ready = (r.get("grow") or {}).get("ready") if (r.get("grow") or {}).get("phase") == "ready" else None
+        if ready and ap.get("altReady") != ready:  # (spending that honey on the new hive doesn't take the advice back)
+            autoplay.change(lambda st: st.update(altReady=ready))
+        return r
+
+    def progress_plan(self):
+        """Auto Progress tab: what it would do now, from the snapshot and the last quest log. Reads files only."""
+        from . import autoplay
+        return autoplay.page(self._app)
+
+    def progress_set(self, what, key, value=None):
+        """Auto Progress tab: lock a bee, queue a badge, keep/never use an item, skip, pin or answer a job."""
+        from . import autoplay
+        autoplay.edit(what, key, value)
+        return autoplay.page(self._app)
 
     def whatnext_ignore(self, item_id, on=True):
         """What Next? › Ignore / Bring back a step. Kept per profile (settings/profiles/<name>/whatnext.json)."""
@@ -1916,13 +2015,14 @@ class App:
         """Start a fresh copy (which loads any code changes) and close this one: the top-bar button and ?restart."""
         self.macro.stop()
         win.release_all()
+        self.bot.panel.bye("Hive Mind is restarting. This panel comes back by itself in a moment.")
         subprocess.Popen([sys.executable, str(BASE / "main.py")], cwd=str(BASE),
                          creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
         self.window.destroy()
 
     def __init__(self):
         SETTINGS.mkdir(parents=True, exist_ok=True)
-        self.settings = migrate_settings(read_json(SETTINGS / "settings.json", {}))
+        self.settings = migrate_settings(read_json(SETTINGS / "settings.json", {}, keep=True))
         from . import ocr
         ocr.MODE = lambda: self.settings.get("vision", {}).get("ocr", "Windows")
         ocr.LOG_DIR = SETTINGS / "ocr_compare"
@@ -1935,6 +2035,20 @@ class App:
         self.link = link.Link(self)
         self.hotkeys = win.Hotkeys(log=self.macro.log)  # says so when a key is taken by another program
         self.hotkeys.start()
+
+    def setting_info(self, key):
+        """What the page's control for a setting takes: {"options": [...]} or {"min", "max"}; None when it has none."""
+        try:
+            return self.window.evaluate_js(f"window.settingInfo({json.dumps(str(key))})")
+        except Exception:
+            return None
+
+    def catalog(self):
+        """Every setting on the page with its label, choices and limits (for the Discord panel), or [] while it's still opening."""
+        try:
+            return self.window.evaluate_js("window.settingsCatalog()") or []
+        except Exception:
+            return []
 
     def js(self, fn, *args):
         if self.window:
@@ -2192,6 +2306,10 @@ class App:
             self.js("setStatus", "Ready · press F3 to start", "idle")
             self.js("setFooter", {"profile": self.state.get("profile", "Default")})
             api.run_checklist()
+            while DAMAGED:
+                bad = DAMAGED.pop()
+                self.js("showError", "Your settings couldn't be read",
+                        f"The file was damaged, so Hive Mind started with its standard settings. Your old file is kept as {bad.name} in {bad.parent}.")
 
         self.window.events.loaded += lambda: threading.Thread(target=ready, daemon=True).start()
         # The page cache kept serving an old index.html after an update (the Inventory tab didn't show,
@@ -2207,6 +2325,7 @@ class App:
         webview.start(private_mode=False, storage_path=str(SETTINGS / "webview"), http_port=page_port())
         self.macro.stop()
         win.release_all()
+        self.bot.panel.bye("Hive Mind is closed. This panel works again once it's opened on the PC.")
 
 
 def page_port():

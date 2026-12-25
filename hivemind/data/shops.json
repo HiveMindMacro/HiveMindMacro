@@ -1,0 +1,2121 @@
+{
+ "about": {
+  "route_cannon": "The version for people with the Red Cannon and a Glider. Exception: Red HQ, whose second route (like the booster it comes from) hops up the ramp ledge instead of flying.",
+  "arrived": "seek looks BEFORE each step, so after a route always check yourself: g.e_key() and the word in g.prompt_text().lower(). Every shop says Open Shop, so also check the item name in the panel. Run these with glide=False from the first seek on: buildings are small.",
+  "panel": "Blue panel on the right (name, price, stats). Button under the item: Equip / Equipped / Buy for N Honey / Can't afford (red) / Not For Sale, between two arrows; the right arrow is at x = centre + 112k, y = 824k (k = window height / 1009, as in rbc.buy_drives). The list wraps, so browse until the name matches (rbc._shop_item) instead of trusting the order. Leave Shop = E.",
+  "cost_note": "cost is the first price where a price climbs; the rule is in cost_note.",
+  "none": "No badge machine was found: badges are claimed in the Badges menu tab. Shell, King Beetle, Stick Bug and Cog amulets are rewards, not bought.",
+  "made": "2026-12-24, from the existing routes, Natro's paths, the owner's captures of 2026-12-13/18 and wiki search snippets. Nothing here was walked in the game."
+ },
+ "shops": {
+  "Sprinkler Shop": {
+   "bees": 15,
+   "where": "Main room of the Badge Bearer's Guild (15 bees and 15 badges), straight through the door",
+   "items": [
+    {
+     "name": "Basic Sprinkler",
+     "slot": "other",
+     "cost": {
+      "Honey": 1111111
+     },
+     "needs": [
+      "10 Cadet Badges"
+     ]
+    },
+    {
+     "name": "Silver Soakers",
+     "slot": "other",
+     "cost": {
+      "Honey": 22222222
+     },
+     "needs": [
+      "10 Hotshot Badges"
+     ]
+    },
+    {
+     "name": "Golden Gushers",
+     "slot": "other",
+     "cost": {
+      "Honey": 333333333
+     },
+     "needs": [
+      "10 Ace Badges"
+     ]
+    },
+    {
+     "name": "Diamond Drenchers",
+     "slot": "other",
+     "cost": {
+      "Honey": 4444444444
+     },
+     "needs": [
+      "10 Master Badges"
+     ]
+    },
+    {
+     "name": "The Supreme Saturator",
+     "slot": "other",
+     "cost": {
+      "Honey": 55555555555
+     },
+     "needs": [
+      "10 Grandmaster Badges"
+     ]
+    }
+   ],
+   "order_known": true,
+   "kind": "sprinklers",
+   "prompt": "Open Shop",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31 w\nw 7.8 a\nw 10 s\nw 5 d\nw 1.5 w\nw 60 a\nw 3.75 d\nw 38 w\nrot l 4\nw 14 d\nw 15 w a\nw 1 s\nwait 0.2\nw 14 d\ndoor\nw 18 d\nwait 0.2\nseek 15 w shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\ntap space\nup d\nwait 0.6\nw 4 w\nw 15 w a\nw 10 a\nw 1.5 s\nwait 0.2\nw 14 d\ndoor\nw 18 d\nwait 0.2\nseek 15 w shop",
+   "based_on": "route_cannon = scan.TO_SPRINKLER_SHOP (used by scan.read_sprinkler); only its 'hold W until Open Shop' is written as a seek. route = the walking legs of the Mega Memory Match route up to the guild door, then the same 32 d",
+   "confidence": "proven",
+   "notes": "Proven for route_cannon; the walking version is only likely. Opens on Basic Sprinkler whatever you have equipped, right arrow goes up the list and wraps (captures 2026-12-13 and 2026-12-18).",
+   "tested": "2026-12-24"
+  },
+  "Ace Shop": {
+   "bees": 15,
+   "where": "Back room of the Badge Bearer's Guild, through a gate between the Blender and Mega Memory Match; needs 1 Ace badge",
+   "items": [
+    {
+     "name": "Honey Mask",
+     "slot": "mask",
+     "cost": {
+      "Honey": 100000000,
+      "Treat": 9999,
+      "Oil": 50,
+      "Enzymes": 25,
+      "Gold Egg": 5
+     },
+     "needs": [
+      "Ace Shop items need 1 Ace badge"
+     ]
+    },
+    {
+     "name": "Honeycomb Belt",
+     "slot": "belt",
+     "cost": {
+      "Honey": 75000000,
+      "Enzymes": 50,
+      "Glue": 50,
+      "Oil": 25
+     },
+     "needs": [
+      "Ace Shop items need 1 Ace badge"
+     ]
+    },
+    {
+     "name": "Cobalt Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 200000000,
+      "Blue Extract": 100,
+      "Stinger": 100,
+      "Enzymes": 50,
+      "Glitter": 25
+     },
+     "needs": [
+      "Ace Shop items need 1 Ace badge"
+     ]
+    },
+    {
+     "name": "Crimson Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 200000000,
+      "Red Extract": 100,
+      "Stinger": 100,
+      "Oil": 50,
+      "Glitter": 25
+     },
+     "needs": [
+      "Ace Shop items need 1 Ace badge"
+     ]
+    }
+   ],
+   "order_known": false,
+   "kind": "gear",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31 w\nw 7.8 a\nw 10 s\nw 5 d\nw 1.5 w\nw 60 a\nw 3.75 d\nw 38 w\nrot l 4\nw 14 d\nw 15 w a\nw 1 s\nwait 0.2\nw 14 d\ndoor\nw 11 d\nwait 0.2\nrot r 2\nwait 0.2\nw 15 w\nw 1 w d\nw 7 w\nw 3 s\nw 16 a\nseek 16 w shop\nseek 3 a shop\nseek 6 d shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\ntap space\nup d\nwait 0.6\nw 4 w\nw 15 w a\nw 10 a\nw 1.5 s\nwait 0.2\nw 14 d\ndoor\nw 11 d\nwait 0.2\nrot r 2\nwait 0.2\nw 15 w\nw 1 w d\nw 7 w\nw 3 s\nw 16 a\nseek 16 w shop\nseek 3 a shop\nseek 6 d shop",
+   "based_on": "Mega Memory Match route up to its corner inside the guild; new: 3 s, 13 a (half way to where Natro's Blender walk ends), then the seeks",
+   "confidence": "guess",
+   "notes": "Where exactly the gate is along that wall isn't known. Without an Ace badge the seek just pushes against the gate."
+  },
+  "Badge Bearer's Guild": {
+   "bees": 15,
+   "where": "Yellow building by Rose Field; 15 bees and 15 badges. Two shops inside: Sprinkler Shop and Ace Shop",
+   "items": [
+    {
+     "name": "Basic Sprinkler",
+     "slot": "other",
+     "cost": {
+      "Honey": 1111111
+     },
+     "needs": [
+      "10 Cadet Badges"
+     ],
+     "at": "Sprinkler Shop"
+    },
+    {
+     "name": "Silver Soakers",
+     "slot": "other",
+     "cost": {
+      "Honey": 22222222
+     },
+     "needs": [
+      "10 Hotshot Badges"
+     ],
+     "at": "Sprinkler Shop"
+    },
+    {
+     "name": "Golden Gushers",
+     "slot": "other",
+     "cost": {
+      "Honey": 333333333
+     },
+     "needs": [
+      "10 Ace Badges"
+     ],
+     "at": "Sprinkler Shop"
+    },
+    {
+     "name": "Diamond Drenchers",
+     "slot": "other",
+     "cost": {
+      "Honey": 4444444444
+     },
+     "needs": [
+      "10 Master Badges"
+     ],
+     "at": "Sprinkler Shop"
+    },
+    {
+     "name": "The Supreme Saturator",
+     "slot": "other",
+     "cost": {
+      "Honey": 55555555555
+     },
+     "needs": [
+      "10 Grandmaster Badges"
+     ],
+     "at": "Sprinkler Shop"
+    },
+    {
+     "name": "Honey Mask",
+     "slot": "mask",
+     "cost": {
+      "Honey": 100000000,
+      "Treat": 9999,
+      "Oil": 50,
+      "Enzymes": 25,
+      "Gold Egg": 5
+     },
+     "needs": [
+      "Ace Shop items need 1 Ace badge"
+     ],
+     "at": "Ace Shop"
+    },
+    {
+     "name": "Honeycomb Belt",
+     "slot": "belt",
+     "cost": {
+      "Honey": 75000000,
+      "Enzymes": 50,
+      "Glue": 50,
+      "Oil": 25
+     },
+     "needs": [
+      "Ace Shop items need 1 Ace badge"
+     ],
+     "at": "Ace Shop"
+    },
+    {
+     "name": "Cobalt Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 200000000,
+      "Blue Extract": 100,
+      "Stinger": 100,
+      "Enzymes": 50,
+      "Glitter": 25
+     },
+     "needs": [
+      "Ace Shop items need 1 Ace badge"
+     ],
+     "at": "Ace Shop"
+    },
+    {
+     "name": "Crimson Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 200000000,
+      "Red Extract": 100,
+      "Stinger": 100,
+      "Oil": 50,
+      "Glitter": 25
+     },
+     "needs": [
+      "Ace Shop items need 1 Ace badge"
+     ],
+     "at": "Ace Shop"
+    }
+   ],
+   "order_known": false,
+   "kind": "gear",
+   "prompt": "Open Shop",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31 w\nw 7.8 a\nw 10 s\nw 5 d\nw 1.5 w\nw 60 a\nw 3.75 d\nw 38 w\nrot l 4\nw 14 d\nw 15 w a\nw 1 s\nwait 0.2\nw 14 d\ndoor\nw 18 d\nwait 0.2\nseek 15 w shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\ntap space\nup d\nwait 0.6\nw 4 w\nw 15 w a\nw 10 a\nw 1.5 s\nwait 0.2\nw 14 d\ndoor\nw 18 d\nwait 0.2\nseek 15 w shop",
+   "based_on": "route_cannon = scan.TO_SPRINKLER_SHOP (used by scan.read_sprinkler); only its 'hold W until Open Shop' is written as a seek. route = the walking legs of the Mega Memory Match route up to the guild door, then the same 32 d",
+   "confidence": "proven",
+   "notes": "progression.json's name for both shops. These routes go to the Sprinkler Shop; for the four Ace items use the \"Ace Shop\" entry (see each item's \"at\").",
+   "tested": "2026-12-24"
+  },
+  "Blender": {
+   "bees": 15,
+   "where": "Badge Bearer's Guild, far corner of the main room",
+   "items": [
+    {
+     "name": "Red Extract",
+     "slot": null,
+     "cost": {
+      "Royal Jelly": 10,
+      "Strawberry": 50
+     },
+     "needs": []
+    },
+    {
+     "name": "Blue Extract",
+     "slot": null,
+     "cost": {
+      "Royal Jelly": 10,
+      "Blueberry": 50
+     },
+     "needs": []
+    },
+    {
+     "name": "Enzymes",
+     "slot": null,
+     "cost": {
+      "Royal Jelly": 10,
+      "Pineapple": 50
+     },
+     "needs": []
+    },
+    {
+     "name": "Oil",
+     "slot": null,
+     "cost": {
+      "Royal Jelly": 10,
+      "Sunflower Seed": 50
+     },
+     "needs": []
+    },
+    {
+     "name": "Glue",
+     "slot": null,
+     "cost": {
+      "Royal Jelly": 10,
+      "Gumdrops": 50
+     },
+     "needs": []
+    },
+    {
+     "name": "Tropical Drink",
+     "slot": null,
+     "cost": {
+      "Coconut": 10,
+      "Enzymes": 2,
+      "Oil": 2
+     },
+     "needs": []
+    },
+    {
+     "name": "Gumdrops",
+     "slot": null,
+     "cost": {
+      "Pineapple": 3,
+      "Strawberry": 3,
+      "Blueberry": 3
+     },
+     "needs": []
+    },
+    {
+     "name": "Moon Charm",
+     "slot": null,
+     "cost": {
+      "Royal Jelly": 1,
+      "Pineapple": 5,
+      "Gumdrops": 5
+     },
+     "needs": []
+    },
+    {
+     "name": "Glitter",
+     "slot": null,
+     "cost": {
+      "Moon Charm": 25,
+      "Magic Bean": 1
+     },
+     "needs": []
+    },
+    {
+     "name": "Star Jelly",
+     "slot": null,
+     "cost": {
+      "Royal Jelly": 100,
+      "Glitter": 3
+     },
+     "needs": []
+    },
+    {
+     "name": "Purple Potion",
+     "slot": null,
+     "cost": {
+      "Neonberry": 3,
+      "Red Extract": 3,
+      "Blue Extract": 3,
+      "Glue": 3
+     },
+     "needs": []
+    },
+    {
+     "name": "Soft Wax",
+     "slot": null,
+     "cost": {
+      "Honeysuckle": 5,
+      "Oil": 1,
+      "Enzymes": 1,
+      "Royal Jelly": 10
+     },
+     "needs": []
+    },
+    {
+     "name": "Hard Wax",
+     "slot": null,
+     "cost": {
+      "Soft Wax": 3,
+      "Enzymes": 3,
+      "Bitterberry": 33,
+      "Royal Jelly": 33
+     },
+     "needs": []
+    },
+    {
+     "name": "Swirled Wax",
+     "slot": null,
+     "cost": {
+      "Hard Wax": 3,
+      "Soft Wax": 9,
+      "Purple Potion": 6,
+      "Royal Jelly": 3333
+     },
+     "needs": []
+    },
+    {
+     "name": "Caustic Wax",
+     "slot": null,
+     "cost": {
+      "Hard Wax": 5,
+      "Enzymes": 5,
+      "Neonberry": 25,
+      "Royal Jelly": 5252
+     },
+     "needs": []
+    },
+    {
+     "name": "Field Dice",
+     "slot": null,
+     "cost": {
+      "Soft Wax": 1,
+      "Whirligig": 1,
+      "Red Extract": 1,
+      "Blue Extract": 1
+     },
+     "needs": []
+    },
+    {
+     "name": "Smooth Dice",
+     "slot": null,
+     "cost": {
+      "Field Dice": 3,
+      "Soft Wax": 3,
+      "Whirligig": 3,
+      "Oil": 3
+     },
+     "needs": []
+    },
+    {
+     "name": "Loaded Dice",
+     "slot": null,
+     "cost": {
+      "Smooth Dice": 3,
+      "Hard Wax": 3,
+      "Oil": 3,
+      "Glue": 1
+     },
+     "needs": []
+    },
+    {
+     "name": "Super Smoothie",
+     "slot": null,
+     "cost": {
+      "Neonberry": 3,
+      "Star Jelly": 3,
+      "Purple Potion": 3,
+      "Tropical Drink": 6
+     },
+     "needs": []
+    },
+    {
+     "name": "Turpentine",
+     "slot": null,
+     "cost": {
+      "Super Smoothie": 10,
+      "Caustic Wax": 10,
+      "Star Jelly": 100,
+      "Honeysuckle": 1000
+     },
+     "needs": []
+    }
+   ],
+   "order_known": false,
+   "kind": "blender",
+   "prompt": "Open the Blender Menu",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31 w\nw 7.8 a\nw 10 s\nw 5 d\nw 1.5 w\nw 60 a\nw 3.75 d\nw 38 w\nrot l 4\nw 14 d\nw 15 w a\nw 1 s\nwait 0.2\nw 14 d\ndoor\nw 11 d\nwait 0.2\nrot r 2\nwait 0.2\nw 15 w\nw 1 w d\nw 7 w\nw 3 s\nw 26 a\nw 1 w a\nseek 3 w blender\nseek 4 a blender\nseek 6 s blender",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\ntap space\nup d\nwait 0.6\nw 4 w\nw 15 w a\nw 10 a\nw 1.5 s\nwait 0.2\nw 14 d\ndoor\nw 11 d\nwait 0.2\nrot r 2\nwait 0.2\nw 15 w\nw 1 w d\nw 7 w\nw 3 s\nw 26 a\nw 1 w a\nseek 3 w blender\nseek 4 a blender\nseek 6 s blender",
+   "based_on": "Mega Memory Match route up to its corner; the last legs are Natro's gtc-blender (3 s, 26 a, 1 w a); new: only the seeks",
+   "confidence": "likely",
+   "notes": "Not a shop panel but its own menu. Natro's clicks (from the window centre x and 0.48 of the height): next item +230,+110; open the item 0,+130; one more -60,+140; confirm +70,+130; close -250,-200; end a finished craft -120,+120. 5 minutes per item. Item order is hivemind/crafting.py's (= Natro's list, = the wiki's); Natro finds the item by its picture, so the order isn't confirmed. About 3 seconds' walk from the Sprinkler Shop.",
+   "tested": "2026-12-24"
+  },
+  "Red HQ": {
+   "bees": 15,
+   "where": "Red HQ next to Rose Field (15 bees, 4 red bee types); the same building as the Red Field Booster and Riley Bee",
+   "items": [
+    {
+     "name": "Red Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 750000,
+      "Strawberry": 50,
+      "Royal Jelly": 1,
+      "Stinger": 1
+     },
+     "needs": [
+      "discover 4 red bee types"
+     ]
+    },
+    {
+     "name": "Elite Red Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 5000000,
+      "Red Extract": 3,
+      "Strawberry": 50,
+      "Royal Jelly": 5,
+      "Stinger": 5
+     },
+     "needs": [
+      "discover 4 red bee types"
+     ]
+    },
+    {
+     "name": "Riley Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 30000000,
+      "Red Extract": 10,
+      "Strawberry": 100,
+      "Glue": 5,
+      "Stinger": 25
+     },
+     "needs": [
+      "discover 4 red bee types"
+     ]
+    },
+    {
+     "name": "Scythe",
+     "slot": "tool",
+     "cost": {
+      "Honey": 3500000
+     },
+     "needs": [
+      "discover 4 red bee types"
+     ]
+    },
+    {
+     "name": "Red Port-O-Hive",
+     "slot": "bag",
+     "cost": {
+      "Honey": 12500000,
+      "Red Extract": 2,
+      "Soft Wax": 2
+     },
+     "needs": [
+      "discover 4 red bee types"
+     ]
+    },
+    {
+     "name": "Fire Mask",
+     "slot": "mask",
+     "cost": {
+      "Honey": 100000000,
+      "Strawberry": 500,
+      "Red Extract": 50,
+      "Enzymes": 25,
+      "Glue": 15
+     },
+     "needs": [
+      "discover 4 red bee types"
+     ]
+    },
+    {
+     "name": "Red Clay Planter",
+     "slot": "planter",
+     "cost": {
+      "Honey": 10000000,
+      "Magic Bean": 5,
+      "Red Extract": 15,
+      "Soft Wax": 20
+     },
+     "needs": []
+    },
+    {
+     "name": "Heat-Treated Planter",
+     "slot": "planter",
+     "cost": {
+      "Honey": 750000000000,
+      "Magic Bean": 75,
+      "Red Extract": 750,
+      "Hard Wax": 150,
+      "Swirled Wax": 25,
+      "Turpentine": 1
+     },
+     "needs": [
+      "150 Gifted Riley Bee quests"
+     ]
+    },
+    {
+     "name": "Dark Scythe",
+     "slot": "tool",
+     "cost": {
+      "Honey": 2500000000000,
+      "Red Extract": 1500,
+      "Stinger": 150,
+      "Hard Wax": 100,
+      "Caustic Wax": 50,
+      "Super Smoothie": 50,
+      "Invigorating Vial": 3
+     },
+     "needs": [
+      "250 Gifted Riley Bee quests completed; discover 4 red bee types"
+     ],
+     "cost_seen": {
+      "Stinger": 150
+     }
+    }
+   ],
+   "order_known": true,
+   "kind": "gear",
+   "prompt": "Open Shop",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 20.25 a\nrot r 4\nw 60.75 w\nrot r 2\nw 9 s\nw 15.75 s d\nw 29.7 a\nw 11.25 w\nseek 14 a shop\nseek 10 d shop\nseek 6 s shop",
+   "route_cannon": "ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30\ndown space\nwait 0.3\nup space\ndown w\ngo 4\nup w\ngo 3\nup d\nrot r 2\njump 0.1\nw 3 w\nwait 1\ndown space d\nwait 0.1\nup space\nwait 0.3\ntap space\nup d\nwait 1\nw 8 w d\nw 1 w\nw 6.75 d\nwait 1\nrot r 4\nwait 0.1\nseek 8 a shop\nseek 9 w shop\nseek 5 d shop\nseek 5 s shop\nseek 8 a shop",
+   "based_on": "Red Field Booster route (used), its last legs to the booster replaced by seeks",
+   "confidence": "likely",
+   "notes": "The wiki says the shop's prompt shows anywhere inside except by the teleporter, booster and leaderboards. Order read from the owner's own capture (2026-12-13). Red Clay Planter showed \"Not For Sale\" there. Dark Scythe: progression.json says 200 Stingers, the capture and bssmeta 150. Prompt read in game 2026-12-24: Open Shop; at the wall boards it's replaced by You've collected ... Red Pollen today, so the route goes left off the wall first. Once (18:33, before that change) he got stuck outside on the wall left of the ladder, beside the doorway; the part up to the door is unchanged, so that can happen again.",
+   "tested": "2026-12-24",
+   "tries": "9 arrivals in a row with this route (cannon), 27-32 s; walking route not tried"
+  },
+  "Blue HQ": {
+   "bees": 0,
+   "where": "Blue HQ (4 blue bee types); the same building as the Blue Field Booster and Bucko Bee",
+   "items": [
+    {
+     "name": "Blue Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 1000000,
+      "Blueberry": 50,
+      "Royal Jelly": 1,
+      "Moon Charm": 3
+     },
+     "needs": [
+      "discover 4 blue bee types"
+     ]
+    },
+    {
+     "name": "Elite Blue Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 5000000,
+      "Blue Extract": 3,
+      "Blueberry": 50,
+      "Royal Jelly": 5,
+      "Moon Charm": 15
+     },
+     "needs": [
+      "discover 4 blue bee types"
+     ]
+    },
+    {
+     "name": "Bucko Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 30000000,
+      "Blue Extract": 10,
+      "Blueberry": 100,
+      "Glue": 5,
+      "Moon Charm": 75
+     },
+     "needs": [
+      "discover 4 blue bee types"
+     ]
+    },
+    {
+     "name": "Bubble Wand",
+     "slot": "tool",
+     "cost": {
+      "Honey": 3500000
+     },
+     "needs": [
+      "discover 4 blue bee types"
+     ]
+    },
+    {
+     "name": "Blue Port-O-Hive",
+     "slot": "bag",
+     "cost": {
+      "Honey": 12500000,
+      "Blue Extract": 2,
+      "Soft Wax": 2
+     },
+     "needs": [
+      "discover 4 blue bee types"
+     ]
+    },
+    {
+     "name": "Bubble Mask",
+     "slot": "mask",
+     "cost": {
+      "Honey": 100000000,
+      "Blue Extract": 50,
+      "Blueberry": 500,
+      "Oil": 25,
+      "Glitter": 15
+     },
+     "needs": [
+      "discover 4 blue bee types"
+     ]
+    },
+    {
+     "name": "Blue Clay Planter",
+     "slot": "planter",
+     "cost": {
+      "Honey": 10000000,
+      "Magic Bean": 5,
+      "Blue Extract": 15,
+      "Soft Wax": 20
+     },
+     "needs": []
+    },
+    {
+     "name": "Hydroponic Planter",
+     "slot": "planter",
+     "cost": {
+      "Honey": 750000000000,
+      "Magic Bean": 75,
+      "Blue Extract": 750,
+      "Soft Wax": 500,
+      "Caustic Wax": 25,
+      "Turpentine": 1
+     },
+     "needs": [
+      "150 Gifted Bucko Bee quests"
+     ]
+    },
+    {
+     "name": "Tide Popper",
+     "slot": "tool",
+     "cost": {
+      "Honey": 2500000000000,
+      "Blue Extract": 1500,
+      "Stinger": 150,
+      "Tropical Drink": 150,
+      "Swirled Wax": 75,
+      "Super Smoothie": 50,
+      "Comforting Vial": 3
+     },
+     "needs": [
+      "250 Gifted Bucko Bee quests completed; discover 4 blue bee types"
+     ]
+    }
+   ],
+   "order_known": false,
+   "kind": "gear",
+   "prompt": "Open Shop",
+   "route": "ramp\nw 88.875 s a\nw 27 a\nwait 0.05\nrot l 2\nw 50 w\njump 0.1\nseek 8 w shop\nseek 6 d shop\nseek 10 s shop\nseek 6 a shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\nrot l 2\nw 4 s a\nw 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w\njump 0.1\nseek 8 w shop\nseek 6 d shop\nseek 10 s shop\nseek 6 a shop",
+   "based_on": "Blue Field Booster route (used) up to the hop at the entrance; its next legs (6 w, 5 d, 9 d s) replaced by seeks",
+   "confidence": "likely",
+   "notes": "Order assumed to mirror Red HQ, never seen. Same prompt rule as Red HQ.",
+   "tested": "2026-12-24"
+  },
+  "Mountain Top Shop": {
+   "bees": 25,
+   "where": "On the mountain top past the Lion Bee Gate (25 bees), a few steps from the Mountain Top Field Booster",
+   "items": [
+    {
+     "name": "Beekeeper's Mask",
+     "slot": "mask",
+     "cost": {
+      "Honey": 20000000,
+      "Enzymes": 5,
+      "Glue": 3,
+      "Glitter": 1
+     },
+     "needs": []
+    },
+    {
+     "name": "Porcelain Port-O-Hive",
+     "slot": "bag",
+     "cost": {
+      "Honey": 250000000,
+      "Glitter": 3,
+      "Soft Wax": 3,
+      "Moon Charm": 10
+     },
+     "needs": []
+    },
+    {
+     "name": "Mondo Belt Bag",
+     "slot": "belt",
+     "cost": {
+      "Honey": 12400000,
+      "Pineapple": 150,
+      "Sunflower Seed": 150,
+      "Stinger": 10,
+      "Soft Wax": 1
+     },
+     "needs": []
+    },
+    {
+     "name": "Beekeeper's Boots",
+     "slot": "boots",
+     "cost": {
+      "Honey": 15000000,
+      "Oil": 5,
+      "Blue Extract": 3,
+      "Red Extract": 3
+     },
+     "needs": []
+    },
+    {
+     "name": "Glider",
+     "slot": "glider",
+     "cost": {
+      "Honey": 5000000
+     },
+     "needs": []
+    },
+    {
+     "name": "Golden Rake",
+     "slot": "tool",
+     "cost": {
+      "Honey": 20000000
+     },
+     "needs": []
+    },
+    {
+     "name": "Porcelain Dipper",
+     "slot": "tool",
+     "cost": {
+      "Honey": 150000000
+     },
+     "needs": []
+    },
+    {
+     "name": "Spark Staff",
+     "slot": "tool",
+     "cost": {
+      "Honey": 60000000
+     },
+     "needs": []
+    },
+    {
+     "name": "Hive Slot",
+     "slot": null,
+     "cost": {
+      "Honey": 3000000
+     },
+     "needs": [],
+     "cost_note": "Price by slot number: progression.json hive_slots (26th 3M ... 50th 2.169T)"
+    }
+   ],
+   "order_known": false,
+   "kind": "gear",
+   "prompt": "Open Shop",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 3.375 a\nw 36 w\nw 54 d\nw 54 s\nw 58.5 d\nw 15.75 w a\nw 13.5 w\nrot r 4\nw 27 d\nw 18 s\nw 27 d\nseek 14 w shop\nseek 7 a shop\nseek 14 d shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\nwait 3\nw 40.5 d\nwait 0.3\nw 6.5 a hops0\nwait 0.2\nseek 12 w shop\nseek 2 a shop\nseek 3 w shop\nseek 4 d shop\nseek 3 w shop",
+   "based_on": "Mountain Top Field Booster route (used); new: only the seeks from the booster to the shop",
+   "confidence": "likely",
+   "notes": "Also sells the hive slots. The Ticket Shop is next to it: check the item name after opening. Order unknown. Cannon route: against the back wall of the Field Booster, 6.5 a is the shop's low door, then w. Order read 2026-12-24: Golden Rake, Spark Staff, Beekeeper's Boots, Beekeeper's Mask, Mondo Belt Bag, Porcelain Dipper, Porcelain Port-O-Hive, Glider, Hive Slot.",
+   "tested": "2026-12-24",
+   "tries": "3 arrivals in 3 tries (cannon), 25-34 s, during a Mondo Chick fight"
+  },
+  "Hive Slot": {
+   "bees": 25,
+   "where": "Bought in the Mountain Top Shop as the item \"Hive Slot\" (no pad at the hive)",
+   "items": [
+    {
+     "name": "Hive Slot",
+     "slot": null,
+     "cost": {
+      "Honey": 3000000
+     },
+     "needs": [],
+     "cost_note": "Price by slot number: progression.json hive_slots (26th 3M ... 50th 2.169T)"
+    }
+   ],
+   "order_known": false,
+   "kind": "other",
+   "prompt": "Open Shop",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 3.375 a\nw 36 w\nw 54 d\nw 54 s\nw 58.5 d\nw 15.75 w a\nw 13.5 w\nrot r 4\nw 27 d\nw 18 s\nw 27 d\nseek 14 w shop\nseek 7 a shop\nseek 14 d shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\nwait 3\nw 40.5 d\nwait 0.3\nw 6.5 a hops0\nwait 0.2\nseek 12 w shop\nseek 2 a shop\nseek 3 w shop\nseek 4 d shop\nseek 3 w shop",
+   "based_on": "Mountain Top Field Booster route (used); new: only the seeks from the booster to the shop",
+   "confidence": "likely",
+   "notes": "Browse the Mountain Top Shop until the name says Hive Slot, one purchase per slot.",
+   "tested": "2026-12-24",
+   "tries": "3 arrivals in 3 tries (cannon), 25-34 s, during a Mondo Chick fight"
+  },
+  "Ticket Shop": {
+   "bees": 25,
+   "where": "Outside the Mountain Top Shop, right of the Mountain Top Field Booster",
+   "items": [
+    {
+     "name": "Ticket",
+     "slot": null,
+     "cost": {
+      "Honey": 100000
+     },
+     "needs": [],
+     "cost_note": "First ticket ever; price climbs with every one bought (costs.json ticket_shop)"
+    }
+   ],
+   "order_known": false,
+   "kind": "tickets",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 3.375 a\nw 36 w\nw 54 d\nw 54 s\nw 58.5 d\nw 15.75 w a\nw 13.5 w\nrot r 4\nw 27 d\nw 18 s\nw 27 d\nseek 10 a shop\nseek 10 s shop\nseek 8 d shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\nwait 3\nw 40.5 d\nseek 10 a shop\nseek 10 s shop\nseek 8 d shop",
+   "based_on": "Mountain Top Field Booster route (used); new: only the seeks",
+   "confidence": "guess",
+   "notes": "Sells 1/10/100/500 at a time, 100,000 at most in all. May stand a little higher than the booster. If the Mountain Top Shop opens instead, the item name tells."
+  },
+  "Noob Shop": {
+   "bees": 0,
+   "where": "Next to Dandelion Field, under the entrance of the Star Hall",
+   "items": [
+    {
+     "name": "Helmet",
+     "slot": "mask",
+     "cost": {
+      "Honey": 30000,
+      "Pineapple": 5,
+      "Moon Charm": 1
+     },
+     "needs": []
+    },
+    {
+     "name": "Backpack",
+     "slot": "bag",
+     "cost": {
+      "Honey": 5500
+     },
+     "needs": []
+    },
+    {
+     "name": "Canister",
+     "slot": "bag",
+     "cost": {
+      "Honey": 22000
+     },
+     "needs": []
+    },
+    {
+     "name": "Jar",
+     "slot": "bag",
+     "cost": {
+      "Honey": 650
+     },
+     "needs": []
+    },
+    {
+     "name": "Pouch",
+     "slot": "bag",
+     "cost": {},
+     "needs": []
+    },
+    {
+     "name": "Belt Pocket",
+     "slot": "belt",
+     "cost": {
+      "Honey": 14000,
+      "Sunflower Seed": 10
+     },
+     "needs": []
+    },
+    {
+     "name": "Basic Boots",
+     "slot": "boots",
+     "cost": {
+      "Honey": 4400,
+      "Sunflower Seed": 3,
+      "Blueberry": 3
+     },
+     "needs": []
+    },
+    {
+     "name": "Clippers",
+     "slot": "tool",
+     "cost": {
+      "Honey": 2200
+     },
+     "needs": []
+    },
+    {
+     "name": "Magnet",
+     "slot": "tool",
+     "cost": {
+      "Honey": 5500
+     },
+     "needs": []
+    },
+    {
+     "name": "Rake",
+     "slot": "tool",
+     "cost": {
+      "Honey": 800
+     },
+     "needs": []
+    },
+    {
+     "name": "Scooper",
+     "slot": "tool",
+     "cost": {},
+     "needs": []
+    },
+    {
+     "name": "Vacuum",
+     "slot": "tool",
+     "cost": {
+      "Honey": 14000
+     },
+     "needs": []
+    }
+   ],
+   "order_known": false,
+   "kind": "gear",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "ramp\nw 39 s a\nw 14 a\nw 22 a\ndown w\nwait 0.3\ntap space\nwait 0.9\nup w\nw 4 w\nseek 24 a shop\nseek 5 w shop\nseek 8 s shop",
+   "route_cannon": null,
+   "based_on": "Dandelion Field route without its turn; new: 30 a along the field, then seeks",
+   "confidence": "guess",
+   "notes": "The Honey Dispenser (route 'honeydis', used) is on another side of the same building: a second starting point if this misses. Which side the counter faces isn't in the notes. Order unknown."
+  },
+  "Pro Shop": {
+   "bees": 10,
+   "where": "10 bee zone, by the Treat Dispenser and the normal Memory Match",
+   "items": [
+    {
+     "name": "Propeller Hat",
+     "slot": "mask",
+     "cost": {
+      "Honey": 2500000,
+      "Gumdrops": 25,
+      "Pineapple": 100,
+      "Moon Charm": 5
+     },
+     "needs": []
+    },
+    {
+     "name": "Compressor",
+     "slot": "bag",
+     "cost": {
+      "Honey": 160000
+     },
+     "needs": []
+    },
+    {
+     "name": "Elite Barrel",
+     "slot": "bag",
+     "cost": {
+      "Honey": 650000
+     },
+     "needs": []
+    },
+    {
+     "name": "Mega-Jug",
+     "slot": "bag",
+     "cost": {
+      "Honey": 50000
+     },
+     "needs": []
+    },
+    {
+     "name": "Port-O-Hive",
+     "slot": "bag",
+     "cost": {
+      "Honey": 1250000
+     },
+     "needs": []
+    },
+    {
+     "name": "Belt Bag",
+     "slot": "belt",
+     "cost": {
+      "Honey": 440000,
+      "Pineapple": 50,
+      "Sunflower Seed": 50,
+      "Stinger": 3
+     },
+     "needs": []
+    },
+    {
+     "name": "Hiking Boots",
+     "slot": "boots",
+     "cost": {
+      "Honey": 2200000,
+      "Blueberry": 50,
+      "Strawberry": 50
+     },
+     "needs": []
+    },
+    {
+     "name": "Bomber Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 300000,
+      "Sunflower Seed": 25
+     },
+     "needs": []
+    },
+    {
+     "name": "Brave Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 300000,
+      "Stinger": 3
+     },
+     "needs": []
+    },
+    {
+     "name": "Hasty Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 300000,
+      "Moon Charm": 5
+     },
+     "needs": []
+    },
+    {
+     "name": "Looker Guard",
+     "slot": "guard",
+     "cost": {
+      "Honey": 300000,
+      "Sunflower Seed": 25
+     },
+     "needs": []
+    },
+    {
+     "name": "Parachute",
+     "slot": "glider",
+     "cost": {
+      "Honey": 500000
+     },
+     "needs": []
+    },
+    {
+     "name": "Electro-Magnet",
+     "slot": "tool",
+     "cost": {
+      "Honey": 300000
+     },
+     "needs": []
+    },
+    {
+     "name": "Honey Dipper",
+     "slot": "tool",
+     "cost": {
+      "Honey": 1500000
+     },
+     "needs": []
+    },
+    {
+     "name": "Pulsar",
+     "slot": "tool",
+     "cost": {
+      "Honey": 125000
+     },
+     "needs": []
+    },
+    {
+     "name": "Scissors",
+     "slot": "tool",
+     "cost": {
+      "Honey": 850000
+     },
+     "needs": []
+    },
+    {
+     "name": "Super-Scooper",
+     "slot": "tool",
+     "cost": {
+      "Honey": 40000
+     },
+     "needs": []
+    },
+    {
+     "name": "Paper Planter",
+     "slot": "planter",
+     "cost": {
+      "Honey": 25000,
+      "Sunflower Seed": 1
+     },
+     "needs": []
+    }
+   ],
+   "order_known": false,
+   "kind": "gear",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 30 w\nw 20 w d\nrot r 2\nw 43.5 w\nw 16 d\ndown w\nwait 0.2\ndown space\nwait 0.1\nup space\nwait 0.8\nup w\nrot l 2\nw 29.25 w\nw 17 w a\nw 3 w\nseek 8 a shop\nseek 10 w shop\nseek 12 d shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 1.81\nglide\nwait 1.4\ndown w\nwait 0.6\nup a w\ntap space\nrot r 4\nwait 1.5\nw 17 w a\nwait 0.3\nw 1 s\nw 7 d hops0\nwait 0.3\nseek 7 w shop\nseek 2 d shop\nseek 3 w shop\nseek 4 a shop\nseek 3 w shop",
+   "based_on": "Treat Dispenser route (used); new: only the seeks",
+   "confidence": "guess",
+   "notes": "The wiki counts 18 items = the 17 in progression.json + Paper Planter. Order unknown. Memory Match's prompt is close by: it costs 25,000 honey, so press E only when the prompt says shop. Cannon route: lands on the grass before the shop, lines up in the corner left of it (17 w a), then 7 d is the door. The walking route isn't tried. 18 items read 2026-12-24.",
+   "tested": "2026-12-24",
+   "tries": "4 arrivals in a row (cannon), 22-26 s; an older version missed 1 of 4 when it landed behind the Treat Dispenser"
+  },
+  "Treat Shop": {
+   "bees": 0,
+   "where": "Red building left of Mother Bear, by the Gingerbread House",
+   "items": [
+    {
+     "name": "Treat",
+     "slot": null,
+     "cost": {
+      "Honey": 100
+     },
+     "needs": [],
+     "most": 10000,
+     "cost_note": "100 + 100 per treat already bought, 10,000 at most (costs.json)"
+    }
+   ],
+   "order_known": true,
+   "kind": "treats",
+   "prompt": "Open Shop",
+   "route": "ramp\nrot r 2\nw 4.7 d\ndown space\nw 1.5 w\nup space\nwait 0.6\nw 6 w\nrot r 2\nw 25 w\nw 3 w d\nw 15 w\nw 2 w d\nw 8 w\nw 3 a\nw 4.5 w\nseek 8 w shop\nseek 4 a shop\nseek 8 d shop\nseek 6 s shop",
+   "route_cannon": null,
+   "based_on": "Gingerbread House route (Beesmas, used); new: only the seeks",
+   "confidence": "likely",
+   "notes": "Same panel as other shops plus an \"Amount:\" box; the button shows the total (\"Buy for 100,000 Honey\" for 10). One item, so the order is trivially known.",
+   "tested": "2026-12-24"
+  },
+  "Basic Egg Shop": {
+   "bees": 0,
+   "where": "Between Sunflower and Dandelion Field, behind an Instant Converter",
+   "items": [
+    {
+     "name": "Basic Egg",
+     "slot": null,
+     "cost": {
+      "Honey": 1000
+     },
+     "needs": [],
+     "cost_note": "First egg ever; 22nd and later 10,000,000 (costs.json honey_nth)"
+    }
+   ],
+   "order_known": true,
+   "kind": "eggs",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "ramp\nw 24 s a\nseek 12 s shop\nseek 6 a shop\nseek 12 d shop",
+   "route_cannon": null,
+   "based_on": "Nothing: a diagonal off the ramp like the Mushroom route's first leg (36 s a), shorter; all new",
+   "confidence": "guess",
+   "notes": "Position from memory of the map only. The Instant Converter next to it costs a ticket: press E only when the prompt says shop."
+  },
+  "Ticket Tent": {
+   "bees": 0,
+   "where": "Tent behind the Red Cannon, next to the hives",
+   "items": [
+    {
+     "name": "Silver Egg",
+     "slot": null,
+     "cost": {
+      "Ticket": 50
+     },
+     "needs": []
+    },
+    {
+     "name": "Gold Egg",
+     "slot": null,
+     "cost": {
+      "Ticket": 100
+     },
+     "needs": []
+    },
+    {
+     "name": "Diamond Egg",
+     "slot": null,
+     "cost": {
+      "Ticket": 400
+     },
+     "needs": []
+    },
+    {
+     "name": "Mythic Egg",
+     "slot": null,
+     "cost": {
+      "Ticket": 2500
+     },
+     "needs": []
+    },
+    {
+     "name": "Star Treat",
+     "slot": null,
+     "cost": {
+      "Ticket": 1000
+     },
+     "needs": []
+    },
+    {
+     "name": "Cobalt Bee Egg",
+     "slot": null,
+     "cost": {
+      "Ticket": 250
+     },
+     "needs": []
+    },
+    {
+     "name": "Crimson Bee Egg",
+     "slot": null,
+     "cost": {
+      "Ticket": 250
+     },
+     "needs": []
+    },
+    {
+     "name": "Tabby Bee Egg",
+     "slot": null,
+     "cost": {
+      "Ticket": 500
+     },
+     "needs": []
+    },
+    {
+     "name": "Photon Bee Egg",
+     "slot": null,
+     "cost": {
+      "Ticket": 500
+     },
+     "needs": []
+    },
+    {
+     "name": "Puppy Bee Egg",
+     "slot": null,
+     "cost": {
+      "Ticket": 500
+     },
+     "needs": []
+    },
+    {
+     "name": "Festive Bee Egg",
+     "slot": null,
+     "cost": {
+      "Ticket": 500
+     },
+     "needs": []
+    }
+   ],
+   "order_known": false,
+   "kind": "eggs",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "cannon\nseek 14 w shop\nseek 1 a shop\nseek 5 w shop\nseek 1 a shop\nseek 5 w shop\nseek 1 a shop\nseek 5 w shop\nseek 1 a shop\nseek 5 w shop\nseek 6 d shop\nseek 5 w shop",
+   "route_cannon": null,
+   "based_on": "The walk to the Red Cannon (used everywhere); new: only the seeks past it",
+   "confidence": "guess",
+   "notes": "Never press E while the prompt still says Fire the Red Cannon. Item names and order come from the wiki, not from the game's screen; one source also lists a Gummy Bee egg for 500, unconfirmed. Prompt read in game: Open Shop. Order and buttons read 2026-12-24: Photon Bee Egg, Festive Bee Egg, Puppy Bee Egg, Silver Egg (50 Tickets), Gold Egg (100), Diamond Egg (400), Mythic Egg, Star Treat, Tabby Bee Egg, Crimson Bee Egg (250), Cobalt Bee Egg; no Gummy Bee egg seen. Eggs already bought show the button Purchased. The small steps to the left are for when he stops a bit right of the walkway and pushes against the tent's wall.",
+   "tested": "2026-12-24",
+   "tries": "5 arrivals in a row with this route, 13-17 s (the one before missed 1 of 4)"
+  },
+  "Royal Jelly Shop": {
+   "bees": 15,
+   "where": "On the rock right of the Rose Field, next to the Blue Cannon; a brown ramp leads up from the front of Red HQ",
+   "items": [
+    {
+     "name": "Royal Jelly",
+     "slot": null,
+     "cost": {
+      "Honey": 250000
+     },
+     "needs": [],
+     "most": 1000000,
+     "cost_note": "+10,000 per jelly already bought, 1,000,000 at most (costs.json)"
+    }
+   ],
+   "order_known": true,
+   "kind": "jelly",
+   "prompt": "Open Shop",
+   "route": null,
+   "route_cannon": "cannon\nrot r 2\ndown e w\nwait 0.1\nup e\nwait 0.58\ntap space\ntap space\ndown d\nwait 1.45\nup d\nwait 0.8\ntap space\nwait 1.2\nup w\nwait 0.6\nseek 9 w shop\nseek 4 a shop\nseek 6 d shop",
+   "based_on": "Rose Field's cannon flight, steered right and dropped earlier (BSSM 20)",
+   "confidence": "tested",
+   "notes": "An \"Amount\" box like the Treat Shop's; the arrows multiply the amount by 10. The title reads \"50 Royal Jellies\", the button its total. Different from the free Royal Jelly Dispenser in the Star Hall.",
+   "tested": "2026-12-24"
+  },
+  "Gumdrop Shop": {
+   "bees": 5,
+   "where": "Next to Panda Bear, on the hill between Blue Flower and Bamboo Field",
+   "items": [
+    {
+     "name": "Gumdrops",
+     "slot": null,
+     "cost": {
+      "Ticket": 1
+     },
+     "needs": [],
+     "cost_note": "3 for 1 ticket, 30 for 10, 300 for 100"
+    }
+   ],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 23.5 w\nw 31.5 w d\nw 10 d\nrot r 2\nw 10 d\nseek 14 d shop\nseek 8 w shop\nseek 14 s shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 1.25\ntap space\ntap space\nwait 1\nup a\nwait 1.2\ntap space\nrot l 2\nwait 2\nw 10 d\nseek 14 d shop\nseek 8 w shop\nseek 14 s shop",
+   "based_on": "Bamboo Field route (used); new: 10 d back towards Panda Bear's hill, then seeks",
+   "confidence": "guess",
+   "notes": "Position from memory. Cheap in tickets, but tickets."
+  },
+  "Dapper Bear's Shop": {
+   "bees": 10,
+   "where": "Hilltop next to Stump Field behind the Brave Bee Gate (10 bees), inside with Dapper Bear",
+   "items": [
+    {
+     "name": "Plastic Planter",
+     "slot": "planter",
+     "cost": {
+      "Honey": 750000,
+      "Magic Bean": 3,
+      "Soft Wax": 1
+     },
+     "needs": []
+    },
+    {
+     "name": "Candy Planter",
+     "slot": "planter",
+     "cost": {
+      "Honey": 5000000,
+      "Magic Bean": 5,
+      "Gumdrops": 30,
+      "Jelly Beans": 3,
+      "Soft Wax": 5
+     },
+     "needs": []
+    },
+    {
+     "name": "Tacky Planter",
+     "slot": "planter",
+     "cost": {
+      "Honey": 50000000,
+      "Magic Bean": 10,
+      "Purple Potion": 1,
+      "Hard Wax": 5,
+      "Soft Wax": 20
+     },
+     "needs": []
+    },
+    {
+     "name": "Pesticide Planter",
+     "slot": "planter",
+     "cost": {
+      "Honey": 750000000,
+      "Magic Bean": 25,
+      "Neonberry": 25,
+      "Glue": 15,
+      "Caustic Wax": 3,
+      "Hard Wax": 10
+     },
+     "needs": []
+    },
+    {
+     "name": "Planter of Plenty",
+     "slot": "planter",
+     "cost": {
+      "Honey": 100000000000000,
+      "Magic Bean": 500,
+      "Super Smoothie": 100,
+      "Swirled Wax": 100,
+      "Caustic Wax": 100,
+      "Turpentine": 25
+     },
+     "needs": []
+    }
+   ],
+   "order_known": false,
+   "kind": "planters",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 45 w\nrot r 2\nw 58.5 w\nw 18 d\ndown w\nwait 0.2\ndown space\nwait 0.1\nup space\nwait 0.8\nup w\nrot l 2\nw 63 w\nrot r 2\nw 45 w\nrot l 2\nw 27 w\njump 0.1\nw 3 w\nw 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w\nseek 6 w shop\nseek 8 a shop\nseek 16 d shop\nseek 8 s shop",
+   "route_cannon": "cannon\nrot l 2\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 2\nglide\nwait 2.8\ndown a\nwait 0.9\nup a\nwait 1\nup w\nwait 0.65\ntap space\nwait 1\nrot l 2\nw 36 w\njump 0.1\nw 3 w\nw 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w\nwait 0.3\nw 3 s hops0\nwait 0.2\nw 3 d hops0\ndown d\njump 0.1\ngo 4\nup d\nwait 0.5\nw 2.2 d hops0\nw 15 w hops0\nw 3.5 d hops0\nw 7 w hops0\nseek 14 d shop\nseek 4 w shop\nseek 8 s shop",
+   "based_on": "Dapper's Samovar route (Beesmas); new: only the seeks",
+   "confidence": "guess",
+   "notes": "Only Candy Planter names this shop in progression.json; the other four have shop null there. There is a second panel, the Beequip Shop: 6 slots, stock changes every 2/4/4/8/8/24 h (how many Dapper quests open each slot differs between sources). Check the item name after opening. Prompt read in game: Open Shop. Five planters in this order (2026-12-24): Plastic, Candy, Tacky, Pesticide, The Planter Of Plenty (the game writes The ... Of ...). The planters are on the right of the room; the beequips hang on the left wall and have their own prompt (not opened).",
+   "tested": "2026-12-24",
+   "tries": "3 arrivals in a row (cannon), 43-45 s"
+  },
+  "Magic Bean Shop": {
+   "bees": 10,
+   "where": "Right side of Stump Field",
+   "items": [
+    {
+     "name": "Magic Bean",
+     "slot": null,
+     "cost": {
+      "Ticket": 20
+     },
+     "needs": []
+    }
+   ],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 30 w\nw 20 w d\nrot r 2\nw 43.5 w\nw 20.5 d\nw 6 w\nrot l 2\nw 43 w\nw 30 w d\nw 24 d\nw 10 s\nrot r 2\nseek 12 d shop\nseek 8 w shop\nseek 16 s shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 1.85\ntap space\ntap space\nwait 2.75\nup a\nrot l 2\ndown w a\nwait 0.9\nup a\nwait 1.65\nup w\ntap space\nwait 1\nseek 12 d shop\nseek 8 w shop\nseek 16 s shop",
+   "based_on": "Stump Field route (used); new: only the seeks",
+   "confidence": "guess",
+   "notes": "\"Right side\" seen from where isn't said, so the direction is a guess. The snail is in this field."
+  },
+  "Stinger Shop": {
+   "bees": 20,
+   "where": "Behind the Ant Gate (20 bees), near the Ant Pass Dispenser",
+   "items": [
+    {
+     "name": "Stinger",
+     "slot": null,
+     "cost": {
+      "Ticket": 10
+     },
+     "needs": [],
+     "cost_note": "1, 10 or 100 at a time"
+    }
+   ],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "w 3 w\nw 52 a\nw 3 w\ndown w space\nwait 0.3\nup space\nw 5 d\ndown space\nwait 0.3\nup space w\nwait 0.5\nw 2 w\nw 15 d\nw 6 w d\nw 7 w\nw 5 s a\nw 23 w\nw 12 a\nw 8 a w\nw 10 w\nw 5 d\nw 25 w d\nw 25 a\nw 17 s\nseek 10 d shop\nseek 12 s shop\nseek 6 a shop",
+   "route_cannon": null,
+   "based_on": "Free Ant Pass Dispenser route (used); new: only the seeks",
+   "confidence": "guess",
+   "notes": "Vicious Bee (250 Stingers) is claimed from the Vicious Bee model in the 5 bee zone, not here."
+  },
+  "Hub Field Shop": {
+   "bees": 20,
+   "where": "In the Hive Hub, through the portal beyond the Ant Gate",
+   "items": [
+    {
+     "name": "Sticker-Seeker",
+     "slot": "tool",
+     "cost": {
+      "Honey": 7000000,
+      "Glue": 1,
+      "Oil": 1,
+      "Soft Wax": 5,
+      "Neonberry": 5,
+      "Micro-Converter": 10
+     },
+     "needs": []
+    }
+   ],
+   "order_known": true,
+   "kind": "gear",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": null,
+   "route_cannon": null,
+   "based_on": "Nothing: no existing route goes into the Hive Hub",
+   "confidence": "guess",
+   "notes": "No route: the portal takes you to another place (possibly another server), so walking home and resetting may not work from there. The Ant Pass route is the nearest start."
+  },
+  "Ant Challenge": {
+   "bees": 20,
+   "where": "Behind the Ant Gate, by the Ant Pass Dispenser",
+   "items": [
+    {
+     "name": "Ant Amulet",
+     "slot": "amulet",
+     "cost": {
+      "Ant Pass": 1
+     },
+     "needs": [],
+     "cost_note": "The tier comes from the score of the challenge"
+    }
+   ],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Ant Challenge prompt (words not in the notes)",
+   "route": "w 3 w\nw 52 a\nw 3 w\ndown w space\nwait 0.3\nup space\nw 5 d\ndown space\nwait 0.3\nup space w\nwait 0.5\nw 2 w\nw 15 d\nw 6 w d\nw 7 w\nw 5 s a\nw 23 w\nw 12 a\nw 8 a w\nw 10 w\nw 5 d\nw 25 w d\nw 25 a\nw 17 s\nw 12 w d\nw 4 w\nseek 3 w challenge\nseek 3 a challenge\nseek 5 d challenge",
+   "route_cannon": null,
+   "based_on": "Free Ant Pass Dispenser route (used) + Natro's nm_Ant legs (12 w d, 4 w); new: only the seeks",
+   "confidence": "likely",
+   "notes": "Starting it spends an Ant Pass and starts a fight: not a shop. The amulet choice comes up afterwards."
+  },
+  "Coconut Cave": {
+   "bees": 35,
+   "where": "Cave beside Coconut Field, past the Coconut Crab (35 bees)",
+   "items": [
+    {
+     "name": "Coconut Canister",
+     "slot": "bag",
+     "cost": {
+      "Honey": 25000000000,
+      "Tropical Drink": 150,
+      "Coconut": 250,
+      "Red Extract": 150,
+      "Blue Extract": 150,
+      "Refreshing Vial": 2
+     },
+     "needs": []
+    },
+    {
+     "name": "Coconut Belt",
+     "slot": "belt",
+     "cost": {
+      "Honey": 7500000000000,
+      "Coconut": 500,
+      "Tropical Drink": 1500,
+      "Purple Potion": 200,
+      "Hard Wax": 200,
+      "Turpentine": 3,
+      "Refreshing Vial": 3
+     },
+     "needs": [
+      "Petal Belt (for passive)"
+     ]
+    },
+    {
+     "name": "Coconut Clogs",
+     "slot": "boots",
+     "cost": {
+      "Honey": 10000000000,
+      "Coconut": 150,
+      "Tropical Drink": 50,
+      "Glue": 100,
+      "Oil": 100,
+      "Refreshing Vial": 1
+     },
+     "needs": []
+    }
+   ],
+   "order_known": false,
+   "kind": "gear",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30\nup d\ndown space\nwait 0.3\nup space\nw 4 d\nw 5 w\nw 3 d\ndown space\nwait 0.3\nup space\nw 6 w\nw 2 a w\nw 8 w\ndown w d\ngo 11\ndown space\nup d\nwait 0.2\nup space\nwait 1.1\ndown space\nwait 0.2\nup space\nup w\nw 4 w\nrot l 1\nw 30 w\nwait 0.1\nrot r 1\nw 15.7 a\nw 8 w\nseek 12 a shop\nseek 8 w shop\nseek 12 s shop",
+   "route_cannon": null,
+   "based_on": "Coconut Dispenser route (used); new: only the seeks",
+   "confidence": "guess",
+   "notes": "The Coconut Crab stands in front and has to be beaten first. A forum post puts the dispenser right of the cave, hence a first. Order unknown. Tried once 2026-12-24 20:04, then left alone: the Coconut Crab appeared as he crossed Coconut Field (its timer read just under 2 hours) and killed him 3-4 s later, before the cave. The cave's dark door in the left (south-west) wall shows a big padlock, so it's likely shut while the crab lives. Not reached, prompt not seen."
+  },
+  "Petal Shop": {
+   "bees": 35,
+   "where": "Cave near the Windy Bee Gate, under the Wind Shrine (35 bees)",
+   "items": [
+    {
+     "name": "Petal Wand",
+     "slot": "tool",
+     "cost": {
+      "Honey": 1500000000,
+      "Spirit Petal": 1,
+      "Star Jelly": 10,
+      "Glitter": 25,
+      "Enzymes": 75
+     },
+     "needs": []
+    },
+    {
+     "name": "Petal Belt",
+     "slot": "belt",
+     "cost": {
+      "Honey": 15000000000,
+      "Star Jelly": 25,
+      "Glitter": 50,
+      "Glue": 100,
+      "Spirit Petal": 1
+     },
+     "needs": []
+    },
+    {
+     "name": "Petal Planter",
+     "slot": "planter",
+     "cost": {
+      "Honey": 5000000000000,
+      "Magic Bean": 100,
+      "Glitter": 100,
+      "Soft Wax": 250,
+      "Swirled Wax": 50,
+      "Super Smoothie": 25
+     },
+     "needs": []
+    }
+   ],
+   "order_known": false,
+   "kind": "gear",
+   "prompt": "Open Shop (assumed, never seen here)",
+   "route": "ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30\nup d\ndown space\nwait 0.3\nup space\nw 4 d\nw 5 w\nw 3 d\ndown space\nwait 0.3\nup space\nw 6 w\nw 2 a w\nw 8 w\ndown w d\ngo 11\ndown space\nup d\nwait 0.2\nup space\nwait 1.1\ndown space\nwait 0.2\nup space\ngo 18\nup w\nwait 0.3\nw 32 d hops0\nwait 0.2\nw 1.5 a hops0\nw 26 s hops0\nwait 0.2\nw 4 w hops0\nw 40 d hops0\nwait 0.2\nw 6 a hops0\nwait 0.2\nseek 14 w shop\nseek 2 a shop\nseek 3 w shop\nseek 4 d shop\nseek 3 w shop",
+   "route_cannon": null,
+   "based_on": "Nothing usable: misc.WIND_SHRINE stands above it, but which way down to the cave isn't in any note",
+   "confidence": "guess",
+   "notes": "No route on purpose. Walk it once from the end of misc.WIND_SHRINE. Petal Planter has shop null in progression.json. Order unknown. Prompt read in game: Open Shop. Three items in this order (2026-12-24): Petal Wand, Petal Belt, Petal Planter. The way in is a dark tunnel in the hillside on the grass step below Spirit Bear, behind the 35 bee gate; the shop room is off its left side near the far end.",
+   "tested": "2026-12-24",
+   "tries": "4 arrivals in a row (walking over the ledge by the cannon), 40-46 s"
+  },
+  "Gummy Bear's Lair": {
+   "bees": 20,
+   "where": "Behind the Ant Gate; in through the Gummy Bear statue with a Gumdrop, needs the Goo Hotshot badge",
+   "items": [
+    {
+     "name": "Gummy Mask",
+     "slot": "mask",
+     "cost": {
+      "Honey": 5000000000,
+      "Glue": 250,
+      "Enzymes": 100,
+      "Oil": 100,
+      "Glitter": 100,
+      "Satisfying Vial": 1
+     },
+     "needs": [
+      "Honey Mask (for passive)",
+      "Goo Hotshot Badge"
+     ]
+    },
+    {
+     "name": "Gummy Boots",
+     "slot": "boots",
+     "cost": {
+      "Honey": 100000000000,
+      "Glue": 500,
+      "Glitter": 250,
+      "Red Extract": 250,
+      "Blue Extract": 250,
+      "Satisfying Vial": 1,
+      "Motivating Vial": 1
+     },
+     "needs": [
+      "Goo Hotshot Badge"
+     ]
+    },
+    {
+     "name": "Gummyballer",
+     "slot": "tool",
+     "cost": {
+      "Honey": 10000000000000,
+      "Glue": 1500,
+      "Gumdrops": 2000,
+      "Caustic Wax": 50,
+      "Super Smoothie": 50,
+      "Turpentine": 5,
+      "Satisfying Vial": 3
+     },
+     "needs": [
+      "Goo Hotshot Badge"
+     ]
+    }
+   ],
+   "order_known": false,
+   "kind": "gear",
+   "prompt": "unknown (the gear stands in cases, possibly one prompt each)",
+   "route": "w 3 w\nw 52 a\nw 3 w\ndown w space\nwait 0.3\nup space\nw 5 d\ndown space\nwait 0.3\nup space w\nwait 0.5\nw 2 w\nw 15 d\nw 6 w d\nw 7 w\nw 5 s a\nw 23 w\nw 12 a\nw 8 a w\nw 10 w\nw 5 d\nw 25 w d\nw 50 a\nw 2 d\nw 40 w\nrot r 2\nw 55 w\nw 10 a\nrot r 2\nw 5.79 w d\nw 50 w\njump 0.3\nw 6 w\njump 0.1\nw 4 w d\nrot l 4\nwait 1.5",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown w\nwait 1.17\nglide\nup w\nwait 6.75\nw 18.7 w\nw 7.5 a\nw 3 a w\nwait 1.5",
+   "based_on": "Glue Dispenser route to the Gummy Bear statue (used), then tasks._gumdrop_in drags a Gumdrop in, then 6 w to the dispenser (used); new: the way to the gear",
+   "confidence": "guess",
+   "notes": "The routes stop at the statue (that part is proven). after_gumdrop is only the known walk to the Glue Dispenser. DANGER: Gummy Bear kills anyone who comes near without Gummy gear or a Gummy Bee. progression.json says 15 bees, but the way there leads through the 20 bee Ant Gate.",
+   "after_gumdrop": "w 6 w"
+  },
+  "Lava Obby (Demon Mask stand)": {
+   "bees": 0,
+   "where": "End of the lava obby, entered through a hole in the Noob Shop's wall behind the Honey Dispenser",
+   "items": [
+    {
+     "name": "Demon Mask",
+     "slot": "mask",
+     "cost": {
+      "Honey": 5000000000,
+      "Stinger": 500,
+      "Red Extract": 250,
+      "Enzymes": 150,
+      "Glue": 100,
+      "Invigorating Vial": 1
+     },
+     "needs": [
+      "Fire Mask (for passive)"
+     ]
+    }
+   ],
+   "order_known": true,
+   "kind": "gear",
+   "prompt": "unknown",
+   "route": null,
+   "route_cannon": null,
+   "based_on": "Nothing: no route; the Honey Dispenser route ('honeydis') ends at the entrance",
+   "confidence": "guess",
+   "notes": "Lava kills, so a dead-reckoned route isn't safe. Record it live."
+  },
+  "Diamond Room (end of Cloud Obby)": {
+   "bees": 0,
+   "where": "End of the cloud obby, top of the tallest tree in Pine Tree Forest; the obby starts near Polar Bear",
+   "items": [
+    {
+     "name": "Diamond Mask",
+     "slot": "mask",
+     "cost": {
+      "Honey": 5000000000,
+      "Blue Extract": 250,
+      "Oil": 150,
+      "Glitter": 100,
+      "Diamond Egg": 5,
+      "Comforting Vial": 1
+     },
+     "needs": [
+      "Bubble Mask (for passive)"
+     ]
+    }
+   ],
+   "order_known": true,
+   "kind": "gear",
+   "prompt": "unknown",
+   "route": null,
+   "route_cannon": null,
+   "based_on": "Nothing: no route; the Polar Bear route is the nearest start",
+   "confidence": "guess",
+   "notes": "Needs a Parachute or Glider. By the flight numbers in meteor.py the Red Cannon with glider falls short of that height. Record it live."
+  },
+  "Robo Bear's Shop": {
+   "bees": 15,
+   "where": "Right of Red HQ next to Rose Field, beside Robo Bear's pad",
+   "items": [
+    {
+     "name": "Red Drive",
+     "slot": null,
+     "cost": {
+      "Honey": 72250000,
+      "Cogs": 50
+     },
+     "needs": []
+    },
+    {
+     "name": "White Drive",
+     "slot": null,
+     "cost": {
+      "Honey": 42250000,
+      "Cogs": 50
+     },
+     "needs": []
+    },
+    {
+     "name": "Blue Drive",
+     "slot": null,
+     "cost": {
+      "Honey": 81000000,
+      "Cogs": 50
+     },
+     "needs": []
+    },
+    {
+     "name": "Glitched Drive",
+     "slot": null,
+     "cost": {
+      "Honey": 9000000,
+      "Cogs": 100,
+      "Red Drive": 5,
+      "White Drive": 5,
+      "Blue Drive": 5
+     },
+     "needs": []
+    },
+    {
+     "name": "Digital Bee",
+     "slot": "bee",
+     "cost": {
+      "Honey": 7777777,
+      "Red Drive": 5,
+      "White Drive": 5,
+      "Blue Drive": 5,
+      "Glitched Drive": 5
+     },
+     "needs": [
+      "Diamond Cog Amulet"
+     ]
+    }
+   ],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Open Shop",
+   "route": null,
+   "route_cannon": "cannon\nrot r 2\ndown e w\nwait 0.1\nup e\nwait 0.66\ntap space\ntap space\nwait 4.2\ndown d\nwait 1.6\nup d\nwait 2.6\nup w\nwait 0.2\ndown a\njump 0.1\ngo 6\nup a\nwait 0.6\nseek 3 a shop\nseek 3 w shop\nseek 3 a shop\nseek 3 s shop\nseek 4 d shop",
+   "based_on": "rbc.TO_DRIVES + the small search of rbc.buy_drives (both used), written as seeks",
+   "confidence": "proven",
+   "notes": "Honey prices are what the owner saw on 2026-12-13; they rise with every drive bought. Order of the four drives read from that capture; Digital Bee's place wasn't seen (assumed last). Its drive cost from the notes, not from the screen. buy_drives already does the buying. Robo Bear's upgrade shop in the challenge is another menu."
+  },
+  "Star Hall": {
+   "bees": 0,
+   "where": "On the Noob Shop's roof, reached by glider from the Red Cannon; five Star Amulet generators",
+   "items": [
+    {
+     "name": "Bronze Star Amulet",
+     "slot": "amulet",
+     "cost": {
+      "Honey": 25000000
+     },
+     "needs": [
+      "5 gifted bee types"
+     ]
+    },
+    {
+     "name": "Silver Star Amulet",
+     "slot": "amulet",
+     "cost": {
+      "Honey": 50000000
+     },
+     "needs": [
+      "10 gifted bee types"
+     ]
+    },
+    {
+     "name": "Gold Star Amulet",
+     "slot": "amulet",
+     "cost": {
+      "Honey": 250000000
+     },
+     "needs": [
+      "20 gifted bee types"
+     ]
+    },
+    {
+     "name": "Diamond Star Amulet",
+     "slot": "amulet",
+     "cost": {
+      "Honey": 1000000000
+     },
+     "needs": [
+      "30 gifted bee types"
+     ]
+    },
+    {
+     "name": "Supreme Star Amulet",
+     "slot": "amulet",
+     "cost": {
+      "Honey": 10000000000
+     },
+     "needs": [
+      "40 gifted bee types"
+     ]
+    }
+   ],
+   "order_known": false,
+   "kind": "other",
+   "prompt": "Spend 50,000,000 Honey to Generate a Silver Star Amulet.",
+   "route": null,
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 0.75\nglide\nwait 2.25\ndown w\nwait 1\nup a\nwait 1\nup w\nwait 2\nseek 13 w royal\nwait 0.3",
+   "legs": {"bronze": ["w 8 a", "w 1.5 s", "seek 4 a bronze"], "silver": ["w 8.5 a", "w 3.5 w", "down w\njump 0.15\ngo 2.5\nup w", "seek 2 w silver"], "gold": ["w 8.5 a", "w 3.5 w", "down w\njump 0.15\ngo 2.5\nup w", "down a\njump 0.15\ngo 3\nup a", "down a\njump 0.15\ngo 3\nup a", "wait 0.3", "seek 3 a gold"], "diamond": ["w 8.5 a", "w 3.5 w", "down w\njump 0.15\ngo 2.5\nup w", "down a\njump 0.15\ngo 3\nup a", "down a\njump 0.15\ngo 3\nup a", "down a\njump 0.15\ngo 3\nup a", "w 3 a", "down w\njump 0.15\ngo 3\nup w", "w 1 w", "down w\njump 0.15\ngo 3\nup w", "down d\njump 0.15\ngo 2\nup d", "w 1.5 d", "down w\njump 0.15\ngo 3\nup w", "wait 0.3", "seek 2 w diamond"], "supreme": ["w 8.5 a", "w 3.5 w", "down w\njump 0.15\ngo 2.5\nup w", "down a\njump 0.15\ngo 3\nup a", "down a\njump 0.15\ngo 3\nup a", "down a\njump 0.15\ngo 3\nup a", "w 3 a", "down w\njump 0.15\ngo 3\nup w", "w 1 w", "down w\njump 0.15\ngo 3\nup w", "down d\njump 0.15\ngo 2\nup d", "w 1.5 d", "down w\njump 0.15\ngo 3\nup w", "down a\njump 0.15\ngo 3\nup a", "down a\njump 0.15\ngo 3\nup a", "down w\njump 0.15\ngo 3\nup w", "wait 0.3", "seek 3 a supreme", "seek 3 w supreme"]},
+   "based_on": "Royal Jelly Dispenser route (cannon + glider, used): it ends inside the Star Hall; new: only the seeks",
+   "confidence": "guess",
+   "tested": "2026-12-24",
+   "notes": "Needs a Parachute or Glider and 25 bees for the cannon. legs = from the Royal Jelly Dispenser to each generator, all five walked in the game; too few gifted kinds shows a red \"Discover 20 Gifted Bee Types to Generate a Gold Star Amulet. (13/20)\". Never rolled yet: read the prompt before pressing E. The Supreme one also has a 500B roll with 2 passives guaranteed: never pick that by accident. Each roll asks keep or replace."
+  },
+  "Moon Amulet Generator": {
+   "bees": 5,
+   "where": "On a hill between Spider and Bamboo Field, reached by an obby or by gliding in",
+   "items": [
+    {
+     "name": "Moon Amulet",
+     "slot": "amulet",
+     "cost": {
+      "Moon Charm": 100
+     },
+     "needs": []
+    }
+   ],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "unknown (word 'amulet' assumed)",
+   "route": null,
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\nwait 1.45\nglide\nwait 0.3\ntap space\nwait 2\nseek 6 a amulet\nseek 6 s amulet\nseek 12 d amulet\nseek 12 w amulet",
+   "based_on": "All new: glider time worked out from meteor.py's flight numbers, never flown",
+   "confidence": "guess",
+   "notes": "Quality grows with uses up to 40. There is no separate \"Moon Shrine\"; this is the moon machine."
+  },
+  "Wind Shrine": {
+   "bees": 35,
+   "where": "35 bee zone, above the Petal Shop",
+   "items": [
+    {
+     "name": "Donation",
+     "slot": null,
+     "cost": {},
+     "needs": [],
+     "cost_note": "Any item you choose; Cloud Vials and Spirit Petals give the most favour"
+    }
+   ],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "unknown here; see misc.py",
+   "route": "ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30\nup d\njump 0.3\nw 4 d\nw 5 w\nw 3 d\njump 0.3\nw 6 w\nw 2 a w\nw 8 w\ndown w d\ngo 11\ndown space\nup d\nwait 0.2\nup space\nwait 1.1\njump 0.2\ngo 18\njump 0.2\nwait 0.2\nup w\nw 21 w d\njump 0.3\nw 3 w\nw 19.5 d\njump 0.3\nw 3 d\nrot r 2\nwait 0.2\nw 13 w d\nw 10 d\ntap lshift\ndown space\nwait 2\nup space\ntap lshift\nwait 1\ndown space\nwait 0.12\ndown d\nwait 0.13\nup space\nup d\nw 13 d\nwait 0.75",
+   "route_cannon": null,
+   "based_on": "misc.WIND_SHRINE as it is",
+   "confidence": "likely",
+   "notes": "Existing route, never tested in the game. One donation an hour."
+  }
+ },
+ "givers": {
+  "motherBear": {
+   "bees": 0,
+   "where": "Right of the Treat Shop",
+   "items": [],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Talk to Mother Bear",
+   "route": "ramp\nrot r 2\nw 4.7 d\ndown space\nw 1.5 w\nup space\nwait 0.6\nw 6 w\nrot r 2\nw 25 w\nw 3 w d\nw 15 w\nw 2 w d\nw 12.5 w\nw 7 w hops0\nw 13 d hops0\nw 3 w d\nwait 0.2\nw 3.6 s hops0\nwait 0.2\nseek 8 a talk\nseek 2 s talk\nseek 6 d talk",
+   "route_cannon": null,
+   "based_on": "Gingerbread House route (used); new: only the seeks",
+   "confidence": "likely",
+   "notes": "About a second's walk from the Treat Shop. Her prompt is only on the pad in front of her: the route goes to the back right corner of the stand, 3.6 s, then left onto the pad.",
+   "tested": "2026-12-24",
+   "tries": "3 arrivals in 3 tries (walking), 27-29 s"
+  },
+  "pandaBear": {
+   "bees": 5,
+   "where": "Hill between Blue Flower and Bamboo Field",
+   "items": [],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Talk to Panda Bear",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 23.5 w\nw 31.5 w d\nw 10 d\nrot r 2\nw 10 d\nseek 14 d talk\nseek 8 a talk\nseek 6 w talk\nseek 12 s talk",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 1.25\nglide\nwait 1\nup a\nwait 0.3\ndown w\nwait 1\ntap space\nwait 0.35\nup w\nwait 1.4\nseek 5 a talk\nseek 2 w talk\nseek 3 d talk\nseek 3 s talk\nseek 3 a talk",
+   "based_on": "Bamboo Field route (used); new: 10 d back towards the hill, then seeks",
+   "confidence": "guess",
+   "notes": "Prompt read in game: Talk to Panda Bear, on the pad on the hive side of the bear. The bear stands on a raised yellow platform between Blue Flower and Bamboo Field, too high to jump: the flight lands on it, right of the pad. The Gumdrop Shop's prompt (Open Shop) is at the platform's right foot: press E only at Talk to. The walking route ended in Bamboo Field, below the platform.",
+   "tested": "2026-12-24",
+   "tries": "5 arrivals in a row (cannon), 18-21 s; walking route not tried"
+  },
+  "scienceBear": {
+   "bees": 10,
+   "where": "Next to the Yellow Cannon, up the ramp between the Instant Converter and the Magic Bean Shop",
+   "items": [],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Talk to Science Bear",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 30 w\nw 20 w d\nrot r 2\nw 43.5 w\nw 20.5 d\nw 6 w\nrot l 2\nw 65.5 w\nw 1.5 d\nw 18 w\nw 31.5 d\nw 4 a\nw 10 s\nw 4 d\nrot l 4\nw 60 w\nw 5.5 s\nw 10 d\nseek 6 w talk\nseek 5 s talk\nseek 6 a talk\nseek 14 s talk",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 1.81\nglide\nwait 1\ndown w\nwait 0.8\nup w\nwait 1.5\ntap space\nup a\nwait 1.5\nw 2 s\nw 12 a\nw 14 s\nw 3 a\nw 40 w\nwait 0.2\nseek 9 d talk\nseek 5 w talk\nseek 3 a talk\nseek 5 d talk\nseek 3 s talk",
+   "based_on": "Pineapple Patch route + the walk from there to the foot of the Yellow Cannon (both used); new: only the seeks",
+   "confidence": "guess",
+   "notes": "Prompt read in game: Talk to Science Bear. They stand on a blue pad at the top of the grey ramp left of the Instant Converter by the Pineapple Patch, right behind the dark blocks, across from the Yellow Cannon. The converter's prompt is close to the ramp: press E only at Talk to. The walking route's end is known to be wrong (it stops on the ramp's top).",
+   "tested": "2026-12-24",
+   "tries": "3 arrivals in a row (cannon), 34-35 s; walking route not tried"
+  },
+  "spiritBear": {
+   "bees": 35,
+   "where": "In front of the Extreme Memory Match, between Coconut Field and Pepper Patch",
+   "items": [],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Talk to Spirit Bear",
+   "route": "ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30\nup d\ndown space\nwait 0.3\nup space\nw 4 d\nw 5 w\nw 3 d\ndown space\nwait 0.3\nup space\nw 6 w\nw 2 a w\nw 8 w\ndown w d\ngo 11\ndown space\nup d\nwait 0.2\nup space\nwait 1.1\ndown space\nwait 0.2\nup space\ngo 18\ndown space\nwait 0.2\nup space\ngo 4.4\nup w\nwait 0.5\nseek 14 d talk\nseek 3 s talk\nseek 6 a talk",
+   "route_cannon": null,
+   "based_on": "Extreme Memory Match route (used); new: only the seeks",
+   "confidence": "likely",
+   "notes": "Memory Match's own prompt is right there: press E only at Talk to. Prompt read in game: Talk to Spirit Bear, only on the pad in front of the bear. The route is the first part of the Extreme Memory Match one; it stops 4.4 tiles past the last step and goes right onto the pad.",
+   "tested": "2026-12-24",
+   "tries": "4 arrivals in a row (walking over the ledge by the cannon), 29-31 s"
+  },
+  "dapperBear": {
+   "bees": 10,
+   "where": "Inside the shop on the hilltop next to Stump Field",
+   "items": [],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Talk to Dapper Bear",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 45 w\nrot r 2\nw 58.5 w\nw 18 d\ndown w\nwait 0.2\ndown space\nwait 0.1\nup space\nwait 0.8\nup w\nrot l 2\nw 63 w\nrot r 2\nw 45 w\nrot l 2\nw 27 w\njump 0.1\nw 3 w\nw 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w\nseek 6 w talk\nseek 8 a talk\nseek 16 d talk\nseek 8 s talk",
+   "route_cannon": "cannon\nrot l 2\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 2\nglide\nwait 2.8\ndown a\nwait 0.9\nup a\nwait 1\nup w\nwait 0.65\ntap space\nwait 1\nrot l 2\nw 36 w\njump 0.1\nw 3 w\nw 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w\nwait 0.3\nw 3 s hops0\nwait 0.2\nw 3 d hops0\ndown d\njump 0.1\ngo 4\nup d\nwait 0.5\nw 2.2 d hops0\nw 15 w hops0\nw 3.5 d hops0\nw 7 w hops0\nw 4.7 d hops0\nwait 0.2\nseek 14 w talk\nseek 2 a talk\nseek 4 d talk",
+   "based_on": "Dapper's Samovar route (Beesmas); new: only the seeks",
+   "confidence": "guess",
+   "notes": "Wants a Propeller Hat and Hiking Boots (or better) before giving quests. Prompt read in game: Talk to Dapper Bear. The cannon route is the Samovar one, then a hop onto the stairs from the left, through the gate and up the front steps of his platform (its sides are too high). Never push into the corner left of the stairs: he gets stuck there.",
+   "tested": "2026-12-24",
+   "tries": "4 arrivals in a row (cannon), 41-44 s; two older versions missed 2 of 5 (stuck in the corner between the wall and the stairs)"
+  },
+  "onett": {
+   "bees": 30,
+   "where": "Top of the 30 bee zone, by the Lid Art",
+   "items": [],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Talk to Onett",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 3.375 a\nw 36 w\nw 54 d\nw 54 s\nw 58.5 d\nw 3 a\nw 57 w\nw 16 a\nw 3 w\nw 8 a\nw 3.6 d\nw 41 w\njump 0.1\nw 21 w\njump 0.1\nw 3 w\nwait 1\nseek 5 s talk\nseek 10 a talk\nseek 14 d talk\nseek 6 w talk",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a s\nwait 1.4\nglide\nwait 1.1\nup a\nwait 0.65\nup s\ntap space\nrot r 4\nwait 1.5\nw 4 d w\nw 23 w\nw 9 a\nw 3 w\nw 8 a\nw 3.6 d\nw 41 w\njump 0.1\nw 21 w\njump 0.1\nw 3 w\nwait 0.3\nseek 11 a talk\nseek 3 d talk\nseek 3 w talk\nseek 6 s talk\nseek 3 a talk",
+   "based_on": "Onett's Lid Art route (used); new: only the seeks",
+   "confidence": "likely",
+   "notes": "Prompt read in game: Talk to Onett. He stands left of the white disc in the middle of the 30 bee hall; his blue ring is 8 tiles left of where the walk ends. The Mondo Chick was in Mountain Top Field during a run and didn't stop it. The walking route still searches 5 back first, which misses the ring.",
+   "tested": "2026-12-24",
+   "tries": "3 arrivals in a row (cannon), 37-39 s; walking route not tried"
+  },
+  "gummyBear": {
+   "bees": 20,
+   "where": "In Gummy Bear's Lair",
+   "items": [],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Talk to Gummy Bear",
+   "route": "w 3 w\nw 52 a\nw 3 w\ndown w space\nwait 0.3\nup space\nw 5 d\ndown space\nwait 0.3\nup space w\nwait 0.5\nw 2 w\nw 15 d\nw 6 w d\nw 7 w\nw 5 s a\nw 23 w\nw 12 a\nw 8 a w\nw 10 w\nw 5 d\nw 25 w d\nw 50 a\nw 2 d\nw 40 w\nrot r 2\nw 55 w\nw 10 a\nrot r 2\nw 5.79 w d\nw 50 w\njump 0.3\nw 6 w\njump 0.1\nw 4 w d\nrot l 4\nwait 1.5",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown w\nwait 1.17\nglide\nup w\nwait 6.75\nw 18.7 w\nw 7.5 a\nw 3 a w\nwait 1.5",
+   "based_on": "Glue Dispenser route to the Gummy Bear statue (used), then tasks._gumdrop_in drags a Gumdrop in, then 6 w to the dispenser (used); new: the way to the gear",
+   "confidence": "guess",
+   "notes": "Ends at the statue; then tasks._gumdrop_in. Kills you without Gummy gear or a Gummy Bee, so don't go before that.",
+   "after_gumdrop": "w 6 w"
+  },
+  "stickBug": {
+   "bees": 0,
+   "where": "On top of a tall mushroom in Mushroom Field (from memory)",
+   "items": [],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Talk to Stick Bug",
+   "route": null,
+   "route_cannon": null,
+   "based_on": "Nothing: Mushroom Field's route ends below it",
+   "confidence": "guess",
+   "notes": "No route: the climb isn't in any note. Needs a Translator from Science Bear."
+  },
+  "roboBear": {
+   "bees": 15,
+   "where": "On the pad right of Red HQ, next to Rose Field",
+   "items": [],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Talk to Robo Bear",
+   "route": null,
+   "route_cannon": "cannon\nrot r 2\ndown e w\nwait 0.1\nup e\nwait 0.66\ntap space\ntap space\nwait 4.2\ndown d\nwait 1.6\nup d\nwait 2.6\nup w\nwait 0.2\nw 6.5 s\nseek 13 a robo\nseek 2 w robo\nseek 10 d robo\nseek 3 s robo\nseek 8 a robo",
+   "based_on": "rbc.TO_ROBO + the walking search of rbc._find_pad, both used live",
+   "confidence": "proven",
+   "notes": "_find_pad also does one jump between its legs; this leaves it out."
+  },
+  "beeBear": {
+   "bees": 0,
+   "where": "Beesmas only; the spot changes by year",
+   "items": [],
+   "order_known": true,
+   "kind": "other",
+   "prompt": "Talk to Bee Bear",
+   "route": "ramp\nw 13 a s\nw 10 s\nrot r 3\nseek 8 w talk\nseek 6 a talk\nseek 12 d talk\nseek 8 s talk",
+   "route_cannon": null,
+   "based_on": "Natro's gtc-honeylb (All-Time Top Honeymakers board); new: only the seeks",
+   "confidence": "guess",
+   "notes": "One source puts Bee Bear by that board, the wiki's latest in front of Dandelion Field next to the Festive Present. Look where it is this year first."
+  }
+ }
+}

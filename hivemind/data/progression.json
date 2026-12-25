@@ -1409,7 +1409,7 @@
    "cost": {
     "Honey": 2500000000000,
     "Red Extract": 1500,
-    "Stinger": 200,
+    "Stinger": 150,
     "Hard Wax": 100,
     "Caustic Wax": 50,
     "Super Smoothie": 50,
@@ -2603,7 +2603,7 @@
   "Festive Bee": "x1.25 Convert Rate at Hive",
   "Gummy Bee": "+5% Honey Per Pollen",
   "Fuzzy Bee": "Pollination (more fuzzy bombs)",
-  "Tadpole Bee": "x1.2 Capacity",
+  "Tadpole Bee": "+25% Bubble Duration",
   "Puppy Bee": "Bond and pollen bonus (good later)",
   "Basic Bee": "x1.2 Pollen",
   "Diamond Bee": "x1.5 Convert Rate on that bee, double Shimmering Honey",
@@ -3304,7 +3304,38 @@
      "prio": 55,
      "source": "Blue Hive Guide 6.1"
     }
-   ]
+   ],
+   "early": {
+    "field": "Pine Tree",
+    "last": "Transition Blue",
+    "skip_gear": [
+     "Petal Belt",
+     "Tide Popper",
+     "Petal Wand",
+     "Coconut Belt",
+     "Coconut Clogs"
+    ],
+    "min": {
+     "bees": 50,
+     "level": 16,
+     "ssa": true,
+     "passive": [
+      "Pop Star"
+     ],
+     "gear": [
+      "Bubble Wand",
+      "Diamond Mask",
+      "Hasty Guard",
+      "Bomber Guard"
+     ],
+     "honey": 20000000000000
+    },
+    "rec": {
+     "level": 18,
+     "honey": 100000000000000
+    },
+    "source": "Blue Hive Guide 4.1-4.2, 6.1"
+   }
   },
   {
    "id": "guiding",
@@ -3380,7 +3411,34 @@
      "prio": 55,
      "source": "Blue Hive Guide 6.2"
     }
-   ]
+   ],
+   "early": {
+    "field": "Cactus",
+    "last": "Transition Blue",
+    "slots_to": 40,
+    "skip_gear": [
+     "Tide Popper",
+     "Petal Wand",
+     "Coconut Belt",
+     "Coconut Clogs"
+    ],
+    "min": {
+     "bees": 40,
+     "lowest_level": 12,
+     "gear": [
+      "Diamond Mask",
+      "Hasty Guard"
+     ],
+     "honey": 10000000000
+    },
+    "rec": {
+     "bees": 45,
+     "lowest_level": 15,
+     "ssa": true,
+     "honey": 3000000000000
+    },
+    "source": "Blue Hive Guide 6.2; alt videos"
+   }
   },
   {
    "id": "fuzzy",
@@ -3450,7 +3508,31 @@
      "prio": 60,
      "source": "alt videos"
     }
-   ]
+   ],
+   "early": {
+    "field": "Pine Tree",
+    "last": "Transition Blue",
+    "skip_gear": [
+     "Tide Popper",
+     "Petal Wand",
+     "Coconut Belt",
+     "Coconut Clogs"
+    ],
+    "min": {
+     "bees": 50,
+     "level": 15,
+     "ssa": true,
+     "gear": [
+      "Hasty Guard"
+     ],
+     "honey": 5000000000000
+    },
+    "rec": {
+     "level": 20
+    },
+    "honey_guess": true,
+    "source": "Red Hive Guide (alts), alt videos"
+   }
   },
   {
    "id": "aura",
@@ -3501,7 +3583,34 @@
      "prio": 60,
      "source": "Blue Hive Guide 6"
     }
-   ]
+   ],
+   "early": {
+    "field": "Pine Tree",
+    "last": "Transition Blue",
+    "skip_gear": [
+     "Petal Belt",
+     "Tide Popper",
+     "Petal Wand",
+     "Coconut Belt",
+     "Coconut Clogs"
+    ],
+    "min": {
+     "bees": 50,
+     "level": 15,
+     "ssa": true,
+     "gear": [
+      "Diamond Mask",
+      "Hasty Guard",
+      "Bomber Guard"
+     ],
+     "honey": 5000000000000
+    },
+    "rec": {
+     "level": 20
+    },
+    "honey_guess": true,
+    "source": "Blue Hive Guide 6.4, alt videos"
+   }
   },
   {
    "id": "hybrid",
@@ -3554,7 +3663,32 @@
      "prio": 60,
      "source": "Red Hive Guide (alts)"
     }
-   ]
+   ],
+   "early": {
+    "field": "Pine Tree",
+    "last": "Transition Blue",
+    "skip_gear": [
+     "Tide Popper",
+     "Petal Wand",
+     "Coconut Belt",
+     "Coconut Clogs"
+    ],
+    "min": {
+     "bees": 50,
+     "level": 15,
+     "ssa": true,
+     "gear": [
+      "Hasty Guard",
+      "Petal Planter"
+     ],
+     "honey": 5000000000000
+    },
+    "rec": {
+     "level": 20
+    },
+    "honey_guess": true,
+    "source": "Red Hive Guide (alts)"
+   }
   },
   {
    "id": "attack",
@@ -3627,7 +3761,31 @@
      "prio": 40,
      "source": "Blue Hive Guide 6.3"
     }
-   ]
+   ],
+   "early": {
+    "field": "Pine Tree",
+    "last": null,
+    "skip_gear": [
+     "Tide Popper",
+     "Petal Wand"
+    ],
+    "min": {
+     "bees": 50,
+     "lowest_level": 20,
+     "ssa": true,
+     "gear": [
+      "Dark Scythe",
+      "Demon Mask",
+      "Gummy Boots",
+      "Coconut Belt",
+      "Coconut Canister"
+     ],
+     "honey": 5000000000000
+    },
+    "rec": {},
+    "honey_guess": true,
+    "source": "Blue Hive Guide 6.3"
+   }
   }
  ],
  "field_source": "Blue Hive Guide (Kettle = best Pine Tree pattern), Hive Mind optimizer",
@@ -3849,5 +4007,42 @@
     "Honey From Tokens": "+50%"
    }
   }
- }
+ },
+ "slot_gates": [
+  {
+   "from": 26,
+   "gear": [
+    "Beekeeper's Boots",
+    "Beekeeper's Mask",
+    "Mondo Belt Bag"
+   ]
+  },
+  {
+   "from": 34,
+   "gear": [
+    "Porcelain Dipper"
+   ]
+  },
+  {
+   "from": 36,
+   "gear": [
+    "Porcelain Port-O-Hive",
+    "Bubble Mask"
+   ]
+  },
+  {
+   "from": 41,
+   "gear": [
+    "Diamond Mask",
+    "Petal Belt"
+   ]
+  },
+  {
+   "from": 46,
+   "ssa": true,
+   "gear": [
+    "Coconut Canister"
+   ]
+  }
+ ]
 }

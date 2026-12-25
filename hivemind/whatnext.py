@@ -100,7 +100,7 @@ def owned_gear(K, acc, hive):
             if isinstance(e, dict)}
     seen |= {k for k, v in (acc.get("items") or {}).items() if v}
     seen |= {k for k, v in (acc.get("planters") or {}).items() if v}
-    seen |= set(acc.get("_planters", ()))
+    seen |= set(acc.get("_planters", ())) | set(acc.get("bought") or ())  # (bought: by Auto Progress, autoplay.got)
     for k in ("_harvester", "_glider", "_bag"):
         if acc.get(k):
             seen.add(acc[k])
@@ -112,6 +112,12 @@ def owned_gear(K, acc, hive):
             top = max((i for i, g in enumerate(ladder) if g in seen), default=-1)
             owned |= set(ladder[:top + 1])
     return owned
+
+
+def unseen(settings):
+    """The gear the game shows nowhere, from the settings."""
+    s, wn = settings.get("settings") or {}, settings.get("whatnext") or {}
+    return {"_harvester": s.get("harvester"), "_glider": s.get("glider"), "_bag": wn.get("bag")}
 
 
 def _guess_unseen(K, ladders, owned, stage):
@@ -138,7 +144,7 @@ def gear_recs(K, acc, hive, honey, owned, stage, alt):
     ladders = dict(K["gear_ladders"].get(hive) or K["gear_ladders"]["Mixed"])
     if alt and alt.get("gear_ladders"):
         ladders.update(alt["gear_ladders"])
-    guessed = _guess_unseen(K, ladders, owned, stage)
+    guessed, sure = _guess_unseen(K, ladders, owned, stage), owned
     owned = owned | {g for lst in guessed.values() for g in lst}
     bees = acc.get("beeTotal") or 0
     out = []
@@ -180,6 +186,9 @@ def gear_recs(K, acc, hive, honey, owned, stage, alt):
             price = lambda n: (costs.get(n, {}).get("cost") or {}).get("Honey", 0)
             worth = max((price(n) for n in owned if costs.get(n, {}).get("slot") == slot.lower()), default=0)
             top = next((i for i, n in enumerate(ladder) if price(n) >= worth), len(ladder)) - 1
+        for n in ladder[:top + 1]:  # an alt's swap can ask for one below your best (Hasty Guard next to a Bomber Guard)
+            if n in (alt or {}).get("need", ()) and n not in sure and f"gear:{n}" not in _IGN[0]:
+                out.append(rec(n, slot, guess=slot in guessed))
         steps = [n for n in ladder[top + 1:] if f"gear:{n}" not in _IGN[0]]  # an ignored step: the next one leads
         out += [rec(n, slot) for n in ladder[top + 1:] if f"gear:{n}" in _IGN[0]]
         if not steps:
@@ -191,7 +200,36 @@ def gear_recs(K, acc, hive, honey, owned, stage, alt):
     return out
 
 
-def slot_recs(K, acc, honey):
+def slot_first(K, acc, honey, slot, price, owned, ladders):
+    """What the guides get before this hive slot (progression.json "slot_gates"), only gear this hive uses. A thing that
+    waits for something honey can't buy doesn't hold the slots up once your honey covers both; the Star Amulet always does."""
+    costs, items, out, held = {g["name"]: g for g in K.get("gear", [])}, acc.get("items") or {}, [], 0
+    price_of = lambda n: (costs.get(n, {}).get("cost") or {}).get("Honey", 0)
+    better = lambda n: any(costs[o]["slot"] == costs[n]["slot"] and price_of(o) >= price_of(n) for o in owned if o in costs)  # (a Honeycomb Belt)
+    for row in K.get("slot_gates", []):
+        if slot < row["from"]:
+            break
+        for n in row["gear"]:
+            if n in owned or better(n) or f"gear:{n}" in _IGN[0] or not any(n in lad for lad in ladders.values()):
+                continue
+            g = costs.get(n, {})
+            cost = dict(g.get("cost") or {})
+            gold = cost.pop("Honey", 0)
+            stuck = not needs_for(cost, items, honey)[2] or (g.get("bees") or 0) > slot - 1 or g.get("unlock") or [
+                r for r in g.get("requires", []) if r not in owned and "(for passive)" not in r]
+            if stuck and (honey or 0) >= held + gold + price:
+                held += gold
+            else:
+                out.append(n)
+        if row.get("ssa") and not _has_ssa(acc):
+            out.insert(0, "Supreme Star Amulet")
+    return out
+
+
+SLOT_WHEN = ("When the guides say so", "As soon as I can pay")
+
+
+def slot_recs(K, acc, honey, owned=(), ladders=None, alt=None, when=SLOT_WHEN[0]):
     bees = acc.get("beeTotal")
     if bees is None or bees >= 50:  # None: not read, so the next slot isn't known
         return []
@@ -215,9 +253,18 @@ def slot_recs(K, acc, honey):
         n, p, _, t = needs_for(cost_of(s), acc.get("items") or {}, honey)
         kids.append(_item(f"slot:{s}", "slots", f"Slot {s}", "", prio * 0.5, progress=p if cost_of(s) else None,
                           progressText=t if cost_of(s) else "", needs=n))
-    details = ["Guides: buy the 25-bee Mountain Top gear (Beekeeper's Boots, Mask, Mondo Belt Bag) before more "
-               "slots; slots until ~150M, then Porcelain Dipper; until ~250M, then Porcelain Port-O-Hive."]
-    return [_item(f"slot:{nxt}", "slots", f"Buy hive slot {nxt}", why, prio, now=met,
+    details = ["The guides' order: Beekeeper's Boots, Mask and Mondo Belt Bag before slot 26; Porcelain Dipper before 34; "
+               "Porcelain Port-O-Hive and Bubble Mask before 36; Diamond Mask and Petal Belt before 41; a Supreme Star "
+               "Amulet and the Coconut Canister before 46."]
+    first = []
+    if when != SLOT_WHEN[1] and bees >= 25:
+        first = slot_first(K, acc, honey, nxt, costs.get(nxt, {}).get("honey") or 0, owned, ladders or {})
+        if (alt or {}).get("slots_to", 50) < nxt:
+            first = [f"the {alt['name']} hive itself (this kind swaps at {alt['slots_to']} bees)"]
+    if first:
+        details.insert(0, f"First you need: {', '.join(first)}")
+        prio *= 0.7
+    return [_item(f"slot:{nxt}", "slots", f"Buy hive slot {nxt}", why, prio, now=met and not first,
                   progress=prog if cost_of(nxt) else None,
                   progressText=text if cost_of(nxt) else "price not known", needs=needs, children=kids,
                   details=details, source="BSS wiki (Hive Slots), Early-game Guide 101")]
@@ -230,6 +277,80 @@ def _avg_level(cells):
 
 def _has_ssa(acc):
     return any("Supreme Star" in e.get("name", "") for e in acc.get("amulets", []) if isinstance(e, dict))
+
+
+ALT_HOW = ("Early blue first, then swap", "Early blue first, swap later", "Alt hive right away", "Keep the honey hive")
+
+
+def alt_now(K, settings, acc, cells, honey, alt=None):
+    """(the kind of alt you are right now, what the page shows about it). Every guide lets an alt make honey first with an
+    early blue hive, and swap to its own hive once the bees, amulet, gear and honey are there (each alt's "early" in
+    progression.json). Until then this gives a stand-in: a blue honey hive that also buys what the swap asks for.
+    whatnext.altSwapped: the swap you agreed to (grow["swap"]: the kind, with your own mix a yes counts for that mix only);
+    altReady: grow["ready"] of the last time it was ready (spending the honey doesn't undo that); altSkip: gear you never want."""
+    wn = settings.get("whatnext") if isinstance(settings.get("whatnext"), dict) else {}
+    alt = alt or wn.get("_alt") or (next((a for a in K.get("alts", []) if a["id"] == wn.get("altType")), None) if wn.get("alt") else None)
+    e = (alt or {}).get("early")
+    if not e or wn.get("hiveTarget"):  # (a hive you chose yourself is built as it is)
+        return alt, None
+    how = (settings.get("progress") or {}).get("altHive")
+    how = how if how in ALT_HOW else ALT_HOW[0]
+    blue, own, wants = K["gear_ladders"]["Blue"], alt.get("gear_ladders") or {}, {**e["min"], **(e["rec"] if how == ALT_HOW[1] else {})}
+    need, ladders = set(wants.get("gear", ())) - set(wn.get("altSkip") or ()), {}
+    swap = alt.get("swap") or alt["id"]
+    for slot, names in blue.items():
+        names = [n for n in names if n in need] if slot == "Planter" else own.get(slot, names) if need & set(own.get(slot, ())) - set(names) else names
+        ladders[slot] = [n for n in names if n in need or n not in e["skip_gear"]]
+    grows = {"id": alt["id"], "name": alt["name"], "hive_colour": "Blue", "gear_ladders": ladders, "fields": [e["field"]], "growing": True, "need": sorted(need),
+             "last": e["last"] if how != ALT_HOW[3] else None, **({"slots_to": e["slots_to"]} if e.get("slots_to") and how == ALT_HOW[0] else {})}
+    have, levels = {}, [c.get("level") or 0 for c in (cells or {}).values() if c.get("name")]
+    for c in (cells or {}).values():
+        have[c.get("name")] = have.get(c.get("name"), 0) + 1
+    fits = lambda t: sum(min(have.get(b, 0), n) for b, n in t["bees"].items())
+    main, most = max(alt["hive"]["bees"].items(), key=lambda x: x[1])
+    early = pick_target(K, dict(acc, _hiveTarget=None), cells, "Blue", grows)
+    owned = owned_gear(K, dict(acc, _planters=_my_planters(acc), **{k: v for k, v in unseen(settings).items() if v}), "Blue")
+    ssa = [a for a in acc.get("amulets") or [] if isinstance(a, dict) and "Supreme Star" in a.get("name", "")]
+    bees, rows = acc.get("beeTotal"), []
+
+    def row(key, text, ok, now=""):
+        rows.append({"key": key, "text": text, "ok": bool(ok), "now": now})
+    row("bees", f"{wants['bees']} bees", (bees or 0) >= wants["bees"], str(bees or "not read"))
+    if wants.get("lowest_level"):
+        row("level", f"Every bee at level {wants['lowest_level']}", levels and min(levels) >= wants["lowest_level"], f"lowest is {min(levels)}" if levels else "no hive picture")
+    else:
+        avg = sum(levels) / len(levels) if levels else 0
+        row("level", f"Bees at level {wants['level']} on average", avg >= wants["level"], f"{int(avg * 10) / 10:g}" if levels else "no hive picture")
+    if wants.get("ssa"):
+        row("ssa", "Supreme Star Amulet", ssa)
+    for p in wants.get("passive", ()):
+        row("ssa", f"{p} on that amulet", any(p in (a.get("passives") or ()) for a in ssa))
+    for g in wants.get("gear", ()):
+        if g in need:
+            row("gear", g, g in owned)
+    row("honey", f"{short(wants['honey'])} honey saved up" + (" (my own estimate: no guide says how much)" if e.get("honey_guess") else ""),
+        honey is not None and honey >= wants["honey"], "not read" if honey is None else short(honey))
+    grow = {"kind": alt["id"], "name": alt["name"], "how": how, "early": (early or {}).get("name", ""), "need": rows, "source": e["source"], "asked": False,
+            "swap": swap, "ready": f"{swap}|{how}"}
+    if how == ALT_HOW[3]:
+        return grows, {**grow, "phase": "honey", "need": []}
+    if wn.get("altSwapped") == swap:
+        return alt, {**grow, "phase": "alt", "asked": True, "swapped": True}
+    if how == ALT_HOW[2] or have.get(main, 0) * 2 >= most and fits(alt["hive"]) > max(map(fits, K["hive_targets"]["Blue"])):
+        return alt, {**grow, "phase": "alt"}  # (it's mostly that hive already)
+    if all(r["ok"] for r in rows) or wn.get("altReady") in (True, grow["ready"]):
+        return grows if wn.get("altAsk") else alt, {**grow, "phase": "ready"}
+    return grows, {**grow, "phase": "early"}
+
+
+def _my_planters(acc):
+    """Every planter you own, also the ones out in the fields; the plain type too: the Planter of Plenty is on the ladder
+    under that name."""
+    try:
+        from . import planters
+        return {n for p in planters.owned_types(acc) if p for n in (p, planters.item_name(p))}
+    except Exception:
+        return set()
 
 
 def pick_target(K, acc, cells, hive, alt):
@@ -252,6 +373,8 @@ def pick_target(K, acc, cells, hive, alt):
         w = t.get("when", {})
         if bees >= w.get("bees_min", 0) and (not w.get("ssa") or ssa) and lvl >= w.get("level_min", 0):
             pick = t
+        if alt and alt.get("last") == t["name"]:  # an alt's honey hive doesn't go further: it will be swapped
+            break
     return pick
 
 
@@ -935,32 +1058,33 @@ def recommend(acc, cells, settings, honey=None, rate=None, ignored=(), fills=Non
     _IGN[0] = set(ignored or ())
     s = settings.get("settings") or {}
     wn = settings.get("whatnext") or {}
-    alt = None
-    if wn.get("alt"):
-        alt = next((a for a in K.get("alts", []) if a["id"] == wn.get("altType")), None)
+    alt, grow = alt_now(K, settings, acc, cells, honey)
     h = s.get("hiveType")
     hive = h if h in ("Blue", "Red", "White", "Mixed") else (optimize.detect_hive(acc)["type"] or "Mixed")
     if alt and alt.get("hive_colour"):
         hive = alt["hive_colour"]
-    try:
-        from . import planters
-        # the plain type too: the Planter of Plenty is on the ladder under that name
-        mine = {n for p in planters.owned_types(acc) if p for n in (p, planters.item_name(p))}
-    except Exception:
-        mine = set()
+    mine = _my_planters(acc)
     try:  # snapshot counts plus what the pickup tracker saw since (pickups.py)
         from . import pickups
         acc = dict(acc, items=pickups.live_items(acc))
     except Exception:
         pass
-    acc = dict(acc, _harvester=s.get("harvester"), _glider=s.get("glider"), _bag=wn.get("bag"), _planters=mine,
-               _hiveTarget=wn.get("hiveTarget") or None)
+    acc = dict(acc, **unseen(settings), _planters=mine, _hiveTarget=wn.get("hiveTarget") or None)
     owned = owned_gear(K, acc, hive)
     stage = stage_of(K, acc, owned)
     recs = []
     recs += gear_recs(K, acc, hive, honey, owned, stage, alt)
-    recs += slot_recs(K, acc, honey)
+    ladders = {**(K["gear_ladders"].get(hive) or K["gear_ladders"]["Mixed"]), **((alt or {}).get("gear_ladders") or {})}
+    guessed = {g for lst in _guess_unseen(K, ladders, owned, stage).values() for g in lst}
+    recs += slot_recs(K, acc, honey, owned | guessed, ladders, alt, (settings.get("progress") or {}).get("slotWhen"))
     recs += hive_recs(K, acc, cells, hive, alt)
+    if grow and grow["phase"] in ("early", "ready"):
+        left = [r for r in grow["need"] if not r["ok"]]
+        recs.append(_item("hive:altswap", "hive", f"Swap to the {grow['name']} hive" + (" later" if left else ""),
+                          f"Make honey with the {grow['early']} hive first" if left else "Everything the guides ask for first is there", 60 if left else 95,
+                          now=not left, progress=1 - len(left) / len(grow["need"]), progressText=f"{len(grow['need']) - len(left)} of {len(grow['need'])} done",
+                          details=[("Done: " if r["ok"] else "Still needed: ") + r["text"] + (f" (now {r['now']})" if r["now"] and not r["ok"] else "") for r in grow["need"]],
+                          source=grow["source"], glyph="hive"))
     recs += gifting_recs(K, acc, cells, hive, alt)
     recs += amulet_recs(K, acc, hive, alt, cells)
     recs += quest_recs(K, acc, settings, stage, owned)
@@ -993,7 +1117,7 @@ def recommend(acc, cells, settings, honey=None, rate=None, ignored=(), fills=Non
         warn.append("Snapshot: " + p)
     return {"stage": {"name": stage["name"], "why": stage.get("why", "")}, "hive": hive,
             "bees": acc.get("beeTotal"), "honey": honey, "rate": rate, "snapshot": acc.get("time"),
-            "alt": alt["name"] if alt else None, "cats": CATS, "items": recs, "warnings": warn,
+            "alt": alt["name"] if alt else None, "grow": grow, "cats": CATS, "items": recs, "warnings": warn,
             "drives": drives_of(acc, cells),
             "icons": icons_for(recs),
             "targets": {c: [t["name"] for t in lst] for c, lst in K["hive_targets"].items()},

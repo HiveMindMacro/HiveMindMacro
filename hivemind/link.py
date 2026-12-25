@@ -102,6 +102,7 @@ def read(secret, text):
                 "follow": s.get("follow") is True, "lead": _when(s.get("lead")) if s["role"] == "Alt" else 0,
                 "robo": s.get("robo") is True,
                 "boost": _when(s.get("boost")), "meteor": _when(s.get("meteor")), "order": _order(s.get("order")),
+                "panel": str(s.get("panel") or "")[:48],  # its bot and command channel: one ?panel for both accounts
                 "always": s.get("always") is True,  # follows the main to every field, not only for its boosts
                 "orders": "order" in s}  # (1.0.20 doesn't know ?linkstart and ?linkstop)
     except (ValueError, TypeError, KeyError, AttributeError):
@@ -308,7 +309,7 @@ class Link:
         lead = max(((there[i][0]["lead"], i) for i in busy if there[i][0]["lead"]), default=(0, None))[1] \
             if not self.leads() else None
         pool = [i for i, o in there.items() if o[0]["role"] == ROLES.get(self.role)]
-        i = lead or max(pool, key=lambda i: (i in busy and not self._comes(there[i][0]), i in running, i == old, there[i][1]),
+        i = lead or max(pool, key=lambda i: (i in busy and not self._comes(there[i][0]) and self._fits(there[i][0]), i in running, i == old, there[i][1]),
                         default=None)
         self.partner, self.seen_at, self.trip_at = self.others[i] if i else (None, 0.0, 0.0)
 
@@ -317,8 +318,14 @@ class Link:
         to: then an alt that only comes for a boost or Robo Bear gets help like any other (both waited for ever)."""
         return alt["follow"] and (alt["always"] or self.slots())
 
+    def _fits(self, s):
+        """This account has the bees for the field that one is in."""
+        from .optimize import zone_bees
+        return not s["field"] or zone_bees(s["field"]) <= int(self.app.macro.cfg("settings.beeCount", 50) or 0)
+
     def slots(self):
-        return any(self.app.macro.cfg(f"gather.slot{n}.enabled", False) for n in (1, 2, 3))
+        """It gathers for itself, with boosts. Auto Progress doesn't use the slots: nothing to come to then either."""
+        return not self.app.macro.cfg("progress.on", False) and any(self.app.macro.cfg(f"gather.slot{n}.enabled", False) for n in (1, 2, 3))
 
     def wanted(self):
         """The other one's state when it should be helped, else None (then this one does its own macro). For the main:
@@ -328,9 +335,11 @@ class Link:
         p = self._alive()
         if not p:
             return None
-        from .optimize import zone_bees
-        if p["field"] and zone_bees(p["field"]) > int(self.app.macro.cfg("settings.beeCount", 50) or 0):
+        if not self._fits(p):
             return None  # this account can't get in there
+        mine = self._server()
+        if p["server"] and mine and p["server"] != mine:
+            return None  # two private servers: nobody to meet there (the status says so)
         if self.role == "Main":
             return None if self._comes(p) or time.time() - self.trip_at > AWAY else p
         if not self.follows() or not p["field"]:
@@ -421,12 +430,12 @@ class Link:
             return {"state": "warn", "text": f"Connected to the {who}, but the two private server links are different: "
                                             "they'd play in different servers."}
         if not p["on"]:
-            return {"state": "ok", "text": f"{led}Connected to the {who}. Its macro is stopped."}
+            return {"state": "ok", "text": f"{led}Connected to the {who}. Its macro is stopped, or it's on Auto Progress without the link."}
         where = {"going": "on its way to", "gather": "in"}.get(p["phase"])
         doing = f"It's {where} {p['field']}." if where and p["field"] else "It's at the hive or busy."
         if p["robo"]:
             doing = "It's playing the Robo Bear Challenge" + (f"; next field: {p['field']}." if p["field"] else ".")
-        elif role == "Main" and p["follow"] and p["always"] and not self.slots():
+        elif role == "Main" and p["follow"] and p["always"] and not self.slots() and not self.app.macro.cfg("progress.on", False):
             return {"state": "warn", "text": f"The {who} gathers in this account's field, but no gather slot is on here. "
                                              "Turn one on."}
         elif role == "Main" and self._comes(p):
@@ -455,13 +464,14 @@ class Link:
 
     def _state(self):
         mac = self.app.macro
-        on = bool(mac.thread and mac.thread.is_alive()) or getattr(mac, "_unfinished", False) or self.robo  # (?players: a short stop; Robo Bear: its Play button)
+        # (Auto Progress without the link: it gathers for itself, so the other account shouldn't wait for it or come over)
+        on = mac._linked() and (bool(mac.thread and mac.thread.is_alive()) or getattr(mac, "_unfinished", False)) or self.robo  # (?players: a short stop; Robo Bear: its Play button)
         mine = dict(self.mine, phase="home") if mac.state == "paused" else self.mine  # not in a field all night long
         return {"role": self.role, "id": self._id(), "on": on, "user": mac.cfg("settings.robloxUsername", ""),
                 "server": self._server(), "hold": self._holds > 0, "how": self.cfg("mainDoes", "Gather"),
                 "follow": self.follows(),
                 "always": bool(self.cfg("followField", False)), "lead": self._lead_at() if self.leads() else 0, "robo": self.robo,
-                "meteor": self.meteor,
+                "meteor": self.meteor, "panel": p.where() if (p := getattr(getattr(self.app, "bot", None), "panel", None)) else "",
                 "order": self._order[0] if self._order and time.time() - self._order[1] < ORDER else None, **mine}
 
     def _say_text(self, s):
@@ -552,7 +562,7 @@ class Link:
         old, code = self._sent, read_code(self._code[0])
         if old and self._msg and code:
             self._seq = max(self._seq + 1, int(time.time() * 1000))
-            state = dict(old, on=False, hold=False, order=None, lead=0, seq=self._seq)
+            state = dict(old, on=False, hold=False, order=None, lead=0, panel="", seq=self._seq)
             try:
                 self._request(f"{code[0]}/messages/{self._msg}", {"allowed_mentions": {"parse": []}, "content":
                               f"{self._say_text(state)}\n||{sign(code[1], state)}||"}, "PATCH")

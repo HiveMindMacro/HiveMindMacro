@@ -180,14 +180,12 @@ def bee_cards(g, ctl, n=6):
     if not g.at_hive():
         return
     g.shift_lock(False)
-    side = misc.hive_side(g)
-    misc.side_view(g, side)
-    shift = misc.hive_shift(g, side)
-    if shift is None:
+    aim = misc.side_view(g, misc.hive_side(g))
+    if not aim:
         ctl.log("Text training: couldn't line up with the hive for bee cards", "warn")
         return
-    cells = [c for c in misc.hive_cells_side(g, shift, side) if (c[0] - 1) % 10 < 5]
-    for _, x, y in random.sample(cells, min(n, len(cells))):
+    cells = [xy for slot, xy in aim["cells"].items() if (slot - 1) % 10 < 5]
+    for x, y in random.sample(cells, min(n, len(cells))):
         g.quick_click(x, y)
         ctl.sleep(1.2)
     at = misc._card_x(g)

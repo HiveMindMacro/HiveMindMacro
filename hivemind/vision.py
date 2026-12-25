@@ -501,6 +501,22 @@ def sprinkler_slot(img):
 _boost_icons = None
 
 
+def guild_pad(img):
+    """The screen row of the near edge of the ring on the "15" pad at the Badge Bearer's Guild's door, None when it isn't
+    in view. The door's frame has the same colour but darker, so only the brightest of that colour counts (night too)."""
+    h, w = img.shape[:2]
+    y0, x0 = int(h * 0.35), int(w * 0.47)
+    a = img[y0:int(h * 0.85), x0:].astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    m = (g > 80) & (r < 0.58 * g) & (b > 0.62 * g) & (b < 0.85 * g)
+    if m.sum() < 1000 * (h / 1009) ** 2:
+        return None
+    ys, xs = np.nonzero(m & (g > 0.85 * np.percentile(g[m], 99)))
+    if len(ys) < 250 * (h / 1009) ** 2:
+        return None
+    return float(np.percentile(ys, 98) + y0)
+
+
 def boosted_fields(row):
     """Fields with a field boost right now (a Field Booster, or Glitter), from the buff row: the field's picture on
     gold. The gold drains from the top as the 15 minutes run out, so it's checked along the icon's bottom edge (wind

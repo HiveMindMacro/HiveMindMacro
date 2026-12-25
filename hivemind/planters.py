@@ -47,6 +47,34 @@ NECTAR_RGB = {"Comforting": (0x7E, 0x9E, 0xB3), "Motivating": (0x93, 0x7D, 0xB3)
 
 
 
+def _quest(ctl):
+    """What a quest wants from planters now, {"nectar", "field"}, or None (Auto Progress; autoplay.py)."""
+    return getattr(ctl, "quest_planters", None) if ctl.cfg("progress.on", False) else None
+
+
+def _switched_on(ctl):
+    return ctl.cfg("planters.enabled", False) and ctl.cfg("planters.mode", "Off") != "Off"
+
+
+def _on(ctl):
+    """Planters are switched on, a quest wants them, or some are still out from a quest (also once it's over, or Auto
+    Progress is switched off)."""
+    return bool(_switched_on(ctl) or _quest(ctl) or any(e.get("quest") for e in load().get("planted", {}).values()))
+
+
+def _most(ctl):
+    """most(), or when the tab is off: Auto Progress's own number while a quest wants planters, else none (also right after
+    the last one of a quest was harvested)."""
+    if _switched_on(ctl):
+        return most(ctl.cfg)
+    if not _quest(ctl):
+        return 0
+    try:
+        return max(1, min(3, int(ctl.cfg("progress.planterSlots", 1) or 1)))
+    except (TypeError, ValueError):
+        return 1
+
+
 def most(cfg):
     """Max planters out at once, 1-3 (BSS has 3 planter slots) whatever settings.json says: the GUI box could be
     typed over with any number (owner 2026-12-21), and ?set writes what it's given. Manual: 3, its slots have their
@@ -491,6 +519,18 @@ def plan_auto(ctl, state, levels):
     recent = lambda f: max(0.0, rest - (now - used_at[f])) if f in used_at else 0.0  # rest left
     free = _free_slots(ctl, state)
     out = []
+    q = _quest(ctl) or {}
+    if q.get("field") and q["field"] not in used_fields and free:  # a quest's own field first
+        row = next((r for r in options(q["field"]) if r["planter"] in allow and r["planter"] not in used_types), None)
+        if row:
+            out.append((free.pop(0), row, q["field"], FIELD_NECTAR.get(q["field"])))
+            used_types.add(row["planter"])
+            used_fields.add(q["field"])
+    if q.get("nectar") and q["nectar"] not in {e.get("nectar") for e in state.get("planted", {}).values()}:
+        order = [q["nectar"]] + [n for n in order if n != q["nectar"]]
+    if q and not _switched_on(ctl):  # only for the quest
+        growing = q.get("nectar") in {e.get("nectar") for e in state.get("planted", {}).values()}
+        order = order[:0 if growing else 1] if q.get("nectar") else [] if q.get("field") else order
     for nectar in order:
         if not free:
             break
@@ -894,19 +934,19 @@ def _migrate(st):
 
 def needs_work(ctl):
     """A planter is ready to harvest, or fewer are out than the maximum: planters jump the task queue."""
-    if not ctl.cfg("planters.enabled", False) or ctl.cfg("planters.mode", "Off") == "Off":
+    if not _on(ctl):
         return False
     planted = load().get("planted", {})
     now = time.time()
     return (any(now >= e.get("harvest_at", 0) for e in planted.values())
-            or len(planted) < most(ctl.cfg))
+            or len(planted) < _most(ctl))
 
 
 def run_due(g, ctl):
-    if not ctl.cfg("planters.enabled", False) or ctl.cfg("planters.mode", "Off") == "Off":
+    if not _on(ctl):
         return
     from .game import NoRoblox, Stop
-    manual = ctl.cfg("planters.mode") == "Manual"
+    manual = ctl.cfg("planters.mode") == "Manual" and ctl.cfg("planters.enabled", False)
     now = time.time()
     for k, e in list(_migrate(load())["planted"].items()):
         # still the planter this round started with (the page's Clear can take it off meanwhile)
@@ -938,7 +978,7 @@ def run_due(g, ctl):
                 _change(again)
     state = _migrate(load())
     levels = _nectar_read[1]
-    free = len(state["planted"]) < most(ctl.cfg)
+    free = len(state["planted"]) < _most(ctl)
     if not manual and free and (not levels or time.time() - _nectar_read[0] > NECTAR_EVERY):
         try:  # hovering each nectar icon: its time left (the colour bar under the icons read 3% for 38%)
             levels = {k: (v or 0) for k, v in nectar_by_hover(g, ctl).items()}
@@ -960,7 +1000,7 @@ def run_due(g, ctl):
 
 def _free_slots(ctl, state):
     """Free planter slots, no more than there's room for (one can sit in a slot above a lowered maximum)."""
-    out, n = state.get("planted", {}), most(ctl.cfg)
+    out, n = state.get("planted", {}), _most(ctl)
     return [s for s in range(1, n + 1) if str(s) not in out][:max(0, n - len(out))]
 
 
@@ -989,7 +1029,7 @@ def _place_plans(g, ctl, state, manual, levels):
                 hours = harvest_hours(row, ctl, have, _min(ctl, nectar, pos))
 
             def put(st):
-                st["planted"][str(slot)] = {"type": row["planter"], "field": field, "nectar": nectar,
+                st["planted"][str(slot)] = {**({} if _switched_on(ctl) else {"quest": True}), "type": row["planter"], "field": field, "nectar": nectar,
                                             "planted": time.time(), "harvest_at": time.time() + hours * 3600,
                                             "est": round(hours * 3600 * row["nectar"] / 864, 1)}
                 st["owned"] = sorted(set(st.get("owned", [])) | {row["planter"]})  # for Auto-fill

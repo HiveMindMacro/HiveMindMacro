@@ -44,6 +44,38 @@ def account_file():
 
 def log_file():
     return folder() / "account_log.txt"
+
+
+def alone():
+    """Only one profile: records from before they named theirs are its own. With two nobody knows whose they are."""
+    return len({p.stem for p in (SETTINGS / "profiles").glob("*.json")} | {profile()}) < 2
+
+
+def last_honey(app, new=None):
+    """This profile's honey: the run's newest reading, else the last one kept in state.json. new: a reading to keep.
+    (It was one number for every profile: the main's 1Qd counted as the alt's, owner 2026-12-24.)"""
+    m, prof, last = app.macro, app.state.get("profile", "Default"), app.state.get("lastHoney")
+    if not isinstance(last, dict):
+        last = {prof: last} if last and alone() else {}
+    if new:
+        from .app import write_json
+        app.state["lastHoney"] = {**last, prof: new}
+        write_json(SETTINGS / "state.json", app.state)
+        return new
+    hist = getattr(m, "honey_hist", None)
+    return hist[-1][1] if hist and getattr(m, "state", "") in ("running", "paused") else last.get(prof)
+
+
+def _scan_honey(g, ctl, problems):
+    for _ in range(4):
+        n = g.honey()
+        if n and n == g.honey():  # two reads agree
+            last_honey(ctl.app, n)
+            return ctl.log(f"Player Snapshot · Honey: {n:,}")
+        ctl.sleep(0.5)
+    problems.append("Honey: couldn't be read from the top bar (is something covering it?)")
+
+
 PANEL_W = 306  # the menu panel's width (its scroll bar starts at x 306)
 
 
@@ -192,8 +224,8 @@ def read_shop_equipped(g, ctl, tries=8):
 # Red cannon to the badge building door (Natro's gtc-blender flight, then the owner's legs after landing:
 # W, W+A, A, S, D; tuned live with the owner watching, 2026-12-09)
 TO_SPRINKLER_SHOP = ("cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\n"
-                     "tap space\nup d\nwait 0.6\nw 4 w\nw 15 w a\nw 10 a\nw 1.5 s\nwait 0.2\nw 32 d\nwait 0.2")
-# (the last leg was 30: owner, 2026-12-13, "it needs to hold d for slightly longer")
+                     "tap space\nup d\nwait 0.6\nw 4 w\nw 15 w a\nw 10 a\nw 1.5 s\nwait 0.2\nw 14 d\ndoor\nw 18 d\nwait 0.2")
+# (32 to the right in all: owner, 2026-12-13, "it needs to hold d for slightly longer"; "door": Game.face_guild_door)
 
 
 def read_sprinkler(g, ctl):
@@ -308,7 +340,9 @@ def read_bee_faces(g, ctl, pages=40, counts=None):
                 face = row[12:96, 7:91].astype(np.uint8).copy()
                 bg = face[6, 6].copy()
                 face[56:, 46:] = np.where((face[56:, 46:].min(-1, keepdims=True) > 200), bg, face[56:, 46:])
-                Image.fromarray(face[..., :3]).save(FACES / f"{name.replace(' Bee', '')}.png")
+                file = FACES / f"{name.replace(' Bee', '')}.png"
+                if not file.exists():  # (a bee you have none of is faded in the menu: that spoiled 14 good ones, 2026-12-24)
+                    Image.fromarray(face[..., :3]).save(file)
                 star = row[8:42, 262:300].astype(int)
                 gifted[name] = int((star.max(-1) < 70).sum()) > 60  # filled star = dark pixels
                 if counts is not None:
@@ -396,11 +430,13 @@ def drag_item(g, ctl, y, tx, ty):
 _found_at = {}  # (item, from_bottom) -> notches scrolled when it was last found, to jump near it next time
 
 
-def find_item(g, ctl, name, pages=40, from_bottom=False):
+def find_item(g, ctl, name, pages=40, from_bottom=False, exact=False):
     """With the Inventory open: scroll from the top (or from the bottom, upwards: planters sit near the end of
     the list) until a row titled like `name` is on screen. Returns that row's centre y (client coords), or None.
     3 notches a step: bigger steps sometimes skip a row that sits across the panel edge on both pages. Where an
-    item was found last time is remembered, and the search jumps to just before it (then checks normally)."""
+    item was found last time is remembered, and the search jumps to just before it (then checks normally).
+    exact: the row's title has to be that name: "Gifted Silver Egg" isn't a Silver Egg, a Star Treat isn't a Treat."""
+    from .shop import says
     top, bottom = g.offset() + 140, g.h - 120
     step = 3 if from_bottom else -3
     key = (name, from_bottom)
@@ -423,8 +459,9 @@ def find_item(g, ctl, name, pages=40, from_bottom=False):
                 for y0, y1 in _rows(img):
                     if y1 - y0 < 60 or y0 < 2 or y1 > img.shape[0] - 2:
                         continue  # half a row at an edge: scroll it fully into view first
-                    for t, _ in ocr.read(img[y0:y1, 96:PANEL_W], scale=1.5):
-                        if ocr.similar(t, name, 0.85):
+                    lines = ocr.read(img[y0:y1, 96:PANEL_W], scale=1.5)
+                    for t, _ in sorted(lines, key=lambda l: l[1][1])[:1] if exact else lines:
+                        if says(t, name) if exact else ocr.similar(t, name, 0.85):
                             _found_at[key] = moved
                             return top + (y0 + y1) // 2
                 prev = img.astype(np.int16)
@@ -966,6 +1003,8 @@ def write_log(acc):
         out.extend([f"== {title} ==", *(lines or ["(nothing read)"]), ""])
 
     section("Problems", [f"- {p}" for p in acc.get("problems", [])] or ["none"])
+    if acc.get("bought"):
+        section("Bought by Auto Progress", acc["bought"])
     section("Detected for Auto-fill", [
         f"Bee count: {acc.get('beeTotal')}",
         f"Move speed: {det.get('moveSpeed') or '-'}" + (f"  ({det['moveSpeedWhy']})" if det.get("moveSpeedWhy") else ""),
@@ -988,7 +1027,7 @@ def write_log(acc):
 
 
 # The snapshot's steps, in the order they run (keys for scan(only=...) and the GUI's "Only some steps").
-STEPS = {"inventory": "Inventory", "bees": "Bees", "quests": "Quests", "gear": "Amulets and gear",
+STEPS = {"inventory": "Inventory", "bees": "Bees", "quests": "Quests", "badges": "Badges", "gear": "Amulets and gear",
          "beequips": "Beequips / monster respawn", "slot": "Hive slot", "speed": "Move speed",
          "sprinkler": "Sprinkler", "stickers": "Sticker Book", "hive": "Hive picture"}
 PART_OF = {"beequips": "Monster respawn time"}  # the name its problems are logged under
@@ -1022,9 +1061,14 @@ def _scan(g, ctl, only=None):
     acc = dict(old)
     if run("inventory") or "time" not in acc:  # pickups count from the time of the last inventory read
         acc["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    if not only and account_file().exists():  # tools, bags and gliders show nowhere in the game: what was bought stays
+        try:
+            acc["bought"] = json.loads(account_file().read_text(encoding="utf-8")).get("bought") or []
+        except (OSError, ValueError, AttributeError):
+            pass
     problems = []  # one plain reason per part that failed or read nothing (shown in the GUI)
     if only:  # keep earlier problems of steps not run this time
-        problems = [p for p in old.get("problems", []) if not any(p.startswith(PART_OF.get(k, STEPS[k])) for k in only)]
+        problems = [p for p in old.get("problems", []) if not any(p.startswith(PART_OF.get(k, STEPS[k])) for k in only) and not p.startswith("Honey:")]
 
     def part(what, fn, empty):
         """Run one part of the snapshot; on an error or an empty result note why and carry on."""
@@ -1048,6 +1092,8 @@ def _scan(g, ctl, only=None):
             return empty
         return got
 
+    if getattr(ctl, "app", None):  # (it was never read here: the plans went on with an old number)
+        part("Honey", lambda: _scan_honey(g, ctl, problems), None)
     if run("inventory"):
         in_use = set()
         acc["items"] = part("Inventory", lambda: read_list(g, ctl, "Inventory", in_use=in_use), {})
@@ -1071,6 +1117,12 @@ def _scan(g, ctl, only=None):
             problems.append("Quests: no quests read (the Quests menu didn't open, or you have none)")
             if only and old.get("quests"):
                 acc["quests"], acc["questTitles"] = old["quests"], old.get("questTitles", {})
+    if run("badges") and getattr(ctl, "app", None):  # kept in progress.json (owner, 2026-12-24: the Badges page showed none)
+        from . import autoplay
+        got = part("Badges", lambda: autoplay.read_badges(g, ctl), {}) or {}
+        gone = [b["name"] for b in autoplay.progress.BADGES["badges"] if b.get("menu_order") and b["key"] not in got]  # (the others only show once you have one)
+        if gone:
+            problems.append("Badges: none read" if not got else f"Badges: not read: {', '.join(gone[:4])}" + ("..." if len(gone) > 4 else "") + " (they keep what was read before)")
     if run("gear"):
         acc["equipment"] = part("Amulets and gear", lambda: read_equipment(g, ctl), [])
         if not acc["equipment"]:

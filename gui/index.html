@@ -868,6 +868,7 @@ p.hint{font-size:11.5px;line-height:1.5}
 .vk-flash{animation:vkflash .4s var(--ease-enter)}
 @keyframes vkflash{0%{color:var(--acc);transform:scale(1.15)}100%{transform:scale(1)}}
 .cmd code{border-radius:6px}
+.cmds h4{grid-column:1/-1;margin:12px 0 2px;font-size:12px;color:var(--dim)}.cmds h4:first-child{margin-top:0}
 .rcp button{border-radius:10px;height:40px}
 
 /* theme gallery: each preview card sets its own data-theme, so it shows that theme's real colours */
@@ -1159,6 +1160,205 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
 .plskip .sk-l{display:flex;flex-wrap:wrap;gap:8px}.plskip .sk-i{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--surface2)}
 .pnow .pg{display:flex;justify-content:space-between;gap:8px}.pnow .pg .rem{color:var(--dim)}
 .plskip .sk-i small{color:var(--dim)}.plskip #plSkipClear{justify-self:start}
+
+/* ===================== AUTO PROGRESS (contract: research/notes/progress/spec.md) =====================
+   Sizes follow the page's own width (container queries), so the collapsed menu counts too. */
+#p-progress{container:pg/inline-size}
+#p-progress .dep-off{opacity:.45;pointer-events:none}
+.pgr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 0}
+.pgr>small{grid-column:1;color:var(--dim);font-size:12px;line-height:1.45}
+.pgr.wide>.txt,.pgr.wide>.sel{grid-column:1/-1;margin-top:4px}.pgr.wide .sel select{width:100%;max-width:none;height:32px}.pgr.wide>small{grid-column:1/-1}
+.pgr.in{padding-left:18px}
+#p-progress .row.dim>label{opacity:1}  /* what a switch does has to be readable before you turn it on */
+#p-progress .card.cardoff>:not(.ch){opacity:1}#p-progress .card.cardoff>.pgd{opacity:.5}
+#p-progress .ch h3{min-width:0;white-space:normal;overflow-wrap:anywhere}#p-progress .ch h3 label{cursor:pointer}
+#pgWarn{overflow-wrap:anywhere}#p-progress .btn[data-pgjump]{max-width:100%;height:auto;min-height:29px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.pgr .tag,.pglead .tag{vertical-align:1px;margin-right:5px}
+.pglead{color:var(--dim);font-size:12.5px;line-height:1.5;margin:-6px 0 8px}
+.pglead.off{margin:0}
+.grp.pguse{margin:2px 0 6px 18px;padding:10px 14px 4px;border:1px solid var(--line);border-radius:var(--radius-md)}
+.pguse .pglead{margin:0 0 4px}.pgwarn{color:var(--warn);font-size:12.5px;font-weight:600;margin:4px 0}
+.pglink{color:var(--acc);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.pglink:hover{text-decoration-color:var(--acc)}
+.pgstack{display:grid;gap:16px;align-content:start;min-width:0}
+.pgnone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:110px;padding:12px;color:var(--dim);font-size:12.5px;text-align:center}
+.pgnone::before{content:"";width:40px;height:36px;background:var(--acc);opacity:.4;-webkit-mask:var(--comb) center/contain no-repeat;mask:var(--comb) center/contain no-repeat}
+.pgnone p{max-width:46ch}
+#p-progress li,#p-progress ul,#p-progress ol{list-style:none}
+
+/* top: the big switch, what it's doing, practice, link */
+.pghero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);padding:0;border-left:4px solid var(--faint)}
+.pghero.on{border-left-color:var(--good)}.card.pghero:hover{border-left-color:var(--faint)}.card.pghero.on:hover{border-left-color:var(--good)}
+.pghero>div{padding:20px 22px;min-width:0}.pghero>div+div{border-left:1px solid var(--line);padding-block:10px}
+.pgbig{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+.pgbig label{font-size:18px;font-weight:650;letter-spacing:-.2px;cursor:pointer}
+.pgbig p{grid-column:2;color:var(--dim)}
+.tg.xl{width:66px;height:34px}.tg.xl::before,.tg.xl:active::before{width:26px;height:26px;top:3px;left:4px}
+.tg.xl:checked::before{transform:translateX(30px)}.tg.xl:checked:active::before{transform:translateX(27px)}
+.pgstat{display:flex;gap:9px;align-items:baseline;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;font-weight:600;line-height:1.4}
+.pgstat .dot{align-self:center;box-shadow:none}.pgstat.go .dot{background:var(--good);animation:runpulse 1.8s ease-in-out infinite}.pgstat.wait .dot{background:var(--warn)}
+.pgstat span+span{min-width:0;overflow-wrap:anywhere}
+.pgfacts{display:flex;flex-wrap:wrap;gap:5px 18px;margin-top:10px;color:var(--dim);font-size:12px}.pgfacts b{color:var(--text);font-weight:600;overflow-wrap:anywhere}
+.pgnote{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 8px;padding:9px 12px;border-radius:9px;font-size:12px;line-height:1.45;color:var(--text);
+  border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.pgnote span{flex:1 1 180px}
+.pgnote.ok{border-color:color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 9%,transparent)}
+.ptabs.pgtabs{margin:18px 0 16px}
+.pgtabs .pgt{padding:8px 15px;border-radius:8px;color:var(--dim);font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.pgtabs .pgt:hover{background:var(--hl);color:var(--text)}
+.pgtabs .pgt[aria-selected=true]{background:var(--acc);color:var(--ink)}
+.pgt i{font-style:normal;font-size:11px;line-height:17px;min-width:17px;padding:0 5px;text-align:center;border-radius:9px;background:var(--soft);color:var(--text);font-variant-numeric:tabular-nums}
+.pgt[aria-selected=true] i{background:color-mix(in srgb,var(--ink) 18%,transparent);color:var(--ink)}
+.pgs{display:none}.pgs.on{display:block;animation:pgin var(--motion-normal) var(--ease-enter)}
+.pg2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;align-items:start}
+
+/* your path: like the alt circles of What Next?, with what each one is */
+.pgpath{margin-bottom:16px}
+.pgpsum{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:12px 14px;border-radius:11px;background:var(--soft);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent)}
+.pgpsum>div{min-width:0;overflow-wrap:anywhere}.pgpsum .me{flex:1 1 220px}.pgpsum .me b{display:block;font-size:15px;font-weight:650;letter-spacing:-.1px}.pgpsum .me span{color:var(--dim);font-size:12px;line-height:1.45}
+.pgpsum .f{font-size:12px;color:var(--dim)}.pgpsum .f b{display:block;color:var(--text);font-size:13px;font-weight:600}
+.pgdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid var(--line2);background:var(--input)}
+.pgdot[data-c=Blue]{background:var(--ai)}.pgdot[data-c=Red]{background:var(--bad)}.pgdot[data-c=White]{background:#fff}.pgdot[data-c=Mixed]{background:linear-gradient(90deg,var(--ai) 50%,var(--bad) 50%)}
+.pgpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:8px;margin-top:12px}
+.pgalt{margin-top:12px;padding:12px 14px 14px;border-radius:11px;border:1px solid var(--line2)}.pgalt h4{margin:0 0 4px;font-size:13.5px;font-weight:650}
+.pgalt p{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--dim)}.pgalt p b{color:var(--text);font-weight:600}
+.pgaltl{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px 18px}
+.pgaltl li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start;font-size:12.5px;line-height:1.4;overflow-wrap:anywhere}
+.pgaltl li>i{width:14px;height:14px;margin-top:2px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-style:normal;font-size:10px;line-height:1}
+.pgaltl li.ok>i{background:var(--good);border-color:var(--good);color:var(--ink)}.pgaltl li.ok{color:var(--dim)}.pgaltl small{color:var(--dim)}.pgaltl .pglink{font-size:12px}
+.pgpc{position:relative;display:grid;min-width:0}.pgpc .rad{min-width:0;border-radius:10px;padding:9px 11px}.pgpc .rad>div{min-width:0;overflow-wrap:anywhere}.pgpc .rad b{line-height:1.35}
+.pgpc .rad span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--dim);line-height:1.4}
+.pgpc .rad:has(input:checked){border-color:var(--acc);background:var(--soft)}.pgpc .rad:has(:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.pgpc.own .rad{padding-right:42px}.pgpc>.pgib{position:absolute;right:6px;top:6px}
+.pgpnew{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:10px;border:1px dashed var(--line2);color:var(--dim);font-weight:600;transition:border-color var(--motion-fast),color var(--motion-fast)}.pgpnew:hover{border-color:var(--acc);color:var(--text)}
+.pged{margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}.pged h4{font-size:15px;font-weight:650;margin-bottom:12px;overflow-wrap:anywhere}
+.pgedg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:2px 18px}.pged .fld{min-width:0}.pged .fld .sel,.pged .fld select{width:100%;max-width:none}
+.pgedl{margin:6px 0 0;display:grid;gap:6px}.pgedl li{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface2)}
+.pgedl li>b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}.pgedl .rk{font:700 12px "Cascadia Mono",Consolas,monospace;color:var(--acc)}.pgedl .pgib{width:26px;height:26px}.pgedl .pgib:disabled{opacity:.3;cursor:default}
+.pgeda{display:flex;gap:8px}.pgeda .sel{flex:1;min-width:0}
+.pgedb{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:4px 18px;margin-top:10px}
+.pgedb label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;min-width:0}.pgedb label>span:first-child{overflow-wrap:anywhere}.pgedb label.has>span:first-child{color:var(--acc);font-weight:600}.pgedb .num input{width:36px}
+.pgedt{align-self:center;font-weight:650;font-variant-numeric:tabular-nums}.pgedt.full{color:var(--good)}
+.pgederr{color:var(--bad);font-size:12px;min-height:18px;margin-top:8px}
+#pgPet{min-width:0;overflow-wrap:anywhere}.pgpet{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.pgpet .pgn{max-width:100%;min-width:0;white-space:normal}.pgpet .pgn b{color:var(--text);min-width:0;overflow-wrap:anywhere}
+
+/* jobs */
+.pgi{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--surface2);color:var(--acc)}
+.pgtx{min-width:0;overflow-wrap:anywhere}.pgtx b{display:block;font-weight:600;line-height:1.35}
+.pgtx>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--dim);font-size:12px;line-height:1.45}
+.pgj{display:grid;grid-template-columns:20px 32px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0}
+.pgj+.pgj{border-top:1px solid var(--line)}.pgj>.pgi,.pgj>.pgact{align-self:start}.pgj>.rk{align-self:start;line-height:32px}
+.pgj .rk{font:700 12px "Cascadia Mono",Consolas,monospace;color:var(--faint);text-align:right}
+.pgj>.pgmore{grid-column:3/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.pgp{display:flex;align-items:center;gap:8px;flex:0 1 190px;color:var(--dim);font-size:11.5px;font-variant-numeric:tabular-nums}.pgp .bar{flex:1}
+.pgact{display:flex;gap:2px}
+.pgib{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--faint);transition:background var(--motion-fast),color var(--motion-fast)}
+.pgib:hover{background:var(--hl);color:var(--text)}.pgib[aria-pressed=true]{background:var(--soft);color:var(--acc)}
+.pgib .i{width:16px;height:16px}
+.pgn{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:var(--radius-pill);background:var(--surface2);border:1px solid var(--line);font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
+.pgn b{color:var(--text);font-weight:600}.pgn.ok b{color:var(--good)}.pgn img,.pgit img{width:18px;height:18px;object-fit:contain;flex:none}.pgn .i{width:13px;height:13px;color:var(--good)}
+.pgnow{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));padding:20px 22px}.card.pgnow:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.pgnow .eyebrow{display:flex;align-items:center;gap:8px;color:var(--acc)}
+.pgnow .hd{display:flex;gap:14px;align-items:flex-start;margin-top:12px}.pgnow .hd .pgi{width:46px;height:46px;border-radius:12px;background:var(--soft)}.pgnow .hd .pgi .i{width:24px;height:24px}
+.pgnow h2{font-size:20px;font-weight:650;letter-spacing:-.3px;line-height:1.25;overflow-wrap:anywhere}.pgnow .hd p{color:var(--dim);margin-top:3px;overflow-wrap:anywhere}
+.pgnow .big{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:650;font-variant-numeric:tabular-nums}.pgnow .big .bar{flex:1;height:10px}
+.pgneeds{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.pgask .q{padding:12px 0}.pgask .q+.q{border-top:1px solid var(--line)}.pgask .q:first-child{padding-top:0}.pgask .q:last-child{padding-bottom:0}
+.pgask .hd{display:flex;gap:12px;align-items:flex-start}.pgask .pgi.wn{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent)}
+.pgask .pgtx>span{-webkit-line-clamp:4}
+.pgask .prow{margin:10px 0 0 44px}.pgask .pgneeds{margin:8px 0 0 44px}
+.pgtx>span.wn,.pgmoreq li b+span.wn{color:var(--warn)}.pgj.stuck .pgi{color:var(--dim)}
+.pgmoreq{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+.pgmoreq summary{display:flex;align-items:center;gap:7px;cursor:pointer;list-style:none;color:var(--dim);font-size:12.5px;font-weight:600}.pgmoreq summary:hover{color:var(--text)}.pgmoreq summary::-webkit-details-marker{display:none}
+.pgmoreq summary::after{content:"";width:6px;height:6px;margin:0 4px 0 auto;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg) translate(-2px,-2px)}.pgmoreq[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.pgmoreq summary .i{color:var(--good)}.pgmoreq ul{margin-top:6px}.pgmoreq li{padding:7px 0;font-size:12px;line-height:1.45;color:var(--dim);overflow-wrap:anywhere}.pgmoreq li+li{border-top:1px solid var(--line)}.pgmoreq li b{display:block;color:var(--text);font-weight:600}
+.pgq .pgmoreq li{padding:3px 0;border:0}.pgq .pgmoreq{margin-top:6px}
+.pgcalm{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:12.5px}.pgcalm .i{color:var(--good)}
+.pgflips{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px}
+.pgflip{display:flex;align-items:center;gap:8px;min-height:36px;padding:5px 10px;border-radius:9px;border:1px solid var(--line2);background:var(--input);color:var(--dim);font-weight:500;font-size:12.5px;line-height:1.25;text-align:left;transition:border-color var(--motion-fast),background var(--motion-fast)}
+.pgflip .i{width:16px;height:16px}.pgflip:hover{border-color:var(--acc);color:var(--text)}
+.pgflip[aria-pressed=true]{background:var(--soft);border-color:color-mix(in srgb,var(--acc) 70%,transparent);color:var(--text);font-weight:600}.pgflip[aria-pressed=true] .i{color:var(--acc)}
+.pgflip::after{content:"Off";margin-left:auto;font-size:11px;font-weight:600;color:var(--dim)}.pgflip[aria-pressed=true]::after{content:"On";color:var(--acc)}
+.pgaside{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--dim);font-size:12px}
+.pgaside:empty{display:none}
+.pgaside button:not(.pglink){display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:var(--radius-pill);border:1px dashed var(--line2);color:var(--dim);max-width:100%;text-align:left;overflow-wrap:anywhere}.pgaside button:not(.pglink):hover{border-color:var(--acc);color:var(--text)}
+#pgLater summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-size:13.5px;font-weight:650}
+#pgLater summary::-webkit-details-marker{display:none}#pgLater summary::before{content:"";width:7px;height:7px;margin:0 9px 0 6px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(-45deg);transition:transform var(--motion-fast)}
+#pgLater[open] summary::before{transform:rotate(45deg)}#pgLater summary small{color:var(--dim);font-weight:500;font-size:12px}#pgLater ul{margin-top:8px}
+
+/* quests */
+.pgqs{columns:340px;column-gap:16px}.pgqs .pgq{break-inside:avoid;margin-bottom:16px}.pgqs:has(>.pgnone){columns:auto}
+.pgq .hd{display:flex;gap:12px;align-items:center}.pgq .hd>.tag{margin-left:auto;flex:none}
+.pgava{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--acc);font-weight:700;font-size:12.5px}
+.pgo{padding:10px 0 9px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;overflow-wrap:anywhere}.pgq ul{margin-top:8px}.pgo+.pgo{border-top:1px solid var(--line)}
+.pgo .ct{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.pgo .bar,.pgo small{grid-column:1/-1}
+.pgo small{color:var(--dim);font-size:12px}.pgo small.wn{color:var(--warn)}
+.pgo.done>span:first-child{color:var(--dim)}.pgo.done .bar i{background:var(--good)}.pgo.done .ct{color:var(--good);display:inline-flex;gap:5px;align-items:center}
+.pgafter{margin-top:4px;padding-top:11px;border-top:1px solid var(--line);color:var(--dim);font-size:12px;overflow-wrap:anywhere}.pgafter b{color:var(--text);font-weight:600}
+
+/* badges */
+.pgqueue{display:flex;flex-wrap:wrap;gap:8px}
+.pgqueue li{display:flex;align-items:center;gap:9px;padding:5px 5px 5px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--surface2);max-width:100%}
+.pgqueue .rk{font:700 12px "Cascadia Mono",Consolas,monospace;color:var(--acc)}.pgqueue b{font-weight:600;overflow-wrap:anywhere}.pgqueue small{color:var(--dim);font-size:12px}
+.pgqueue .pgib{width:26px;height:26px}
+.pgbh{margin:20px 0 10px;font-size:13.5px;font-weight:650;display:flex;gap:8px;align-items:baseline}.pgbh small{color:var(--dim);font-weight:500;font-size:12px}
+.pgbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.pgb{position:relative;display:grid;min-width:0}
+.pgb>button:first-child,.pgb>.pgbx{display:flex;flex-direction:column;gap:7px;padding:13px 14px;border-radius:11px;border:1px solid var(--line);background:var(--surface);text-align:left;min-width:0;transition:border-color var(--motion-fast),background var(--motion-fast)}
+.pgb>button:first-child:hover{border-color:var(--acc)}.pgb.q>button:first-child{border-color:var(--acc);background:var(--soft)}
+.pgb .t{display:flex;align-items:center;gap:8px;min-height:26px}.pgb .t b{font-size:13.5px;font-weight:650;overflow-wrap:anywhere;min-width:0}.pgb .t .i{color:var(--acc);width:17px;height:17px}
+.pgb .add{margin-left:auto;margin-right:30px;padding:2px 9px;border-radius:var(--radius-pill);background:var(--acc);color:var(--ink);font-size:11px;font-weight:700;white-space:nowrap}
+.pgb .pgless{position:absolute;right:10px;top:11px;width:27px;height:27px;border:1px solid var(--line2);background:var(--surface)}.pgb .pgless:hover{border-color:var(--acc)}
+.pips{display:flex;align-items:center;gap:4px;color:var(--dim);font-size:12px}.pips i{width:16px;height:5px;border-radius:3px;background:var(--line2)}.pips i.on{background:var(--acc)}.pips i.q{background:var(--acc);opacity:.45}.pips span{margin-left:auto}
+.pgb .amt{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.pgb .amt b{color:var(--text);font-weight:600}
+.pgb .bon{font-size:12px;line-height:1.4;overflow-wrap:anywhere}.pgb .bon em{font-style:normal;color:var(--dim)}
+.pgb .ft{display:flex;justify-content:space-between;gap:10px;margin-top:auto;padding-top:2px;color:var(--dim);font-size:12px;overflow-wrap:anywhere}.pgb .ft span+span{white-space:nowrap;display:inline-flex;gap:4px;align-items:center}.pgb .ft .i{width:14px;height:14px}
+.pgb.no .t,.pgb.no .pips,.pgb.no .amt,.pgb.no .bon{opacity:.55}.pgb.no>.pgbx{background:transparent;border-style:dashed}
+
+/* hive: a real honeycomb (flat-top hexagons). The overlays sit outside the clipped shape so they never get cut */
+.pg2.hv{grid-template-columns:minmax(320px,380px) minmax(0,1fr)}
+.pgcomb{--w:68px;display:flex;justify-content:center;padding:0 0 calc(var(--w)*.46)}
+.pgcomb .col{width:calc(var(--w)*.765);display:flex;flex-direction:column}.pgcomb .col:last-child{width:var(--w)}.pgcomb .col:nth-child(odd){transform:translateY(calc(var(--w)*.44))}
+.pgh{position:relative;width:var(--w);height:calc(var(--w)*.88);flex:none;cursor:pointer}
+.pgh .hx,.pgh .hx::before{position:absolute;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.pgh .hx{inset:1.5px;background:var(--line2);transition:background var(--motion-fast)}.pgh .hx::before{content:"";inset:2px;background:var(--input)}
+.pgh img{position:absolute;left:24%;top:13%;width:52%;height:60%;object-fit:contain;pointer-events:none}
+.pgh .nm{position:absolute;inset:26% 14%;font-size:10px;line-height:1.15;text-align:center;overflow:hidden;color:var(--text)}
+.pgh .lv{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);padding:0 5px;border-radius:6px;background:var(--elev);color:var(--text);font-size:10px;font-weight:700;line-height:14px;font-variant-numeric:tabular-nums}
+.pgh .st{position:absolute;right:17%;top:5%;color:var(--acc2);font-size:13px;line-height:1;text-shadow:0 0 2px var(--bg),0 0 2px var(--bg)}
+.pgh .bd{position:absolute;left:7%;top:3%;display:none}.pgh .bd,.pgmode .bd{width:20px;height:20px;border-radius:50%;place-items:center;background:var(--elev);border:1px solid var(--line2);color:var(--dim)}.pgmode .bd{display:grid;flex:none}.pgh .bd .i,.pgmode .bd .i{width:12px;height:12px;stroke-width:2.2}
+.pgh .bd.lk,.pgmode .bd.lk{background:var(--acc);border-color:var(--acc);color:var(--ink)}.pgh .bd.fr,.pgmode .bd.fr{background:var(--warn);border-color:var(--warn);color:var(--ink)}
+.pgh.lock .bd.lk,.pgh.free .bd.fr,.pgh.auto:not(.lock):not(.free) .bd.sd{display:grid}
+.pgh.free .hx{background:var(--warn)}
+.pgh.lock .hx{background:var(--acc)}.pgh.lock .hx::before{background:var(--soft),var(--surface);background:linear-gradient(var(--soft),var(--soft)),var(--surface)}
+.pgh:not(.none):hover .hx{background:var(--acc2)}.pgh:focus-visible{outline:none;z-index:1}.pgh:focus-visible .hx{background:var(--text)}.pgh:focus-visible .hx::before{inset:4px}
+.pgh.none{cursor:default}.pgh.none .hx{opacity:.45}.pgh.unb .hx{opacity:.2}
+.pgin{min-height:56px;padding:9px 12px;border-radius:9px;background:var(--surface2);color:var(--dim);font-size:12px;line-height:1.45}.pgin b{display:block;color:var(--text);font-size:13px;font-weight:600}
+.pgmode{display:grid;gap:6px;margin:0 0 10px}.pgmode .rad{align-items:center}.pgmode .rad>div{min-width:0}
+.pgegg{display:flex;align-items:baseline;gap:8px}.pgegg b{font-size:26px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.pgegg span{color:var(--dim)}
+.pgegg+.bar{height:9px;margin:6px 0 10px}
+.pgcome{margin-top:10px}.pgcome li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.pgcome li span+span{color:var(--dim);white-space:nowrap}
+.pgstars{display:flex;gap:6px;margin:4px 0 12px}.pgstars li{flex:1;min-width:0;text-align:center;padding:7px 4px;border-radius:var(--radius-sm);background:var(--surface2);font-size:12px;color:var(--dim)}.pgstars b{display:block;font-size:12.5px;color:var(--text)}.pgstars li.on{box-shadow:inset 0 0 0 1.5px var(--acc)}.pgstars li:not(.open){opacity:.72}
+.pgkind{margin-top:10px}.pgkind summary{cursor:pointer;padding:6px 0;color:var(--dim)}.pgkind .hint{margin:6px 0 5px}
+.pgmiss{display:flex;flex-wrap:wrap;gap:5px}.pgmiss span{padding:2px 9px;border-radius:var(--radius-pill);background:var(--surface2);font-size:12px;color:var(--dim);overflow-wrap:anywhere}
+
+/* limits + history */
+.pgmas{columns:400px;column-gap:16px}.pgmas>.card{break-inside:avoid;margin-bottom:16px}.pgmas+.card{margin-top:16px}
+.pgread{color:var(--dim);font-variant-numeric:tabular-nums}.pgread.bad{color:var(--bad)}.pgread:empty{display:none}
+.pgith,.pgit{display:grid;grid-template-columns:22px minmax(0,1fr) 90px 128px 96px;gap:12px;align-items:center}
+.pgith{color:var(--dim);font-size:12px;padding-bottom:6px;border-bottom:1px solid var(--line2)}.pgith span:first-child{grid-column:1/3}
+.pgith span:nth-child(n+2),.pgit .hv{text-align:right}.pgith span:last-child,.pgit .nv0{justify-self:end}
+.pgit{padding:7px 0}.pgit+.pgit{border-top:1px solid var(--line)}.pgit .nm{font-weight:500;overflow-wrap:anywhere}.pgit .hv{font-variant-numeric:tabular-nums;color:var(--dim)}
+.pgit .txt{text-align:right;font-variant-numeric:tabular-nums}.pgit.nev .nm{color:var(--dim)}.pgit.nev .txt{opacity:.45}
+.pglog .d{margin:16px 0 4px;font-size:12px;font-weight:650;color:var(--dim)}.pglog .d:first-child{margin-top:0}
+.pglog li:not(.d){display:grid;grid-template-columns:44px 20px minmax(0,1fr);gap:10px;padding:8px 0;overflow-wrap:anywhere}.pglog li:not(.d)+li:not(.d){border-top:1px solid var(--line)}
+.pglog time{color:var(--dim);font-variant-numeric:tabular-nums}.pglog .i{width:16px;height:16px;margin-top:1.5px;color:var(--faint)}.pglog .ok .i{color:var(--good)}.pglog .warn .i{color:var(--warn)}.pglog .warn span{color:var(--warn)}
+@container pg (max-width:800px){.pg2,.pg2.hv{grid-template-columns:minmax(0,1fr)}
+  #pgPlan{display:flex;flex-direction:column}#pgPlan>.pgstack{display:contents}#pgPlan .card{width:100%}#pgPlan .pgnow{order:1}#pgPlan .pgask{order:2}#pgPlan .pgnext{order:3}#pgPlan .pglate{order:4}#pgPlan .pgwork{order:5}}
+@container pg (max-width:680px){.pghero{grid-template-columns:minmax(0,1fr)}.pghero>div+div{border-left:0;border-top:1px solid var(--line)}}
+@container pg (max-width:520px){.pgith{display:none}.pgit{grid-template-columns:22px minmax(0,1fr) auto}.pgit .kp{grid-column:2}.pgit .nv0{grid-column:3}
+  .pgj{grid-template-columns:32px minmax(0,1fr) auto}.pgj .rk{display:none}.pgj>.pgmore{grid-column:1/-1}.pgask .prow,.pgask .pgneeds{margin-left:0}.pghero>div{padding:16px}.pgbig{gap:4px 12px}}
+@container pg (max-width:330px){.pgcomb{--w:52px}.pgh .bd{width:17px;height:17px}.pgj{grid-template-columns:minmax(0,1fr) auto}.pgj>.pgi{display:none}}
 </style>
 </head>
 <body>
@@ -1289,6 +1489,110 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
           <div class="wnzoom"><button class="btn sm ghost" id="wnZin" aria-label="Zoom in">+</button><button class="btn sm ghost" id="wnZout" aria-label="Zoom out">−</button><button class="btn sm ghost" id="wnZfit" aria-label="Fit to view">⤢</button></div>
           <button class="btn sm wnback" id="wnBack" type="button" hidden>← Back to everything</button>
           <div class="wnhelp">Drag to move · wheel to zoom · click a bubble for details · ⤢ fits it again</div></div></div>
+    </section>
+
+    <!-- AUTO PROGRESS (contract: research/notes/progress/spec.md) -->
+    <section class="panel" id="p-progress" role="tabpanel" aria-labelledby="t-progress">
+      <div class="th"><div><h1>Auto Progress</h1><p>Quests, gear, badges and your hive, one step at a time</p></div>
+        <div class="acts"><button type="button" class="btn sm" id="pgGo" data-i="refresh">Refresh plan</button></div></div>
+      <div class="card pghero" id="pgHero">
+        <div>
+          <div class="pgbig"><input type="checkbox" class="tg xl" role="switch" id="k-progress-on" data-key="progress.on" aria-describedby="pgOnD"><label for="k-progress-on">Auto Progress</label>
+            <p id="pgOnD">Plays the game forward for you instead of your normal gather slots. Your slots come back when you turn it off.</p></div>
+          <div class="pgstat" id="pgStat" role="status"><span class="dot"></span><span id="pgStatT">Off</span></div>
+          <div class="pgfacts" id="pgFacts"></div>
+        </div>
+        <div><div id="pgTop"></div>
+          <div class="pgnote" id="pgLink" hidden><span id="pgLinkT"></span><button type="button" class="btn sm" id="pgLinkGo" data-i="link">Set up the link</button></div></div>
+      </div>
+      <div class="ptabs pgtabs" id="pgTabs" role="tablist" aria-label="Auto Progress sections"></div>
+
+      <section class="pgs" id="pgs-plan" role="tabpanel" aria-labelledby="pgt-plan">
+        <div class="card pgpath" id="pgPath" hidden><div class="ch" data-i="steps"><h3>Your path</h3><div class="r"><button type="button" class="btn sm ghost" id="pgPathT" aria-controls="pgPathL"></button></div></div>
+          <div class="pgpsum" id="pgPathS"></div>
+          <div class="pgalt" id="pgAlt" hidden><h4>Growing this alt</h4><div id="pgAltSet"></div><div id="pgAltS"></div></div>
+          <div class="pgpl" id="pgPathL" role="radiogroup" aria-label="Your path"></div>
+          <form class="pged" id="pgPathE" aria-labelledby="pgeH" novalidate hidden></form></div>
+        <div class="wnwarn" id="pgWarn" style="margin:0 0 16px" hidden></div>
+        <div class="card" id="pgEmpty" hidden></div>
+        <div class="pg2" id="pgPlan">
+          <div class="pgstack">
+            <div class="card pgnow" id="pgNow"></div>
+            <div class="card pgnext"><div class="ch" data-i="list"><h3>Next</h3><div class="r">It works from top to bottom</div></div><ul id="pgNext"></ul><div class="pgaside" id="pgSkipped"></div></div>
+            <div class="card pglate" id="pgLateCard"><details id="pgLater"><summary>Later <small id="pgLaterN"></small></summary><ul id="pgLaterL"></ul></details></div>
+          </div>
+          <div class="pgstack">
+            <div class="card pgask"><div class="ch" data-i="bell"><h3>Needs you</h3></div><div id="pgAsk"></div></div>
+            <div class="card pgwork"><div class="ch" data-i="target"><h3>What it works on</h3></div>
+              <p class="pglead">Click to turn something on or off. The other tabs have the details.</p><div class="pgflips" id="pgFlips"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pgs" id="pgs-quests" role="tabpanel" aria-labelledby="pgt-quests"><div class="pg2">
+        <div class="pgqs" id="pgQuests"></div>
+        <div class="pgstack">
+          <div class="card"><div class="ch" data-i="quest"><h3>What to do</h3></div><div id="pgQSet"></div></div>
+          <div class="card"><div class="ch" data-i="bear"><h3>Quest givers</h3></div><p class="pglead">It only takes quests from the ones you pick. Robo Bear starts off because its challenge needs Robo Passes.</p><div class="chips" id="pgGivers" data-needs="progress.quests"></div></div>
+          <div class="card"><div class="ch" data-i="box"><h3><label for="k-progress-useItems">Quests may use my items</label></h3><div class="r" id="pgUseSw"></div></div>
+            <p class="pglead" id="k-progress-useItems-d">Some quests ask you to use up items. Off: it skips that part and does the rest of the quest.</p>
+            <div id="pgUse" data-show="progress.useItems=true"></div></div>
+          <div class="card"><div class="ch" data-i="planters"><h3><label for="k-progress-planters">Planters for quests</label></h3><div class="r" id="pgPlSw"></div></div>
+            <p class="pglead" id="k-progress-planters-d">Plants what a quest asks for. Your other planters keep following the Planters page.</p><div class="pgd" id="pgPl"></div></div>
+        </div></div>
+      </section>
+
+      <section class="pgs" id="pgs-badges" role="tabpanel" aria-labelledby="pgt-badges">
+        <div class="card"><div class="ch" data-i="medal"><h3><label for="k-progress-badges">Work on badges</label></h3><div class="r"><button type="button" class="btn sm" id="pgBRead" data-i="refresh" title="Opens the Badges menu in the game and reads what level each badge is at">Read my badges</button><span id="pgBSw"></span></div></div>
+          <p class="pglead" id="k-progress-badges-d">Does the badges you line up here when your quests don't need the time. Free, but the higher levels take many hours. Every Player Snapshot reads what level each badge is at.</p>
+          <ol class="pgqueue pgd" id="pgQueue" aria-label="Badges lined up"></ol></div>
+        <div id="pgBadges"></div>
+      </section>
+
+      <section class="pgs" id="pgs-hive" role="tabpanel" aria-labelledby="pgt-hive"><div class="pg2 hv">
+        <div class="card"><div class="ch" data-i="lock"><h3>Which bees may it change?</h3><div class="r" id="pgLockN"></div></div>
+          <p class="pglead">Pick one of these, then click bees to mark them. Click a marked bee again to put it back to Automatic.</p>
+          <div id="pgHiveBox"><div class="pgmode" id="pgLeg" role="radiogroup" aria-label="What clicking a bee does"></div>
+            <div class="prow" style="margin:0 0 12px"><button type="button" class="btn sm" data-pglock="all">Never change any</button><button type="button" class="btn sm" data-pglock="gifted">Never change gifted</button><button type="button" class="btn sm" data-pglock="free">Make all changeable</button><button type="button" class="btn sm ghost" data-pglock="none">All back to Automatic</button></div>
+            <div class="pgcomb" id="pgComb" role="group" aria-label="Your hive. Arrow keys move between bees."></div>
+            <div class="pgin" id="pgBee" aria-live="polite"></div></div>
+          <div id="pgHiveNone" hidden></div></div>
+        <div class="pgstack">
+          <div class="card"><div class="ch" data-i="hive"><h3>What to do with my bees</h3></div><div id="pgHSet"></div></div>
+          <div class="card"><div class="ch" data-i="egg"><h3><label for="k-progress-starEgg">Work toward a Star Egg</label></h3><div class="r" id="pgESw"></div></div>
+            <p class="pglead" id="k-progress-starEgg-d">With 29 different bee types gifted in your hive, a Star Egg hatches a gifted Mythic. This gifts the missing types first and keeps your Star Eggs until then. It only uses what you turn on under <button type="button" class="pglink" data-pgjump="progress.jelly">What it may use</button>.</p><div id="pgEgg"></div></div>
+          <div class="card"><div class="ch" data-i="spark"><h3><label for="k-progress-starAmulet">Gifted kinds and Star Amulet</label></h3><div class="r" id="pgSSw"></div></div>
+            <p class="pglead" id="k-progress-starAmulet-d">Every kind of bee you have ever had gifted counts toward a better Star Amulet. Turned on, it goes for the kinds you're missing and rolls the amulet when it's worth the honey. It only uses what you turn on under <button type="button" class="pglink" data-pgjump="progress.jelly">What it may use</button>.</p><div id="pgKinds"></div><div id="pgSSet"></div></div>
+          <div class="card"><div class="ch" data-i="petal"><h3>Spirit Petals</h3></div><div id="pgPetSet"></div><div id="pgPet"></div></div>
+          <div class="card" id="pgHJobsC"><div class="ch" data-i="list"><h3>Coming up for your hive</h3></div><ul id="pgHJobs"></ul></div>
+        </div></div>
+      </section>
+
+      <section class="pgs" id="pgs-gear" role="tabpanel" aria-labelledby="pgt-gear"><div class="pg2">
+        <div class="card"><div class="ch" data-i="list"><h3>Coming up: gear, slots and crafting</h3></div><ul id="pgGJobs"></ul></div>
+        <div class="pgstack">
+          <div class="card"><div class="ch" data-i="shield"><h3>Buying</h3></div><div id="pgGSet"></div></div>
+          <div class="card"><div class="ch" data-i="cup"><h3><label for="k-progress-craft">Craft what I need</label></h3><div class="r" id="pgCSw"></div></div>
+            <p class="pglead" id="k-progress-craft-d"><span class="tag wn">Uses items</span>Makes things in the Blender for your quests and your next gear. It only makes the kinds you turn on here.</p><div class="pgd" id="pgMake"></div></div>
+        </div></div>
+      </section>
+
+      <section class="pgs" id="pgs-limits" role="tabpanel" aria-labelledby="pgt-limits">
+        <div class="pgmas">
+          <div class="card"><div class="ch" data-i="shield"><h3>Rare things</h3></div><div id="pgRare"></div></div>
+          <div class="card"><div class="ch" data-i="honey"><h3>Honey</h3></div><p class="pglead">Type it short, like 250M, 5B or 1.5T. Leave a box empty for no limit.</p><div id="pgHoney"></div></div>
+          <div class="card"><div class="ch" data-i="ticket"><h3>Tickets</h3></div><div id="pgTix"></div></div>
+          <div class="card"><div class="ch" data-i="walk"><h3>Field trips</h3></div><div id="pgTrip"></div></div>
+          <div class="card"><div class="ch" data-i="discord"><h3>Messages</h3></div><div id="pgMsg"></div></div>
+        </div>
+        <div class="card"><div class="ch" data-i="box"><h3>Items to keep</h3><div class="r"><input class="txt" type="search" id="pgItemQ" placeholder="Find an item" aria-label="Find an item" autocomplete="off" spellcheck="false"></div></div>
+          <p class="pglead">These are the items your plan and quests could use. Set how many it always leaves in your bag, or turn on Never use. Never use beats every other setting.</p>
+          <div class="pgith" id="pgItemH" aria-hidden="true"><span>Item</span><span>You have</span><span>Always keep</span><span>Never use</span></div><ul id="pgItems"></ul></div>
+      </section>
+
+      <section class="pgs" id="pgs-log" role="tabpanel" aria-labelledby="pgt-log">
+        <div class="card"><div class="ch" data-i="clock"><h3>What it did</h3><div class="r">Newest first</div></div><ul class="pglog" id="pgLog"></ul></div>
+      </section>
     </section>
 
     <!-- BEEQUIPS -->
@@ -1469,7 +1773,8 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
           <div id="lkAlt" data-show="link.role=Alt"></div>
           <div id="lkBoth"></div>
           <details class="help"><summary>How it works</summary><span class="hint">Both accounts play in the same private server, each with its own Hive Mind and a bot token (Connection, above). The alt says which field it's going to before it leaves the hive. The main goes there too, puts its sprinkler on the same spot and gathers, so the flowers grow back faster and get pollinated. It walks home to convert, because a reset takes your sprinkler away. Fields without a cannon route still need a reset, so there it places the sprinkler again each trip. When the alt's macro is stopped, or it's busy with something long, the main plays its own macro. Field boosts look personal, so the main leaves the boosters alone and follows your alt to its own boosted field ("Gather in boosted field" on the alt). You press Start on each account yourself, in any order: they find each other within about half a minute, and one stopping doesn't stop the others. To start or stop all of them at once, send ?linkstart or ?linkstop to one of them on Discord (Hive Mind has to be open on each). With several alts, paste the same link code on all of them and turn on "Leading account" on the one everybody should help. Quests only count what each account collects itself, so helping one account is faster than taking turns. With one of the alt's follow switches on, it's the other way round: the alt goes to the main's field (always, or only while it's boosted), or ahead of it in Robo Bear, and the main plays its own macro.</span></details>
-        </div></div>
+        </div>
+        <div class="pgnote ok" style="margin:12px 0 0"><span>Auto Progress can do this account's quests, crafts and quest planters by itself, and the main comes along to help.</span><button type="button" class="btn sm" id="lkProg" data-i="steps">Open Auto Progress</button></div></div>
       <div class="card mt"><div class="ch" data-i="term"><h3>Bot commands</h3><div class="r">Send these in the command channel</div></div><div class="cmds" id="cmds"></div></div>
     </section>
 
@@ -1586,14 +1891,14 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
        send_discord_test() -> {ok,failed:[names]}   open_dataset_folder()
        start_recapture(name)             save_template(name,{x,y,width,height})
        profile_action(action,name,data) -> {profiles:[..],active,settings} | {error}
-       run_checklist()
+       run_checklist()                  progress_plan() progress_set(what,key,value) -> PLAN (research/notes/progress/spec.md)
      Python -> JS (window.*):
        setStatus(text,state)  setStats({honeyHr,sessionHoney,backpack,runtime,vicious:{kills,stingers,deaths}})
        pushLog(str|{text,type,time})
        setUpNext([{name,eta,type,priority}])  showRecaptureFrame(name,b64jpg)
        setFooter({roblox,resolution,discord,profile})   toast(text,'ok'|'warn'|'err'|'ai')
        setChecklist([{label,state,detail}])  setObjectives([{giver,text,current,required}])
-       setActiveSlot(n)  setPlanters([{progress,remaining}])
+       setActiveSlot(n)  setPlanters([{progress,remaining}])  setProgress(PLAN)
        getSettings()  applySettings(obj)
    ========================================================================== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1677,6 +1982,12 @@ const I = {
   mountain:'<path d="M3 19.5l6.5-11 4 6.5 2.2-3.5 5.3 8z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
   button:'<rect x="3.5" y="6.5" width="17" height="11" rx="3"/><path d="M10 10l2 4 2-4"/>',
+  steps:'<path d="M3.5 20H9v-4.5h5.5V11H20V7"/><path d="M4 10.5l6-6M5.8 4.5H10v4.2"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  medal:'<circle cx="12" cy="9" r="5.5"/><path d="M8.4 13.4L7 21l5-2.6 5 2.6-1.4-7.6"/>',
+  skip:'<path d="M6.5 5.5l8.5 6.5-8.5 6.5zM18 5.5v13"/>',
+  egg:'<path d="M12 3.2c3.4 0 6.2 5.6 6.2 10a6.2 6.2 0 0 1-12.4 0c0-4.4 2.8-10 6.2-10z"/>',
+  petal:'<path d="M12 20.5c-5-3-7-7-5.2-12.2L12 3.5l5.2 4.8C19 13.5 17 17.5 12 20.5z"/><path d="M12 20.5V11"/>',
   wifi:'<path d="M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9 16a4 4 0 0 1 6 0M12 19.5h.01"/>',
 };
 const ic = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n] || I.info}</svg>`;
@@ -1693,14 +2004,14 @@ const PATTERNS = {
 };
 let patNames = Object.keys(PATTERNS);
 const SIZES = ['XS','S','M','L','XL'];
-const NAV = ['Operations', ['dash','Overview','dash'],['next','What Next','compass'],['gather','Gather','gather'],['collect','Collect','collect'],['kill','Combat','kill'],
+const NAV = ['Operations', ['dash','Overview','dash'],['next','What Next','compass'],['progress','Auto Progress','steps'],['gather','Gather','gather'],['collect','Collect','collect'],['kill','Combat','kill'],
   'Progression', ['boost','Boosts','boost'],['planters','Planters','planters'],['quests','Quests','quest'],['rbc','Robo Bear','ticket'],
   'Account', ['inv','Inventory','bag'],['beequips','Beequips','crown'],
   'Systems', ['discord','Discord','discord'],['vision','Vision Lab','vision'],['settings','Preferences','settings']];
 
 /* ---------- control builders (trusted constants only) ---------- */
 const kid = k => 'k-' + k.replace(/\./g, '-');
-const tip = t => t ? `<span class="tip" tabindex="0" role="note" aria-label="${t}" data-tip="${t}">?</span>` : '';
+const tip = t => { if (!t) return ''; t = t.replace(/"/g, '&quot;'); return `<span class="tip" tabindex="0" role="note" aria-label="${t}" data-tip="${t}">?</span>`; };
 const TG = (k, on, aria) => `<input type="checkbox" class="tg" role="switch" id="${kid(k)}" data-key="${k}"${on ? ' checked' : ''}${aria ? ` aria-label="${aria}"` : ''}>`;
 const SEL = (k, opts, v) => `<span class="sel"><select id="${kid(k)}" data-key="${k}">${opts.map(o => `<option${o == v ? ' selected' : ''}>${o}</option>`).join('')}</select></span>`;
 const NUM = (k, v, min, max, step = 1) => `<span class="num"><button type="button" tabindex="-1" data-step="-1" aria-label="Decrease">${ic('minus')}</button><input type="number" id="${kid(k)}" data-key="${k}" value="${v}" min="${min}" max="${max}" step="${step}"><button type="button" tabindex="-1" data-step="1" aria-label="Increase">${ic('plus')}</button></span>`;
@@ -1863,8 +2174,77 @@ fill('lkBoth', R('Meteor showers', TG('link.meteors', false), 'Turn this on for 
   R('Use a hotbar slot while helping', SEL('link.item', ['Off', '2', '3', '4', '5', '6', '7'], 'Off'), 'Presses that hotbar slot while you\'re helping in the field, for example gumdrops or a cloud vial. This uses up your items!') +
   R('Every (min)', NUM('link.itemMinutes', 5, 1, 60), 'How often that slot is pressed.').replace('class="row"', 'class="row" data-needs="link.item=2|3|4|5|6|7"'));
 fill('dNotify', [['startStop','Start / stop','button',1],['disconnects','Disconnects','wifi',1],['deaths','Deaths','warn',1],['vicious','Vicious Bee','vicious',1],['planters','Planters','planters',0],['hourly','Hourly report','chart',1],['main','Live feed (#main)','list',1],['pingCritical','Ping on critical events','bell',1],['screenshots','Attach screenshots','vision',1]].map(a => ITEM('discord.notify.' + a[0], a[1], a[2], a[3])).join(''));
-fill('cmds', [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?link','Main & alt link: status, or on / off / main / alt'],['?linkstart','Start the macro on every linked account'],['?linkstop','Stop the macro on every linked account'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']].map(([c, d]) => `<div class="cmd"><code></code><span></span></div>`).join(''));
-$$('#cmds .cmd').forEach((el, i) => { const c = [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?link','Main & alt link: status, or on / off / main / alt'],['?linkstart','Start the macro on every linked account'],['?linkstop','Stop the macro on every linked account'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']][i]; el.firstChild.textContent = c[0]; el.lastChild.textContent = c[1]; });
+// (the same groups as ?help: HELP in hivemind/discord.py)
+fill('cmds', [['Control panel', ['?panel', 'Buttons and menus for everything: change any setting, save it, restart with it']],
+  ['Macro', ['?start', 'Start the macro'], ['?pause', 'Pause or carry on'], ['?stop', 'Stop everything at once'], ['?status', 'What it is doing now'], ['?ss', 'Screenshot of the game']],
+  ['Reports', ['?report', 'The last 60 minutes'], ['?timers', 'What is ready when'], ['?planters', 'Planters out; tries skipped ones again'], ['?hive', 'Your last hive picture']],
+  ['Settings', ['?field <name>', "Change gather slot 1's field"], ['?set <key> <value>', 'Change one setting by its key']],
+  ['Auto Progress', ['?progress', 'What it is doing and what comes next'], ['?yes 1', 'Say yes to its question 1'], ['?no 1', 'Say no to its question 1']],
+  ['Server and players', ['?rejoin', 'Leave and rejoin'], ['?lag', 'Fresh server: kicks everyone else first'], ['?claim s4', 'Claim hive slot 4'], ['?players', 'Who is here, with their hives'], ['?kick', 'Kick a player (pick from a list)'], ['?ban', 'Ban a player (pick from a list)']],
+  ['Main & alt', ['?link', 'Is the other account there? Also: on, off, main, alt'], ['?linkstart', 'Start every linked account'], ['?linkstop', 'Stop every linked account']],
+  ['Hive Mind', ['?restart', 'Close it and open it again'], ['?help', 'This list, in Discord']]].flatMap(([h, ...cs]) => [`<h4>${h.replace('&', '&amp;')}</h4>`,
+    ...cs.map(([c, d]) => `<div class="cmd"><code>${c.replace(/</g, '&lt;')}</code><span>${d}</span></div>`)]).join(''));
+
+/* ---------- build: auto progress (settings: research/notes/progress/spec.md) ---------- */
+// A setting with what it does (and what it can cost) written under it, instead of behind a "?".
+const PR = (k, label, desc, ctrl, tag, cls = '', needs = '') => { const id = kid(k);
+  return `<div class="row pgr ${cls}"${needs ? ` data-needs="${needs}"` : ''}><label for="${id}">${label}</label>${ctrl.replace('data-key=', `aria-describedby="${id}-d" data-key=`)}<small id="${id}-d">${tag ? `<span class="tag wn">${tag}</span>` : ''}${desc}</small></div>`; };
+const PT = (k, label, desc, on, tag, cls, needs) => PR(k, label, desc, TG(k, on), tag, cls, needs);
+const TXT = (k, ph) => `<input class="txt" type="text" id="${kid(k)}" data-key="${k}" placeholder="${ph}" autocomplete="off" spellcheck="false">`;
+const CHIPS = (pre, list) => list.map(([k, n, on]) => `<span class="chip"><input type="checkbox" id="${kid(pre + k)}" data-key="${pre + k}"${on ? ' checked' : ''}><label for="${kid(pre + k)}">${n}</label></span>`).join('');
+const PGO = (key, text) => `<button type="button" class="pglink" data-pgjump="${key}">${text}</button>`;
+const HSW = (k, on) => TG(k, on).replace('data-key=', `aria-describedby="${kid(k)}-d" data-key=`);  // a card's own switch, next to its title
+fill('pgTop', PT('progress.dryRun', 'Practice first', 'Walks to each place and reads everything, but never buys, crafts or uses anything. It tells you what it would have done. Turn it off when you like what you see.', true) +
+  PT('progress.useLink', 'Use my linked account', 'Your main goes to your alt\'s quest field and helps it fill its bag. In between, the main does its own jobs.', false));
+fill('pgQSet', PT('progress.quests', 'Do quests', 'Gathers where your quests need it, hands them in and takes the next ones. Free.', true) +
+  PT('progress.beesmas', 'Beesmas quests', 'Also does the event quests while Beesmas is on. The rest of the year this does nothing.', false) +
+  PT('progress.mobs', 'Fight mobs', 'Fights the mobs a quest or badge asks for. If you die, you lose the pollen in your bag.', true));
+fill('pgGivers', CHIPS('progress.giver.', [['blackBear','Black Bear',1],['motherBear','Mother Bear',1],['brownBear','Brown Bear',1],['pandaBear','Panda Bear',1],['scienceBear','Science Bear',1],['dapperBear','Dapper Bear',1],['honeyBee','Honey Bee',1],['polarBear','Polar Bear',1],['riley','Riley Bee',1],['bucko','Bucko Bee',1],['spiritBear','Spirit Bear',1],['onett','Onett',1],['roboBear','Robo Bear',0]]));
+fill('pgUseSw', HSW('progress.useItems', false));
+fill('pgUse', [['treats','Treats and berries','Treats, berries, seeds and pineapples'],['boosts','Boosts','Extracts, Oil, Glue, Enzymes, Gumdrops, Jelly Beans, Tropical Drink'],['dice','Dice','Field, Smooth and Loaded Dice'],['eggs','Basic Eggs and Royal Jelly','Only where the quest asks for them'],['stingers','Stingers','You also need these for some gear and the Vicious Bee'],['glitter','Glitter','You also need this for some gear'],['passes','Ant Passes','Plays the Ant Challenge when a quest needs ants. Each try uses up a pass. Robo Passes stay in the Robo Bear tab'],['sprouts','Magic Beans','Each one plants a sprout']].map(([k, n, d]) => PT('progress.use.' + k, n, d, false)).join('') +
+  `<div class="pgaside"><p>It always leaves what you set under ${PGO('pgItems', 'Items to keep')}.</p></div>`);
+fill('pgPlSw', HSW('progress.planters', true));
+fill('pgPl', PT('progress.planterFor.nectar', 'For nectar', 'When a quest asks for nectar', true) + PT('progress.planterFor.harvest', 'For harvesting', 'When a quest asks you to harvest planters', true) +
+  PR('progress.planterSlots', 'How many it may use', 'Out of the 3 you can have planted', SEL('progress.planterSlots', [1, 2, 3], 1)));
+fill('pgBSw', HSW('progress.badges', true));
+fill('pgHSet', PT('progress.hive', 'Fix my hive', 'Swaps weak or spare bees for ones that fit your hive better. A swapped bee is gone for good. It never touches a bee that is kept safe.', false, 'Replaces bees') +
+  PT('progress.gift', 'Gift my bees', 'Tries to make your bees gifted, with only the items you turn on right below.', false, 'Uses items') +
+  '<div class="grp pguse"><h5>What it may use on your bees</h5><p class="pglead">For gifting, fixing the hive, the Star Egg and new gifted kinds.</p><p class="pgwarn" id="pgUseNone" hidden>Turn on at least one of these, or it can\'t change any bee.</p><div id="pgHUse"></div></div>' +
+  PT('progress.level', 'Level up my bees', 'Feeds plain Treats to your bees until they reach the level below. Higher levels cost far more Treats.', false, 'Uses Treats') +
+  PR('progress.levelTo', 'Level up to', 'Level 1 to 25', NUM('progress.levelTo', 10, 1, 25), '', 'in', 'progress.level'));
+fill('pgESw', HSW('progress.starEgg', false));
+fill('pgSSw', HSW('progress.starAmulet', false));
+fill('pgSSet', PR('progress.starRolls', 'What to roll for', 'Rolling again for better stats is only done with a Diamond or Supreme one. It keeps your old amulet unless the new one is better for your hive.', SEL('progress.starRolls', ['Better stats too', 'Only a better kind'], 'Better stats too'), '', 'wide', 'progress.starAmulet') +
+  PR('progress.starMax', 'Most rolls a day', `Each roll costs honey: 25M for Bronze, 10B for Supreme. Big ones follow ${PGO('progress.rare', 'Rare things')}.`, NUM('progress.starMax', 3, 0, 50), '', 'in', 'progress.starAmulet'));
+fill('pgPetSet', PR('progress.petals', 'What to do with them', 'A Spirit Petal is very hard to get. A Windy Bee comes from giving one to the Wind Shrine, and that is luck, so only you do that.', SEL('progress.petals', ['Belt, then wand', 'Belt, then save for a Windy Bee', 'Save them for me'], 'Belt, then wand'), '', 'wide'));
+fill('pgHUse', PT('progress.jelly', 'Royal Jelly', 'Turns a bee into a random new one. Never used on a bee that is kept safe.', false) +
+  PR('progress.jellyKeep', 'Royal Jelly to keep', 'It always leaves this many', NUM('progress.jellyKeep', 100, 0, 1000000, 10), '', 'in', 'progress.jelly') +
+  PT('progress.buyJelly', 'Buy more Royal Jelly', 'When your bees, a craft or your next gear need more than you have, it goes to the Royal Jelly Shop. One costs up to 1M honey.', false, 'Spends honey', 'in') +
+  PR('progress.jellyDay', 'Most to buy a day', `100 cost up to 100M honey. It also keeps to your ${PGO('progress.maxSpend', 'honey limits')}.`, NUM('progress.jellyDay', 100, 1, 100000, 10), '', 'in', 'progress.buyJelly') +
+  PT('progress.eggsUse', 'Eggs', `Hatches the eggs in your bag into your hive. The rare ones follow ${PGO('progress.rare', 'Rare things')}.`, false) +
+  PT('progress.starTreats', 'Star Treats', `Makes one bee gifted for sure. Very hard to get back, so this follows ${PGO('progress.rare', 'Rare things')} too.`, false));
+fill('pgGSet', PT('progress.gear', 'Buy gear', `Buys your next tool, bag, mask, boots or guard as soon as you can pay for it. Big ones follow ${PGO('progress.rare', 'Rare things')}.`, true, 'Spends honey and items') +
+  PT('progress.slots', 'Buy hive slots', `Buys the next slot when it's time for it. Every slot costs more than the last, so set ${PGO('progress.maxSlot', 'the most it may pay')} first.`, false, 'Spends honey') +
+  PR('progress.slotWhen', 'When to buy the next slot', '<b>When the guides say so</b> gets the gear first that helps more than another bee: Beekeeper\'s Boots, Mask and Mondo Belt Bag before slot 26, Porcelain Dipper before 34, Porcelain Port-O-Hive and Bubble Mask before 36, Diamond Mask and Petal Belt before 41, Supreme Star Amulet and Coconut Canister before 46.',
+    SEL('progress.slotWhen', ['When the guides say so', 'As soon as I can pay'], 'When the guides say so'), '', 'wide', 'progress.slots'));
+fill('pgAltSet', PR('progress.altHive', 'Which hive an alt builds', 'The guides let every alt make honey with an early blue hive first and change to its own hive once it\'s strong enough. <b>Swap later</b> waits for the numbers they recommend, not the lowest they allow.',
+    SEL('progress.altHive', ['Early blue first, then swap', 'Early blue first, swap later', 'Alt hive right away', 'Keep the honey hive'], 'Early blue first, then swap'), '', 'wide') +
+  PT('progress.altMythics', 'Alt: roll over other Mythics', 'After the swap, also use Royal Jelly on Mythics its own hive doesn\'t need. Off: every Mythic is kept, and as jelly gives any of the 6, most slots end up with the wrong one.', false));
+fill('pgCSw', HSW('progress.craft', true));
+fill('pgMake', [['basic','Basics','Extracts, Oil, Enzymes, Glue, Gumdrops, Moon Charms, Tropical Drink',1],['glitter','Glitter and Star Jelly','These use up rarer ingredients'],['wax','Wax','Soft, Hard, Swirled and Caustic Wax'],['dice','Dice','Field, Smooth and Loaded Dice'],['potions','Potions','Purple Potion, Super Smoothie, Turpentine']].map(([k, n, d, on]) => PT('progress.make.' + k, n, d, !!on)).join(''));
+fill('pgRare', PR('progress.rare', 'When it wants to use something rare', '<b>Ask me first</b>: you get a question under Needs you and it waits for your Yes. <b>Just do it</b>: it never asks. <b>Save it for me</b>: it never uses them. Rare means Star Eggs, Star Treats, Mythic, Diamond and Gold Eggs, passes and big gear.',
+  SEL('progress.rare', ['Ask me first', 'Just do it', 'Save it for me'], 'Ask me first'), '', 'wide'));
+fill('pgHoney', [['keepHoney','Always keep this much honey','It never goes below this. ','5B'],['maxSpend','Most it may pay at once','Anything that costs more is left for you. ','500M'],['maxSlot','Most it may pay for a hive slot','','1B']].map(([k, n, d, ph]) => PR('progress.' + k, n, `${d}<span class="pgread" data-pgread="progress.${k}"></span>`, TXT('progress.' + k, 'Like ' + ph), '', 'wide')).join(''));
+fill('pgTix', PR('progress.keepTickets', 'Tickets to keep', 'It never goes below this', NUM('progress.keepTickets', 0, 0, 100000, 50)) +
+  `<div class="row pgr" role="group" aria-labelledby="pgTixL"><span class="lbl" id="pgTixL">Tickets may buy</span><small>Nothing is bought until you pick it here.</small><div class="chips" style="grid-column:1/-1;margin-top:6px">${CHIPS('progress.ticket.', [['tabby','Tabby Bee'],['cobalt','Cobalt Bee'],['festive','Festive Bee'],['photon','Photon Bee'],['crimson','Crimson Bee'],['puppy','Puppy Bee'],['starTreat','Star Treat']])}</div></div>`);
+fill('pgTrip', PR('progress.maxMinutes', 'Longest field trip (minutes)', 'After this it goes home, makes honey and looks at the plan again', NUM('progress.maxMinutes', 15, 5, 60, 5)) +
+  PR('progress.honeyField', 'Where to make honey', 'When honey is all it needs for the next step', SEL('progress.honeyField', ['Best for my hive', ...FIELDS], 'Best for my hive'), '', 'wide'));
+fill('pgMsg', PT('progress.tellMe', 'Tell me on Discord', 'Sends a message when it buys something, has a question or gets stuck. Needs Discord to be set up.', true));
+// The Plan tab's quick buttons flip the real switches in the other tabs (they hold no setting themselves).
+fill('pgFlips', [['quests','Quests','quest'],['mobs','Fight mobs','bug'],['badges','Badges','medal'],['gear','Buy gear','shield'],['slots','Hive slots','plus'],['craft','Crafting','cup'],['planters','Planters','planters'],['hive','Fix my hive','hive'],['gift','Gift bees','spark'],['starEgg','Star Egg','egg'],['starAmulet','Star Amulet','spark'],['level','Level bees','up'],['beesmas','Beesmas','snow']].map(([k, n, i]) => `<button type="button" class="pgflip" data-pgflip="progress.${k}" aria-pressed="false">${ic(i)}<span>${n}</span></button>`).join(''));
+const PGT = [['plan', 'Plan'], ['quests', 'Quests'], ['badges', 'Badges'], ['hive', 'Hive'], ['gear', 'Gear & crafting'], ['limits', 'Limits'], ['log', 'History']];
+fill('pgTabs', PGT.map(([k, n]) => `<button type="button" class="pgt" role="tab" id="pgt-${k}" aria-controls="pgs-${k}" data-pgt="${k}">${n.replace('&', '&amp;')}<i hidden></i></button>`).join(''));
+fill('pgLeg', [['lock', 'lock', 'lk', 'Never change', 'You decide: it leaves these alone.'], ['auto', 'shield', 'sd', 'Automatic', 'Every bee may be swapped for a better one, except gifted, Mythic and event bees: those have a shield. The only bee of a kind your hive needs isn\'t picked.'], ['free', 'refresh', 'fr', 'May be swapped', 'Takes the shield off a gifted, Mythic or event bee. Plain bees still go first. A swapped bee is gone for good.']].map(([v, i, c, n, d], k) => `<label class="rad"><input type="radio" name="pgmode" value="${v}"${k ? '' : ' checked'}><span class="bd ${c}">${ic(i)}</span><div><b>${n}</b><span>${d}</span></div></label>`).join(''));
 
 /* ---------- build: vision ---------- */
 fill('vData', ITEM('vision.capture', 'Capture training frames', 'import', 0) + R('Capture every', SEL('vision.captureEvery', ['1s','2s','5s','10s'], '2s')));
@@ -1887,7 +2267,7 @@ fill('sPlayer', R('Harvester', SEL('settings.harvester', HARVESTERS, 'Porcelain 
   R('Hive type', SEL('settings.hiveType', HIVETYPES, 'Auto-detect'), 'Your hive colour. Auto-detect works it out from your bees, gear and amulets in the Player Snapshot.') +
   `<div class="row"><span class="lbl">Detected</span><span class="vmeta" id="hiveDetected">Take a Player Snapshot first</span></div>` +
   R('Monster respawn time', `<span class="affix"><b>&minus;</b>${NUM('settings.monsterRespawn', 0, 0, 50)}<b>%</b></span>`, 'Your total Monster Respawn Time reduction, so the macro knows when bugs come back. Sources: Gifted Vicious Bee hive bonus -15%, Stick Bug Amulet (rolls -1% to -3%), Icicles beequips. Auto-fill (Player Snapshot) reads all three.') +
-  R('Amulet prompts: keep old', TG('settings.amuletKeepOld', true), 'When the game asks whether to keep your old amulet or take the new one, keep the old one automatically. Use Misc > Keep or replace amulet to get advice first.'));
+  R('Amulet prompts: keep old', TG('settings.amuletKeepOld', true), 'When the game asks whether to keep your old amulet or take the new one, keep the old one automatically. Preferences > Account tools > Keep or replace amulet gives advice first.'));
 fill('sKeys', [['start','Start','F3'],['pause','Pause','F4'],['stop','Stop','F5']].map(([k, n, v]) => `<div class="row"><label for="${kid('hotkeys.' + k)}">${n}</label><button type="button" class="hk" id="${kid('hotkeys.' + k)}" data-key="hotkeys.${k}" value="${v}">${v}</button></div>`).join(''));
 fill('sWin', R('Open when Windows starts', TG('settings.startup.withWindows', false), 'Hive Mind opens when you log in to Windows, so it tracks your pickups (Inventory) even when you play without the macro. Planter timers are kept either way.') +
   R('Start minimized', TG('settings.startup.minimized', false), 'When it opens with Windows, start minimized to the taskbar instead of on screen.'));
@@ -1922,7 +2302,7 @@ function getSettings() {
 let applying = false;
 function writeEl(el, v) {
   if (el.hasAttribute('data-list')) { if (Array.isArray(v)) { v.forEach(name => { const li = [...el.children].find(c => c.dataset.v === String(name)); if (li) el.appendChild(li); }); renumber(el); } return; }
-  if (el.type === 'radio') { el.checked = String(v) === el.value; return; }
+  if (el.type === 'radio') { if ([...document.getElementsByName(el.name)].some(r => r.value === String(v))) el.checked = String(v) === el.value; return; }
   if (el.type === 'checkbox') { el.checked = !!v; return; }
   if (el.tagName === 'SELECT') { if (v != null && ![...el.options].some(o => o.value === String(v))) el.add(new Option(String(v))); el.value = v == null ? '' : String(v); return; }
   if (el.classList.contains('hk')) { el.value = String(v); el.textContent = String(v); return; }
@@ -1936,6 +2316,13 @@ function applySettings(obj) {
   finally { applying = false; }
   return true;
 }
+window.settingInfo = key => {  // ?set asks what a setting takes
+  const els = $$('[data-key]').filter(e => e.dataset.key === key), el = els[0]; if (!el) return null;
+  if (el.type === 'radio') return { options: els.map(e => e.value) };
+  if (el.tagName === 'SELECT') return { options: [...el.options].map(o => o.value) };
+  if (el.type === 'number' || el.type === 'range') return { min: el.min === '' ? null : +el.min, max: el.max === '' ? null : +el.max };
+  return {};
+};
 window.getSettings = getSettings; window.applySettings = applySettings;
 // Another profile: what it doesn't have (made before a setting existed) is the default, not the last profile's. A second
 // account could join the link as its leader that way (2026-12-24).
@@ -2010,6 +2397,7 @@ function refreshDerived() {
       if (row) row.classList.toggle('dep-off', pat.startsWith('Zephyr')); }); });
   $$('[data-show]').forEach(el => { const [k, want] = el.dataset.show.split('=');
     const ctl = $(`[data-key="${k}"]:checked`) || $(`[data-key="${k}"]`); if (ctl) el.hidden = !want.split('|').includes(String(ctl.type === 'checkbox' ? ctl.checked : ctl.value)); });
+  pgSync();
   // Mini mode opacity is the whole window's (set_mini_mode makes it see-through), not the panel's.
   $('.mini .mrow').style.display = $('#k-settings-mini-showBag').checked ? '' : 'none';
 }
@@ -2047,6 +2435,7 @@ function showTab(t, focus) {
   if (t === 'next' && window.wnShown) requestAnimationFrame(window.wnShown);
   if (t === 'inv') invLoad();
   if (t === 'beequips') bqLoad();
+  if (t === 'progress') { pgDraw(); pgLoad(); }
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('.nv'); if (b) showTab(b.dataset.t); });
 // Collapse / expand the left menu (remembered between runs)
@@ -2232,7 +2621,7 @@ async function profileAction(action, name, data) {
   const r = call('profile_action', action, name, data);
   if (r) { const res = await r;
     if (!res || res.error) { if (res) toast(res.error, 'err'); $('#profSel').value = activeProfile; return false; }  // nothing changed
-    activeProfile = res.active || activeProfile; LS.set('hm.activeProfile', activeProfile); renderProfiles(res.profiles || [activeProfile]); if (res.settings) applyProfile(res.settings); wnReset(); if ($('#p-inv').classList.contains('on')) invLoad(); loadObjectives(); const a = call('account_summary'); if (a) showAccount(await a); return true; }
+    activeProfile = res.active || activeProfile; LS.set('hm.activeProfile', activeProfile); renderProfiles(res.profiles || [activeProfile]); if (res.settings) applyProfile(res.settings); wnReset(); pgReset(); if ($('#p-inv').classList.contains('on')) invLoad(); loadObjectives(); const a = call('account_summary'); if (a) showAccount(await a); return true; }
   const p = localProfiles();
   if (action === 'switch') { p[activeProfile] = getSettings(); activeProfile = name; if (p[name]) applyProfile(p[name]); }
   if (action === 'rename') { p[name] = p[activeProfile] || getSettings(); delete p[activeProfile]; activeProfile = name; }
@@ -2287,13 +2676,14 @@ const fmtDur = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3
 const STATES = { idle: 'Idle', running: 'Running', paused: 'Paused', warning: 'Warning', error: 'Error', disconnected: 'Offline' };
 let curState = 'idle';
 function _setStatus(text, state) {
-  state = STATES[state] ? state : 'idle'; curState = state;
+  state = STATES[state] ? state : 'idle'; const was = curState; curState = state;
   $$('.pill,[data-live]').forEach(p => { p.dataset.state = state; p.title = STATES[state] + (text ? ' · ' + text : ''); });
   $$('.b-state').forEach(e => e.textContent = STATES[state]);
   $$('.b-task').forEach(e => { e.textContent = text == null ? '' : String(text); e.title = e.textContent; });
   $$('[data-act=start]').forEach(b => b.disabled = state === 'running');
   $$('[data-act=pause]').forEach(b => { b.disabled = state !== 'running' && state !== 'paused'; const l = b.querySelector('.bl'); (l || b).textContent !== undefined && (l ? l.textContent = state === 'paused' ? 'Resume' : 'Pause' : b.textContent = state === 'paused' ? 'Resume' : 'Pause'); });
   $$('[data-act=stop]').forEach(b => b.disabled = state === 'idle');
+  if (was !== state) { pgSync(); pgSoon(); }
 }
 const hrHist = [];
 let lastRun = 0;
@@ -2675,25 +3065,63 @@ function showPref(id) {
 window.hmShowPref = showPref;
 /* ---------- Ctrl+K: find any setting (label, card, page), jump there, highlight it ---------- */
 const PAGE_NAME = Object.fromEntries(NAV.filter(n => Array.isArray(n)).map(n => [n[0], n[1]]));
+const pgAt = e => { const s = e.closest('.pgs'); return s && s.id.slice(4); }, pgName = k => PGT.find(x => x[0] === k)[1];  // Auto Progress' own tabs
 function cmdkIndex() {
   const out = [], seen = new Set();
   $$('[data-key]').forEach(el => {
-    const row = el.closest('.row,.fld,.chip,.hb,li,.qg,.slot'); if (!row) return;
+    const row = el.closest('.row,.fld,.chip,.hb,li,.qg,.slot,.ch'); if (!row) return;
     let label = '';
     const l = row.querySelector(':scope>label,:scope>.lbl,label'); if (l) label = l.textContent;
     if (!label && el.id) { const f = document.querySelector(`label[for="${el.id}"]`); if (f) label = f.textContent; }
     label = label.replace(/\?/g, '').replace(/\s+/g, ' ').trim(); if (!label) return;
-    const panel = el.closest('.panel'), sec = el.closest('.psec'), slot = el.closest('.slot'), c = el.closest('.card'), h = c && c.querySelector('.ch h3');
-    const where = [panel ? PAGE_NAME[panel.id.slice(2)] : '', sec ? $(`.psub-i[data-sec="${sec.dataset.sec}"]`)?.textContent : '',
+    const panel = el.closest('.panel'), sec = el.closest('.psec'), pg = pgAt(el), slot = el.closest('.slot'), c = el.closest('.card'), h = c && !row.matches('.ch') && c.querySelector('.ch h3');
+    const where = [panel ? PAGE_NAME[panel.id.slice(2)] : '', sec ? $(`.psub-i[data-sec="${sec.dataset.sec}"]`)?.textContent : '', pg ? pgName(pg) : '',
                    slot ? 'Slot ' + slot.dataset.slot : (h ? h.textContent : '')].filter((v, i, a) => v && v !== a[i - 1]).join(' › ');
     const key = label + '|' + where; if (seen.has(key)) return; seen.add(key);
-    out.push({ label, where, el: row, panel: panel && panel.id.slice(2), sec: sec && sec.dataset.sec, slot });
+    out.push({ label, where, el: row, panel: panel && panel.id.slice(2), sec: sec && sec.dataset.sec, pg, slot });
   });
-  $$('.panel .card .ch h3').forEach(h => { const panel = h.closest('.panel'), sec = h.closest('.psec');
-    out.push({ label: h.textContent.trim(), where: (panel ? PAGE_NAME[panel.id.slice(2)] : '') + ' · section', el: h.closest('.card'), panel: panel && panel.id.slice(2), sec: sec && sec.dataset.sec }); });
+  $$('.panel .card .ch h3').forEach(h => { if (h.querySelector('label')) return;  /* its switch is in the list already */ const panel = h.closest('.panel'), sec = h.closest('.psec');
+    out.push({ label: h.textContent.trim(), where: (panel ? PAGE_NAME[panel.id.slice(2)] : '') + ' · section', el: h.closest('.card'), panel: panel && panel.id.slice(2), sec: sec && sec.dataset.sec, pg: pgAt(h) }); });
   $$('.psub-i').forEach(b => out.push({ label: b.textContent, where: 'Preferences', el: $(`.psec[data-sec="${b.dataset.sec}"]`), panel: 'settings', sec: b.dataset.sec }));
+  PGT.forEach(([k, n]) => out.push({ label: n, where: 'Auto Progress', el: $('#pgTabs'), panel: 'progress', pg: k }));
   return out;
 }
+/* Every setting on the page, described by its own control, in page order. The Discord panel (hivemind/panel.py) builds its
+   menus from this, so a new control shows up there by itself. k key, l label, t kind (on, pick, num, text, list, key), p page,
+   s card, g group, d what it does, h short hint, x cost tag, n only counts when (all of them), v standard value, o its
+   choices, ol how the page writes those (when that's different), r its numbers are saved as numbers, off not built yet. */
+window.panelProfile = name => { profileAction('switch', name); };
+window.settingsCatalog = () => {
+  const said = el => { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('.tip,.hint,.ico,svg,.nect,.tag,button:not(.pglink),input,select,.sr').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+  const seen = new Set(), out = [], first = flatten(DEFAULTS);
+  $$('[data-key]').forEach(el => {
+    const k = el.dataset.key; if (seen.has(k)) return; seen.add(k);
+    const row = el.closest('.row,.chip,.fld,.hb,#nectar li'), panel = el.closest('.panel'), card = el.closest('.card'), sec = el.closest('.psec'), slot = el.closest('.slot');
+    const lbl = $(`label[for="${el.id}"]`), radio = el.type === 'radio', group = el.closest('[role=radiogroup]');
+    const head = radio ? row && row.querySelector('.lbl') : lbl;
+    const o = { k, l: said(head) || (radio ? group && group.getAttribute('aria-label') : el.getAttribute('aria-label')) || said(row && row.querySelector('.lbl')) || said(lbl && lbl.closest('.ch h3')) || said(el.closest('label')) || '' };
+    o.p = panel ? PAGE_NAME[panel.id.slice(2)] : ''; o.sub = sec ? said($(`.psub-i[data-sec="${sec.dataset.sec}"]`)) : pgAt(el) ? pgName(pgAt(el)) : '';
+    o.s = slot ? 'Slot ' + slot.dataset.slot : said(card && card.querySelector('.ch h3, .qn b')); o.g = said(el.closest('.grp') && el.closest('.grp').querySelector('h5'));
+    const tip = row && !row.matches('.chip') && row.querySelector('.tip'), by = el.getAttribute('aria-describedby'), v = first[k];
+    const needs = []; for (let e = el; e && e !== panel; e = e.parentElement) ['needs', 'show'].forEach(a => e.dataset && e.dataset[a] && needs.push(e.dataset[a]));
+    const boss = slot && $('input[data-key$=".enabled"]', slot) || card && card.querySelector(':scope > .ch input.tg'); if (boss && boss.dataset.key !== k) needs.push(boss.dataset.key);  // the card's own switch
+    const hint = lbl && lbl.querySelector('.hint,.nect'), tag = row && row.querySelector('.tag.wn');
+    const d = tip ? tip.dataset.tip : by ? said($('#' + by)) : ''; if (d) o.d = d;
+    if (hint) o.h = hint.textContent.trim(); if (tag) o.x = tag.textContent.trim(); if (el.disabled) o.off = 1; if (needs.length) o.n = [...new Set(needs)];
+    if (el.hasAttribute('data-list')) { o.t = 'list'; o.o = [...el.children].map(c => c.dataset.v); }
+    else if (radio) { o.t = 'pick'; o.r = 1; const all = $$(`[data-key="${k}"]`); o.o = all.map(r => r.value);
+      o.ol = all.map(r => { const l = r.closest('label') || $(`label[for="${r.id}"]`); return said(l && (l.querySelector('.tnm') || l.querySelector('b') || l)) || r.value; }); }
+    else if (el.tagName === 'SELECT') { o.t = 'pick'; o.o = [...el.options].map(x => x.value); o.ol = [...el.options].map(x => x.textContent.trim() || x.value); }
+    else if (el.type === 'checkbox') o.t = 'on';
+    else if (el.type === 'number' || el.type === 'range') { o.t = 'num'; ['min', 'max', 'step'].forEach(a => { if (el[a] !== '') o[a] = +el[a]; }); }
+    else if (el.classList.contains('hk')) o.t = 'key';
+    else { o.t = 'text'; if (el.placeholder) o.ph = el.placeholder; }
+    if (o.ol && o.ol.every((x, i) => x === o.o[i])) delete o.ol;
+    if (v !== undefined) o.v = v;
+    out.push(o);
+  });
+  return out;
+};
 const cmdk = mk('div', 'cmdk'); cmdk.hidden = true; cmdk.setAttribute('role', 'dialog'); cmdk.setAttribute('aria-label', 'Find a setting');
 cmdk.innerHTML = `<div class="cmdk-box"><div class="cmdk-in">${ic('search')}<input type="text" placeholder="Find a setting: balloon, webhook, sprinkler…" aria-label="Find a setting" spellcheck="false" autocomplete="off"><kbd>Esc</kbd></div><ul class="cmdk-list" role="listbox"></ul></div>`;
 document.body.append(cmdk);
@@ -2710,9 +3138,12 @@ function cmdkRender() {
 function cmdkOpen() { cmdkAll = cmdkIndex(); cmdk.hidden = false; cmdkIn.value = ''; cmdkSel = 0; cmdkRender(); cmdkIn.focus(); }
 function cmdkClose() { cmdk.hidden = true; }
 function cmdkGo(x) {
-  cmdkClose(); if (x.panel) showTab(x.panel); if (x.sec) showPref(x.sec); if (x.slot) { setEdit(x.slot); syncSlotList(); }
-  requestAnimationFrame(() => { if (!x.el) return; x.el.scrollIntoView({ block: 'center' }); x.el.classList.remove('hm-find'); void x.el.offsetWidth; x.el.classList.add('hm-find');
-    const f = x.el.querySelector('input,select,button'); if (f) f.focus({ preventScroll: true }); });
+  cmdkClose(); if (x.panel) showTab(x.panel); if (x.sec) showPref(x.sec); if (x.pg) pgTab(x.pg); if (x.slot) { setEdit(x.slot); syncSlotList(); }
+  requestAnimationFrame(() => { let t = x.el; if (!t) return;
+    // hidden behind a switch that's off: show that switch instead
+    for (let h; (h = t.closest('[data-show][hidden]'));) t = $(`[data-key="${h.dataset.show.split('=')[0]}"]`).closest('.row,.ch,.card');
+    t.scrollIntoView({ block: t.offsetHeight > $('#main').clientHeight ? 'start' : 'center' }); t.classList.remove('hm-find'); void t.offsetWidth; t.classList.add('hm-find');
+    const f = t.querySelector('input,select,button'); if (f) f.focus({ preventScroll: true }); });
 }
 cmdkIn.addEventListener('input', () => { cmdkSel = 0; cmdkRender(); });
 cmdkIn.addEventListener('keydown', e => {
@@ -2725,6 +3156,430 @@ const hs = mk('button', 'hdr-search', `${ic('search', 's')}<span>Find a setting<
 hs.onclick = cmdkOpen; $('header .ctl').before(hs);
 
 /* ==========================================================================
+   AUTO PROGRESS: the plan, quests, badges, hive locks, items and history come from progress_plan() and change through
+   progress_set(what, key, value). They are never [data-key] controls. PLAN and JOB: research/notes/progress/spec.md
+   ========================================================================== */
+const PG = { d: null, tab: 'plan', err: '', n: 0, q: Promise.resolve(), faces: {}, icons: {}, skipped: {}, bee: 0 };
+const PG_KIND = { quest: ['quest', 'Quest'], turnin: ['ok', 'Hand in a quest'], mob: ['bug', 'Fight'], craft: ['cup', 'Craft'], buy: ['honey', 'Buy'], gear: ['shield', 'Buy gear'], slot: ['plus', 'Hive slot'], hive: ['hive', 'Fix the hive'], gift: ['spark', 'Gift a bee'], level: ['up', 'Level up'], badge: ['medal', 'Badge'], planter: ['planters', 'Planter'], honey: ['honey', 'Make honey'], ticket: ['ticket', 'Tickets'], claim: ['collect', 'Collect'] };
+const PG_TIER = ['None yet', 'Cadet', 'Hotshot', 'Ace', 'Master', 'Grandmaster'];
+const pgOn = () => $('#p-progress').classList.contains('on');
+const pgCtl = k => $$('[data-key]').find(e => e.dataset.key === k && (e.type !== 'radio' || e.checked));
+const pgVal = k => { const e = pgCtl(k); return e && (e.type === 'checkbox' ? e.checked : e.value); };
+const pgNum = n => n == null || n === '' || !Number.isFinite(+n) ? '?' : +n >= 1e15 ? +(n / 1e15).toFixed(2) + 'Q' : +n < 1e4 ? (+n).toLocaleString('en-US', { maximumFractionDigits: 1 }) : wnNum(+n);
+const pgPct = p => p == null || !Number.isFinite(+p) ? null : Math.max(0, Math.min(100, Math.floor(+p * 100 + 1e-6)));
+const pgBar = (pct, label) => `<div class="bar" role="progressbar" aria-label="${wnEsc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
+const pgRatio = (have, need) => have == null || !(+need > 0) ? null : +have / +need;
+const pgText = (sel, t) => { const e = $(sel); if (e.textContent !== t) e.textContent = t; };
+function pgHoney(t) {  // "5B" -> 5000000000, null when it can't be read
+  const m = /^(\d+(?:\.\d+)?)([kmbtq]?)$/i.exec(String(t).replace(/[\s,]/g, ''));
+  return m ? Math.round(+m[1] * { '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12, q: 1e15 }[m[2].toLowerCase()]) : null;
+}
+// Only touches the page when something changed, and keeps the keyboard focus and a number being typed.
+function pgPut(sel, html) {
+  const b = $(sel), a = document.activeElement, inside = a && b.contains(a);
+  if (b._h === html || (inside && a.matches('input:not([type=checkbox],[type=radio])'))) return;
+  const f = inside && a.dataset.f, open = $$('details[open]', b).map(x => x.dataset.f); b._h = html; b.innerHTML = html;
+  $$('details', b).forEach(x => { x.open = open.includes(x.dataset.f); });
+  if (inside) { const n = $$('[data-f]', b).find(x => x.dataset.f === f) || b.querySelector('button'); if (n) n.focus({ preventScroll: true }); }
+}
+const pgCap = s => { s = String(s == null ? '' : s); return s.charAt(0).toUpperCase() + s.slice(1); };  // the planner's reasons start small
+const pgNone = (text, act, label) => `<div class="pgnone"><p>${wnEsc(text)}</p>${act ? `<button type="button" class="btn sm" data-pgdo="${act}">${label}</button>` : ''}</div>`;
+const pgEmpty = text => !PG.d ? (PG.err ? pgNone(PG.err, 'retry', 'Try again') : pgNone('Working it out…'))
+  : PG.d.ready ? pgNone(text) : pgNone(PG.d.why || 'Take a Player Snapshot first, so it knows your bees, items and quests.', 'snap', 'Open Player Snapshot');
+
+/* ---------- loading and changing ---------- */
+function pgSoon(ms = 500) { if (!pgOn()) return; clearTimeout(PG.t); PG.t = setTimeout(pgLoad, ms); }
+function pgLoad() {
+  if (PG.n) return PG.d;  // a change on its way brings the new plan with it
+  if (PG.run) { PG.again = true; return PG.run; }
+  return PG.run = pgFetch().finally(() => { PG.run = null; if (PG.again) { PG.again = false; pgSoon(); } });
+}
+async function pgFetch() {
+  if (!api()) { if (mock.on && !PG.d) return pgShow(pgMock()); PG.err = 'Your plan shows here once the Hive Mind app is running.'; return pgDraw(); }
+  const at = PG.sent; if (saveT) await saveNow();
+  const c = call('progress_plan'), d = c && await c;
+  if (PG.n) return PG.d;
+  if (at !== PG.sent) { PG.again = true; return PG.d; }  // something was changed (or another profile picked) while it was working: this one is old
+  PG.err = !c ? 'This copy of Hive Mind can\'t make a plan yet. Restart Hive Mind with the round arrow at the top.' : d ? '' : 'It couldn\'t work out a plan this time.';
+  if (d) pgShow(d); else pgDraw();
+  return d;
+}
+function pgShow(d) {
+  if (!d || typeof d !== 'object') return;
+  PG.d = { ...d }; PG.err = '';
+  ['jobs', 'asks', 'badges', 'hive', 'quests', 'items', 'warnings', 'log'].forEach(k => { PG.d[k] = (Array.isArray(d[k]) ? d[k] : []).filter(x => x != null); });
+  [...PG.d.jobs, ...PG.d.asks].forEach(j => { if (j.state !== 'blocked') delete PG.skipped[j.id]; });  // it's back in the plan by itself
+  pgDraw(); if (pgOn()) pgPics();
+}
+window.setProgress = ext(d => { if (!PG.n) pgShow(d); });
+function pgReset() { PG.gen = (PG.gen || 0) + 1; PG.sent = (PG.sent || 0) + 1; Object.assign(PG, { d: null, err: '', faces: {}, icons: {}, skipped: {}, tried: '' }); pgEdClose(); pgDraw(); pgSoon(0); }  // another profile
+// Bee faces and item pictures come from the hive picture and the inventory (the plan has none). Asked again only when a new bee shows up.
+async function pgPics() {
+  const names = [...new Set(PG.d.hive.map(b => b.name).filter(Boolean))].sort().join();
+  if (PG.d.mock) { if (!PG.tried) { PG.tried = names; names.split(',').forEach(n => { PG.faces[n] = `../hivemind/data/bees/faces/${n.replace(' Bee', '')}.png`; }); pgDraw(); } return; }
+  if (PG.tried === names || !api()) return; PG.tried = names;
+  const gen = PG.gen, [h, inv] = await Promise.all([call('hatcher_hive'), call('inventory')]);
+  if (gen !== PG.gen) return;
+  PG.faces = h && h.faces || {}; PG.icons = inv && inv.icons || {}; pgDraw();
+}
+// What a change does to the plan on the page: shown at once, then the real plan replaces it. Also runs the demo.
+function pgLocal(what, key, v) {
+  const d = PG.d, find = l => l.find(x => x.id === key);
+  if (what === 'lock') d.hive.filter(b => b.slot === key).forEach(b => { b.locked = v === true; b.free = v === 'free'; });
+  if (what === 'path' && d.path) d.path = { ...d.path, id: key, name: ((d.path.choices || []).find(c => c.id === key) || {}).name || '', alt: null, target: '', colour: '' };
+  if (what === 'pathEdit' && d.path && d.mock) {  // (the app answers with the saved one)
+    const p = d.path = { ...d.path, own: { ...d.path.own }, choices: d.path.choices.filter(c => c.id !== 'own:' + key) };
+    if (v) { p.own[key] = v; p.choices.push({ id: 'own:' + key, name: v.name, desc: 'Your own path', own: true }); Object.assign(p, { id: 'own:' + key, name: v.name, colour: v.colour, target: Object.keys(v.bees).length ? 'your own mix' : v.hive }); }
+    else { delete p.own[key]; if (p.id === 'own:' + key) Object.assign(p, { id: 'same', name: 'Same as What Next?', target: '', colour: '' }); }
+  }
+  if (what === 'badge') d.badges.filter(b => b.key === key).forEach(b => { b.queued = v; });
+  if (what === 'keep' || what === 'never') d.items.filter(i => i.name === key).forEach(i => { i[what] = v; });
+  if (what === 'pin') [...d.jobs, ...d.asks].filter(j => j.id === key).forEach(j => { j.pinned = v; });
+  if (what === 'skip' && v || what === 'answer' && !v) { PG.skipped[key] = find(d.jobs) || find(d.asks) || { id: key, title: key }; d.jobs = d.jobs.filter(j => j.id !== key); d.asks = d.asks.filter(j => j.id !== key); }
+  if (what === 'skip' && !v) { const j = PG.skipped[key]; delete PG.skipped[key]; if (j && j.kind) d.jobs = [...d.jobs.filter(x => x.id !== key), { ...j, state: 'later' }]; }
+  if (what === 'answer') { d.asks = d.asks.filter(j => j.id !== key); d.jobs = d.jobs.filter(j => j.id !== key || j.state !== 'ask'); }
+}
+// One at a time and in order, however fast you click. Only the last answer is drawn.
+function pgSend(what, pairs) {
+  if (!PG.d || !pairs.length) return Promise.resolve(null);
+  pairs.forEach(([k, v]) => pgLocal(what, k, v)); pgDraw();
+  if (PG.d.mock) return Promise.resolve(PG.d);
+  const gen = PG.gen;
+  if (what === 'lock' && pairs.length > 1) pairs = [[pairs.map(p => p[0]), pairs[0][1]]];  // Lock all: one save, not 45
+  pairs.forEach(([k, v]) => { PG.n++; PG.sent = (PG.sent || 0) + 1; PG.q = PG.q.then(() => gen === PG.gen ? call('progress_set', what, k, v) : null).catch(() => null).then(d => {
+    PG.n--; PG.bad = PG.bad || !d; if (PG.n) return d;
+    const bad = PG.bad; PG.bad = false; if (gen !== PG.gen || bad) pgLoad(); else pgShow(d); return bad ? null : d; }); });
+  return PG.q;  // the last answer (null: it didn't work)
+}
+
+/* ---------- drawing ---------- */
+const pgAsks = () => { const seen = new Set(), d = PG.d; return !d ? [] : [...d.asks, ...d.jobs.filter(j => j.state === 'ask')].filter(j => !seen.has(j.id) && seen.add(j.id)); };
+const pgLive = () => PG.d ? PG.d.jobs.filter(j => j.state !== 'ask' && j.state !== 'blocked') : [];
+const pgStuck = () => PG.d ? PG.d.jobs.filter(j => j.state === 'blocked' && !PG.skipped[j.id] && j.skipped !== 'you') : [];
+const pgFixable = j => !!(j.fix && pgCtl(j.fix.key));
+const pgFirst = () => { const l = pgLive(); return l.find(j => j.state === 'now') || l[0]; };
+function pgDraw() {
+  const d = PG.d, need = pgAsks().length + pgStuck().filter(pgFixable).length, lined = d ? d.badges.filter(b => b.queued > 0).length : 0;
+  [['plan', need, 'need you'], ['badges', lined, 'lined up']].forEach(([k, n, t]) => { const i = $(`#pgt-${k} i`); i.hidden = !n; i.textContent = n || ''; i.title = n ? `${n} ${t}` : ''; });
+  const asks = pgAsks().length, nav = $('#pgNavN'); nav.hidden = !asks; nav.textContent = asks || ''; nav.title = `${asks} waiting for your answer`;
+  pgPut('#pgFacts', d && d.ready ? pgFactsHtml(d) : ''); pgSync();
+  if (pgOn()) PG_DRAW[PG.tab]();
+}
+function pgSync() {  // everything that follows the switches (also called on every settings change)
+  const d = PG.d, on = pgVal('progress.on'), run = curState === 'running' || (!['idle', 'paused'].includes(curState) && !!(d && d.running)), j = pgFirst();
+  $('#pgHero').classList.toggle('on', on);
+  $$('[data-pgflip]').forEach(b => b.setAttribute('aria-pressed', String(!!pgVal(b.dataset.pgflip))));
+  $('#pgUseNone').hidden = !['hive', 'gift', 'starEgg', 'starAmulet'].some(k => pgVal('progress.' + k)) || ['jelly', 'eggsUse', 'starTreats'].some(k => pgVal('progress.' + k));
+  $$('[data-pgread]').forEach(s => { const t = pgVal(s.dataset.pgread).trim(), n = pgHoney(t); s.classList.toggle('bad', !!t && n === null);
+    s.textContent = !t ? '' : n === null ? 'I can\'t read that. Try 250M, 5B or 1.5T.' : `That's ${n.toLocaleString('en-US')} honey.`; });
+  const key = $('#k-hotkeys-start').value, practice = on && pgVal('progress.dryRun') ? ' (practice: nothing gets used)' : '', first = j ? j.title : '';
+  $('#pgStat').className = 'pgstat' + (!on ? '' : run ? ' go' : ' wait');
+  pgText('#pgStatT', !on ? (first ? `Off. Turn it on and it starts with: ${first}` : 'Off. Hive Mind plays your normal gather slots.')
+    : d && !d.ready ? 'On, but it needs a Player Snapshot first.'
+    : curState === 'paused' ? `Paused${first ? ' at: ' + first : ''}` : run ? (first ? `Working on: ${first}${practice}` : 'Looking for something to do')
+    : `Ready. Press Start (${key})${first ? ' and it begins with: ' + first : ''}${practice}`);
+  // the link: the page's own switch decides on or off, the plan knows whether the rest is filled in
+  const use = pgVal('progress.useLink'), lon = pgVal('link.on'), L = d && d.link && d.link.on === lon ? d.link : null, ready = lon && (L ? L.ready : !!(pgVal('link.code') && pgVal('discord.botToken')));
+  $('#pgLink').hidden = !use; $('#pgLink').classList.toggle('ok', !!ready); $('#pgLinkGo').hidden = !!ready;
+  pgText('#pgLinkT', ready ? 'Linked. Your other account can help.' : !lon ? 'The link between your accounts is off, so nobody comes to help yet.' : L && L.why || 'The link isn\'t filled in yet. It needs a bot token, a channel and a link code.');
+}
+const pgIcon = j => { const [i, n] = String(j.id).startsWith('look:') ? ['search', 'Have a look'] : PG_KIND[j.kind] || ['info', '']; return `<span class="pgi" title="${n}">${ic(i)}</span>`; };
+const pgPic = n => PG.icons[n] ? `<img src="${wnEsc(PG.icons[n])}" alt="">` : '';
+const pgNeeds = l => (Array.isArray(l) ? l : []).filter(Boolean).map(n => { const ok = n.need != null && n.have != null && +n.have >= +n.need;
+  return `<span class="pgn${ok ? ' ok' : ''}">${ok ? ic('ok') : ''}${pgPic(n.name)}<span><b>${pgNum(n.have)}</b>${n.need == null ? '' : ' / ' + pgNum(n.need)} ${wnEsc(n.name)}</span></span>`; }).join('');
+const pgPin = j => `<button type="button" class="pgib" data-pgdo="pin" data-f="pin|${wnEsc(j.id)}" data-id="${wnEsc(j.id)}" aria-pressed="${!!j.pinned}" aria-label="Pin: ${wnEsc(j.title)}" title="${j.pinned ? 'Pinned. Click to unpin' : 'Pin: do this before the others'}">${ic('pin')}</button>`;
+const pgSkip = j => `<button type="button" class="pgib" data-pgdo="skip" data-f="skip|${wnEsc(j.id)}" data-id="${wnEsc(j.id)}" aria-label="Skip for now: ${wnEsc(j.title)}" title="Skip for now">${ic('skip')}</button>`;
+function pgRow(j, i) {
+  const p = pgPct(j.progress), ask = j.state === 'ask', stuck = j.state === 'blocked', more = (p == null ? '' : `<span class="pgp">${pgBar(p, 'Progress')}${p}%</span>`) + pgNeeds(j.needs) + (ask ? pgYesNo(j) : stuck ? pgFix(j) : '');
+  return `<li class="pgj${stuck ? ' stuck' : ''}"><span class="rk">${stuck || ask ? '' : i}</span>${pgIcon(j)}<div class="pgtx"><b>${wnEsc(j.title)}</b>${j.why ? `<span title="${wnEsc(j.why)}">${wnEsc(pgCap(j.why))}</span>` : ''}${stuck && j.blocked ? `<span class="wn" title="${wnEsc(j.blocked)}">${wnEsc(pgCap(j.blocked))}</span>` : ''}</div>
+    <div class="pgact">${stuck ? '' : (ask ? '' : pgPin(j)) + pgSkip(j)}</div>${more ? `<div class="pgmore">${more}</div>` : ''}</li>`;
+}
+const pgYesNo = j => { const id = wnEsc(j.id), t = wnEsc(j.title); return `<button type="button" class="btn sm go" data-pgdo="yes" data-f="yes|${id}" data-id="${id}" aria-label="Yes: ${t}">Yes, do it</button><button type="button" class="btn sm" data-pgdo="no" data-f="no|${id}" data-id="${id}" aria-label="Not now: ${t}">Not now</button>`; };
+const pgFix = j => pgFixable(j) ? `<button type="button" class="btn sm" data-pgjump="${wnEsc(j.fix.key)}" data-f="fix|${wnEsc(j.id)}">${wnEsc(j.fix.label || 'Go to the setting')}</button>` : '';
+function pgAskHtml(j, ask) {
+  const id = wnEsc(j.id), needs = ask ? pgNeeds(j.needs) : '', why = pgCap(ask ? j.why : j.blocked || j.why);
+  return `<li class="q"><div class="hd">${ask ? pgIcon(j) : `<span class="pgi wn">${ic('warn')}</span>`}<div class="pgtx"><b>${wnEsc(j.title)}</b>${why ? `<span title="${wnEsc(why)}">${wnEsc(why)}</span>` : ''}</div>${ask && j.n != null ? `<span class="tag" style="margin-left:auto;flex:none" title="Its number on Discord">No. ${wnEsc(j.n)}</span>` : ''}</div>
+    ${needs ? `<div class="pgneeds">${needs}</div>` : ''}<div class="prow">${ask ? pgYesNo(j) : `${pgFix(j)}<button type="button" class="btn sm ghost" data-pgdo="skip" data-f="skip|${id}" data-id="${id}" aria-label="Skip for now: ${wnEsc(j.title)}">Skip for now</button>`}</div></li>`;
+}
+const pgCome = (l, label) => { l = Array.isArray(l) ? l.filter(Boolean) : []; return l.length ? `<ul class="pgcome" aria-label="${label}">${l.map(c => `<li><span>${wnEsc(c.from)}</span><span>${c.in == null ? '' : +c.in > 0 ? `in ${pgNum(c.in)} quest${+c.in === 1 ? '' : 's'}` : 'the quest you\'re on'}</span></li>`).join('')}</ul>` : ''; };
+function pgFactsHtml(d) {
+  return [['', d.account], ['', d.stage], ['Bees', d.bees], ['Honey', d.honey == null ? null : pgNum(d.honey)], ['Tickets', d.tickets == null ? null : pgNum(d.tickets)], ['Read', d.age]]
+    .filter(([, v]) => v != null && v !== '').map(([k, v]) => `<span>${k ? k + ' ' : ''}<b>${wnEsc(v)}</b></span>`).join('');
+}
+const PG_DRAW = {
+  plan() {
+    const d = PG.d, ok = !!(d && d.ready); pgPath();
+    $('#pgEmpty').hidden = ok; $('#pgPlan').hidden = !ok; $('#pgWarn').hidden = !(d && d.warnings.length);
+    pgPut('#pgWarn', d ? d.warnings.map(wnEsc).join('<br>') : ''); if (!ok) return pgPut('#pgEmpty', pgEmpty(''));
+    const now = pgFirst(), rest = pgLive().filter(j => j !== now), later = rest.filter(j => j.state === 'later'), next = rest.filter(j => j.state !== 'later');
+    const p = now && pgPct(now.progress), needs = now ? pgNeeds(now.needs) : '';
+    pgPut('#pgNow', now ? `<div class="eyebrow">${pgVal('progress.on') ? 'Now' : 'First up'}${now.pinned ? '<span class="tag acc">Pinned</span>' : ''}${pgVal('progress.dryRun') ? '<span class="tag">Practice</span>' : ''}</div>
+      <div class="hd">${pgIcon(now)}<div><h2>${wnEsc(now.title)}</h2>${now.why ? `<p>${wnEsc(now.why)}</p>` : ''}</div></div>
+      ${p == null ? '' : `<div class="big">${pgBar(p, 'Progress')}<span>${p}%</span></div>`}${needs ? `<div class="pgneeds">${needs}</div>` : ''}
+      <div class="prow" style="margin-top:16px"><button type="button" class="btn sm" data-pgdo="pin" data-f="pin" data-id="${wnEsc(now.id)}" aria-pressed="${!!now.pinned}">${ic('pin', 's')}${now.pinned ? 'Unpin' : 'Keep on top'}</button><button type="button" class="btn sm" data-pgdo="skip" data-f="skip" data-id="${wnEsc(now.id)}">${ic('skip', 's')}Skip for now</button></div>`
+      : pgEmpty('Nothing to do right now. Turn on more under What it works on, or line up a badge.'));
+    pgPut('#pgNext', next.map((j, i) => pgRow(j, i + 2)).join('') || `<li class="hint">${now ? 'Nothing else is waiting right now.' : 'The list is empty.'}</li>`);
+    $('#pgLateCard').hidden = !later.length; pgText('#pgLaterN', String(later.length)); pgPut('#pgLaterL', later.map((j, i) => pgRow(j, i + 2 + next.length)).join(''));
+    const sk = [...Object.values(PG.skipped), ...PG.d ? PG.d.jobs.filter(j => j.skipped === 'you' && !PG.skipped[j.id]) : []];  // (after a restart only the plan knows)
+    pgPut('#pgSkipped', sk.length ? 'Skipped for now: ' + sk.map(j => `<button type="button" data-pgdo="unskip" data-f="un|${wnEsc(j.id)}" data-id="${wnEsc(j.id)}" title="Bring it back">${ic('refresh', 's')}${wnEsc(j.title)}</button>`).join('') : '');
+    const asks = pgAsks(), stuck = pgStuck(), fixes = stuck.filter(pgFixable), rest2 = stuck.filter(j => !pgFixable(j));
+    pgPut('#pgAsk', (asks.length + fixes.length ? `<ul>${asks.map(j => pgAskHtml(j, true)).join('')}${fixes.map(j => pgAskHtml(j, false)).join('')}</ul>` : `<div class="pgcalm">${ic('ok')}Nothing needs you right now.</div>`)
+      + (asks.length ? `<div class="pgaside"><p>${asks[0].n == null ? '' : `You can also answer on Discord with <b>?yes ${wnEsc(asks[0].n)}</b> or <b>?no ${wnEsc(asks[0].n)}</b>. `}Want fewer questions? Change ${PGO('progress.rare', 'Rare things')}.</p></div>` : '')
+      + (rest2.length ? `<details class="pgmoreq" data-f="stuck"><summary>It can't do these yet <small>${rest2.length}</small></summary><ul>${rest2.map(j => `<li><b>${wnEsc(j.title)}</b><span>${wnEsc(pgCap(j.blocked || j.why))}</span>${j.skipped === 'failed' ? `<button type="button" class="btn sm ghost" data-pgdo="unskip" data-f="un|${wnEsc(j.id)}" data-id="${wnEsc(j.id)}">Try it now</button>` : ''}</li>`).join('')}</ul></details>` : ''));
+  },
+  quests() {
+    const name = q => String(q.name || q.giver || '?');
+    pgPut('#pgQuests', PG.d && PG.d.quests.map(q => { const o = (Array.isArray(q.objs) ? q.objs : []).filter(Boolean), done = o.filter(x => x.done).length;
+      return `<article class="card pgq"><div class="hd"><span class="pgava" aria-hidden="true">${wnEsc(name(q).split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase())}</span>
+        <div class="pgtx"><b>${wnEsc(q.title || 'Unknown quest')}</b><span>${wnEsc(name(q))}${q.n ? ` · quest ${wnEsc(q.n)}${q.of ? ' of ' + wnEsc(q.of) : ''}` : ''}</span></div><span class="tag${o.length && done === o.length ? ' ok' : ''}">${o.length && done === o.length ? 'Ready' : `${done}/${o.length} done`}</span></div>
+        ${q.known === false || q.note ? `<div class="pgnote" style="margin:12px 0 0"><span>${wnEsc(q.note || 'I don\'t know this quest yet, so I go by what the quest log says.')}</span></div>` : ''}
+        <ul>${o.filter(x => !x.done).map(x => { const p = pgPct(pgRatio(x.have, x.need));
+          return `<li class="pgo"><span>${wnEsc(x.text)}</span><span class="ct">${x.need == null ? '' : `${pgNum(x.have)} / ${pgNum(x.need)}`}</span>${p == null ? '' : pgBar(p, 'Progress')}
+            ${x.blocked ? `<small class="wn">${wnEsc(pgCap(x.blocked))}</small>` : x.how ? `<small>${wnEsc(pgCap(x.how))}</small>` : ''}</li>`; }).join('')}${o.length ? '' : '<li class="hint">Nothing listed under this quest. Open the quest log in the game so it can be read.</li>'}</ul>
+        ${done ? `<details class="pgmoreq" data-f="done|${wnEsc(q.giver)}"><summary>${ic('ok', 's')}${done} ${done === 1 ? 'part' : 'parts'} done</summary><ul>${o.filter(x => x.done).map(x => `<li>${wnEsc(x.text)}</li>`).join('')}</ul></details>` : ''}
+        ${q.after ? `<div class="pgafter">After this: <b>${wnEsc(q.after.title)}</b>${q.after.needs ? `<br>${wnEsc(String(q.after.needs).replace(/\.;/g, ';'))}` : ''}</div>` : ''}</article>`; }).join('') || pgEmpty('No quests in your quest log. It takes new ones when it visits the bears you picked.'));
+  },
+  badges() {
+    const B = PG.d ? PG.d.badges : [], tier = b => Math.max(0, Math.min(5, +b.tier || 0)), pos = b => { const i = PG.d.jobs.findIndex(j => j.kind === 'badge' && String(j.id).split(':').includes(b.key)); return i < 0 ? 1e6 : i; };
+    const lined = B.filter(b => b.queued > 0).sort((a, b) => pos(a) - pos(b)), lv = n => `+${n} level${n === 1 ? '' : 's'}`;
+    pgPut('#pgQueue', lined.map((b, i) => `<li><span class="rk">${i + 1}</span><span><b>${wnEsc(b.name)}</b> <small>${lv(b.queued)}, up to ${PG_TIER[Math.min(5, tier(b) + b.queued)]}</small></span><button type="button" class="pgib" data-pgdo="unline" data-f="un|${wnEsc(b.key)}" data-id="${wnEsc(b.key)}" aria-label="Take ${wnEsc(b.name)} off the list" title="Take it off the list">${ic('close')}</button></li>`).join('')
+      || `<li style="border-style:dashed;padding:7px 12px;background:none"><small>${B.length ? 'Nothing lined up. Click a badge below, and click it again for one more level.' : 'Nothing lined up yet.'}</small></li>`);
+    const tile = b => { const t = tier(b), q = Math.max(0, +b.queued || 0), full = t >= 5, can = b.can !== false && !full, bon = Array.isArray(b.bonus) ? b.bonus : [], num = b.key === 'playtime' ? n => n == null ? '?' : pgNum(n / 3600) : pgNum, unit = b.key === 'playtime' ? 'hours played' : b.unit || '', cur = t ? bon[t - 1] : '', to = full ? '' : bon[Math.min(4, t + Math.max(1, q) - 1)], p = full ? 100 : pgPct(pgRatio(b.have, b.need)), key = wnEsc(b.key);
+      const [a, ...ra] = String(cur || '').split(' '), [z, ...rz] = String(to || '').split(' '), same = cur && to && ra.join(' ') === rz.join(' ');  // "x1.25 → x1.5 Capacity"
+      const body = `<span class="t">${ic('medal')}<b>${wnEsc(b.name)}</b>${q ? `<span class="add">${lv(q)}</span>` : ''}</span>
+        <span class="pips" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= t ? 'on' : i <= t + q ? 'q' : ''}"></i>`).join('')}<span>${(b.seen === undefined ? !t && b.have == null : !b.seen) ? 'Not read yet' : PG_TIER[t]}</span></span>
+        ${p == null ? '' : `<span class="bar" style="display:block"><i style="width:${p}%"></i></span>`}
+        <span class="amt">${b.have == null ? (b.need == null ? '' : 'Needs ' + num(b.need)) : `<b>${num(b.have)}</b>${full || b.need == null ? '' : ' / ' + num(b.need)}`} ${wnEsc(unit)}</span>
+        ${cur || to ? `<span class="bon">${same ? `<em>${wnEsc(a)} →</em> ${wnEsc(to)}` : cur && to ? `<em>${wnEsc(cur)} →</em> ${wnEsc(to)}` : wnEsc(cur || to)}</span>` : ''}
+        <span class="ft"><span>${b.can === false && !full ? wnEsc(pgCap(b.why || 'You have to do this one yourself')) : full ? 'Best level reached' : wnEsc(b.do || '')}</span>${full || b.reward == null ? '' : `<span title="Tickets for the next level">${ic('ticket')}${pgNum(b.reward)}</span>`}</span>`;
+      const say = `${wnEsc(b.name)}, ${PG_TIER[t]}, level ${t} of 5${q ? `, ${lv(q)} lined up` : ''}`;
+      return `<li class="pgb${q ? ' q' : ''}${can ? '' : ' no'}">${can ? `<button type="button" data-pgdo="line" data-f="add|${key}" data-id="${key}" aria-label="${say}. Add one level">${body}</button>${q ? `<button type="button" class="pgib pgless" data-pgdo="less" data-f="less|${key}" data-id="${key}" aria-label="One level less for ${wnEsc(b.name)}" title="One level less">${ic('minus')}</button>` : ''}` : `<div class="pgbx">${body}</div>`}</li>`; };
+    const part = (h, s, l) => l.length ? `<h3 class="pgbh">${h} <small>${s}</small></h3><ul class="pgbs">${l.map(tile).join('')}</ul>` : '';
+    pgPut('#pgBadges', part('Badges it can do', 'Click one to line it up. Click again for one more level.', B.filter(b => tier(b) < 5 && b.can !== false)) + part('Only you can do these', '', B.filter(b => tier(b) < 5 && b.can === false)) + part('Finished', '', B.filter(b => tier(b) >= 5))
+      || `<div class="card mt">${pgEmpty('No badges read yet. Take a new Player Snapshot.')}</div>`);
+  },
+  hive() {
+    const d = PG.d, H = d ? d.hive : [], by = Object.fromEntries(H.map(b => [+b.slot, b])), box = $('#pgComb'), any = H.some(b => b.name);
+    $('#pgHiveBox').hidden = !any; $('#pgHiveNone').hidden = any; if (!any) pgPut('#pgHiveNone', pgEmpty('Your hive hasn\'t been read yet. Take a new Player Snapshot.'));
+    const sig = JSON.stringify(H.map(b => [b.slot, b.name, b.level, b.gifted])) + Object.keys(PG.faces).length;
+    if (box._sig !== sig) {  // the pictures are only drawn again when a bee changed, not on every lock
+      box._sig = sig;
+      box.replaceChildren(...[0, 1, 2, 3, 4].map(c => el('div', { className: 'col' }, Array.from({ length: 10 }, (_, r) => {  // slot 1 is bottom left, as in the game
+        const s = c * 10 + 10 - r, b = by[s], has = b && b.name, x = el(has ? 'button' : 'span', { className: 'pgh' + (has ? '' : b ? ' none' : ' none unb'), title: has ? '' : b ? `Slot ${s}: empty` : `Slot ${s}: not bought yet` });
+        x.append(el('span', { className: 'hx' })); if (!has) return x;
+        x.type = 'button'; x.dataset.slot = s; x.dataset.pgdo = 'lock'; x.tabIndex = -1;
+        if (PG.faces[b.name]) x.append(el('img', { src: PG.faces[b.name], alt: '' })); else x.append(el('span', { className: 'nm', textContent: b.name.replace(/ Bee$/, '') }));
+        if (b.level != null) x.append(el('span', { className: 'lv', textContent: b.level }));
+        if (b.gifted) x.append(el('span', { className: 'st', textContent: '★' }));
+        x.insertAdjacentHTML('beforeend', `<span class="bd lk">${ic('lock')}</span><span class="bd sd">${ic('shield')}</span><span class="bd fr">${ic('refresh')}</span>`); return x; }))));
+    }
+    $$('button.pgh', box).forEach(x => { const b = by[+x.dataset.slot]; x.classList.toggle('lock', !!b.locked); x.classList.toggle('free', !!b.free); x.classList.toggle('auto', !!b.auto);
+      x.setAttribute('aria-label', `Slot ${b.slot}: ${b.gifted ? 'gifted ' : ''}${b.name}${b.level == null ? '' : ', level ' + b.level}. ${pgSafe(b)}`); });
+    if (!by[PG.bee] || !by[PG.bee].name) PG.bee = +(H.find(b => b.name) || {}).slot || 0;
+    const cur = $(`button.pgh[data-slot="${PG.bee}"]`, box); $$('button.pgh', box).forEach(x => { x.tabIndex = x === cur ? 0 : -1; }); pgBee();
+    pgText('#pgLockN', any ? `${H.filter(b => b.name && (b.locked || b.auto && !b.free)).length} of ${H.filter(b => b.name).length} kept safe` : '');
+    const e = d && d.starEgg, own = e ? Math.max(0, +e.owned || 0) : 0, tot = e ? +e.total || 29 : 29, miss = e && Array.isArray(e.missing) ? e.missing : [];
+    pgPut('#pgEgg', !e ? pgEmpty('Your bee types haven\'t been read yet.') : `<div class="pgegg"><b>${own}</b><span>of ${tot} types gifted</span><span class="tag${e.have > 0 ? ' ok' : ''}" style="margin-left:auto">${e.have > 0 ? `${pgNum(e.have)} Star Egg${+e.have === 1 ? '' : 's'} in your bag` : 'No Star Egg yet'}</span></div>
+      ${pgBar(pgPct(own / tot), 'Types gifted')}${e.text ? `<p>${wnEsc(e.text)}</p>` : ''}
+      ${pgCome(e.coming, 'Where the next Star Egg comes from')}
+      ${miss.length ? `<div class="pgcome"><p class="hint" style="margin-bottom:7px">Still missing a gifted one (${miss.length})</p><div class="pgmiss">${miss.map(m => `<span>${wnEsc(String(m).replace(/ Bee$/, ''))}</span>`).join('')}</div></div>` : ''}`);
+    const ks = d && d.ready && d.kinds && typeof d.kinds === 'object' ? d.kinds : null, kl = k => ks && Array.isArray(ks[k]) ? ks[k] : [], T5 = kl('tiers'), top = Math.max(1, ...T5.map(t => +t.need || 0));
+    const kGroup = l => [...new Set(l.map(x => x.rarity))].map(r => { const m = l.filter(x => x.rarity === r); return `<p class="hint">${wnEsc(r)} (${m.length})</p><div class="pgmiss">${m.map(x => `<span${x.since ? ` title="Since ${wnEsc(new Date(x.since * 1000).toLocaleDateString())}"` : ''}>${wnEsc(String(x.name).replace(/ Bee$/, ''))}</span>`).join('')}</div>`; }).join('');
+    pgPut('#pgKinds', !ks ? pgEmpty('Your bee types haven\'t been read yet.') : `<div class="pgegg"><b>${pgNum(ks.n)}</b><span>of ${top} kinds for the best Star Amulet</span><span class="tag${ks.amulet ? ' ok' : ''}" style="margin-left:auto">${ks.amulet ? wnEsc(ks.amulet) : 'No Star Amulet yet'}</span></div>
+      ${pgBar(pgPct(ks.n / top), 'Gifted kinds')}
+      <ul class="pgstars" aria-label="Star Amulets">${T5.map(t => `<li class="${t.open ? 'open' : ''}${t.yours ? ' on' : ''}"><b>${wnEsc(String(t.name).split(' ')[0])}</b>${t.yours ? 'Yours' : t.open ? 'Unlocked' : `${Math.max(0, t.need - ks.n)} more`}</li>`).join('')}</ul>
+      ${ks.next ? `<p>${+ks.next.left === 1 ? 'One more kind unlocks' : `${pgNum(ks.next.left)} more kinds unlock`} the ${wnEsc(ks.next.name)}.</p>` : ''}
+      ${kl('need').length ? `<details class="pgkind"><summary>Not gifted yet (${kl('need').length})</summary>${kGroup(kl('need'))}</details>` : ''}
+      ${kl('have').length ? `<details class="pgkind"><summary>Already had gifted (${kl('have').length})</summary>${kGroup(kl('have'))}</details>` : ''}`);
+    const pt = d && d.petals && typeof d.petals === 'object' ? d.petals : null, plan = pt && Array.isArray(pt.plan) ? pt.plan : [];
+    pgPut('#pgPet', !pt || !d.ready ? pgEmpty('Your Spirit Petals haven\'t been read yet.') : `<div class="pgegg" style="margin-top:12px"><b>${pgNum(pt.have)}</b><span>Spirit Petal${+pt.have === 1 ? '' : 's'} in your bag</span></div>
+      ${plan.length ? `<div class="pgpet" style="margin:8px 0"><span class="hint">${plan.length > 1 ? 'In this order' : 'Next'}</span>${plan.map((n, i) => `${i ? '<span aria-hidden="true">→</span>' : ''}<span class="pgn">${pgPic(n)}<b>${wnEsc(n)}</b></span>`).join('')}</div>` : ''}
+      ${pt.text ? `<p>${wnEsc(pt.text)}</p>` : ''}${pgCome(pt.coming, 'Where the next Spirit Petals come from')}`);
+    const jobs = pgOf(['hive', 'gift', 'level']); $('#pgHJobsC').hidden = !jobs.length; pgPut('#pgHJobs', jobs.map((j, i) => pgRow(j, i + 1)).join(''));
+  },
+  gear() { pgPut('#pgGJobs', pgOf(['gear', 'slot', 'craft', 'ticket']).map((j, i) => pgRow(j, i + 1)).join('') || pgEmpty('Nothing to buy or craft yet. The next gear shows here with what it still needs.')); },
+  limits() {
+    const I0 = PG.d ? PG.d.items : [], q = $('#pgItemQ').value.trim().toLowerCase(), L = I0.filter(i => String(i.name).toLowerCase().includes(q));
+    $('#pgItemQ').hidden = I0.length < 8; $('#pgItemH').hidden = !L.length;
+    pgPut('#pgItems', L.map(i => { const n = wnEsc(i.name);
+      return `<li class="pgit${i.never ? ' nev' : ''}">${pgPic(i.name) || ic('box', 's')}<span class="nm">${n}</span><span class="hv">${+i.have < 1e7 && i.have != null ? (+i.have).toLocaleString('en-US') : pgNum(i.have)}</span>
+        <span class="kp"><input class="txt" type="number" min="0" step="1" placeholder="No limit" value="${i.keep == null ? '' : wnEsc(i.keep)}" data-keep="${n}" data-f="keep|${n}" aria-label="${n}: always keep"></span>
+        <span class="nv0"><input type="checkbox" class="tg" role="switch" data-never="${n}" data-f="never|${n}" aria-label="Never use ${n}"${i.never ? ' checked' : ''}></span></li>`; }).join('')
+      || (I0.length ? '<li class="hint">No item with that name.</li>' : pgEmpty('No items yet. They show here once a quest or your plan needs some.')));
+  },
+  log() {
+    const K = { ok: 'ok', warn: 'warn' }, day = t => { const x = new Date(t), n = new Date(), k = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(x.getFullYear(), x.getMonth(), x.getDate())) / 864e5); return k === 0 ? 'Today' : k === 1 ? 'Yesterday' : x.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); };
+    const L = PG.d ? PG.d.log.map(x => ({ ...x, ms: (+x.t || 0) * 1000 })).sort((a, b) => b.ms - a.ms).slice(0, 300) : []; let last = '';
+    pgPut('#pgLog', L.map(x => { const h = day(x.ms), k = K[x.kind] || 'info', head = h === last ? '' : `<li class="d">${h}</li>`; last = h;
+      return `${head}<li class="${k}"><time>${new Date(x.ms).toTimeString().slice(0, 5)}</time>${ic(k)}<span>${wnEsc(x.text)}</span></li>`; }).join('') || pgEmpty('Nothing yet. Everything it does, buys or asks is written down here.'));
+  },
+};
+const pgOf = kinds => [...pgAsks(), ...pgLive(), ...pgStuck()].filter(j => kinds.includes(j.kind));  // what waits for you, what's coming, what's stuck
+const pgSafe = b => b.locked ? 'Never changed: you marked it.' : b.free ? 'May be swapped: you marked it. If it goes, it\'s gone for good.' : b.auto ? `Automatic: kept safe, because ${b.auto}.` : 'Automatic: may be swapped for a better bee when Fix my hive or Gift my bees is on.';
+function pgBee() {
+  const b = PG.d && PG.d.hive.find(x => +x.slot === PG.bee); if (!b || !b.name) return pgPut('#pgBee', '');
+  pgPut('#pgBee', `<b>${b.gifted ? 'Gifted ' : ''}${wnEsc(b.name)}</b>Slot ${wnEsc(b.slot)}${b.level == null ? '' : ' · Level ' + wnEsc(b.level)}${b.rarity ? ' · ' + wnEsc(b.rarity) : ''}<br>${wnEsc(pgSafe(b))}`);
+}
+
+/* ---------- your path, and the editor for one of your own ---------- */
+function pgPath() {
+  const p = PG.d && PG.d.path, L = p && Array.isArray(p.choices) ? p.choices.filter(Boolean) : []; $('#pgPath').hidden = !L.length; if (!L.length) return;
+  const cur = L.find(c => c.id === p.id) || L[0], open = LS.get('hm.pgPath', true), own = cur.own ? String(cur.id).slice(4) : '', wait = PG.n > 0 && !p.target;
+  $('#pgPathT').textContent = open ? 'Hide the others' : 'Change it'; $('#pgPathT').setAttribute('aria-expanded', String(open)); $('#pgPathL').hidden = !open;
+  pgPut('#pgPathS', `<div class="me"><b>${wnEsc(cur.name)}</b><span>${wnEsc(cur.desc)}</span></div>
+    ${p.target || wait ? `<div class="f">Builds this hive<b>${wait ? 'Working it out…' : wnEsc(pgCap(p.target))}</b></div>` : ''}${p.colour ? `<div class="f">Colour<b><i class="pgdot" data-c="${wnEsc(p.colour)}"></i>${wnEsc(p.colour)}</b></div>` : ''}
+    ${own ? `<button type="button" class="btn sm" data-pgdo="edit" data-f="edit" data-id="${wnEsc(own)}">${ic('edit', 's')}Change this path</button>` : cur.id === 'same' ? '<button type="button" class="btn sm" data-pgdo="next" data-f="next">Open What Next</button>' : ''}`);
+  const g = p.id === cur.id && p.grow || null; $('#pgAlt').hidden = !g;
+  if (g) { const b = x => `<b>${wnEsc(x)}</b>`, say = { early: `Now it builds the ${b(g.early)} hive for honey. When this list is done, it swaps to the ${b(g.name)} hive:`,
+      ready: `<b>Everything is there.</b> Swapping to the ${b(g.name)} hive is in the plan below.`, honey: 'It stays a honey hive and never swaps.',
+      alt: (g.asked ? `It builds the ${b(g.name)} hive now.` : `It goes for the ${b(g.name)} hive right away. Swapping, so that gifted bees it doesn't need may go too, is in the plan below.`)
+        + ' One Mythic takes about 25,000 Royal Jelly, and here they go one at a time. The game\'s own Auto-Jelly (System menu, Settings, Until Bee Type) is much faster for those.' }[g.phase] || '';
+    pgPut('#pgAltS', `<p>${say}</p>` + (g.phase === 'early' ? `<ul class="pgaltl">${(g.need || []).map(r => `<li${r.ok ? ' class="ok"' : ''}><i aria-hidden="true">${r.ok ? '✓' : ''}</i><span><span class="sr">${r.ok ? 'Done: ' : 'Still missing: '}</span>${wnEsc(r.text)}${r.now && !r.ok ? ` <small>now ${wnEsc(r.now)}</small>` : ''}${r.fix && !r.ok ? `<br><button type="button" class="pglink" data-pgjump="${wnEsc(r.fix.key)}">${wnEsc(r.fix.label)}</button>` : ''}</span></li>`).join('')}</ul>` : '')
+      + (g.swapped ? `<div class="prow" style="margin-top:10px"><button type="button" class="btn sm" data-pgdo="unswap" data-f="unswap">Go back to the early blue hive</button></div>` : '')); }
+  pgPut('#pgPathL', L.map(c => { const id = wnEsc(c.id); return `<div class="pgpc${c.own ? ' own' : ''}"><label class="rad" title="${wnEsc(c.desc)}"><input type="radio" name="pgpath" value="${id}" data-f="path|${id}"${c === cur ? ' checked' : ''}><div><b>${wnEsc(c.name)}</b><span>${wnEsc(c.desc)}</span></div></label>${c.own ? `<button type="button" class="pgib" data-pgdo="edit" data-f="edit|${id}" data-id="${wnEsc(String(c.id).slice(4))}" aria-label="Change ${wnEsc(c.name)}" title="Change this path">${ic('edit')}</button>` : ''}</div>`; }).join('')
+    + `<button type="button" class="pgpnew" data-pgdo="edit" data-f="new" data-id="">${ic('plus', 's')}Make your own</button>`);
+}
+// The editor is drawn once when it opens and only changes by what you do in it, so a new plan never touches what's typed.
+const pgOpts = (l, v) => l.map(o => { const [k, n] = Array.isArray(o) ? o : [o, o]; return `<option value="${wnEsc(k)}"${k === v ? ' selected' : ''}>${wnEsc(n)}</option>`; }).join('');
+const pgGroups = (g, v) => Object.entries(g).filter(([, l]) => l.length).map(([n, l]) => `<optgroup label="${wnEsc(n)}">${pgOpts(l, v)}</optgroup>`).join('');
+const pgeNew = b => { const s = $('#pgeSay'); s.textContent = ''; s.textContent = b; };
+function pgEdit(key) {
+  const p = PG.d && PG.d.path; if (!p) return; const old = key && p.own && p.own[key];
+  if (!old && Object.keys(p.own || {}).length >= 20) return toast('You have 20 paths of your own already. Delete one first.', 'err');
+  const base = p.choices.filter(c => !c.own && c.id !== 'same'), at = base.find(c => c.id === p.id) || base.find(c => c.name === p.alt) || base[0] || { id: 'main' };
+  const v = { name: '', base: at.id, colour: '', hive: '', field: '', ...old }, gear = {}, seen = new Set(), all = p.gear || {};
+  Object.keys(all).sort((a, b) => (a === 'Other') - (b === 'Other')).forEach(g => { gear[g] = (all[g] || []).filter(n => !seen.has(n) && seen.add(n)); });  // Other also lists the sprinklers
+  PG.ed = { key: old ? key : '', first: [...(old && old.first || [])], skip: [...(old && old.skip || [])], busy: false };
+  const bees = { ...(old && old.bees) }, names = [...new Set([...(p.bees || []), ...Object.keys(bees)])], sel = (id, label, opts, hint) => `<div class="fld"><label for="${id}">${label}</label><span class="sel"><select id="${id}"${hint ? ` aria-describedby="${id}H"` : ''}>${opts}</select></span>${hint ? `<span class="hint" id="${id}H">${hint}</span>` : ''}</div>`;
+  const pick = (what, label, hint) => `<div class="fld"><label for="pge${what}S">${label}</label><div class="pgeda"><span class="sel"><select id="pge${what}S" aria-describedby="pge${what}H"><option value="">Pick a gear</option>${pgGroups(gear)}</select></span><button type="button" class="btn sm" data-pge="add" data-l="${what}">Add</button></div><span class="hint" id="pge${what}H">${hint}</span><ol class="pgedl" id="pge${what}"></ol></div>`;
+  $('#pgPathE').innerHTML = `<h4 id="pgeH">${old ? 'Change ' + wnEsc(old.name) : 'Make your own path'}</h4>
+    <div class="pgedg"><div class="fld"><label for="pgeName">Name</label><input class="txt" id="pgeName" maxlength="40" value="${wnEsc(v.name)}" placeholder="Like My tadpole alt" autocomplete="off" spellcheck="false" aria-describedby="pgeErr"></div>
+      ${sel('pgeBase', 'Start from', pgOpts(base.map(c => [c.id, c.name]), v.base), 'Your path does what this one does, except for what you change here.')}
+      ${sel('pgeColour', 'Colour', pgOpts([['', 'Decide for me'], 'Blue', 'Red', 'White', 'Mixed'], v.colour))}
+      ${sel('pgeHive', 'Hive to aim for', `<option value="">Decide for me</option>${pgGroups(p.hives || {}, v.hive)}`, 'Not used when you make your own bee mix below.')}
+      ${sel('pgeField', 'Field for honey', pgOpts([['', 'Decide for me'], ...FIELDS], v.field), 'Counts when Where to make honey, under Limits, says Best for my hive.')}</div>
+    <div class="pgedg" style="margin-top:6px">${pick('First', 'Gear to get first', 'It buys these in this order, before anything that costs more.')}${pick('Skip', 'Gear to never buy', 'It never buys these on this path.')}</div>
+    <details class="pgmoreq" data-f="bees"${Object.keys(bees).length ? ' open' : ''}><summary>My own bee mix <small>if you know exactly which bees you want</small></summary>
+      <div class="prow" style="margin-top:12px"><span class="pgedt" id="pgeTot" role="status"></span><button type="button" class="btn sm" data-pge="hive">Copy my hive</button><button type="button" class="btn sm ghost" data-pge="clear">Set all to 0</button></div>
+      <div class="pgedb">${names.map(n => `<label><span>${wnEsc(String(n).replace(/ Bee$/, ''))}</span><span class="num"><button type="button" tabindex="-1" data-step="-1" aria-label="One less ${wnEsc(n)}">${ic('minus')}</button><input type="number" min="0" max="50" step="1" value="${Math.max(0, +bees[n] || 0)}" data-bee="${wnEsc(n)}" aria-label="${wnEsc(n)}"><button type="button" tabindex="-1" data-step="1" aria-label="One more ${wnEsc(n)}">${ic('plus')}</button></span></label>`).join('')}</div></details>
+    <div class="pgederr" id="pgeErr" role="alert"></div><span class="sr" id="pgeSay" role="status"></span>
+    <div class="prow" style="margin-top:4px"><button type="submit" class="btn go" id="pgeSave">Save and use it</button><button type="button" class="btn ghost" data-pge="cancel">Cancel</button>${old ? `<button type="button" class="btn ghost" data-pge="delete" style="margin-left:auto">Delete this path</button>` : ''}</div>`;
+  $('#pgPathE').hidden = false; pgeList('First'); pgeList('Skip'); pgeBees(); $('#pgPathE').scrollIntoView({ block: 'nearest' }); $('#pgeName').focus();
+}
+function pgEdClose(focus) { PG.ed = null; const f = $('#pgPathE'); f.hidden = true; f.replaceChildren(); if (focus) ($('#pgPathS button') || $('#pgPathT')).focus(); }
+function pgeList(what) {
+  const l = PG.ed[what.toLowerCase()], first = what === 'First', b = (act, i, icon, say, off) => `<button type="button" class="pgib" data-pge="${act}" data-l="${what}" data-n="${i}" aria-label="${say} ${wnEsc(l[i])}" title="${say}"${off ? ' disabled' : ''}>${ic(icon)}</button>`;
+  $('#pge' + what).innerHTML = l.map((n, i) => `<li>${first ? `<span class="rk">${i + 1}</span>` : ''}<b>${wnEsc(n)}</b>${first ? b('up', i, 'up', 'Earlier:', !i) + b('down', i, 'down', 'Later:', i === l.length - 1) : ''}${b('del', i, 'close', 'Take off the list:')}</li>`).join('');
+}
+function pgeBees(at) {  // the total, never more than 50: the bee you just changed stops where the hive is full
+  const all = $$('#pgPathE [data-bee]'), n = e => Math.max(0, Math.min(50, Math.floor(+e.value) || 0));
+  if (at) { const rest = all.reduce((s, e) => s + (e === at ? 0 : n(e)), 0); if (n(at) > 50 - rest) at.value = 50 - rest; }
+  const sum = all.reduce((s, e) => s + n(e), 0), t = $('#pgeTot'); all.forEach(e => e.closest('label').classList.toggle('has', n(e) > 0));
+  t.textContent = `${sum} of 50 bees${sum === 50 ? ', full' : ''}`; t.classList.toggle('full', sum === 50);
+}
+async function pgeSave() {
+  const ed = PG.ed, own = PG.d && PG.d.path && PG.d.path.own || {}, name = $('#pgeName').value.replace(/\s+/g, ' ').trim(), err = $('#pgeErr'); if (!ed || ed.busy) return;
+  $('#pgeName').setAttribute('aria-invalid', String(!name)); if (!name) { err.textContent = 'Give your path a name first.'; return $('#pgeName').focus(); }
+  let key = ed.key; if (!key) { const k = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || 'path'; key = k; for (let i = 2; own[key]; i++) key = k + i; }  // the server keeps 20 letters and digits
+  const bees = {}; $$('#pgPathE [data-bee]').forEach(e => { const n = Math.floor(+e.value) || 0; if (n > 0) bees[e.dataset.bee] = n; });
+  ed.busy = true; $('#pgeSave').disabled = true; err.textContent = '';
+  const d = await pgSend('pathEdit', [[key, { name, base: $('#pgeBase').value, colour: $('#pgeColour').value, hive: $('#pgeHive').value, field: $('#pgeField').value, first: ed.first, skip: ed.skip, bees }]]);
+  if (PG.ed !== ed) return; ed.busy = false; $('#pgeSave').disabled = false;
+  if (d && d.path && d.path.own && d.path.own[key]) { toast('Path saved.', 'ok'); pgEdClose(true); } else err.textContent = 'It wasn\'t saved. Everything is still here, so try again.';
+}
+$('#pgPathE').addEventListener('submit', e => { e.preventDefault(); pgeSave(); });
+$('#pgPathE').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); if (e.target.id === 'pgeName') pgeSave(); } });
+['input', 'change'].forEach(t => $('#pgPathE').addEventListener(t, e => { if (e.target.id === 'pgeName' && t === 'input') { $('#pgeErr').textContent = ''; e.target.removeAttribute('aria-invalid'); } if (e.target.dataset.bee && (t === 'change' || e.target.value !== '')) { if (t === 'change') e.target.value = Math.max(0, Math.floor(+e.target.value) || 0); pgeBees(e.target); } }));
+$('#pgPathE').addEventListener('click', e => {
+  const b = e.target.closest('[data-pge]'), ed = PG.ed; if (!b || !ed) return; const act = b.dataset.pge, what = b.dataset.l, l = what && ed[what.toLowerCase()], i = +b.dataset.n;
+  const again = (a, n) => { const x = $(`#pge${what} [data-pge="${a}"][data-n="${n}"]:not(:disabled)`) || $(`#pge${what} [data-n="${n}"]:not(:disabled)`) || $(`#pge${what}S`); x.focus(); };
+  if (act === 'cancel') return pgEdClose(true);
+  if (act === 'delete') { const key = ed.key, name = PG.d.path.own[key] ? PG.d.path.own[key].name : 'this path';
+    return openModal('Delete this path?', el('p', { textContent: `${name} will be gone for good. If it's the one in use, Auto Progress goes back to Same as What Next?` }), 'Delete', async () => { const d = await pgSend('pathEdit', [[key, null]]); if (d) { toast('Path deleted.', 'ok'); if (PG.ed === ed) pgEdClose(true); } else toast('It wasn\'t deleted. Try again.', 'err'); }); }
+  if (act === 'clear' || act === 'hive') { const n = {}; if (act === 'hive') (PG.d ? PG.d.hive : []).forEach(x => { if (x.name) n[x.name] = (n[x.name] || 0) + 1; }); $$('#pgPathE [data-bee]').forEach(x => { x.value = n[x.dataset.bee] || 0; }); return pgeBees(); }
+  if (act === 'add') { const s = $(`#pge${what}S`), n = s.value; if (!n) return s.focus(); const other = what === 'First' ? 'Skip' : 'First', o = ed[other.toLowerCase()];
+    if (l.includes(n)) return pgeNew(`${n} is already on the list`); if (l.length >= 30) return toast('30 is the most this list can hold.');
+    if (o.includes(n)) { o.splice(o.indexOf(n), 1); pgeList(other); } l.push(n); s.value = ''; pgeNew(`${n} added`); pgeList(what); return s.focus(); }
+  if (act === 'del') { pgeNew(`${l[i]} taken off`); l.splice(i, 1); pgeList(what); return again('del', Math.min(i, l.length - 1)); }
+  const j = act === 'up' ? i - 1 : i + 1; [l[i], l[j]] = [l[j], l[i]]; pgeNew(`${l[j]} is number ${j + 1} now`); pgeList(what); again(act, j);
+});
+$('#pgPathT').onclick = () => { LS.set('hm.pgPath', !LS.get('hm.pgPath', true)); pgPath(); };
+
+/* ---------- moving around and clicking ---------- */
+function pgTab(t, focus) {
+  PG.tab = PG_DRAW[t] ? t : 'plan'; LS.set('hm.pgTab', PG.tab);
+  $$('.pgt').forEach(b => { const on = b.dataset.pgt === PG.tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+  $$('.pgs').forEach(s => s.classList.toggle('on', s.id === 'pgs-' + PG.tab)); pgDraw();
+}
+function pgJump(key) {  // to a setting (or a part of the page), wherever it is, and light it up
+  const c = pgCtl(key), t = c ? c.closest('.row,.fld,.chip') || c.closest('.card') || c : key === 'pgItems' ? card('#pgItems') : null; if (!t) return;
+  const at = (s, n) => { const x = t.closest(s); return x ? n(x) : null; };
+  cmdkGo({ el: t, panel: at('.panel', x => x.id.slice(2)), sec: at('.psec', x => x.dataset.sec), pg: at('.pgs', x => x.id.slice(4)), slot: t.closest('.slot') });
+}
+$('#pgTabs').addEventListener('keydown', e => { const i = PGT.findIndex(x => x[0] === PG.tab), j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: PGT.length - 1 }[e.key]; if (j === undefined) return; e.preventDefault(); pgTab(PGT[(j + PGT.length) % PGT.length][0], true); });
+$('#p-progress').addEventListener('click', e => {
+  const b = e.target.closest('button'), s = b && b.dataset; if (!b) return; const id = s.id;
+  if (s.pgt) return pgTab(s.pgt);
+  if (s.pgjump) return pgJump(s.pgjump);
+  if (s.pgflip) { const c = pgCtl(s.pgflip); c.checked = !c.checked; return c.dispatchEvent(new Event('change', { bubbles: true })); }
+  if (s.pglock === 'free') {  // the shields and your own locks come off; the rest is changeable already
+    const L = PG.d.hive.filter(x => x.name && !x.free && (x.locked || x.auto)), sp = L.filter(x => x.gifted || x.rarity === 'Mythic' || x.rarity === 'Event').length;
+    if (!L.length || !confirm(`Take the protection off ${L.length} bee${L.length === 1 ? '' : 's'}${sp ? `, ${sp} of them gifted, Mythic or event` : ''}? A swapped bee is gone for good.`)) return;
+    return pgSend('lock', L.map(x => [x.slot, 'free']));
+  }
+  if (s.pglock) return pgSend('lock', PG.d.hive.filter(x => x.name && (s.pglock !== 'gifted' || x.gifted) && (s.pglock === 'none' ? x.locked || x.free : !x.locked)).map(x => [x.slot, s.pglock !== 'none']));
+  const badge = PG.d && PG.d.badges.find(x => x.key === id), q = badge ? +badge.queued || 0 : 0;
+  ({ pin: () => pgSend('pin', [[id, b.getAttribute('aria-pressed') !== 'true']]), skip: () => pgSend('skip', [[id, true]]), unskip: () => pgSend('skip', [[id, false]]),
+     yes: () => pgSend('answer', [[id, true]]), no: () => pgSend('answer', [[id, false]]),
+     line: () => q < 5 - (+badge.tier || 0) ? pgSend('badge', [[id, q + 1]]) : toast('That\'s already up to the best level.'), less: () => pgSend('badge', [[id, Math.max(0, q - 1)]]), unline: () => pgSend('badge', [[id, 0]]),
+     lock: () => { PG.bee = +s.slot; const x = PG.d.hive.find(h => +h.slot === PG.bee), m = $('input[name="pgmode"]:checked').value; pgSend('lock', [[x.slot, m === 'lock' ? !x.locked : m === 'free' ? !x.free && 'free' : false]]); },
+     edit: () => pgEdit(id), unswap: () => pgSend('altHive', [['', null]]), next: () => showTab('next'),
+     retry: () => pgLoad(), snap: () => cmdkGo({ panel: 'settings', sec: 'player', el: card('#accSum') }) }[s.pgdo] || (() => {}))();
+});
+$('#p-progress').addEventListener('change', e => { const s = e.target.dataset;
+  if (e.target.name === 'pgpath') pgSend('path', [[e.target.value, true]]);
+  if (s.never !== undefined) pgSend('never', [[s.never, e.target.checked]]);
+  if (s.keep !== undefined) { const t = e.target.value.trim(), n = t === '' ? null : Math.max(0, Math.floor(+t)); e.target.value = n === null || !Number.isFinite(n) ? '' : n; pgSend('keep', [[s.keep, Number.isFinite(n) ? n : null]]); } });
+['mouseover', 'focusin'].forEach(t => $('#pgComb').addEventListener(t, e => { const x = e.target.closest('button.pgh'); if (x) { PG.bee = +x.dataset.slot; pgBee(); } }));
+$('#pgComb').addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowDown: -1, ArrowRight: 10, ArrowLeft: -10 }[e.key], x = e.target.closest('button.pgh'); if (!d || !x) return; e.preventDefault();
+  for (let s = +x.dataset.slot + d; s >= 1 && s <= 50; s += d) { const n = $(`button.pgh[data-slot="${s}"]`, e.currentTarget); if (n) { x.tabIndex = -1; n.tabIndex = 0; return n.focus(); } } });
+$('#pgItemQ').addEventListener('input', () => PG_DRAW.limits());
+$('#lkProg').onclick = () => showTab('progress');
+$('#pgLinkGo').onclick = () => cmdkGo({ panel: 'discord', el: $('#linkCard') });
+$('#pgGo').onclick = () => api() ? refreshing($('#pgHero'), $('#pgGo'), pgLoad) : (PG.d = null, pgLoad());
+['input', 'change'].forEach(t => document.addEventListener(t, e => { if (/^(progress|link|whatnext|quests|planters)\./.test(e.target.dataset && e.target.dataset.key || '')) pgSoon(900); }));  // after the save (400 ms)
+setInterval(() => { if (curState === 'running' && !document.hidden && api()) pgSoon(0); }, 10000);
+window.addEventListener('pywebviewready', pgReset);
+$('#t-progress').insertAdjacentHTML('beforeend', '<span class="tag" id="pgNavN" hidden></span>');
+pgTab(LS.get('hm.pgTab', 'plan'));
+
+function pgMock() {  // the demo plan (the page opened without the app)
+  const J = (id, kind, title, why, state, progress = null, needs = [], more = {}) => ({ id, kind, title, why, state, progress, needs: needs.map(([name, have, need]) => ({ name, have, need })), blocked: '', fix: null, pinned: false, ...more });
+  const t = Date.now() / 1000, F = [['Sunflower', 4, 1.9e9, 5e9, 'x', 'Capacity', [10, 20, 30, 40, 50]], ['Dandelion', 3, 9.1e7, 2.5e8, '+', 'Honey At Hive', [3, 6, 9, 12, 15]], ['Mushroom', 2, 1.6e7, 2.5e7, '+', 'Instant Red Conversion', [3, 6, 9, 12, 15]], ['Blue Flower', 3, 4.4e7, 2.5e8, '+', 'Instant Blue Conversion', [3, 6, 9, 12, 15]], ['Clover', 2, 6e6, 2.5e7, '+', 'Loot Luck', [10, 20, 30, 40, 50]], ['Spider', 3, 1.2e8, 2.5e8, '+', 'White Pollen', [10, 20, 30, 40, 50]], ['Bamboo', 5, 7.4e9, null, '+', 'Blue Pollen', [5, 10, 15, 20, 25]], ['Rose', 1, 1.2e6, 2.5e6, '+', 'Red Field Capacity', [5, 10, 15, 20, 25]], ['Pine Tree', 4, 3.3e9, 5e9, '+', 'Blue Field Capacity', [5, 10, 15, 20, 25]], ['Pumpkin', 0, 9e4, 2.5e5, '+', 'Convert Rate at Hive', [20, 40, 60, 80, 100]]];
+  const bees = 'Basic,Bomber,Brave,Bumble,Cool,Hasty,Looker,Rad,Rascal,Stubborn,Bubble,Bucko,Commander,Demo,Exhausted,Fire,Frosty,Honey,Rage,Riley,Shocked,Baby,Carpenter,Demon,Diamond,Lion,Music,Ninja,Shy,Tabby,Cobalt,Buoyant'.split(',');
+  return { mock: true, ready: true, why: '', account: 'Demo account', age: '12 min ago', honey: 190808970772, tickets: 450, bees: 45, stage: '35-50 bees, before the Supreme Star Amulet', running: true,
+    jobs: [J('quest:pandaBear:20:0', 'quest', 'Collect pollen in the Pumpkin Patch', 'Panda Bear: Leftover Ladybugs needs 5M pollen from this field', 'now', .62, [['Pumpkin Patch pollen', 3.1e6, 5e6]]),
+      J('turnin:scienceBear', 'turnin', 'Hand in Meticulously Crafted', 'Science Bear: every part is done', 'next', 1), J('mob:werewolf', 'mob', 'Defeat 3 Werewolves', 'Polar Bear: Candied Beetles. One is up in 4 minutes', 'next', .33),
+      J('craft:oil', 'craft', 'Craft 10 Oil', 'For the Petal Belt and one quest', 'next', .3, [['Oil', 3, 10], ['Royal Jelly', 511, 100], ['Sunflower Seed', 1840, 500]]), J('planter:hydro', 'planter', 'Plant for Comforting nectar', 'Black Bear: Nectar Lesson', 'later'),
+      J('badge:rose', 'badge', 'Rose badge to Hotshot', 'You lined this one up', 'later', .48, [['Rose Field pollen', 1.2e6, 2.5e6]]), J('gear:petalBelt', 'gear', 'Buy the Petal Belt', 'Your next big upgrade', 'later', .7, [['Honey', 190808970772, 15e9], ['Star Jelly', 17, 25], ['Spirit Petal', 1, 1]]), J('honey:any', 'honey', 'Make honey in Pine Tree', 'For your 46th hive slot', 'later', .41),
+      J('slot:46', 'slot', 'Buy hive slot 46', '', 'blocked', null, [['Honey', 190808970772, 46e9]], { blocked: 'Buying hive slots is turned off.', fix: { key: 'progress.slots', label: 'Allow buying hive slots' } })],
+    asks: [J('gift:starEgg', 'gift', 'Open a Star Egg', '16 bee types aren\'t gifted yet, so it would give one of those, not a Mythic.', 'ask', null, [['Star Egg', 1, 1]], { n: 1 })],
+    badges: [...F.map(([name, tier, have, need, , what, b], i) => ({ key: name.toLowerCase().replace(' ', '_'), name, group: 'field', tier, have, need, unit: name + ' pollen', bonus: b.map(n => `+${n}% ${what}`), reward: [5, 10, 15, 25, 40][tier] || 0, queued: name === 'Rose' ? 1 : 0, do: `Gather in ${name}`, can: true, why: '' })),
+      { key: 'sticker_stack', name: 'Sticker Stack', group: 'other', tier: 1, have: 31, need: 50, unit: 'Stickers in Stack', bonus: [5, 10, 15, 20, 25].map(n => `+${n}% Pollen from Bee Gathering`), reward: 10, queued: 0, do: '', can: false, why: 'Stacking uses up a sticker for good, so you pick which ones' }],
+    hive: Array.from({ length: 46 }, (_, i) => i === 45 ? { slot: 46, name: null } : { slot: i + 1, name: bees[(i * 7) % bees.length] + ' Bee', level: 9 + i % 4, gifted: i % 3 === 0, rarity: '', locked: i === 4 || i === 12, auto: i % 3 === 0 ? 'it\'s gifted' : '' }),
+    starEgg: { have: 1, owned: 13, total: 29, missing: ['Basic', 'Bomber', 'Cool', 'Rad', 'Stubborn', 'Bucko', 'Demo', 'Fire', 'Honey', 'Riley', 'Shocked', 'Baby', 'Carpenter', 'Diamond', 'Music', 'Shy'].map(n => n + ' Bee'), coming: [{ from: 'Panda Bear quest 22', in: 3 }, { from: 'Mother Bear quest 41', in: 12 }], text: 'Keep the one you have until all 29 types are gifted.' },
+    kinds: { n: 13, amulet: 'Silver Star Amulet', rank: 1, next: { name: 'Gold Star Amulet', left: 7 }, new: [], tiers: [['Bronze', 5, 25e6], ['Silver', 10, 5e7], ['Gold', 20, 25e7], ['Diamond', 30, 1e9], ['Supreme', 40, 1e10]].map(([n, need, cost], i) => ({ name: n + ' Star Amulet', need, cost, open: 13 >= need, yours: i === 1 })),
+      have: [['Bomber', 'Rare'], ['Bumble', 'Rare'], ['Cool', 'Rare'], ['Looker', 'Rare'], ['Rascal', 'Rare'], ['Stubborn', 'Rare'], ['Demo', 'Epic'], ['Exhausted', 'Epic'], ['Frosty', 'Epic'], ['Cobalt', 'Event'], ['Festive', 'Event'], ['Puppy', 'Event'], ['Tabby', 'Event']].map(([n, rarity]) => ({ name: n + ' Bee', rarity, here: true, since: null })),
+      need: [['Basic', 'Common'], ['Brave', 'Rare'], ['Hasty', 'Rare'], ['Rad', 'Rare'], ['Bubble', 'Epic'], ['Bucko', 'Epic'], ['Commander', 'Epic'], ['Fire', 'Epic'], ['Honey', 'Epic'], ['Rage', 'Epic'], ['Riley', 'Epic'], ['Shocked', 'Epic'], ['Baby', 'Legendary'], ['Carpenter', 'Legendary'], ['Tadpole', 'Mythic'], ['Gummy', 'Event']].map(([n, rarity]) => ({ name: n + ' Bee', rarity })) },
+    quests: [{ giver: 'pandaBear', name: 'Panda Bear', title: 'Leftover Ladybugs', n: 20, of: 33, known: true, note: '', objs: [{ text: 'Collect 5,000,000 pollen from the Pumpkin Patch', have: 3.1e6, need: 5e6, done: false, how: 'Gathering there now', blocked: '' }, { text: 'Defeat 15 Ladybugs', have: 15, need: 15, done: true, how: '', blocked: '' }, { text: 'Use 3 Field Dice', have: 0, need: 3, done: false, how: '', blocked: 'Quests may not use Dice.' }], after: { title: 'Mantis Madness', needs: '20 Mantises and 8M pollen from Pine Tree' } },
+      { giver: 'scienceBear', name: 'Science Bear', title: 'Meticulously Crafted', n: 17, of: 33, known: true, note: '', objs: [{ text: 'Craft 5 Oil', have: 5, need: 5, done: true, how: '', blocked: '' }], after: null }],
+    items: [['Royal Jelly', 511, 100], ['Oil', 3], ['Glue', 14], ['Enzymes', 9], ['Star Jelly', 17, 25], ['Glitter', 42], ['Star Egg', 1, null, true], ['Field Dice', 28], ['Magic Bean', 6], ['Treat', 185355]].map(([name, have, keep = null, never = false]) => ({ name, have, keep, never })),
+    petals: {"have":0,"next":"Petal Belt","plan":["Petal Belt"],"coming":[{"from":"Spirit Bear quest 10","in":7},{"from":"Spirit Bear quest 20","in":17},{"from":"Spirit Bear quest 30","in":27}],"text":"Your next Spirit Petal goes to the Petal Belt."},
+    path: {"id":"own:myway","name":"My way","alt":"Tadpole alt","choices":[{"id":"same","name":"Same as What Next?","desc":"What you picked in that tab"},{"id":"main","name":"Main account","desc":"Every quest, the guides' gear order and the hive for your colour"},{"id":"tad","name":"Tadpole alt","desc":"Blue main: bubbles for Pop Star, frogs, pollination, tad sync"},{"id":"guiding","name":"Guiding alt","desc":"Any main: Guiding Stars (x1.25 pollen/convert/capacity) and clouds in your main's field"},{"id":"fuzzy","name":"Fuzzy alt","desc":"Red/white main or RBC: keeps the boost field pollinated, gumdrops, clouds"},{"id":"aura","name":"Balloon / Aura alt","desc":"Buoyant balloons: Balloon Aura (x1.2 pollen) and Surprise Parties"},{"id":"hybrid","name":"Hybrid alt","desc":"Red/white boosting: fuzzy + buoyant + boost producers with Guiding Star"},{"id":"attack","name":"Attack alt","desc":"Late blue: kills Mondo Chick for 8-9x Mondo Blessing (needs custom macro code)"},{"id":"own:myway","name":"My way","desc":"Your own, from Tadpole alt","own":true}],"own":{"myway":{"name":"My way","base":"tad","colour":"","hive":"","bees":{},"first":["Petal Belt"],"skip":[],"field":""}},"hives":{"Blue":["25-bee early blue","35-bee early blue","Pre Star Eggs","Transition Blue","Pre-RBC Boost blue","Semi-Diamond blue","No-Alts Full-Diamond blue","Full-Diamond blue (extend)","Digi Comp blue"],"Red":["Normal red hive"],"White":["Gummy Saw white"],"Mixed":["25-bee hive (go early blue)","35-bee hive"]},"gear":{"Mask":["Beekeeper's Mask","Bubble Mask","Demon Mask","Diamond Mask","Fire Mask","Gummy Mask","Helmet","Honey Mask","Propeller Hat"],"Bag":["Backpack","Blue Port-O-Hive","Canister","Coconut Canister","Compressor","Elite Barrel","Jar","Mega-Jug","Porcelain Port-O-Hive","Port-O-Hive","Pouch","Red Port-O-Hive"],"Belt":["Belt Bag","Belt Pocket","Coconut Belt","Honeycomb Belt","Mondo Belt Bag","Petal Belt"],"Boots":["Basic Boots","Beekeeper's Boots","Coconut Clogs","Gummy Boots","Hiking Boots"],"Guard":["Blue Guard","Bomber Guard","Brave Guard","Bucko Guard","Cobalt Guard","Crimson Guard","Elite Blue Guard","Elite Red Guard","Hasty Guard","Looker Guard","Red Guard","Riley Guard"],"Glider":["Glider","Parachute"],"Tool":["Bubble Wand","Clippers","Dark Scythe","Electro-Magnet","Golden Rake","Gummyballer","Honey Dipper","Magnet","Petal Wand","Porcelain Dipper","Pulsar","Rake","Scissors","Scooper","Scythe","Spark Staff","Sticker-Seeker","Super-Scooper","Tide Popper","Vacuum"],"Other":["Basic Sprinkler","Diamond Drenchers","Golden Gushers","Silver Soakers","The Supreme Saturator"],"Planter":["Plastic Planter","Candy Planter","Red Clay Planter","Blue Clay Planter","Tacky Planter","Pesticide Planter","Heat-Treated Planter","Hydroponic Planter","Petal Planter","Planter of Plenty"],"Sprinkler":["Basic Sprinkler","Silver Soakers","Golden Gushers","Diamond Drenchers","The Supreme Saturator"]},"bees":["Baby Bee","Basic Bee","Bear Bee","Bomber Bee","Brave Bee","Bubble Bee","Bucko Bee","Bumble Bee","Buoyant Bee","Carpenter Bee","Cobalt Bee","Commander Bee","Cool Bee","Crimson Bee","Demo Bee","Demon Bee","Diamond Bee","Digital Bee","Exhausted Bee","Festive Bee","Fire Bee","Frosty Bee","Fuzzy Bee","Gummy Bee","Hasty Bee","Honey Bee","Lion Bee","Looker Bee","Music Bee","Ninja Bee","Photon Bee","Precise Bee","Puppy Bee","Rad Bee","Rage Bee","Rascal Bee","Riley Bee","Shocked Bee","Shy Bee","Spicy Bee","Stubborn Bee","Tabby Bee","Tadpole Bee","Vector Bee","Vicious Bee","Windy Bee"],"target":"Tadpole alt (1 tad alt)","colour":"Blue"},
+    warnings: [], log: [[300, 'Went to the Pumpkin Patch for Panda Bear', 'info'], [1500, 'Handed in Beetle Bother to Polar Bear', 'ok'], [5200, 'Would have bought the Beekeeper\'s Mask for 20M honey (practice)', 'info'], [90000, 'The Werewolf was not there twice. Trying again in an hour', 'warn']].map(([a, text, kind]) => ({ t: t - a, text, kind })), link: { on: false, ready: false, why: '' } };
+}
+
+/* ==========================================================================
    INIT
    ========================================================================== */
 document.addEventListener('visibilitychange', () => document.body.classList.toggle('hid', document.hidden));
@@ -2733,6 +3588,7 @@ if (!window.pywebview) { const q = new URLSearchParams(location.search);
   if (q.get('theme')) setTimeout(() => { const r = $(`[name=theme][value="${q.get('theme')}"]`); if (r) { r.checked = true; refreshDerived(); } }, 50);
   if (q.get('tab')) setTimeout(() => showTab(q.get('tab')), 0);
   if (q.get('pref')) setTimeout(() => window.hmShowPref && window.hmShowPref(q.get('pref')), 0);
+  if (q.get('pg')) setTimeout(() => pgTab(q.get('pg')), 0);
   if (q.get('mini')) document.body.classList.add('is-mini'); }
 window.addEventListener('pywebviewready', async () => { const r = call('version'); if (r) $('#ver').textContent = 'v' + await r; });
 const savedTheme = LS.get('hm.theme', 'honey'); const thEl = $(`[name=theme][value="${savedTheme}"]`); if (thEl) thEl.checked = true;
@@ -2927,13 +3783,14 @@ async function autoFill() {
 $('#accAuto').onclick = () => $('#accAuto').getAttribute('aria-disabled') === 'true'
   ? toast('Complete a Player Snapshot first (Take snapshot, and let it finish).', 'warn') : autoFill();
 // "Run only some steps": the same keys as scan.STEPS in hivemind/scan.py
-const SNAP_STEPS = [['inventory', 'Inventory'], ['bees', 'Bees'], ['quests', 'Quests'], ['gear', 'Amulets and gear'],
+const SNAP_STEPS = [['inventory', 'Inventory'], ['bees', 'Bees'], ['quests', 'Quests'], ['badges', 'Badges'], ['gear', 'Amulets and gear'],
   ['beequips', 'Beequips / monster respawn'], ['slot', 'Hive slot'], ['speed', 'Move speed'], ['sprinkler', 'Sprinkler'], ['stickers', 'Sticker Book'], ['hive', 'Hive picture']];
 fill('accSteps', SNAP_STEPS.map(([k, t]) => `<label><input type="checkbox" class="tg" value="${k}">${t}</label>`).join(''));
-async function takeSnapshot(only) {
-  const b = only ? $('#accOnly') : $('#accScan'), label = b.textContent;
+async function takeSnapshot(only, b = only ? $('#accOnly') : $('#accScan')) {
+  const label = b.innerHTML;
   b.disabled = true; b.textContent = 'Reading…';
-  const s = await call('scan_account', only || null); b.disabled = false; b.textContent = label;
+  const s = await call('scan_account', only || null); b.disabled = false; b.innerHTML = label;
+  pgSoon(100);  // Auto Progress, when it's the open page
   showHive();  // the snapshot's Hive picture step makes the same picture as Misc: show the new one there too
   loadObjectives();  // and the Quests tab's objectives from its quest log
   if (only && s) {
@@ -2953,6 +3810,7 @@ $('#accOnly').onclick = () => {
   if (!only.length) return toast('Tick at least one step first.', 'warn');
   takeSnapshot(only);
 };
+$('#pgBRead').onclick = () => takeSnapshot(['badges'], $('#pgBRead'));
 $('#accScan').onclick = async () => {
   const s = await takeSnapshot();
   if (s === null) return;  // the backend error toast already said why
