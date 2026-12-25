@@ -1540,10 +1540,7 @@ class Game:
     def route_slot(self):
         """Hive slot (Natro's numbering, the same in the GUI: facing the hives with the fields behind you,
         6 5 4 3 2 1 from left to right, 1 = the hive next to the ramp and red cannon)."""
-        # the Player Snapshot's detected slot, for its own remaining steps (owner, 2026-12-11: the sprinkler step
-        # walked from the old slot); settings change only with Auto-fill
-        override = getattr(self, "slot_override", None)
-        return override or max(1, min(6, int(self.ctl.cfg("settings.hiveSlot", 3))))
+        return max(1, min(6, int(self.ctl.cfg("settings.hiveSlot", 3))))
 
     def run_path(self, text, glide=True):
         self.moved = True  # routes also move by held keys and jumps, not only walk legs

@@ -1454,20 +1454,21 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
         <div class="card"><div class="ch" data-i="bell"><h3>Notify me about</h3></div><div id="dNotify"></div></div>
       </div>
       <div class="card mt" id="linkCard"><div class="ch" data-i="user"><h3>Main &amp; alt link</h3><div class="r">Your two accounts help each other gather</div></div>
-        <div id="lkRole"></div>
-        <div data-show="link.role=Main|Alt">
+        <div id="lkOn"></div>
+        <div data-show="link.on=true">
+          <div id="lkRole"></div>
           <div class="lkst" id="lkStatus" role="status" data-s="off"><i></i><span>Not connected yet.</span></div>
           <p class="hint" id="lkGain" hidden></p>
           <div class="g g2" style="gap:10px 18px;margin-top:12px">
-            <div class="fld" data-show="link.role=Main"><label for="k-link-channel">Link channel ID</label><input class="txt mono" id="k-link-channel" data-key="link.channel" inputmode="numeric" placeholder="123456789012345678"><span class="hint">A private Discord channel just for this, not your command channel. Both bots need to be in it (the same bot on both is fine).</span></div>
+            <div class="fld" data-show="link.role=Main"><label for="k-link-channel">Link channel ID</label><input class="txt mono" id="k-link-channel" data-key="link.channel" inputmode="numeric" placeholder="123456789012345678"><span class="hint">A private Discord channel just for this, not your command channel. Both bots need to be in it (the same bot on both is fine). Changed it? Make a new code.</span></div>
             <div class="fld"><label for="k-link-code">Link code</label><div class="sec"><input class="txt" type="password" id="k-link-code" data-key="link.code" placeholder="HM-…" autocomplete="off" spellcheck="false"><button type="button" data-eye aria-label="Show link code"></button></div>
-              <span class="hint" data-show="link.role=Main">Make it here, then paste it on your alt. Keep it private.</span><span class="hint" data-show="link.role=Alt">Make the code on your main's Hive Mind and paste it here.</span>
+              <span class="hint" data-show="link.role=Main">Make it here, then paste it on your alts. Keep it private.</span><span class="hint" data-show="link.role=Alt">Make the code on your main's Hive Mind and paste it here.</span>
               <div class="prow" data-show="link.role=Main"><button type="button" class="btn sm" id="lkMake" data-i="key">Make a code</button><button type="button" class="btn sm ghost" id="lkCopy" data-i="copy">Copy</button></div></div>
           </div>
           <div id="lkMain" data-show="link.role=Main"></div>
           <div id="lkAlt" data-show="link.role=Alt"></div>
           <div id="lkBoth"></div>
-          <details class="help"><summary>How it works</summary><span class="hint">Both accounts play in the same private server, each with its own Hive Mind and a bot token (Connection, above). The alt says which field it's going to before it leaves the hive. The main goes there too, puts its sprinkler on the same spot and gathers, so the flowers grow back faster and get pollinated. It walks home to convert, because a reset takes your sprinkler away. Fields without a cannon route still need a reset, so there it places the sprinkler again each trip. When the alt's macro is stopped, or it's busy with something long, the main plays its own macro. Field boosts look personal, so the main leaves the boosters alone and follows your alt to its own boosted field ("Gather in boosted field" on the alt). With "Follow the main" on, it's the other way round: the alt goes to the main's boosted field, or ahead of it in Robo Bear, and the main plays its own macro.</span></details>
+          <details class="help"><summary>How it works</summary><span class="hint">Both accounts play in the same private server, each with its own Hive Mind and a bot token (Connection, above). The alt says which field it's going to before it leaves the hive. The main goes there too, puts its sprinkler on the same spot and gathers, so the flowers grow back faster and get pollinated. It walks home to convert, because a reset takes your sprinkler away. Fields without a cannon route still need a reset, so there it places the sprinkler again each trip. When the alt's macro is stopped, or it's busy with something long, the main plays its own macro. Field boosts look personal, so the main leaves the boosters alone and follows your alt to its own boosted field ("Gather in boosted field" on the alt). You press Start on each account yourself, in any order: they find each other within about half a minute, and one stopping doesn't stop the others. To start or stop all of them at once, send ?linkstart or ?linkstop to one of them on Discord (Hive Mind has to be open on each). With several alts, paste the same link code on all of them and turn on "Leading account" on the one everybody should help. Quests only count what each account collects itself, so helping one account is faster than taking turns. With one of the alt's follow switches on, it's the other way round: the alt goes to the main's field (always, or only while it's boosted), or ahead of it in Robo Bear, and the main plays its own macro.</span></details>
         </div></div>
       <div class="card mt"><div class="ch" data-i="term"><h3>Bot commands</h3><div class="r">Send these in the command channel</div></div><div class="cmds" id="cmds"></div></div>
     </section>
@@ -1725,7 +1726,8 @@ fill('slots', SLOTDEF.map(([f, p, en], i) => { const n = i + 1, k = `gather.slot
     <div class="sh"><div class="sn">${n}</div><div><b>Slot ${n}</b><small class="ssum"></small></div><span class="tag acc">Active</span>${TG(k + '.enabled', en, 'Enable slot ' + n)}</div>
     <div class="grp"><h5>Field &amp; pattern</h5>
       ${R('Field', SEL(k + '.field', FIELDS, f))}
-      ${R('Auto optimize', `<button type="button" class="btn sm" data-opt="${n}" data-i="spark">Optimize</button>`, 'Fills in the pattern, size, width, limits, sprinkler and camera below for this field, your harvester, hive type and Player Snapshot. You can still change any of them after.')}
+      ${R('Auto detect', `<button type="button" class="btn sm" data-opt="${n}" data-i="spark">Field + settings</button>`, 'Picks the best field for your hive colour and bee count, then fills in the pattern, size, width, limits, sprinkler and camera for it. You can still change any of them after.')}
+      ${R('Keep my field', `<button type="button" class="btn sm" data-opt="${n}" data-keep data-i="spark">Fill in settings</button>`, 'Keeps the field you picked above and fills in the best settings for it, from your harvester, hive type and Player Snapshot.')}
       <small class="optwhy" data-why="${n}"></small>
       ${R('Pattern', SEL(k + '.pattern', patNames, p))}
       ${R('Size', SEG(k + '.size', SIZES, 'M', 'Pattern size'))}
@@ -1849,17 +1851,20 @@ fill('rbItems', R('Use items', TG('rbc.items.enabled', false), 'The main switch.
 fill('mHatch', R('Max eggs', NUM('misc.hatcher.maxEggs', 50, 1, 1000)) + R('Stop on gifted', TG('misc.hatcher.stopGifted', true)));
 
 /* ---------- build: discord ---------- */
-fill('lkRole', R('This account is', SEG('link.role', ['Off', 'Main', 'Alt'], 'Off', 'This account is'), 'Main: the strong account. Alt: the other one. Normally the main helps the alt; with a "Follow the main" switch on (on the alt), the alt helps the main instead.'));
+fill('lkOn', R('Use the link', TG('link.on', false), 'Off: this account plays by itself and ignores the others. Everything below is kept for when you turn it on again.'));
+fill('lkRole', R('This account is', SEG('link.role', ['Main', 'Alt'], 'Main', 'This account is'), 'Main: the strong account. Alt: the other one. Normally the main helps the alt; with a follow switch on (on the alt), the alt helps the main instead.'));
 fill('lkMain', R('In the alt\'s field', SEG('link.mainDoes', ['Gather', 'Stand still'], 'Gather', 'In the alt\'s field'), 'Gather runs the alt\'s pattern, so your bees pollinate more flowers. Stand still leaves more pollen for the alt. The alt\'s page shows which one fills its bag faster.'));
-fill('lkAlt', R('Follow the main to its boosted field', TG('link.followBoost', false), 'When the main\'s field is boosted, this account goes there and helps until the boost ends. The rest of the time it plays its own macro.') +
-  R('Follow the main in Robo Bear', TG('link.followRobo', false), 'While the main plays the Robo Bear Challenge, this account goes ahead to the field it needs next, so the flowers are ready when it gets there. With either switch on, the main doesn\'t come to help this account.'));
+fill('lkAlt', R('Leading account', TG('link.lead', false), 'For more than two accounts. The main and all your other alts come to this account\'s field and help it, while it plays its own macro. Only one alt can lead: turning it on here turns it off on the others. With none, the main helps the alt it finds first and the other alts play their own macro. While this account\'s macro is stopped, or it hasn\'t been in a field for 10 minutes, the others do what they do without a leader. With a switch below on as well, this one follows the main, the other alts come along, and the main only plays its own macro.') +
+  R('Gather in the main\'s field', TG('link.followField', false), 'This account always gathers in the field the main is in, boosted or not, and moves when the main does. Its own gather fields, quests, bugs and collecting wait, until the main hasn\'t been in a field for 10 minutes. Robo Bear has its own switch below. While another alt is the leading account, this one goes there instead.') +
+  R('Follow the main to its boosted field', TG('link.followBoost', false), 'When the main\'s field is boosted, this account goes there and helps until the boost ends. The rest of the time it plays its own macro. Not needed with the switch above on.') +
+  R('Follow the main in Robo Bear', TG('link.followRobo', false), 'While the main plays the Robo Bear Challenge, this account goes ahead to the field it needs next, so the flowers are ready when it gets there. With any of these switches on, the main doesn\'t come to help this account.'));
 fill('lkBoth', R('Meteor showers', TG('link.meteors', false), 'Turn this on for both accounts. When the main\'s field is boosted and the shower is ready (every 22 hours), the main summons it at the Badge Bearer\'s Guild. Both then fly to the fields it hits, stand in the purple circles and collect the tokens. The main needs 3 different Mythic bees and a Parachute or Glider.') +
   R('Do my planters meanwhile', TG('link.planters', true), 'While helping, your own planters are still harvested and replanted between trips (not in Robo Bear). Quests, bugs and collecting wait.') +
   R('Use a hotbar slot while helping', SEL('link.item', ['Off', '2', '3', '4', '5', '6', '7'], 'Off'), 'Presses that hotbar slot while you\'re helping in the field, for example gumdrops or a cloud vial. This uses up your items!') +
   R('Every (min)', NUM('link.itemMinutes', 5, 1, 60), 'How often that slot is pressed.').replace('class="row"', 'class="row" data-needs="link.item=2|3|4|5|6|7"'));
 fill('dNotify', [['startStop','Start / stop','button',1],['disconnects','Disconnects','wifi',1],['deaths','Deaths','warn',1],['vicious','Vicious Bee','vicious',1],['planters','Planters','planters',0],['hourly','Hourly report','chart',1],['main','Live feed (#main)','list',1],['pingCritical','Ping on critical events','bell',1],['screenshots','Attach screenshots','vision',1]].map(a => ITEM('discord.notify.' + a[0], a[1], a[2], a[3])).join(''));
-fill('cmds', [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?link','Main & alt link: status, or off / main / alt'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']].map(([c, d]) => `<div class="cmd"><code></code><span></span></div>`).join(''));
-$$('#cmds .cmd').forEach((el, i) => { const c = [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?link','Main & alt link: status, or off / main / alt'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']][i]; el.firstChild.textContent = c[0]; el.lastChild.textContent = c[1]; });
+fill('cmds', [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?link','Main & alt link: status, or on / off / main / alt'],['?linkstart','Start the macro on every linked account'],['?linkstop','Stop the macro on every linked account'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']].map(([c, d]) => `<div class="cmd"><code></code><span></span></div>`).join(''));
+$$('#cmds .cmd').forEach((el, i) => { const c = [['?ss','Screenshot of the game'],['?start','Start the macro'],['?stop','Stop the macro'],['?pause','Pause or resume'],['?rejoin','Rejoin the server'],['?status','Current task and stats'],['?field <name>','Switch gather field'],['?set <key> <value>','Change a setting'],['?players','Player list, hive slots + hive pictures'],['?kick','Kick a player (pick from a list)'],['?ban','Ban a player (pick from a list)'],['?link','Main & alt link: status, or on / off / main / alt'],['?linkstart','Start the macro on every linked account'],['?linkstop','Stop the macro on every linked account'],['?timers','Planter and collect timers'],['?planters','Planters out, fill empty slots'],['?help','List commands']][i]; el.firstChild.textContent = c[0]; el.lastChild.textContent = c[1]; });
 
 /* ---------- build: vision ---------- */
 fill('vData', ITEM('vision.capture', 'Capture training frames', 'import', 0) + R('Capture every', SEL('vision.captureEvery', ['1s','2s','5s','10s'], '2s')));
@@ -1932,6 +1937,10 @@ function applySettings(obj) {
   return true;
 }
 window.getSettings = getSettings; window.applySettings = applySettings;
+// Another profile: what it doesn't have (made before a setting existed) is the default, not the last profile's. A second
+// account could join the link as its leader that way (2026-12-24).
+const DEFAULTS = getSettings();
+const applyProfile = s => { applySettings(DEFAULTS); applySettings(s); };
 
 const api = () => (window.pywebview && window.pywebview.api) || null;
 let backend = false;
@@ -2223,12 +2232,12 @@ async function profileAction(action, name, data) {
   const r = call('profile_action', action, name, data);
   if (r) { const res = await r;
     if (!res || res.error) { if (res) toast(res.error, 'err'); $('#profSel').value = activeProfile; return false; }  // nothing changed
-    activeProfile = res.active || activeProfile; LS.set('hm.activeProfile', activeProfile); renderProfiles(res.profiles || [activeProfile]); if (res.settings) applySettings(res.settings); wnReset(); if ($('#p-inv').classList.contains('on')) invLoad(); loadObjectives(); const a = call('account_summary'); if (a) showAccount(await a); return true; }
+    activeProfile = res.active || activeProfile; LS.set('hm.activeProfile', activeProfile); renderProfiles(res.profiles || [activeProfile]); if (res.settings) applyProfile(res.settings); wnReset(); if ($('#p-inv').classList.contains('on')) invLoad(); loadObjectives(); const a = call('account_summary'); if (a) showAccount(await a); return true; }
   const p = localProfiles();
-  if (action === 'switch') { p[activeProfile] = getSettings(); activeProfile = name; if (p[name]) applySettings(p[name]); }
+  if (action === 'switch') { p[activeProfile] = getSettings(); activeProfile = name; if (p[name]) applyProfile(p[name]); }
   if (action === 'rename') { p[name] = p[activeProfile] || getSettings(); delete p[activeProfile]; activeProfile = name; }
   if (action === 'new' || action === 'dup') { p[name] = JSON.parse(JSON.stringify(getSettings())); activeProfile = name; }
-  if (action === 'import') { p[name] = data; activeProfile = name; applySettings(data); }
+  if (action === 'import') { p[name] = data; activeProfile = name; applyProfile(data); }
   LS.set('hm.profiles', p); LS.set('hm.activeProfile', activeProfile); renderProfiles(Object.keys(p)); return true;
 }
 $('#profSel').addEventListener('change', e => profileAction('switch', e.target.value).then(ok => ok && toast(`Switched to profile "${activeProfile}".`, 'ok')));
@@ -2786,9 +2795,9 @@ window.setOptimized = (slot, o) => { const k = `gather.slot${slot}`; const why =
   ['field','pattern','width','untilBag','maxMinutes','invertFB','invertLR','cameraTurns','sprinkler','sprinklerDist','shiftLock'].forEach(x => set(x, o[x]));
   const sz = $(`[name="${k}.size"][value="${o.size}"]`); if (sz) sz.checked = true;
   if (why) why.textContent = o.reason || ''; refreshDerived(); scheduleSave(); };
-async function optimizeSlot(n) { const r = call('optimize_slot', n, getSettings()); if (!r) return toast('Needs the Hive Mind backend.', 'ai');
+async function optimizeSlot(n, keep) { const r = call('optimize_slot', n, getSettings(), keep ? $(`[data-key="gather.slot${n}.field"]`).value : null); if (!r) return toast('Needs the Hive Mind backend.', 'ai');
   const o = await r; window.setOptimized(n, o); if (o) toast(`Slot ${n} set up for ${$(`[data-key="gather.slot${n}.field"]`).value}.`, 'ok'); }
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-opt]'); if (b) optimizeSlot(+b.dataset.opt); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-opt]'); if (b) optimizeSlot(+b.dataset.opt, 'keep' in b.dataset); });
 document.addEventListener('change', e => { if (/^gather\.slot\d\.field$/.test((e.target.dataset || {}).key || '')) window.setOptimized(+e.target.dataset.key[11], null); });
 /* ---------- misc ---------- */
 // Hatcher (owner, 2026-12-08): pick the bee from your hive picture (hover highlights it), confirm, then hatch.

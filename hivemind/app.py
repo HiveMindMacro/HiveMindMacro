@@ -41,18 +41,35 @@ def migrate_settings(s):
         if "hiveSlot" in st:
             st["hiveSlot"] = 7 - max(1, min(6, int(st["hiveSlot"])))
         s["hiveNumbering"] = "natro"
+    link = s.get("link") if isinstance(s, dict) else None
+    if link is None and isinstance(s, dict):
+        s.pop("link", None)  # (null: nothing could be set in it)
+    if isinstance(link, dict) and "on" not in link:  # its own switch since 1.0.21; "Off" used to be a role
+        link["on"] = link.get("role") in ("Main", "Alt")
+        if not link["on"]:
+            link["role"] = "Main"
     for slot in ((s.get("gather") or {}).values() if isinstance(s, dict) else ()):
         if isinstance(slot, dict) and slot.get("returnMethod") == "Rejoin":
             slot["returnMethod"] = "Reset"  # the choice is gone: it only ever reset
     return s
 
 
+_WRITING, _STARTING = threading.Lock(), threading.Lock()
+
+
 def write_json(p, obj):
     p = Path(p)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(obj, indent=2), "utf-8")
-    tmp.replace(p)  # atomic, so a crash never leaves half a settings file
+    with _WRITING:  # the page, the macro, the bot and the link all save, and shared one .tmp
+        tmp.write_text(json.dumps(obj, indent=2), "utf-8")
+        for left in range(9, -1, -1):
+            try:
+                return tmp.replace(p)  # atomic, so a crash never leaves half a settings file
+            except PermissionError:  # someone is reading it right now
+                if not left:
+                    raise
+                time.sleep(0.02)
 
 
 # Dashboard "where the time goes": the first matching status start decides the kind (others: "Other")
@@ -115,8 +132,8 @@ class Macro:
         for part in path:
             cur = cur.setdefault(part, {})
         cur[last] = value
+        self.app.js("applySettings", self.app.settings)  # (first: a page that isn't told saves the old value again)
         write_json(SETTINGS / "settings.json", self.app.settings)
-        self.app.js("applySettings", self.app.settings)
         if key.startswith("hotkeys."):
             self.app.apply_hotkeys()
 
@@ -283,8 +300,20 @@ class Macro:
         same start time, honey readings and hourly-report data, so the report doesn't see a stop.
         False when it can't: something else (a button, a Discord command) is driving the game. (resume: the command
         that calls it still holds the lock.)"""
+        with _STARTING:  # the link and a Discord command can both wait here for the same old thread
+            return self._start(resume)
+
+    def _start(self, resume):
         if self.thread and self.thread.is_alive():
-            return True
+            if not self.stop_ev.is_set() or self.thread is threading.current_thread():
+                return True
+            self.cancel_ev.clear()
+            self.thread.join(10)  # stopped a moment ago and still ending: "?stop, ?start" left it stopped
+            if self.cancel_ev.is_set():  # stopped once more while waiting
+                return False
+            if self.thread.is_alive():
+                self.log("Still stopping; try again in a moment", "warn")
+                return False
         if not resume and _GAME_BUSY.locked():
             msg = f"Hive Mind is busy {_GAME_DOING[0]}. Press Stop first to start the macro."
             self.log(msg, "warn")
@@ -298,6 +327,10 @@ class Macro:
         self.quiet = self._unfinished = False
         self.resumed = bool(resume and self.started)
         if not self.resumed:
+            lk = getattr(self.app, "link", None)
+            if lk:  # the last run's field: the other one went there first
+                lk.mine = {"phase": "home", "field": None, "slot": {}}
+            self.told_idle = False
             self.started = time.time()
             self.conversions = 0
             self.quest_since = None
@@ -593,7 +626,9 @@ class Macro:
     # ---- main & alt link: helping the other account (link.py; owner, 2026-12-23: the main helps the alt; 2026-12-24:
     # or the alt follows the main)
     def _other(self):
-        return "main" if self.app.link.role == "Alt" else "alt"
+        lk = self.app.link
+        p = lk.partner  # (once: the link's own thread can drop it any moment)
+        return "leading alt" if p and p["lead"] else "main" if lk.role == "Alt" else "alt"
 
     def help_slot(self, want):
         """How the main gathers next to the alt (or the other way round): at its sprinkler spot with its pattern. Two sprinklers on
@@ -680,7 +715,7 @@ class Macro:
         if not want:
             return True  # (the next round finds out what to do)
         field = want["field"]
-        self.tell("going", field)
+        self.tell("going", field, want["slot"])  # (with the leader's own slot: other alts may follow this one)
         try:
             g.goto_field(field)
             want = lk.wanted() or want  # the same field with other settings by now, maybe
@@ -717,7 +752,8 @@ class Macro:
         self.shower_done = began
         from . import meteor
         self.log("The main summoned a meteor shower: helping to catch the meteors", "ok")
-        self._chase_meteors(lambda: meteor.chase(self.game, self, began, other=lambda: (lk.partner or {}).get("field")))
+        began += (lk.main() or {}).get("off", 0)  # (on our clock)
+        self._chase_meteors(lambda: meteor.chase(self.game, self, began, other=lambda: (lk.main() or {}).get("field")))
         return True
 
     def summon_shower(self, field):
@@ -734,7 +770,7 @@ class Macro:
         if not tasks.collect(self.game, self, "meteor"):
             return False
         lk.meteor = began = int(time.time())
-        lk.say("going", None, boost=tasks.boost_left(field))  # sends it now
+        lk.say("going", field, boost=tasks.boost_left(field))  # sends it now
         self._chase_meteors(lambda: meteor.chase(self.game, self, began, first=field))
         return True
 
@@ -751,6 +787,7 @@ class Macro:
             (SETTINGS / "debug.log").open("a", encoding="utf-8").write(traceback.format_exc())
         finally:
             win.release_all()
+            self.tell("home")  # or the main stayed in the shower's last field during all our next errands
         g.reset()
         self.convert_or_strike()
 
@@ -785,7 +822,7 @@ class Macro:
         if lk and lk.shower() and self._shower_new():
             return "the main summoned a meteor shower"
         if lk and (lk.wanted() or {}).get("field"):  # (not before it knows where: help_trip waits for that)
-            return "the alt needs the main in its field" if lk.role == "Main" else "following the main to its field"
+            return f"the {self._other()} needs the main in its field" if lk.role == "Main" else f"following the {self._other()} to its field"
         if tasks.mondo_due(self):
             return "Mondo Chick is up"
         if tasks.vicious_due(self.game, self):
@@ -954,7 +991,7 @@ class Macro:
             while True:
                 slots = [n for n in (1, 2, 3) if self.cfg(f"gather.slot{n}.enabled")]
                 lk = getattr(self.app, "link", None)
-                helper = bool(lk) and (lk.role == "Main" or lk.follows())
+                helper = bool(lk and lk.role)  # (also an alt: who it follows can be stopped, or not heard yet)
                 if not slots and not helper:
                     raise RuntimeError("No gather slots are enabled")
                 for n in slots or [None]:  # (None: a main that only helps)
@@ -971,6 +1008,9 @@ class Macro:
                         if n:
                             self._round(n, field)
                         else:
+                            if not getattr(self, "told_idle", False):
+                                self.told_idle = True
+                                self.log("No gather slot is on: only gathering where another linked account needs it", "warn")
                             self.status(f"Waiting for the {self._other()}")
                             self.stay_awake()
                             self.sleep(5)
@@ -1166,9 +1206,9 @@ class Api:
                 (PROFILES / f"{old}.json").replace(PROFILES / f"{name}.json")
                 if (PROFILES / old).is_dir():
                     (PROFILES / old).rename(PROFILES / name)  # its snapshot, log and planter state go with it
-                last = app.state.get("lastHoney")
-                if isinstance(last, dict) and old in last:
-                    last[name] = last.pop(old)
+                for last in (app.state.get("lastHoney"), app.state.get("leadAt")):
+                    if isinstance(last, dict) and old in last:
+                        last[name] = last.pop(old)
         if action == "switch":
             app.settings = migrate_settings(read_json(PROFILES / f"{name}.json", app.settings))
         elif action == "new":  # (it used to be blank here while the page went on showing the old settings)
@@ -1176,6 +1216,7 @@ class Api:
             app.settings.get("settings", {}).pop("robloxUsername", None)  # each profile is its own account
         elif action == "import" and isinstance(data, dict):
             app.settings = migrate_settings(data)
+            (app.settings.get("settings") or {}).pop("robloxUsername", None)
         app.state["profile"] = name
         if action != "rename":
             m.honey_hist = []  # the other account's honey
@@ -1215,12 +1256,18 @@ class Api:
             return default if cur is None else cur
         return type("Cfg", (), {"cfg": staticmethod(cfg)})()
 
-    def optimize_slot(self, slot, settings=None):
-        """Gather > slot > Optimize button: the settings for that slot's field, filled into the slot by the GUI."""
+    def optimize_slot(self, slot, settings=None, field=None):
+        """Gather > slot > Auto detect: the best field for that slot and the settings for it, filled in by the GUI.
+        field (the Fill in button): the settings for this field, the one that's picked."""
         from . import optimize
         c = self._cfg_from(settings)
         hive = optimize.hive_type(c)["type"]
-        field, why = optimize.pick_field(slot, hive, int(c.cfg("settings.beeCount", 50) or 0))
+        bees = int(c.cfg("settings.beeCount", 50) or 0)
+        if field:
+            need = optimize.zone_bees(field)
+            why = f"the field you picked (it needs {need} bees, you have {bees})" if need > bees else "the field you picked"
+        else:
+            field, why = optimize.pick_field(slot, hive, bees)
         o = optimize.optimize_gather(field, c.cfg("settings.harvester", ""), hive)
         return dict(o, field=field, reason=f"{field}: {why}. {o['reason']}")
 
@@ -2000,10 +2047,10 @@ class App:
         s = self.link.status()
         if self.link.role == "Alt":
             f = SETTINGS / "fills.jsonl"
-            now = f.stat().st_mtime if f.exists() else None
+            now = (f.stat().st_mtime if f.exists() else None, self.state.get("profile"))
             if now != getattr(self, "_gain_at", 0):
                 trips = []
-                for line in f.read_text(encoding="utf-8").splitlines()[-400:] if now else ():
+                for line in f.read_text(encoding="utf-8").splitlines()[-400:] if now[0] else ():
                     try:
                         t = json.loads(line)
                     except ValueError:

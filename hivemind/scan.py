@@ -995,13 +995,12 @@ PART_OF = {"beequips": "Monster respawn time"}  # the name its problems are logg
 
 
 def scan(g, ctl, only=None):
-    """The Player Snapshot (see _scan). Walks without gliding, and uses the hive slot it detects for its own later
-    steps; both are undone at the end, however it ends."""
-    g.no_glide, g.slot_override = True, None
+    """The Player Snapshot (see _scan). Walks without gliding; that's undone at the end, however it ends."""
+    g.no_glide = True
     try:
         return _scan(g, ctl, only)
     finally:
-        g.no_glide, g.slot_override = False, None
+        g.no_glide = False
 
 
 def _scan(g, ctl, only=None):
@@ -1120,7 +1119,7 @@ def _scan_bees(g, ctl, acc, part, problems):
 
 
 def _scan_detect(g, ctl, acc, part, run):
-    # What settings can be filled in from the game (applied only when you press Auto-fill settings).
+    # What settings can be filled in from the game (applied when you press Auto-fill settings; the hive slot at once).
     from . import players
     det = dict(acc.get("detected") or {})
     if run("sprinkler"):
@@ -1158,8 +1157,10 @@ def _scan_detect(g, ctl, acc, part, run):
 
     def detect_slot():
         det["hiveSlot"], det["hiveSlotWhy"] = players.detect_hive_slot(g, ctl)
-        if det["hiveSlot"]:
-            g.slot_override = int(det["hiveSlot"])  # the rest of this snapshot walks from the slot just found
+        slot, old = det["hiveSlot"], ctl.cfg("settings.hiveSlot", 3)
+        if slot and slot != old:  # at once, not only with Auto-fill (owner, 2026-12-24): the next steps walk from it
+            ctl.set_setting("settings.hiveSlot", slot)
+            ctl.log(f"Hive slot: {old} → {slot} (found by the snapshot)", "ok")
         g.reset()
 
     if run("slot"):

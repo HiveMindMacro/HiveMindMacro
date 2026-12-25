@@ -68,7 +68,8 @@ HELP = [("?ss", "Screenshot of the game"), ("?start", "Start the macro"), ("?sto
         ("?restart", "Close Hive Mind and open it again (loads updates; the macro stays stopped)"),
         ("?lag", "Kick everyone else, leave, and rejoin your link 10 s later: a fresh, less laggy server"),
         ("?claim s4", "Reset, then walk the hive row like after joining and claim hive slot 4 (1 = by the red cannon)"),
-        ("?link", "Main & alt link: is the other account connected, and where is it? `?link off`, `main` or `alt` switches it"),
+        ("?link", "Main & alt link: is the other account connected, and where is it? `?link on`, `off`, `main` or `alt` switches it"),
+        ("?linkstart", "Start the macro on every linked account"), ("?linkstop", "Stop the macro on every linked account"),
         ("?status", "Current task and stats"), ("?field <name>", "Switch gather slot 1's field"),
         ("?set <key> <value>", "Change a setting, e.g. ?set gather.slot1.maxMinutes 15"),
         ("?players", "Player list, hive slots + a picture of each hive"), ("?kick", "Kick a player (pick from a list)"),
@@ -178,6 +179,7 @@ class Bot:
                 text = f"?{pending[0]} {text}"
             if m.get("author", {}).get("id") != user or not text.startswith("?"):
                 continue
+            self.msg = int(m["id"])
             try:
                 title, body, kind, png = self.handle(text)
             except Exception as e:
@@ -200,7 +202,7 @@ class Bot:
             g = Game(type("Ctl", (), {"sleep": staticmethod(time.sleep)})()).refresh()
             return "Screenshot", "", "info", V.to_png(g.shot(0, 0, g.w, g.h))
         if cmd == "start":
-            if mac.state in ("running", "paused"):
+            if mac.state in ("running", "paused") and not mac.stop_ev.is_set():
                 return "Already running", "", "info", None
             if mac.start() is False:
                 return "Not started", getattr(mac, "last_log", "Hive Mind is busy.") + " (`?stop`)", "warn", None
@@ -209,6 +211,19 @@ class Bot:
             doing = mac.last_status if mac.state in ("running", "paused") else ""
             mac.stop(why="?stop")  # also stops a ?rejoin / ?players in progress and lets go of every key at once
             return "Stopped", (f"It was: {doing}" if doing else "Everything stopped."), "warn", None
+        if cmd in ("linkstart", "linkstop"):
+            lk, do = self.app.link, cmd[4:]
+            if not lk.role:  # off, or no good code: nobody else hears it, but a stop still stops this one
+                if do == "stop":
+                    self.handle("?stop")
+                return ("Only stopped this one" if do == "stop" else "Not started"), \
+                    f"The link isn't working here: {lk.status()['text']}" + ("" if do == "stop" else " Use `?start` for this account."), "warn", None
+            told = lk.order(do, self.msg)
+            if told is None:
+                return "Already done", f"This came over the link first, or a newer command did. The macro is {self.app.macro.state}.", "info", None
+            title, body, kind, png = self.handle("?pause" if do == "start" and self.app.macro.state == "paused" else f"?{do}")
+            return title, body + ("\nAlso sent to: " + ", ".join(f"**{u}**" for u in told) if told else
+                                  "\nI haven't heard from any other linked account lately. Is Hive Mind open on it?"), kind, png
         if cmd == "pause":
             if mac.state not in ("running", "paused"):
                 return "Not running", "Start it with `?start`.", "info", None
@@ -230,6 +245,8 @@ class Bot:
             return "Field changed", f"Gather slot 1 is now **{hit[0]}** (from its next round).", "ok", None
         if cmd == "set":
             key, _, raw = arg.partition(" ")
+            if key == "link.role" and raw:  # "alt" and off -> False were saved as they are, and no role is called that
+                return self.handle(f"?link {raw}")
             if not raw or mac.cfg(key) is None or isinstance(mac.cfg(key), dict) or key.startswith(("discord.", "link.code")):
                 return "Can't set that", "Use `?set <existing key> <value>`, e.g. `?set gather.slot1.maxMinutes 15`.", "warn", None
             old = mac.cfg(key)
@@ -252,12 +269,16 @@ class Bot:
             return "Setting changed", f"`{key}`: {old} → {val}", "ok", None
         if cmd == "link":
             role = arg.strip().capitalize()
-            if role in ("Off", "Main", "Alt"):
-                mac.set_setting("link.role", role)
-                return "Main & alt link", {"Off": "Turned off.", "Main": "This is the main now: it helps the alt.",
-                                           "Alt": "This is the alt now: it gets help."}[role], "ok", None
+            if role in ("On", "Off", "Main", "Alt"):
+                mac.set_setting("link.on", role != "Off")
+                if role in ("Main", "Alt"):
+                    mac.set_setting("link.role", role)
+                s = self.app.link.status()
+                return "Main & alt link", {"On": "Turned on.", "Off": "Turned off.", "Main": "This is the main now.",
+                                           "Alt": "This is an alt now."}[role] + (" " + s["text"] if role != "Off" else ""), \
+                    "ok" if s["state"] not in ("err", "warn") else "warn", None
             s = self.app.link_status()
-            return f"Main & alt link: {mac.cfg('link.role', 'Off')}", s["text"] + ("\n" + s["gain"] if s.get("gain") else ""), \
+            return f"Main & alt link: {mac.cfg('link.role', 'Main') if mac.cfg('link.on', False) else 'Off'}", s["text"] + ("\n" + s["gain"] if s.get("gain") else ""), \
                 {"ok": "ok", "warn": "warn", "err": "err"}.get(s["state"], "info"), None
         if cmd in ("hive", "hivelist"):
             from .scan import folder
@@ -519,8 +540,9 @@ class Bot:
         if me and user.lower() == me.lower():
             return "That's you", f"**{user}** is your own account, so I won't {cmd} it.", "warn", None
         lk = getattr(self.app, "link", None)
-        if cmd == "ban" and lk and lk.partner and lk.partner["user"].lower() == user.lower():
-            return "That's your linked account", f"**{user}** is the {lk.partner['role'].lower()} in your link, so I won't ban it.", "warn", None
+        mine = next((o[0] for o in list(lk.others.values()) if o[0]["user"].lower() == user.lower()), None) if cmd == "ban" and lk else None
+        if mine:
+            return "That's your linked account", f"**{user}** is the {mine['role'].lower()} in your link, so I won't ban it.", "warn", None
         def type_it():
             g, ctl = self._game()
             self._paused(lambda: players.kick(g, ctl, user, ban=cmd == "ban"))

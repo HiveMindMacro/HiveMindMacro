@@ -1713,7 +1713,7 @@ def run_all(g, ctl):
                         f"{len(done)} challenges; the last: {done[-1]['msg']}"}
     finally:
         if lk:
-            lk.robo = False
+            lk.robo, lk.mine["field"] = False, None  # (an alt that follows went to the challenge's last field)
             lk.say("home")
 
 

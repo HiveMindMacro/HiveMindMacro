@@ -234,7 +234,6 @@ def claim_hive(g, ctl, want=None, fallback=True):
             set_setting = getattr(ctl, "set_setting", None)
             if asked and set_setting:
                 set_setting("settings.hiveSlot", want)  # ?claim: every route starts from the slot just claimed
-            g.slot_override = None  # routes go from the hive slot setting again
             return True
     if not fallback:
         ctl.log(f"Hive slot {want} is taken", "warn")
@@ -251,7 +250,6 @@ def claim_hive(g, ctl, want=None, fallback=True):
             set_setting = getattr(ctl, "set_setting", None)
             if set_setting:
                 set_setting("settings.hiveSlot", pad)  # every route starts from this slot
-            g.slot_override = None
             notify = getattr(ctl, "notify", None)
             if notify:
                 notify("disconnects", "Hive slot changed", f"Slot {want} was taken, so it claimed slot {pad} "

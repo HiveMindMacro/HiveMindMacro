@@ -152,6 +152,27 @@ def pick_planters(owned, fields, keep=3):
     return {p: p in owned and p not in beaten for p in KEEP_PLANTERS}, beaten
 
 
+def no_digital(acc=None):
+    """The Player Snapshot says there's no Digital Bee in the hive. False when it can't tell: no snapshot, or neither the
+    bee list nor the hive picture has all of your bees (the missing one can be the Digital Bee; a 45-bee hive's list
+    had 44, 2026-12-15)."""
+    acc = acc if acc is not None else _acc()
+    bees, total, cells = acc.get("bees") or {}, acc.get("beeTotal") or 0, _hive_bees()
+    if not total or acc.get("drives") or "Digital Bee" in bees or "Digital Bee" in cells:
+        return False
+    return max(sum(bees.values()), len(cells)) >= total
+
+
+def _hive_bees():
+    """The bee in every filled cell of the last hive picture."""
+    from .scan import folder
+    try:
+        cells = json.loads((folder() / "hive.json").read_text(encoding="utf-8"))
+        return [c["name"] for c in cells.values() if c.get("name")]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
 def optimize_gather(field, harvester, hive, acc=None):
     """Gather settings for a field: Natro's per-field defaults (pattern, size, width, camera turns, sprinkler
     corner, invert: these keep the pattern inside the field), then adjusted for your harvester and hive.
@@ -162,11 +183,14 @@ def optimize_gather(field, harvester, hive, acc=None):
         # Zephyr knows this field's shape (its own re-align), so it's the pick (owner, 2026-12-10): it beat Kettle
         # by a third in honey per hour in the A/B, and Zephyr: Duped also walks onto Digital Bee's duped tokens
         # (plain Zephyr if the token model can't run). It sets its own size, camera, sprinkler spot and drift.
-        return {"pattern": "Zephyr: Duped", "size": "M", "width": 2, "untilBag": 95, "maxMinutes": 10,
+        plain = no_digital(acc)  # nothing makes duped tokens then (owner, 2026-12-24)
+        name, chase = ("Zephyr", " (your snapshot has no Digital Bee, so no duped tokens to walk to)") if plain else \
+            ("Zephyr: Duped", " and walks onto duped tokens (Digital Bee)")
+        return {"pattern": name, "size": "M", "width": 2, "untilBag": 95, "maxMinutes": 10,
                 "invertFB": False, "invertLR": False, "cameraTurns": 0, "sprinkler": "Center", "sprinklerDist": 0,
                 "shiftLock": True,
-                "reason": f"Auto: Zephyr: Duped, Hive Mind's own {field} route: it looks down at the field, keeps "
-                          "itself inside with the field model and walks onto duped tokens (Digital Bee). Its size, "
+                "reason": f"Auto: {name}, Hive Mind's own {field} route: it looks down at the field and keeps "
+                          f"itself inside with the field model{chase}. Its size, "
                           "camera, sprinkler spot and drift are set by the route itself."}
     best = field in BEST
     d = BEST.get(field) or field_data()["defaults"].get(field, {})
