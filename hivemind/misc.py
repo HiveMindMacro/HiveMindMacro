@@ -364,6 +364,12 @@ def read_bee_card(g, at=None, lines=None):
 DRIVES = ("Red", "White", "Blue", "Glitched")  # the drive icons beside the Digital Bee's card, top to bottom
 
 
+def _no_reader():
+    """Why the AI text reader isn't there (for the log), "" when it is."""
+    from . import paddle
+    return "" if paddle.load() else f". The AI text reader can't start here ({paddle._s.get('why')}): run Python_Fix.bat"
+
+
 def drive_counts(img):
     """{Red, White, Blue, Glitched: count} from the column of drive icons right of the Digital Bee's card, or {}
     when any of the four wasn't read. The counts are YELLOW with a dark outline ("x3"), at the bottom right of each
@@ -372,9 +378,7 @@ def drive_counts(img):
     The mix was picked on 2026-12-14 from what read the game's own digits best."""
     from collections import Counter
     from . import paddle
-    try:
-        paddle.load()
-    except Exception:
+    if not paddle.load():  # False, it doesn't raise: the owner's laptop stopped at the Digital Bee with 'rec' (2026-12-25)
         return {}
     a = np.clip(np.asarray(img)[..., :3], 0, 255).astype(np.uint8)
     n = a.astype(int)
@@ -616,6 +620,8 @@ def view_hive(g, ctl, want=50):
                 ctl.sleep(0.4)
                 at = _card_x(g) or (ctl.sleep(0.4) or _card_x(g))
                 cells[slot]["drives"] = read_drives(g, at) if at else {}
+                if not cells[slot]["drives"]:
+                    ctl.log("Digital Bee drives: couldn't read them" + _no_reader(), "warn")
                 if at:
                     g.quick_click(at[0] + 22, at[1] + 20)
         if not bees():
@@ -747,7 +753,7 @@ def side_hive(g, ctl, want, gifted_types):
                 if card["name"] == "Digital Bee":
                     card["drives"] = read_drives(g, at)
                     ctl.log("Digital Bee drives: " + (", ".join(f"{k} {v}" for k, v in card["drives"].items())
-                                                      if card["drives"] else "couldn't read them"))
+                                                      if card["drives"] else "couldn't read them" + _no_reader()))
                 try:
                     card.update(read_worn(g, at))  # its beequip and mutation (Beequips tab)
                     if None in (card["beequip"], card["mutation"]):  # still sliding in (4 of 14 the first time)

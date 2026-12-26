@@ -330,7 +330,6 @@ BOOST_FIELDS = {"blueboost": ("Pine Tree", "Bamboo", "Blue Flower", "Stump"),
 from . import meteor
 EXTRA = {"meteor": ("Mythic Meteor Shower", meteor.COOLDOWN, ("meteor",), meteor.SUMMON)}
 MATCH_COLS = {"normalmm": 4, "megamm": 4, "extrememm": 5, "wintermm": 5}  # Memory Match boards
-ONLY_IF_CHOSEN = {*BOOST_FIELDS, *MATCH_COLS}  # off for anyone without the setting
 
 
 def boosted_now(g):
@@ -535,7 +534,7 @@ def _pick_up(g, ctl, name):
         ctl.status("Picking up the snow storm")
         g.reset()
         g.run_path(path)
-        if ctl.cfg(COLLECT_KEY["honeystorm"], True) and prompt_ok(_look(g, ctl, words), words) and g.e_key() and g.prompt() != "red":
+        if ctl.cfg(COLLECT_KEY["honeystorm"], False) and prompt_ok(_look(g, ctl, words), words) and g.e_key() and g.prompt() != "red":
             g.tap("e")
             mark("honeystorm")
             ctl.log(f"Collected {label}", "ok")
@@ -564,7 +563,7 @@ def collect_due(g, ctl):
         names.sort(key=lambda n: last(n) if n in BOOST_FIELDS else 0)
     for name in names:
         label, cooldown, _, _ = COLLECT[name]
-        if not ctl.cfg(COLLECT_KEY[name], name not in ONLY_IF_CHOSEN):
+        if not ctl.cfg(COLLECT_KEY[name], False):
             continue
         if due(name, cooldown):
             # the timer, and the icon for a boost it doesn't know of (pressed by hand, or made longer with Glitter)
@@ -659,7 +658,7 @@ def loot(g, ctl, path):
 
 def bug_run(g, ctl, mobs=None):
     """Kill every due mob ticked on the Kill tab, or only `mobs` (a quest's, whatever the Kill tab says)."""
-    mobs = [m for m in (mobs or BUGS) if (mobs or ctl.cfg(f"kill.bugs.{m}", True)) and mob_due(m, ctl)]
+    mobs = [m for m in (mobs or BUGS) if (mobs or ctl.cfg(f"kill.bugs.{m}", False)) and mob_due(m, ctl)]
     if not mobs:
         return
     fields = []
@@ -1153,7 +1152,7 @@ def bosses_due(g, ctl):
                      ("coconutCrab", coconut_crab)):  # Natro's order
         if boss == "coconutCrab" and int(ctl.cfg("settings.beeCount", 0) or 0) < 35:
             continue  # Coconut field is in the 35 Bee zone
-        if ctl.cfg(f"kill.bosses.{boss}", boss != "coconutCrab") and due(boss, boss_respawn(boss, ctl)):
+        if ctl.cfg(f"kill.bosses.{boss}", False) and due(boss, boss_respawn(boss, ctl)):
             fn(g, ctl)
 
 
@@ -1162,13 +1161,13 @@ def upcoming(ctl):
     now, t, out = time.time(), _load(), []
     wait = boost_left() if ctl.cfg("boost.waitForBoost", False) else 0
     for name, (label, cooldown, _, _) in COLLECT.items():
-        if ctl.cfg(COLLECT_KEY[name], name not in ONLY_IF_CHOSEN):
+        if ctl.cfg(COLLECT_KEY[name], False):
             out.append({"name": label, "type": "collect",
                         "eta": max(0, t.get(name, 0) + cooldown - now, wait if name in BOOST_FIELDS else 0)})
     if ctl.cfg("kill.bosses.mondo", False):
         out.append({"name": "Mondo Chick", "type": "kill", "eta": 0 if mondo_due(ctl) else 3600 - now % 3600})
     for m in BUGS:
-        if ctl.cfg(f"kill.bugs.{m}", True):
+        if ctl.cfg(f"kill.bugs.{m}", False):
             out.append({"name": f"Bug run: {m.title()}", "type": "kill",
                         "eta": max(0, t.get(f"bug_{m}", 0) + respawn(m, ctl) - now)})
     return sorted(out, key=lambda x: x["eta"])

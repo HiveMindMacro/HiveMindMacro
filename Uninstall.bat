@@ -15,7 +15,7 @@ echo This removes Hive Mind from this folder:
 echo   "%~dp0"
 echo.
 echo Everything inside it is deleted, including your settings, profiles and snapshots.
-echo Nothing outside this folder was installed, so nothing else needs removing.
+echo If Python_Fix.bat installed Python 3.14 or the Visual C++ runtime, those stay on your PC.
 echo.
 tasklist /fi "WINDOWTITLE eq Hive Mind" | find /i "pythonw" >nul && (
   echo Hive Mind is still open. Close it first, then run this again.

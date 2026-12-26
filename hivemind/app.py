@@ -75,14 +75,30 @@ def migrate_settings(s):
     for slot in ((s.get("gather") or {}).values() if isinstance(s, dict) else ()):
         if isinstance(slot, dict) and slot.get("returnMethod") == "Rejoin":
             slot["returnMethod"] = "Reset"  # the choice is gone: it only ever reset
-    bees = (s.get("collect") or {}).get("beesmas")
-    if isinstance(bees, dict) and bees.get("wreath") is False and not any(
-            isinstance(v, dict) and "smileyOnly" in v for v in (s.get("gather") or {}).values()):
-        del bees["wreath"]  # saved before the Honey Wreath's switch did anything (smileyOnly came with it): on, like the others
     return s
 
 
 _WRITING, _STARTING = threading.Lock(), threading.Lock()
+
+
+def cant_start():
+    """(what's wrong, what to do, "display" when Windows' display settings fix it) if Hive Mind can't work on this PC as it is
+    now, else None. Start is refused until it's fixed (owner, 2026-12-25)."""
+    import platform
+    from . import paddle
+    scale = win.display_scale(win.find_roblox())
+    if scale != 100:  # (Natro asks for the same)
+        return (f"Windows' display scale is {scale}%",
+                "Hive Mind needs 100%: at any other scale the game's text, buttons and buffs have another size and it misreads "
+                "them. Set Scale to 100% in Windows' display settings (on the screen Roblox is on), restart Roblox, then "
+                "press Start again.", "display")
+    # (the package doesn't exist for other processors: requirements.txt skips it there, and Windows reads the text)
+    if platform.machine() == "AMD64" and not paddle.load():
+        (BASE / ".venv" / "ai_ok.txt").unlink(missing_ok=True)  # HiveMind.bat looks again, and repairs it
+        return ("The AI reader can't start",
+                "Close Hive Mind and open it with HiveMind.bat: that finds what's missing and installs it. If it still doesn't "
+                f"work after that, download Hive Mind again.\n\n({paddle._s.get('why')})", "")
+    return None
 
 
 def write_json(p, obj):
@@ -357,6 +373,14 @@ class Macro:
             msg = f"Hive Mind is busy {_GAME_DOING[0]}. Press Stop first to start the macro."
             self.log(msg, "warn")
             self.app.js("toast", msg, "err")
+            return False
+        why = None if resume else cant_start()
+        if why:
+            self.log(f"Not started: {why[0]}. {why[1]}", "err")
+            self.app.js("showBlock", *why)
+            me = win.own_window("Hive Mind")
+            if me:  # F3 is pressed in the game: bring the reason to the front
+                win.activate(me)
             return False
         self.quest_planters, self.progress_mobs = None, set()  # (another profile's, maybe: Auto Progress finds out again)
         self.rec_stop.set()  # a Record menus still running ends when the macro takes over
@@ -1326,12 +1350,19 @@ class Api:
         if hwnd:
             _, _, w, h = win.client_rect(hwnd)
             items.append({"label": "Window size", "state": "ok" if w >= 800 and h >= 600 else "warn", "detail": f"{w}×{h}"})
+        scale, why = win.display_scale(hwnd), cant_start()
+        items.append({"label": "Display scale", "state": "ok" if scale == 100 else "warn", "detail": f"{scale}%" + ("" if scale == 100 else ": set it to 100% in Windows' display settings")})
+        if why and not why[2]:
+            items.append({"label": "AI reader", "state": "warn", "detail": why[1]})
         s = self._app.settings.get("settings", {})
         items.append({"label": "Move speed", "state": "ok" if s.get("moveSpeed") else "warn",
                       "detail": "Set your base speed (no Haste) in Settings > Movement"})
         items.append({"label": "Roblox settings", "state": "unknown",
                       "detail": "Use lowest graphics, smallest text, classic camera, keyboard movement"})
         self._app.js("setChecklist", items)
+
+    def display_settings(self):
+        os.startfile("ms-settings:display")
 
     def _cfg_from(self, settings):
         """A cfg() over a settings dict the GUI sent (unsaved edits included)."""
@@ -1937,14 +1968,14 @@ class Api:
         import base64
         from . import combos, scan
         hive = self.hatcher_hive()
-        if hive.get("error"):
-            return {"error": "Read your hive first, so Hive Mind knows which bee stands where."}
+        if hive.get("error"):  # no hive picture yet: the whole list, without what's yours (owner, 2026-12-25)
+            hive = {"cells": {}, "faces": {}, "time": ""}
         rows = combos.look({int(k): v for k, v in hive["cells"].items()})
         for bee in {b[0] for c in rows for b in c["bees"]}:
             f = scan.FACES / f"{bee}.png"
             if f.exists():
                 hive["faces"].setdefault(f"{bee} Bee", "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode())
-        return {"combos": rows, **hive}
+        return {"combos": rows, "untested": combos.untested(), **hive}
 
     def what_next(self, settings=None):
         """What Next? tab: ranked advice from the snapshot, hive picture and honey (read off the screen if Roblox
@@ -2072,7 +2103,7 @@ class App:
         SETTINGS.mkdir(parents=True, exist_ok=True)
         self.settings = migrate_settings(read_json(SETTINGS / "settings.json", {}, keep=True))
         from . import ocr
-        ocr.MODE = lambda: self.settings.get("vision", {}).get("ocr", "Windows")
+        ocr.MODE = lambda: self.settings.get("vision", {}).get("ocr", "Hive Mind")
         ocr.LOG_DIR = SETTINGS / "ocr_compare"
         self.state = read_json(SETTINGS / "state.json", {"profile": "Default"})
         self.window = None
@@ -2354,6 +2385,9 @@ class App:
             self.js("setStatus", "Ready · press F3 to start", "idle")
             self.js("setFooter", {"profile": self.state.get("profile", "Default")})
             api.run_checklist()
+            why = cant_start()
+            if why:
+                self.js("showBlock", *why)
             while DAMAGED:
                 bad = DAMAGED.pop()
                 self.js("showError", "Your settings couldn't be read",

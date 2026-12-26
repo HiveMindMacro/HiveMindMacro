@@ -2,8 +2,12 @@ What HiveMind.bat installs, and why
 ===================================
 
 The first time you run HiveMind.bat it makes a folder called ".venv" inside the Hive Mind folder and
-installs a few Python packages into it. Nothing is installed anywhere else on your PC: delete the
-Hive Mind folder (or run Uninstall.bat) and it's all gone. Later starts skip this step.
+installs a few Python packages into it. Delete the Hive Mind folder (or run Uninstall.bat) and they're
+all gone. Later starts skip this step.
+
+It also checks that the AI package works. If it doesn't, HiveMind.bat asks you to press a key and then runs
+Python_Fix.bat, which installs what's missing: Python 3.14 and/or Microsoft's Visual C++ runtime. Those two
+go on your PC like any other program, so you'd remove them in Windows' own Settings > Apps.
 
 What you need first (not downloaded by Hive Mind)
 -------------------------------------------------
@@ -39,7 +43,8 @@ onnxruntime-directml
     run on your PC; nothing is sent online. It also runs the optional PaddleOCR text reader
     and Hive Mind's own text reader (Vision / AI > Text reading) on your processor.
     It needs Microsoft's Visual C++ runtime (vc_redist.x64), which most PCs already have. If this one
-    doesn't, Python_Fix.bat installs it from Microsoft (Windows asks for permission first).
+    doesn't, HiveMind.bat finds out on the first start and Python_Fix.bat installs it from Microsoft
+    (Windows asks for permission first). Hive Mind doesn't start until this works.
 
 pip may also add a few helper packages these need (for example "typing_extensions", "proxy_tools",
 "bottle"). They come with the packages above.

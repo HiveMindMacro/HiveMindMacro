@@ -356,6 +356,19 @@ def covers(hwnd, other):
     return min(r.right, x + w) - max(r.left, x) > 20 and min(r.bottom, y + h) - max(r.top, y) > 20
 
 
+def display_scale(hwnd=None):
+    """Windows' display scale in % on the monitor this window is on (None: the main one), as it's set right now."""
+    try:
+        user32.MonitorFromWindow.restype = W.HMONITOR
+        x, y = W.UINT(), W.UINT()
+        mon = W.HMONITOR(user32.MonitorFromWindow(W.HWND(hwnd or 0), 2 if hwnd else 1))
+        if ctypes.windll.shcore.GetDpiForMonitor(mon, 0, ctypes.byref(x), ctypes.byref(y)) == 0:
+            return round(x.value / 96 * 100)
+    except Exception:
+        pass
+    return 100  # can't tell: don't keep anyone out
+
+
 def window_size(hwnd):
     """(width, height) in logical px (DPI-scaled back), so place_window can put it back the same."""
     r = W.RECT()

@@ -222,7 +222,8 @@ class Bot:
             if mac.state in ("running", "paused") and not mac.stop_ev.is_set():
                 return "Already running", "", "info", None
             if mac.start() is False:
-                return "Not started", getattr(mac, "last_log", "Hive Mind is busy.") + " (`?stop`)", "warn", None
+                why = getattr(mac, "last_log", "Hive Mind is busy.")
+                return "Not started", why + " (`?stop`)" * ("busy" in why), "warn", None
             return "Started", "The macro is running.", "ok", None
         if cmd == "stop":
             doing = mac.last_status if mac.state in ("running", "paused") else ""
