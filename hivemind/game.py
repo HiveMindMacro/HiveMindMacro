@@ -367,6 +367,7 @@ class Game:
         self.hwnd = None
         self.oy = None
         self.size = None
+        self._bar_t = 0  # when the bar was last looked for without finding it
         self.bar_votes = Counter()  # bar height readings for this window size; the most common one wins
         self._bag_watch = None  # while gathering: the "until bag %" limit; walks then sample the bag (bag_sample)
         self._bag, self._bag_t, self._bag_full, self._bag_since = [], 0.0, None, None
@@ -402,19 +403,24 @@ class Game:
         """Add one reading of the bar's height (the bar is see-through, so a light background can fool a
         single reading; readings from different views outvote it)."""
         y = V.bar_top(self.shot(self.w // 2 + 30, 0, 1, 140)[:, 0])
-        if y is not None:
+        # Only where the Pollen box's top and bottom both are (row 31 alone is still in the box from 0): Start on a
+        # disconnected Roblox measured 0 on that screen and kept it, so trips ended with "No pollen gained" and the
+        # balloon was hardly emptied (2026-12-25)
+        if y is not None and all((V.pollen_fill(self._pollen_row(y, r)) or (0, 0))[1] > 150 for r in (8, 31)):  # (221 wide)
             self.bar_votes[y] += 1
             self.oy = self.bar_votes.most_common(1)[0][0]
 
     def offset(self):
         """Top of the Honey/Pollen bar, found by colour (no text reading, so font changes don't matter)."""
         if self.oy is None:
+            if time.time() - self._bar_t < 5:
+                return 21
+            self._bar_t = time.time()
             for _ in range(5):
                 self.vote_bar()
                 self.ctl.sleep(0.05)
-            if self.oy is None:
-                self.oy = 21
-                self.ctl.log("Could not find the Pollen bar at the top of the screen; guessing its position.", "warn")
+            if self.oy is None:  # not in the game yet: a guess, measured again in 5 s
+                return 21
         return self.oy
 
     def to_front(self):
@@ -431,9 +437,9 @@ class Game:
         win.activate(self.hwnd)
         win.mouse_move(self.x + 350, self.y + self.offset() + 100)
 
-    def _pollen_row(self):
+    def _pollen_row(self, oy=None, row=31):
         # Row 31 below the bar's top edge: inside the Pollen box, under the digits.
-        return self.shot(self.w // 2 + 40, self.offset() + 31, 260, 1)[0]
+        return self.shot(self.w // 2 + 40, (self.offset() if oy is None else oy) + row, 260, 1)[0]
 
     def bar_png(self):
         """PNG of the Honey box over the Pollen box (stacked like Natro's #main pictures, so Discord shows
@@ -497,6 +503,11 @@ class Game:
         times in one evening while gathering fine in Pine Tree (2026-12-19), where the bag barely fills and the
         saved frames showed the number changing all along; a "Harvest the Candy Planter" prompt there can read
         as the hive's banner now and then. At the hive the number changes too (converting), so that doesn't count."""
+        old, self.oy, self._bar_t = self.oy, None, 0  # the bar's height may be what's wrong (0 for a whole run, 2026-12-25): measure again
+        self.bar_votes.clear()
+        if old is not None and abs(self.offset() - old) > 3:
+            self.ctl.log(f"The Pollen bar is at {self.offset()}, not {old}: carrying on gathering", "info")
+            return True
         a = self.pollen_text()
         self.ctl.sleep(1.5)
         b = self.pollen_text()

@@ -1076,6 +1076,8 @@ class Macro:
             self.app.apply_pin()  # off the game before it's read
             self.countdown("Starting")
             g.refresh()
+            g.oy, g._bar_t = None, 0  # measure the Pollen bar again: Stop and Start clears a wrong reading
+            g.bar_votes.clear()
             g.check_layout()
             if getattr(self, "resumed", False):
                 self.log("Back after the Discord command", "info")
@@ -1083,7 +1085,9 @@ class Macro:
                 self.log("Macro started", "ok")
                 self.notify("startStop", "Macro started")
                 from . import scan
-                if scan.check_sprinkler_slot(g, self) != 1:
+                g.offset()
+                # (no Pollen bar: disconnected or still loading, so there's no hotbar to look at)
+                if g.oy is not None and scan.check_sprinkler_slot(g, self) != 1:
                     self.app.js("toast", self.last_log, "err")
             while True:
                 slots = [n for n in (1, 2, 3) if self.cfg(f"gather.slot{n}.enabled")]
@@ -2289,7 +2293,8 @@ class App:
                     g = Game(self.macro).refresh(restore=False)  # never un-minimize Roblox for the status
                     g.oy = self.macro.game.oy
                     if g.oy is None:
-                        g.oy = V.bar_top(g.shot(g.w // 2 + 30, 0, 1, 140)[:, 0]) or 21
+                        g.vote_bar()
+                        g.oy = g.oy or 21  # (not offset(): its waits end with the macro's Stop)
                     foot["resolution"] = f"{g.w}×{g.h}"
                     bag = g.backpack()
                     if bag is not None:
