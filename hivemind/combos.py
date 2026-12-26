@@ -18,7 +18,29 @@ def combos():
     return json.loads(DATA.read_text(encoding="utf-8"))["combos"]
 
 
+# The game's own outline colours, over and over in the order of its list: white, red, blue, green, yellow, orange, purple, pink,
+# teal (202 of its 204 cards checked, research/ext/combo_colours.py). The same nine are CBT in gui/index.html.
+TINTS = ((245, 248, 252), (255, 104, 88), (92, 164, 236), (128, 246, 122), (255, 246, 84), (255, 164, 103), (190, 174, 255),
+         (255, 150, 214), (96, 242, 230))
+
+
+def tint(id):
+    return TINTS[(id - 1) % 9]
+
+
 @lru_cache(None)
+def top_sets():
+    """{hive colour: the best combos for it in general, whatever bees you have} (Hive Combos tab, Best set; owner, 2026-12-26):
+    those of Hive Mind's comp with the highest estimate, for a macro and without a combo that could cost honey."""
+    ids, out = {c["name"]: c["id"] for c in combos()}, {}
+    for i, c in enumerate(comps()["ours"]):
+        if c["macro"] and c["colour"] in COLOURS and not any(ids[n] in untested() for n in c["combos"]) \
+                and (c["colour"] not in out or c["gain"][1] > out[c["colour"]]["gain"][1]):
+            out[c["colour"]] = {**{k: c[k] for k in ("name", "for", "against", "gain", "size", "cells", "slots")},
+                                "comp": i, "colour": c["colour"], "ids": [ids[n] for n in c["combos"]]}
+    return out
+
+
 def clash():
     """Combos that live off the same buff: [{ids}], only one of each counts."""
     return [set(s) for s in json.loads(DATA.read_text(encoding="utf-8"))["clash"]]

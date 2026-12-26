@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from . import ocr, win
 
@@ -836,8 +836,7 @@ def render_hive(cells):
     """The hive as a honeycomb (5 columns x 10, like the game): bee face, a rim in its rarity colour, a level
     badge and a star for gifted; an outline round each active Hive Combo, named at the side; a title bar with the counts
     and a Hive Mind watermark. Drawn at 2x and scaled down for smooth edges."""
-    from colorsys import hls_to_rgb
-    from .combos import look
+    from .combos import look, tint
     S = 2
     r = 46 * S  # hex radius
     head, foot = 64 * S, 36 * S
@@ -871,8 +870,9 @@ def render_hive(cells):
             d.text((cx, cy), "?", fill=(150, 115, 50, 255), font=big, anchor="mm")
             continue
         rim = next((v for k, v in RARITY.items() if k in str(bee.get("rarity", "")).lower()), (150, 110, 40))
-        d.polygon(hexp(r - 2 * S), fill=rim + (255,))
-        d.polygon(hexp(r - 7 * S), fill=(255, 200, 60, 255) if bee.get("gifted") else (214, 162, 42, 255))
+        # (faint and thin, so the combos' outlines stand out; owner, 2026-12-26)
+        d.polygon(hexp(r - 2 * S), fill=tuple(int(0.4 * v + 0.6 * b) for v, b in zip(rim, (70, 52, 18))) + (255,))
+        d.polygon(hexp(r - 5 * S), fill=(255, 200, 60, 255) if bee.get("gifted") else (214, 162, 42, 255))
         key = bee["name"].replace(" Bee", "")
         if key not in icons:  # the bee's face from the Bees menu (wiki picture if not captured yet)
             p = BEES / "faces" / f"{key}.png"
@@ -897,16 +897,23 @@ def render_hive(cells):
         d.text((bx, by), f"Lv {bee['level']}", fill=(255, 235, 190, 255), font=small, anchor="mm")
         if bee.get("gifted"):
             stars.append((cx + 26 * S, cy - 28 * S))
-    # one colour per combo, the same as in the Hive Combos tab
-    active = [(c["name"], tuple(int(255 * v) for v in hls_to_rgb((i * 137 + 45) % 360 / 360, 0.58, 0.75)), c["slots"])
-              for i, c in enumerate(c for c in look({int(s): b for s, b in cells.items()}) if c["state"] == "active")]
+    # the colour the game gives the combo, between two dark lines like in the game
+    active = [(c["name"], tint(c["id"]), c["slots"]) for c in look({int(s): b for s, b in cells.items()}) if c["state"] == "active"]
     for _, col, slots in active:
-        whole = Image.new("L", img.size, 0)
-        for cx, cy in map(middle, slots):
-            ImageDraw.Draw(whole).polygon(hexp(r + S), fill=255)
-        inside = np.asarray(whole.filter(ImageFilter.GaussianBlur(5 * S)))  # how far in: 128 at the edge, 255 in the middle
-        for upto, fill in ((250, (40, 26, 6)), (232, col)):  # a dark line inside the coloured one
-            img.paste(fill + (255,), mask=Image.fromarray(((np.asarray(whole) > 0) & (inside < upto)).astype(np.uint8) * 255))
+        spots = [middle(s) for s in slots]
+        for grow, thick, fill in ((2.5, 9, tuple(v // 5 for v in col)), (0.5, 7, col)):
+            whole, line = Image.new("L", img.size, 0), Image.new("L", img.size, 0)
+            for cx, cy in spots:
+                p = hexp(r)
+                ImageDraw.Draw(whole).polygon(hexp(r + grow * S), fill=255)
+                for a in range(6):  # the edges with no other bee of the combo behind them
+                    nx, ny = (cx + 1.732 * r * np.cos(np.radians(60 * a + 30)), cy + 1.732 * r * np.sin(np.radians(60 * a + 30)))
+                    if all(abs(nx - x) + abs(ny - y) > r / 2 for x, y in spots):
+                        e = ImageDraw.Draw(line)
+                        e.line([p[a], p[(a + 1) % 6]], fill=255, width=2 * thick * S)
+                        for x, y in (p[a], p[(a + 1) % 6]):
+                            e.ellipse([x - thick * S, y - thick * S, x + thick * S, y + thick * S], fill=255)
+            img.paste(fill + (255,), mask=ImageChops.darker(whole, line))  # (only the inner half of the line)
     for x, y in stars:
         _star(d, x, y, 10 * S, (255, 255, 255, 255), (130, 90, 0, 255))
     # side list: each bee type with its face, name, how many (and how many gifted), most first
@@ -936,6 +943,11 @@ def render_hive(cells):
                 size -= S
             d.rounded_rectangle([sx + 12 * S, y - 5 * S, sx + 22 * S, y + 5 * S], 3 * S, fill=name[1] + (255,))
             d.text((sx + 30 * S, y), name[0], fill=name[1] + (255,), font=_font(size, True), anchor="lm")
+            # its bees, if there's room: two combos can have the same colour
+            faces, fs = [icons.get(bees[s - 1]["name"].replace(" Bee", "")) for s in name[2]], int(min(20 * S, ic))
+            if all(faces) and sx + 36 * S + d.textlength(name[0], font=_font(size, True)) < w - 24 * S - len(faces) * (fs + S):
+                for j, face in enumerate(faces):
+                    img.alpha_composite(face.resize((fs, fs), Image.LANCZOS), (int(w - 24 * S - (len(faces) - j) * (fs + S)), int(y - fs / 2)))
             continue
         if name == "drives":
             for j, k in enumerate(DRIVES):

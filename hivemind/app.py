@@ -1939,16 +1939,17 @@ class Api:
         found = optimize.hive_type(self._app.macro, acc)
         return (found["type"], found["why"]) if found["type"] in ("Blue", "Red", "White") else (beequips.colour_of(cells), "most of your bees")
 
-    def best_combos(self):
-        """Hive Combos tab, Best set: the combos that together are worth the most with the bees you have, then the bees worth
-        swapping in for more (a few seconds)."""
+    def best_combos(self, colour=""):
+        """Hive Combos tab, For my bees: the combos that together are worth the most with the bees you have, then the bees worth
+        swapping in for more (a few seconds). colour: the one picked on the page, "" = what your hive is."""
         from . import combos, scan
         cells = combos.trust({int(k): v for k, v in (read_json(scan.folder() / "hive.json", None) or {}).items()})
-        colour, why = self._hive_colour(cells, read_json(scan.account_file(), None) or {})
-        found = combos.best(cells, combos.column(cells, colour), 3) or {"ids": [], "slots": {}, "swaps": [], "sure": True}
+        colour, why = (colour, "picked by you") if colour in combos.COLOURS else self._hive_colour(cells, read_json(scan.account_file(), None) or {})
+        col = combos.column(cells, colour)
+        found = combos.best(cells, col, 3) or {"ids": [], "slots": {}, "swaps": [], "sure": True}
         for a, b in found["swaps"]:  # the page lists these first: the slots of the advice are those after them
             cells[a], cells[b] = cells[b], cells[a]
-        return {**found, "advice": combos.advice(cells, colour, found["ids"], seconds=3), "colour": colour, "why": why}
+        return {**found, "advice": combos.advice(cells, colour, found["ids"], seconds=3), "colour": colour, "column": col, "why": why}
 
     def hive_comps(self):
         """Hive Comps tab: Hive Mind's comps and the ones players run, with your own hive to compare. Reads files only."""
@@ -1975,11 +1976,12 @@ class Api:
         if hive.get("error"):  # no hive picture yet: the whole list, without what's yours (owner, 2026-12-25)
             hive = {"cells": {}, "faces": {}, "time": ""}
         rows = combos.look({int(k): v for k, v in hive["cells"].items()})
-        for bee in {b[0] for c in rows for b in c["bees"]}:
+        sets = combos.top_sets()
+        for bee in {b[0] for c in rows for b in c["bees"]} | {b[0] for t in sets.values() for b in t["cells"].values()}:
             f = scan.FACES / f"{bee}.png"
             if f.exists():
                 hive["faces"].setdefault(f"{bee} Bee", "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode())
-        return {"combos": rows, "untested": combos.untested(), **hive}
+        return {"combos": rows, "untested": combos.untested(), "sets": sets, **hive}
 
     def what_next(self, settings=None):
         """What Next? tab: ranked advice from the snapshot, hive picture and honey (read off the screen if Roblox

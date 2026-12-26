@@ -266,6 +266,8 @@ def set_app_id(app_id):
 user32.SetWindowPos.argtypes = [W.HWND, W.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
 user32.GetWindowRect.argtypes = [W.HWND, ctypes.POINTER(W.RECT)]
 user32.MonitorFromWindow.argtypes = [W.HWND, W.DWORD]
+user32.SetTimer.argtypes, user32.SetTimer.restype = [W.HWND, ctypes.c_size_t, W.UINT, ctypes.c_void_p], ctypes.c_size_t
+user32.KillTimer.argtypes = [W.HWND, ctypes.c_size_t]
 user32.MonitorFromWindow.restype = W.HANDLE
 user32.GetMonitorInfoW.argtypes = [W.HANDLE, ctypes.c_void_p]
 
@@ -477,7 +479,8 @@ def parse_hotkey(text):
 
 class Hotkeys(threading.Thread):
     """RegisterHotKey must happen on the thread that pumps messages, so this thread owns them. log(text, "warn"),
-    if given, is told about a key that can't be used (called on a thread of its own)."""
+    if given, is told about a key that can't be used (called on a thread of its own). A key somebody else holds is tried again
+    every second: after Hive Mind's own restart button the old copy still had F3, F4 and F5 (2026-12-26, no stop key at all)."""
 
     def __init__(self, log=None):
         super().__init__(daemon=True)
@@ -493,21 +496,38 @@ class Hotkeys(threading.Thread):
 
     def run(self):
         self.tid = kernel32.GetCurrentThreadId()
-        msg, active = W.MSG(), {}
+        msg, active, taken, tries, timer = W.MSG(), {}, {}, 0, 0  # taken = {id: (hotkey, its text, callback)} still to get
+
+        def warn(text, why):
+            if self.log:
+                threading.Thread(target=self.log, daemon=True, args=(f"The hotkey {text} doesn't work: {why}. Pick another one in the settings", "warn")).start()
         user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 0)  # create the queue
         self.ready.set()
         while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
             if msg.message == 0x0400 + 1:
                 for i in active:
                     user32.UnregisterHotKey(None, i)
-                active = {}
+                active, taken, tries = {}, {}, 0
                 for i, (text, cb) in enumerate(self.pending.items(), 1):
                     hk = parse_hotkey(text)
                     if hk and user32.RegisterHotKey(None, i, hk[0], hk[1]):
                         active[i] = cb
-                    elif text and self.log:
-                        why = "another program is using it" if hk else "that key can't be a hotkey"
-                        threading.Thread(target=self.log, daemon=True, args=(
-                            f"The hotkey {text} doesn't work: {why}. Pick another one in the settings", "warn")).start()
+                    elif hk:
+                        taken[i] = hk, text, cb
+                    elif text:
+                        warn(text, "that key can't be a hotkey")
+                if taken and not timer:
+                    timer = user32.SetTimer(None, 0, 1000, None)
+            elif msg.message == 0x0113 and timer:  # WM_TIMER
+                tries += 1
+                for i, (hk, text, cb) in list(taken.items()):
+                    if user32.RegisterHotKey(None, i, hk[0], hk[1]):
+                        active[i] = cb
+                        del taken[i]
+                    elif tries == 10:
+                        warn(text, "another program is using it")
+                if not taken:
+                    user32.KillTimer(None, timer)
+                    timer = 0
             elif msg.message == 0x0312 and msg.wParam in active:  # WM_HOTKEY
                 threading.Thread(target=active[msg.wParam], daemon=True).start()
