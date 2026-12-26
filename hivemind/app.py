@@ -150,6 +150,7 @@ class Macro:
         self.run_ev.set()
         self.state = "idle"
         self.quiet = False
+        self.beesmas_asked = {}  # {Beesmas machine: when it last stopped a gather}
         self._unfinished = False  # a quiet stop left the session open: start(resume=True) or finish() ends that
         self.paused_total = 0.0  # seconds spent paused so far (Game.clock leaves them out)
         self.last_status = ""
@@ -913,6 +914,14 @@ class Macro:
             return "Mondo Chick is up"
         if tasks.vicious_due(self.game, self):
             return "it's night: looking for a Vicious Bee"
+        if self.cfg("collect.enabled", True):
+            for name, key in tasks.COLLECT_KEY.items():  # Beesmas machines with "Allow gather interrupt"
+                own = "collect.beesmasInterrupt." + key.rsplit(".", 1)[-1]
+                # (once in 15 minutes each: a trip that never got to it mustn't stop every gather)
+                if (self.cfg(own, False) and self.cfg(key, False) and tasks.due(name, tasks.COLLECT[name][1])
+                        and time.time() - self.beesmas_asked.get(name, 0) >= 900):
+                    self.beesmas_asked[name] = time.time()
+                    return f"{tasks.COLLECT[name][0]} is ready"
         if self.cfg("progress.on", False):  # Auto Progress picks the mobs itself (and does goo quests)
             from . import autoplay
             autoplay.drop_goo(self)
@@ -1402,6 +1411,20 @@ class Api:
         """Planted now buttons (clear, +10 / -10 min, ready). Returns the updated list for the cards."""
         from . import planters
         planters.edit(slot, action)
+        return planters.gui_list()
+
+    def planter_add(self, ptype, field, hours, minutes):
+        """Planted now > Add: {"error": why or "", "list": what's planted}."""
+        from . import planters
+        try:
+            left = float(hours or 0) * 3600 + float(minutes or 0) * 60
+        except (TypeError, ValueError):
+            left = None
+        return {"error": planters.add(ptype, field, left, self._app.macro.cfg), "list": planters.gui_list()}
+
+    def planter_clear_all(self):
+        from . import planters
+        planters.clear_all()
         return planters.gui_list()
 
     def planter_skip_clear(self, ptype=None):

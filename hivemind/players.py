@@ -241,27 +241,65 @@ SLOT1_SHARE = 4.1 / 70.5
 SLOT_SHARE = SLOT_GAP / 70.5
 
 
+def _row_walk(g, key, tiles):
+    """Hold `key` along the row of hives for `tiles`, on against its end wall. Returns (tiles until the wall or None, [where
+    your own pad's prompt showed]). The wall is found afterwards, where the ground went from moving to still over the whole
+    walk: looked for on the way, a few bees flying past hid it for seconds (owner, 2026-12-26: often a wrong slot)."""
+    g.moved = True
+    clock = getattr(g, "clock", time.time)
+    done, last, prev, at, moves, mine = 0.0, clock(), None, [], [], []
+    win.key_down(key)
+    try:
+        while done < tiles * 4:
+            g.ctl.sleep(0.02)
+            now = clock()
+            done, last = done + g.speed() * (now - last), now
+            if g.on_pad():
+                mine.append(done / 4)
+            ground = g._ground()
+            if prev is not None and ground.shape == prev.shape:
+                at.append(done / 4)
+                moves.append(float(abs(ground - prev).mean()))
+            prev = ground
+            # long enough against it to be sure
+            if done > 60 * 4 and np.median([m for t, m in zip(at, moves) if t > done / 4 - 15]) < 0.6 * np.median(moves[:len(moves) // 2]):
+                break
+    finally:
+        win.key_up(key)
+    m = np.array(moves)
+    if len(m) < 12:
+        return None, mine
+    cuts = range(3, len(m) - 3)
+    cut = min(cuts, key=lambda i: np.abs(m[:i] - np.median(m[:i])).sum() + np.abs(m[i:] - np.median(m[i:])).sum())
+    return (at[cut] if np.median(m[cut:]) < 0.7 * np.median(m[:cut]) else None), mine
+
+
 def detect_hive_slot(g, ctl):
-    """Your hive slot (1-6), found by walking: after a reset you stand on your own pad; walk right to the end of
-    the row (slot 1's side), then left to the other end. Where your pad sits between the two ends gives the slot;
-    as a share of the whole walk, so a wrong move speed (walks run long or short) doesn't matter.
-    Returns (slot, detail) or (None, why). Tries twice: a player or bees in the way cut a walk short."""
-    why = None
-    for attempt in range(2):
+    """Your hive slot (1-6), found by walking: right to the end of the row (slot 1's side), then left to the other end. Where
+    your own pad's prompt shows between the two ends gives the slot; as a share of the whole walk, so a wrong move speed
+    (walks run long or short) doesn't matter. Returns (slot, detail) or (None, why).
+    The prompt missed (a slow screen): how far the walk right from your pad was, but only when two tries say the same."""
+    why, said = None, []
+    for attempt in range(3):
         g.reset(convert=False)
-        right = _sweep(g, "d", 6 * SLOT_GAP + 10)
-        left = _sweep(g, "a", 12 * SLOT_GAP, right)
-        total = right - left
-        if total < 6 * SLOT_GAP:
-            why = f"the walk along the hives was too short ({total:.0f} tiles): something was in the way"
+        right, _ = _row_walk(g, "d", 6 * SLOT_GAP + 10)
+        total, mine = _row_walk(g, "a", 12 * SLOT_GAP)
+        if not total or total < 6 * SLOT_GAP:
+            why = "didn't find the end of the row of hives" if not total else f"the walk along the hives was too short ({total:.0f} tiles): something was in the way"
             continue
-        pos = 1 + (right / total - SLOT1_SHARE) / SLOT_SHARE
+        at = (mine[0] + mine[-1]) / 2 if mine else right
+        if at is None:
+            why = "didn't see your own pad"
+            continue
+        pos = 1 + (at / total - SLOT1_SHARE) / SLOT_SHARE
         slot = max(1, min(6, round(pos)))
-        if abs(pos - slot) > 0.35:
-            why = f"the pad landed between slots ({pos:.1f}); walk {right:.1f} of {total:.1f} tiles"
-            continue
-        return slot, f"slot {pos:.2f}: pad {right:.1f} tiles from the slot-1 end of a {total:.1f}-tile walk"
-    return None, why
+        why = f"slot {pos:.2f}: pad {at:.1f} tiles from the slot-1 end of a {total:.1f}-tile walk" + ("" if mine else " (its prompt wasn't seen)")
+        if abs(pos - slot) <= 0.35:
+            if mine or slot in said:
+                return slot, why
+            said.append(slot)
+        ctl.log(f"Hive slot: not sure yet ({why})", "info")
+    return None, f"not sure after 3 tries: {why}"
 
 
 def at_pad(g):

@@ -214,6 +214,7 @@ footer .mockb[hidden]{display:none}
 .optwhy:empty{display:none}
 .pnow{border:1px solid var(--line2);border-radius:10px;padding:9px 11px;background:var(--input);display:flex;flex-direction:column;gap:4px}
 .pnow small{color:var(--dim)}
+.pladd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pact{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.btn.xs{padding:2px 8px;font-size:11px;min-height:0}
 .nect-list .nm{display:flex;align-items:center;gap:7px;flex:1}
 .nuse{width:15px;height:15px;accent-color:var(--acc);cursor:pointer}
@@ -1722,7 +1723,12 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
     <section class="panel" id="p-planters" role="tabpanel" aria-labelledby="t-planters">
       <div class="th"><div><h1>Planters</h1><p>Manual cycles like Natro, or automatic nectar planting that puts the best planter you have in the best field for it</p></div>
         <div class="acts" id="pmode"></div></div>
-      <div class="card"><div class="ch" data-i="planters"><h3>Planted now</h3><div class="r">Updated while Hive Mind runs</div></div><div class="g g3" id="plNow"></div>
+      <div class="card"><div class="ch" data-i="planters"><h3>Planted now</h3><div class="r">Updated while Hive Mind runs <button type="button" class="btn sm ghost" id="plClearAll" title="Forget every planter that is out">Clear all</button></div></div><div class="g g3" id="plNow"></div>
+        <div class="pladd mt"><b>Add one you planted yourself</b>
+          <span class="sel"><select id="plAddType" aria-label="Planter"></select></span><span class="sel"><select id="plAddField" aria-label="Field"></select></span>
+          <label class="hint"><span class="num"><input type="number" id="plAddH" value="0" min="0" max="72" aria-label="Hours left"></span> h</label>
+          <label class="hint"><span class="num"><input type="number" id="plAddM" value="0" min="0" max="59" aria-label="Minutes left"></span> min left</label>
+          <button type="button" class="btn sm" id="plAddGo">Add</button></div>
         <div class="plskip mt" id="plSkipBox"><div class="sk-h"><b>Skipped planters</b><span class="hint">A planter that wasn't in your inventory or that the game refused waits an hour before it's tried again. Clear it to try it on the next round.</span></div>
           <div class="sk-l" id="plSkip"><p class="hint">Nothing skipped.</p></div>
           <button type="button" class="btn xs ghost" id="plSkipClear" hidden>Clear all</button></div></div>
@@ -2120,9 +2126,10 @@ renderPats();
 // Everything on Collect and Combat starts off (owner, 2026-12-25)
 fill('cDisp', [['wealthClock','Wealth Clock','clock',0,'1h'],['honeyDispenser','Honey Dispenser','drop',0,'1h'],['blueberry','Blueberry Dispenser','berry',0,'4h'],['strawberry','Strawberry Dispenser','berry',0,'4h'],['coconut','Coconut Dispenser','drop',0,'4h'],['royalJelly','Royal Jelly Dispenser','drop',0,'22h'],['treat','Treat Dispenser','box',0,'1h'],['glue','Glue Dispenser','drop',0,'22h']].map(a => ITEM('collect.' + a[0], a[1], a[2], a[3], a[4])).join(''));
 fill('cMach', [['antPass','Ant Pass','ticket',0],['roboPass','Robo Pass','ticket',0],['honeystorm','Honeystorm','cloud',0],['stickerPrinter','Sticker Printer (costs)','printer',0],['matchNormal','Memory Match (honey)','cards',0,'2h, 25K'],['matchMega','Mega Match (honey)','cards',0,'4h, 500K'],['matchExtreme','Extreme Match (honey)','cards',0,'8h, 25M'],['blender','Blender (costs)','cup',0]].map(a => ITEM('collect.' + a[0], a[1], a[2], a[3], a[4])).join(''));
-fill('cSeas', [['stockings','Stockings'],['wreath','Honey Wreath'],['feast','Beesmas Feast'],['gingerbread','Gingerbread House'],['snowMachine','Snow Machine'],['candles','Honey Candles'],['samovar','Samovar'],['lidArt','Lid Art']].map((a, i) => ITEM('collect.beesmas.' + a[0], a[1], ['collect','spark','cup','hive','snow','sun','cup','palette'][i], 0)).join('') + ITEM('collect.matchWinter', 'Winter Match (honey)', 'cards', 0, '4h'));
 // A sub-row that only shows while `parent` is switched on.
 const SUB = (parent, label, ctrl, t) => R(label, ctrl, t).replace('class="row"', `class="row sub" data-needs="${parent}"`);
+const SEAS = (k, n, icon, hint) => ITEM(k, n, icon, 0, hint) + SUB(k, 'Allow gather interrupt', TG('collect.beesmasInterrupt.' + k.split('.').pop(), false), 'Stop gathering early to go and collect it as soon as it is ready. Off: it waits until the bag is full or the time is up.');
+fill('cSeas', [['stockings','Stockings'],['wreath','Honey Wreath'],['feast','Beesmas Feast'],['gingerbread','Gingerbread House'],['snowMachine','Snow Machine'],['candles','Honey Candles'],['samovar','Samovar'],['lidArt','Lid Art']].map((a, i) => SEAS('collect.beesmas.' + a[0], a[1], ['collect','spark','cup','hive','snow','sun','cup','palette'][i])).join('') + SEAS('collect.matchWinter', 'Winter Match (honey)', 'cards', '4h'));
 fill('kBugs', [['ladybug','Ladybugs'],['rhino','Rhino Beetles'],['spider','Spider'],['mantis','Mantis'],['scorpion','Scorpions'],['werewolf','Werewolf']].map(a => ITEM('kill.bugs.' + a[0], a[1], 'bug', 0) +
   SUB('kill.bugs.' + a[0], 'Loot', TG('kill.loot.' + a[0], true), 'Walk over the field after the kill to pick up the drops.')).join(''));
 fill('kBoss', [['stumpSnail','Stump Snail','snail',0],['kingBeetle','King Beetle','crown',0],['tunnelBear','Tunnel Bear','bear',0],['coconutCrab','Coconut Crab','crab',0],['commandoChick','Commando Chick','chick',0],['mondo','Mondo Chick','chick',0]].map(a => ITEM('kill.bosses.' + a[0], a[1], a[2], a[3]) +
@@ -2193,7 +2200,8 @@ $('#nectar').addEventListener('pointerdown', e => { if (e.target.closest('input'
 plist('prio', ['Mondo','Planters','Bug run','Collect','Quests']);  // (field boosters go with Collect; gathering is what's left)
 
 /* ---------- build: quests ---------- */
-const QG = [['polarBear','Polar Bear','#e8f1f6',1],['blackBear','Black Bear','#5a4a3a',1],['brownBear','Brown Bear','#a8743e',0],['bucko','Bucko Bee','#5aa0e8',1],['riley','Riley Bee','#e8605a',0],['honeyBee','Honey Bee','#ffb627',0]];
+// All off (owner, 2026-12-26)
+const QG = [['polarBear','Polar Bear','#e8f1f6',0],['blackBear','Black Bear','#5a4a3a',0],['brownBear','Brown Bear','#a8743e',0],['bucko','Bucko Bee','#5aa0e8',0],['riley','Riley Bee','#e8605a',0],['honeyBee','Honey Bee','#ffb627',0]];
 fill('qGivers', QG.map(([k, n, c, on]) => `<div class="card qg"><div class="qn"><span class="qa" style="background:${c}">${n.split(' ').map(w => w[0]).join('')}</span><div><b>${n}</b><small class="qst" data-q="${k}">No active quest</small></div>${TG('quests.' + k + '.enabled', on, 'Enable ' + n)}</div>
   ${R('Allow gather interrupt', TG('quests.' + k + '.interrupt', true), 'When a mob this quest needs respawns, stop gathering early to go defeat it.')}</div>`).join(''));
 fill('qLimit', R('Quest time limit (min)', NUM('quests.maxMinutes', 15, 0, 120, 5), 'After this long on quests, it does one normal trip in your own gather field and refreshes the balloon, then goes back to the quest. 0 = no limit.')
@@ -2542,7 +2550,7 @@ async function loadPatterns() {  // the backend's pattern files (Natro .ahk), wi
 window.setActiveSlot = n => { $$('.slot').forEach(s => s.classList.toggle('active', +s.dataset.slot === +n)); if (typeof syncSlotList === 'function') syncSlotList(); };
 
 /* ---------- enable/disable all ---------- */
-$$('[data-all]').forEach(b => b.addEventListener('click', () => { $$('#' + b.dataset.all + ' input.tg[data-key]').forEach(t => t.checked = b.dataset.v === '1' && !t.disabled && (t.checked || !t.dataset.key.startsWith('collect.match'))); refreshDerived(); scheduleSave(); }));
+$$('[data-all]').forEach(b => b.addEventListener('click', () => { $$('#' + b.dataset.all + ' input.tg[data-key]').forEach(t => t.checked = b.dataset.v === '1' && !t.disabled && (t.checked || !/^collect\.(match|beesmasInterrupt)/.test(t.dataset.key))); refreshDerived(); scheduleSave(); }));
 
 /* ---------- priority lists ---------- */
 function renumber(ol) { [...ol.children].forEach((li, i, a) => { li.querySelector('.ord').textContent = i + 1; li.querySelector('[data-mv="-1"]').disabled = i === 0; li.querySelector('[data-mv="1"]').disabled = i === a.length - 1; }); }
@@ -3691,6 +3699,12 @@ $('#plPreset').addEventListener('change', e => { const pr = NPRESET[e.target.val
 $('#plRecFields').onclick = async () => { const r = call('hive_type'); const t = r ? (await r || {}).type : null;
   const pick = NPRESET[t] ? t : 'Blue'; $('#plPreset').value = pick; $('#plPreset').dispatchEvent(new Event('change'));
   if (!NPRESET[t]) toast('Hive type unknown: used the Blue preset. Set your hive type in Settings > Player.', 'warn'); };
+fill('plAddType', PTYPES.map(t => `<option>${t}</option>`).join('')); fill('plAddField', FIELDS.map(f => `<option>${f}</option>`).join(''));
+$('#plAddGo').onclick = async () => { const p = call('planter_add', $('#plAddType').value, $('#plAddField').value, +$('#plAddH').value, +$('#plAddM').value); if (!p) return toast('Needs the Hive Mind backend.', 'ai');
+  const a = await p; if (!a) return; if (a.error) return toast(a.error, 'warn'); _setPlanters(a.list); toast('Planter added.', 'ok'); };
+$('#plClearAll').onclick = async () => { if (!$('#plNow .pnow')) return toast('Nothing planted right now.', 'info');
+  if (!confirm('Forget every planter on the list? Hive Mind will not harvest them (they stay in their fields).')) return;
+  const p = call('planter_clear_all'); if (!p) return toast('Needs the Hive Mind backend.', 'ai'); const a = await p; if (a) _setPlanters(a); };
 $('#plSkipClear').onclick = () => _clearSkip(null);
 $('#plOwned').onclick = async () => { const r = call('owned_planters'); if (!r) return toast('Needs the Hive Mind backend.', 'ai');
   const own = await r; if (!own || !own.length) return toast('Take a Player Snapshot first so I know your planters.', 'warn');

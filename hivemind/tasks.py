@@ -619,6 +619,28 @@ BUG_LOOT = {
 DODGE = {"Pumpkin": ("w", "a", "s", "d"), "Rose": ("s", "d", "w", "a")}  # 6.75-tile legs (Natro 1500 ms)
 
 
+class Died(Exception):
+    """Back on the hive pad in the middle of a fight."""
+
+
+def _watch_death(g):
+    """From here to _unwatch, dying raises Died: every walk (and whoever calls g.bag_sample) looks whether we're back on the
+    hive pad. Often, since a loot walk is off the pad again within a second."""
+    sample, t = g.bag_sample, [0.0]
+
+    def watch():
+        sample()
+        if time.time() - t[0] >= 0.25:
+            t[0] = time.time()
+            if g.on_pad():
+                raise Died()
+    g.bag_sample = watch
+
+
+def _unwatch(g):
+    g.__dict__.pop("bag_sample", None)  # back to the Game's own
+
+
 def fight(g, ctl, seconds, dodge=None):
     """Stand and fight whatever is in the field: hold the mouse (tool swings; bees attack on their own)
     until no mob health bars have shown for 2s, or `seconds` run out. With `dodge`, walk Natro's square
@@ -630,6 +652,7 @@ def fight(g, ctl, seconds, dodge=None):
     try:
         while time.time() - t0 < seconds:
             ctl.sleep(0.25)
+            g.bag_sample()
             if V.health_bars(g.shot(0, 0, g.w, g.h)):
                 seen, clear_since = True, time.time()
                 g.hotbar("Attacking")
@@ -666,21 +689,38 @@ def bug_run(g, ctl, mobs=None):
         for f in BUGS[m][1]:
             if f not in fields:
                 fields.append(f)
+    lost = set()
     for f in fields:
         here = [m for m in mobs if f in BUGS[m][1]]
         secs = max(BUGS[m][2] for m in here)
-        ctl.status(f"Bug run · {f}")
-        g.reset()
-        g.goto_field(f)
-        if f in BUG_PRE:
-            g.run_path(BUG_PRE[f])
-        if fight(g, ctl, secs, DODGE.get(f)):
-            ctl.log(f"Fought mobs in {f}", "ok")
-            if any(ctl.cfg(f"kill.loot.{m}", True) for m in here):
-                ctl.status(f"Bug run · looting {f}")
-                loot(g, ctl, BUG_LOOT[f])
+        # Died there: leave the tokens and go again. From the second time on wait near the field first, until the bees are all
+        # back (owner, 2026-12-26)
+        for go in range(4):
+            ctl.status(f"Bug run · {f}" + (f" (try {go + 1})" if go else ""))
+            g.reset()
+            g.goto_field(f, pause=5 if go > 1 else 0)
+            _watch_death(g)
+            try:
+                if f in BUG_PRE:
+                    g.run_path(BUG_PRE[f])
+                base = _feed_count(g, "died")
+                seen = fight(g, ctl, secs, DODGE.get(f))
+                if _feed_count(g, "died") > base:  # (it takes seconds to be back on the pad)
+                    raise Died()
+                if seen:
+                    ctl.log(f"Fought mobs in {f}", "ok")
+                    if any(ctl.cfg(f"kill.loot.{m}", True) for m in here):
+                        ctl.status(f"Bug run · looting {f}")
+                        loot(g, ctl, BUG_LOOT[f])
+                break
+            except Died:
+                ctl.log(f"Died in {f}" + ("; going back" if go < 3 else " 4 times; trying again in 10 minutes"), "warn")
+            finally:
+                _unwatch(g)
+        else:
+            lost.update(here)
     for m in mobs:
-        mark(f"bug_{m}")
+        mark(f"bug_{m}", *([time.time() - respawn(m, ctl) + 600] if m in lost else []))
 
 
 # ------------------------------------------------------------------ bosses (King Beetle, Tunnel Bear)
@@ -732,6 +772,23 @@ def boss_respawn(boss, ctl):
     return BOSSES[boss] * (1 - mrt / 100)
 
 
+def _twice(boss):
+    """A boss fight that goes again once if you died in it: it stood on the hive pad until the time limit instead."""
+    def wrap(fn):
+        def run(g, ctl):
+            for go in (1, 2):
+                try:
+                    return fn(g, ctl)
+                except Died:
+                    ctl.log(f"Died at {BOSS_NAMES[boss]}" + ("; going back" if go == 1 else " again; trying later"), "warn")
+                finally:
+                    _unwatch(g)
+            _boss_done(boss, False, ctl)
+            return False
+        return run
+    return wrap
+
+
 # King Beetle: after each dodge step, if the kill message shows, the walk that brings you back to the lair's
 # middle for looting (Natro's nm_Move sequence, ms -> tiles).
 _KB_STEPS = [("", "w 4.5 s d\nw 11.25 s\nw 2.25 d"), ("w 9 s", "w 4.5 s d\nw 4.5 s\nw 2.25 d"),
@@ -739,6 +796,7 @@ _KB_STEPS = [("", "w 4.5 s d\nw 11.25 s\nw 2.25 d"), ("w 9 s", "w 4.5 s d\nw 4.5
              ("w 9 s d", "w 11.25 w a\nw 11.25 a"), ("w 9 s d", "w 11.25 w a\nw 11.25 a")]
 
 
+@_twice("kingBeetle")
 def king_beetle(g, ctl):
     from . import misc, vision as V
     for attempt in (1, 2):
@@ -759,6 +817,7 @@ def king_beetle(g, ctl):
             ctl.log("King Beetle isn't there", "info")
             continue
         ctl.status("Fighting King Beetle")
+        _watch_death(g)
         base, back = _feed_count(g, "king"), None
         ctl.sleep(2)
         for step, ret in _KB_STEPS:
@@ -771,6 +830,7 @@ def king_beetle(g, ctl):
         if back is None:  # Natro: turn a little and wait up to 5 min for the kill message
             g.tap(",")
             for _ in range(300):
+                g.bag_sample()
                 g.hotbar("Attacking")
                 if _feed_count(g, "king") > base:
                     g.tap(".")
@@ -798,6 +858,7 @@ _TB_CANNON = "cannon\ndown e\nwait 0.1\nup e\nwait 1\ndown a\nwait 0.1\nglide\nw
 _TB_END = "w 10 w a\nw 5 s\nw 15 d\nw 10 s\nwait 3\nrot r 4\ntap pgup\ntap pgup\ntap pgup"
 
 
+@_twice("tunnelBear")
 def tunnel_bear(g, ctl):
     from . import vision as V
     for attempt in (1, 2):
@@ -819,6 +880,7 @@ def tunnel_bear(g, ctl):
             _boss_done("tunnelBear", False, ctl)
             return False
         ctl.status("Fighting Tunnel Bear")
+        _watch_death(g)
         g.run_path("tap pgup\ntap pgup\ntap pgup")
         base, dead = _feed_count(g, "tunnel"), False
         for _ in range(120):
@@ -830,6 +892,7 @@ def tunnel_bear(g, ctl):
             if _feed_count(g, "tunnel") > base:
                 dead = True
                 break
+            g.bag_sample()
             g.hotbar("Attacking")
             ctl.sleep(1)
         g.run_path("tap pgdn\ntap pgdn\ntap pgdn")
@@ -846,6 +909,7 @@ def tunnel_bear(g, ctl):
     return False
 
 
+@_twice("coconutCrab")
 def coconut_crab(g, ctl, limit=900):
     """Natro's Coco Crab: into Coconut field, a step right and back, look for its health bar for 5 s, then repeat
     Natro's 24 s dodge cycle with the tool swinging (forward 4; twice: forward 1, 14 two-tile steps left, back 1,
@@ -862,6 +926,7 @@ def coconut_crab(g, ctl, limit=900):
         _boss_done("coconutCrab", False, ctl)
         return False
     ctl.status("Fighting Coconut Crab")
+    _watch_death(g)
     base, t0, dead = _feed_count(g, "crab"), time.time(), False
     checked = [time.time()]
 

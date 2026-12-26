@@ -480,14 +480,65 @@ def _mutation(text):
 # star if gifted, the name and level, then a green row for a mutation and a brown one for a beequip. Seen 2026-12-25.
 # A bee in an active Hive Combo gets the combo's own box under that, and all of it then stands beside the middle of the COMBO:
 # far above or below the bee, on either side of the hive (owner, 2026-12-25: 48 of 50 read with two combos).
-_VIEW_X = (785, 873, 962, 1049, 1138)  # the columns' middles at 1920x1009
+_VIEW = (959.5, 949, 87.3, 82)  # the middle column's x, its bottom cell's y, the columns' width and the rows' height at 1920x1009
+
+
+def _view_grid(img):
+    """Where the honeycomb really is on this picture, as _VIEW but in its own pixels, or None. A friend's window showed it
+    elsewhere, and the mouse missed every few slots (owner, 2026-12-26). A cell has an orange rim and none inside."""
+    H0, W0 = img.shape[:2]
+    s = 504 / H0
+    r, g, b = np.moveaxis(np.asarray(Image.fromarray(np.asarray(img)[..., :3].astype(np.uint8)).resize((round(W0 * s), 504), Image.BILINEAR)).astype(np.float32), 2, 0)
+    rim = np.clip((r - b - 60) / 100, 0, 1) * ((g > 0.45 * r) & (g < 0.97 * r))
+    H, W = rim.shape
+    cells = np.array([(c - 2, -(n + c % 2 * .5)) for n in range(10) for c in range(5)])
+    around = np.array([(c - 2, -(n + .5)) for c in (-1, 5) for n in range(10)] + [(c - 2, 1 - c % 2 * .5) for c in range(5)])
+
+    def rims(P, m, at):  # how much each of these cells looks like one, for every try in P
+        def ring(size):
+            x, y = (np.rint(P[:, i, None, None] + P[:, i + 2, None, None] * (at[None, :, None, i] + size * _RIM[None, None, ::2, i] / d)).astype(int)
+                    for i, d in ((0, 1.5), (1, 1.732)))
+            return (m[y.clip(0, H - 1), x.clip(0, W - 1)] * ((x >= 0) & (x < W) & (y >= 0) & (y < H))).mean(2)
+        return ring(.93) - ring(.5)
+
+    def score(P, m):
+        return rims(P, m, cells).mean(1) - np.clip(rims(P, m, around) - .4, 0, None).mean(1)
+
+    def settle(p, m, steps):
+        now = score(p[None], m)[0]
+        for step in steps:
+            for _ in range(40):
+                near = p + moves * step
+                v = score(near, m)
+                if v.max() <= now + 1e-6:
+                    break
+                now, p = v.max(), near[v.argmax()]
+        return now, p
+    moves = np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, .25, 0], [0, 0, 0, .25], [0, 1, 0, .12], [0, 1, .12, .12]])
+    moves = np.concatenate([moves, -moves])
+    soft = _blur(rim, 2)
+    tries = np.array([(W / 2 + dx, 473 + dy, 43.6 * z, 41 * z) for z in np.arange(.8, 1.21, .04)
+                      for dx in range(-48, 49, 6) for dy in range(-72, 73, 6)])
+    v = np.concatenate([score(p, soft) for p in np.array_split(tries, 20)])
+    best = []
+    for i in np.argsort(-v)[:200]:
+        if len(best) < 4 and all(np.abs(tries[i][:2] - q[:2]).max() > 8 for q in best):
+            best.append(tries[i])
+    p = max((settle(p, soft, (4, 2)) for p in best), key=lambda t: t[0])[1]
+    for _ in range(9):  # a hive with fewer rows fits a few rows too low just as well: the lowest row must be there
+        if np.median(rims(p[None], soft, cells[:5])[0]) > .3:
+            break
+        p = p - (0, p[3], 0, 0)
+    now, p = settle(p, _blur(rim, 1), (2, 1, .5))
+    return tuple(p / s) if now > .2 else None
 
 
 def view_cells(g):
-    """{slot: (x, y)} of the 50 cells in View Hive."""
+    """{slot: (x, y)} of the 50 cells in View Hive: where they are on the screen, or where they should be if that isn't clear."""
     k = g.h / 1009
-    return {c * 10 + r + 1: (int(g.w / 2 + (x - 960) * k), int(g.h / 2 + ((926 if c % 2 else 968) - 82.8 * r - 504.5) * k))
-            for c, x in enumerate(_VIEW_X) for r in range(10)}
+    x, y, wide, high = getattr(g, "shot", None) and _view_grid(g.shot(0, 0, g.w, g.h)) or \
+        (g.w / 2 + (_VIEW[0] - 960) * k, g.h / 2 + (_VIEW[1] - 504.5) * k, _VIEW[2] * k, _VIEW[3] * k)
+    return {c * 10 + r + 1: (round(x + (c - 2) * wide), round(y - (r + c % 2 * .5) * high)) for c in range(5) for r in range(10)}
 
 
 def in_view(g):
@@ -562,7 +613,7 @@ def read_tip(img, box):
 def view_hive(g, ctl, want=50):
     """Every bee by pointing at its cell in View Hive: {slot: bee or {"empty": True}}, or None if the view didn't open.
     Starts and ends on the hive pad. Only the Digital Bee is clicked, for its drives."""
-    k, cells, spots = g.h / 1009, {}, view_cells(g)
+    k, cells = g.h / 1009, {}
     for _ in range(2):
         g.tap("r")
         if any(in_view(g) or ctl.sleep(0.2) for _ in range(10)):
@@ -570,6 +621,7 @@ def view_hive(g, ctl, want=50):
     else:
         return None
     ctl.sleep(0.8)  # the camera glides there
+    spots = view_cells(g)
 
     last = {"box": None, "img": None}  # the box read last
 
@@ -601,7 +653,7 @@ def view_hive(g, ctl, want=50):
                     if card and not (same and not card["combo"]):  # (without a combo every slot has its own place for it)
                         last.update(box=box, img=own)
                         rows = (card["mutation"] != "") + (card["beequip"] != "")
-                        if card["combo"] != "" or tip[1] > y - (40 + 19 * rows) * k:
+                        if card["combo"] != "" or tip[1] > y - (27 + 19 * rows) * k:
                             return card
                         late = {**card, "combo": None}  # it stands higher than that only in a combo, whose box comes a moment later
             before = box
@@ -609,6 +661,10 @@ def view_hive(g, ctl, want=50):
 
     bees = lambda: sum(1 for c in cells.values() if c.get("name"))
     for again in (False, True):  # the second time only what gave no box, in case the game hung
+        if again and bees() < want:  # (the first look can have come while the camera still moved)
+            win.mouse_glide(g.x + int(g.w / 2), g.y + g.h - 8)
+            ctl.sleep(0.4)
+            spots = view_cells(g)
         for slot in [s for s in spots if not again or not cells[s].get("name")]:
             if again and bees() >= want:
                 break

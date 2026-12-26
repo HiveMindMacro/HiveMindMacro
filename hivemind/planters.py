@@ -584,6 +584,45 @@ def status(ctl=None):
     return [dict(e, slot=int(k)) for k, e in sorted(st.get("planted", {}).items())]
 
 
+def add(ptype, field, left, cfg=None):
+    """GUI Planted now > Add: a planter you put out yourself, `left` seconds from ready. Into the first free slot, or the
+    Manual one set to this planter and field. Returns "" or why not."""
+    row = next((r for r in options(field) if r["planter"] == ptype), None)
+    if field not in FIELD_NECTAR or not row and ptype not in ONE_TIME:
+        return "Pick a planter and a field."
+    try:
+        left = float(left)
+    except (TypeError, ValueError):
+        left = -1
+    if not 0 <= left <= 72 * 3600:
+        return "The time left has to be between 0 and 72 hours."
+    why = []
+
+    def change(st):
+        free = [s for s in "123" if s not in st["planted"]]
+        if any(e["field"] == field for e in st["planted"].values()):
+            return why.append(f"There's already a planter in {field} on the list.")
+        if not free:
+            return why.append("All 3 planter slots are taken. Clear one first.")
+        slot = next((s for s in free if cfg and cfg("planters.mode") == "Manual"
+                     and (cfg(f"planters.p{s}.type"), cfg(f"planters.p{s}.field")) == (ptype, field)), free[0])
+        now, nectar = time.time(), FIELD_NECTAR[field]
+        whole = max(left, row["hours"] * 3600 if row else 0, 1)
+        st["planted"][slot] = {"type": ptype, "field": field, "nectar": nectar, "planted": now - (whole - left), "harvest_at": now + left,
+                               "active": whole - left, "est": round(whole * row["nectar"] / 864, 1) if row else 0}
+        st["tick"] = now  # (nobody ticked while nothing was out: what it has grown would count as time offline)
+        st["owned"] = sorted(set(st.get("owned", [])) | {ptype})
+        st.setdefault("last", {})[nectar] = field
+        st.setdefault("fieldUsed", {})[field] = now
+    _change(change)
+    return "".join(why)
+
+
+def clear_all():
+    """GUI Planted now > Clear all: forget every planter that's out."""
+    _change(lambda st: st["planted"].clear())
+
+
 def edit(slot, action):
     """GUI Planted now buttons: "clear" forgets the planter (it's not harvested), "plus"/"minus" move its
     harvest time 10 minutes, "ready" makes it due now. Returns False if nothing is planted in that slot."""

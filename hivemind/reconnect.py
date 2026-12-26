@@ -16,7 +16,7 @@ from .game import SLOT_GAP, Stop
 PLACE_ID = 1537690962  # Bee Swarm Simulator
 # Not "reconnect" on its own: the dialog's title says "Disconnected" anyway, and Hive Mind's own window over Roblox
 # (its Settings say "Auto reconnect") read as a disconnect on a small screen (owner, 2026-12-18)
-_DISCONNECT_WORDS = ("disconnected", "lost connection", "error code", "you were kicked",
+_DISCONNECT_WORDS = ("disconnected", "lost connection", "error code", "you were kicked", "been kicked",
                      "same account launched", "server is shutting down")
 
 
@@ -129,10 +129,11 @@ def disconnected(g):
     return any(w in text for w in _DISCONNECT_WORDS)
 
 
-def close_roblox(ctl):
-    """Leave politely (Esc, L, Enter, as Natro does), then end every Roblox player process."""
+def close_roblox(ctl, ask=True):
+    """Leave politely (Esc, L, Enter, as Natro does; ask=False: not at a kick's dialog, which takes no keys), then end every
+    Roblox player process. A window that won't close is minimized: joining works beside it (owner, 2026-12-26)."""
     hwnd = win.find_roblox()
-    if hwnd:
+    if hwnd and ask:
         try:
             win.activate(hwnd)
             for k in ("esc", "l", "enter"):
@@ -145,6 +146,12 @@ def close_roblox(ctl):
             pass
     subprocess.run(["taskkill", "/F", "/IM", "RobloxPlayerBeta.exe"], capture_output=True)
     ctl.sleep(5)  # Natro waits too: relaunching straight away can hit error 264
+    if win.find_roblox():
+        win.user32.PostMessageW(win.find_roblox(), 0x10, 0, 0)  # WM_CLOSE
+        ctl.sleep(3)
+    if win.find_roblox():
+        win.user32.ShowWindow(win.find_roblox(), 6)
+        ctl.log("Roblox can't be closed from here (is it running as administrator?): minimized it, joining again anyway", "warn")
 
 
 def signed_out(g):
@@ -285,7 +292,8 @@ def rejoin(g, ctl, attempts=5, public=False):
         url, kind = join_url(link, attempt, ctl)
         ctl.status(f"Reconnecting (try {attempt})")
         ctl.log(f"Reconnecting to a {kind} server (try {attempt})", "warn")
-        close_roblox(ctl)
+        close_roblox(ctl, ask=not disconnected(g))
+        old = win.find_roblox()  # None, unless it couldn't be closed
         if kind == "public":
             if not browser_play(ctl, url):
                 ctl.log("Didn't find the Play button on the game's page", "warn")
@@ -295,9 +303,9 @@ def rejoin(g, ctl, attempts=5, public=False):
         else:
             launch(url)
         t0 = time.time()
-        while not win.find_roblox() and time.time() - t0 < 240:  # Roblox may update first
+        while (hwnd := win.find_roblox()) in (None, old) and time.time() - t0 < (60 if hwnd else 240):  # Roblox may update first
             ctl.sleep(1)
-        if not win.find_roblox():
+        if not hwnd or hwnd == old and disconnected(g):  # (the old window's honey still reads behind the dialog)
             continue
         # The new Roblox window is maximized (owner, 2026-12-10/11: only after a rejoin, never otherwise; a
         # rejoined Roblox could open minimized or small)

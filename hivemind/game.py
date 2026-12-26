@@ -288,6 +288,19 @@ class Stop(Exception):
     """Raised inside the macro thread when the user stops it."""
 
 
+def split_route(route, tiles):
+    """A walking route in two: the way there, and its last `tiles` tiles."""
+    lines, end = route.split("\n"), []
+    while lines and tiles > 0:
+        op, *a = lines.pop().split()
+        if op == "w" and float(a[0]) > tiles:
+            lines.append(" ".join(["w", f"{float(a[0]) - tiles:g}", *a[1:]]))
+            a[0] = f"{tiles:g}"
+        end.insert(0, " ".join([op, *a]))
+        tiles -= float(a[0]) if op == "w" else 0
+    return "\n".join(lines), "\n".join(end)
+
+
 class NoRoblox(Exception):
     pass
 
@@ -1927,7 +1940,9 @@ class Game:
         for attempt in range(1, 6):
             self.ctl.status(f"Resetting character ({attempt})")
             if attempt > 1:  # an open conversation blocks every reset (Polar Bear 2026-12-19, Panda Bear 2026-12-25)
-                from . import quests
+                from . import quests, reconnect
+                if reconnect.disconnected(self):  # after a kick no reset ever works (owner, 2026-12-26): rejoin right away
+                    raise NoRoblox("Disconnected")
                 quests.talk(self, self.ctl, press=False)
             self.respawn()
             # Wait for the respawn by watching the hive prompt instead of a fixed delay: it goes away
@@ -2316,18 +2331,25 @@ class Game:
         return secs
 
     # ---------------------------------------------------------- field
-    def goto_field(self, field):
+    def goto_field(self, field, pause=0):
+        """pause: walk there, and wait that many seconds 20 tiles before the end of the way, outside the field."""
         if field not in TO_FIELD:
             raise RuntimeError(f"No route to {field} yet. Routes exist for: {', '.join(TO_FIELD)}")
         # Cannon flights glide (double-jump in the air), so they need a Parachute or Glider.
         cannon = (self.ctl.cfg("settings.moveMethod", "Cannon") == "Cannon" and field in TO_FIELD_CANNON
-                  and self.ctl.cfg("settings.glider", "Glider") != "None")
+                  and self.ctl.cfg("settings.glider", "Glider") != "None") and not pause
         route = TO_FIELD_CANNON[field] if cannon else TO_FIELD[field]
         self.from_hive(route)
         self.ctl.status(f"{'Cannon' if cannon else 'Walking'} to {field}")
         self.leave_shop()
         self.close_menus()
         self.shift_lock(False)
+        if pause:
+            there, route = split_route(route, 20)
+            self.run_path(there)
+            self.ctl.status(f"Waiting for the bees before {field}")
+            self.ctl.sleep(pause)
+            self.ctl.status(f"Walking to {field}")
         self.run_path(route)
 
     def from_hive(self, route=""):
