@@ -10,7 +10,8 @@ from pathlib import Path
 _D = Path(__file__).parent / "data"
 _load = lambda n: json.loads((_D / n).read_text(encoding="utf-8"))
 LIB = _load("quest_library.json")["givers"]
-EVENT = _load("beesmas_quests.json")["givers"]
+_BEESMAS = _load("beesmas_quests.json")
+EVENT, BEESMAS_ENDS, BEESMAS_YEAR = _BEESMAS["givers"], _BEESMAS["ends"], _BEESMAS["year"]
 NAMES = {**{k: g["name"] for k, g in EVENT.items()}, **{k: g["name"] for k, g in LIB.items()}}
 BEESMAS = "beesmas."  # a bear can have its own quest and a Beesmas one at once: that one's key is "beesmas.polarBear"
 
@@ -46,6 +47,8 @@ def find(title, giver=None, objs=()):
     if not hits:
         return None
     score, r, q = max(hits, key=lambda h: h[0])
+    if r < 0.85 and sum(h[0] > score - 1e-9 for h in hits) > 1:
+        return None  # its number was misread, and more than one of the line fits as well
     return q if r >= 0.85 or _fit(q, objs) >= 0.6 else None
 
 
@@ -93,12 +96,16 @@ def progress(text):
 
 FIELDS = ("Sunflower", "Dandelion", "Mushroom", "Blue Flower", "Clover", "Strawberry", "Spider", "Bamboo",
           "Pineapple", "Stump", "Cactus", "Pumpkin", "Pine Tree", "Rose", "Mountain Top", "Coconut", "Pepper")
-_TYPES = (("mob", r"defeat|kill|slay|destroy"), ("petal", r"petal"), ("puffshroom", r"puffshroom"), ("goo", r"\bgoo\b"),
+# (the first line first: goals whose words say something else, like "Pop 500 Level 5+ Blooms" or 'Complete 2 "Collect Spider
+# Field Pollen" Quests in Robo Bear's Challenge'. An unknown quest with one of them fed a bee Treats; 2026-12-25)
+_TYPES = (("robo_challenge", r"robo bear'?s? challenge|robo part(?:y|ies)|\bcogs?\b"), ("ant_challenge", r"ant (?:challenge|field)"),
+          ("honey", r"honey from bloom"), ("donate", r"^\W*obtain .*\bto(?: give\b|\W*$)"),
+          ("other", r"^\W*(?:pop\b(?!.*puffshroom)|share\b|convert\b)|\bbeams?\b|\bbeacon\b|from stick bug|hive combo|hub field"),
+          ("mob", r"defeat|kill|slay|destroy"), ("petal", r"petal"), ("puffshroom", r"puffshroom"), ("goo", r"\bgoo\b"),
           ("nectar", r"nectar"), ("sprout", r"sprout"), ("craft", r"^\W*craft"), ("feed", r"^\W*feed"),
           ("donate", r"donate"), ("planter", r"harvest|planter"), ("dispenser", r"dispenser"),
           ("booster", r"field booster"), ("memory_match", r"memory match"), ("level", r"raise|level"),
           ("discover", r"discover"), ("hatch", r"hatch"), ("buy", r"purchase|\bbuy\b"), ("equip", r"^\W*equip"),
-          ("ant_challenge", r"ant challenge"), ("robo_challenge", r"robo bear challenge|\bcogs?\b"),
           ("use", r"^\W*use\b"), ("pollen", r"\bpollen\b"), ("token", r"token"), ("honey", r"\bhoney\b"))
 
 
@@ -113,10 +120,15 @@ def classify(text):
     colour = next((c for c in ("white", "red", "blue") if re.search(rf"\b{c} (?:pollen|flower)", t)), None)
     if kind == "goo" and re.search(r"blue flowers", t):
         field = None
-    if field and kind != "mob":
+    if kind == "petal":
+        from .quests import PETAL_FIELD
+        field = field or next((f for c, f in PETAL_FIELD.items() if re.search(rf"\b{c}\b", t)), None)
+    if field and kind not in ("mob", "robo_challenge"):
         o["field"] = field
     elif colour:
         o["colour"] = colour
+    if kind == "other" and re.match(r"\W*convert\b", t):
+        o["what"] = "convert"
     if kind == "mob":
         m = re.search(r"(?:defeat|kill|slay|destroy)\s+(?:[\d,.]+\s+|a\s+)?([a-z ]+)", t)
         o["what"] = singular(m[1].strip()) if m else ""
@@ -144,6 +156,9 @@ def understand(giver, title, objs):
     out = {"giver": q["giver"] if q else giver, "title": q["name"] if q else title or "", "known": bool(q), "note": "",
            "quest": q, "n": None, "of": None, "objs": []}
     out["name"] = giver_name(out["giver"])
+    if q and q.get("year", BEESMAS_YEAR) < BEESMAS_YEAR:
+        q = None  # the decorations come back every year under the same names, with other goals (2026-12-25)
+        out.update(quest=None, known=False)
     if not q:
         out["note"] = "Not a quest I know: going by what the log says" if title or objs else ""
         for o in objs:
@@ -154,15 +169,15 @@ def understand(giver, title, objs):
         return out
     if not q["pool"] and out["giver"] in LIB:
         out["n"], out["of"] = q["n"], len(LIB[out["giver"]]["quests"])
-    left, pairs = list(objs), []
-    for want in q["objs"]:  # each library objective takes the read line most like it
-        w = _words(want["text"].replace("{amount}", " "))
-        best = max(left, key=lambda o: _ratio(w, _words(o["text"])), default=None)
-        if best is not None and _ratio(w, _words(best["text"])) < 0.7:
-            best = None
-        if best is not None:
-            left.remove(best)
-        pairs.append((want, best))
+    # Each library objective takes the read line most like it, the surest pair first (in the library's order "Use 100 Field
+    # Dice" took the line of the Loaded Dice, and was done)
+    fits = sorted(((_ratio(_words(want["text"].replace("{amount}", " ")), _words(o["text"])), -i, -j)
+                   for i, want in enumerate(q["objs"]) for j, o in enumerate(objs)), reverse=True)
+    line = {}
+    for r, i, j in fits:
+        if r >= 0.7 and -i not in line and -j not in line.values():
+            line[-i] = -j
+    pairs = [(want, objs[line[i]] if i in line else None) for i, want in enumerate(q["objs"])]
     read = [progress(b["text"])[1] if b else None for _, b in pairs]
     x = number_of(q, read)
     if x:

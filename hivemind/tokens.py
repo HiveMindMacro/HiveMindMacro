@@ -65,7 +65,9 @@ class Detector:
         sx, sy = (r - l) / self.iw, (b - t) / self.ih
         res = []
         for i in nms(boxes, sc[m]):
-            x1, y1, x2, y2 = boxes[i]
+            # plain numbers: a wait worked out from 32-bit ones ends at once (time.time() + 0.11 is rounded to 128 s), so the
+            # short steps onto a token never moved you (found 2026-12-25)
+            x1, y1, x2, y2 = boxes[i].tolist()
             res.append(((l + x1 * sx, t + y1 * sy, l + x2 * sx, t + y2 * sy), self.names[int(ci[m][i])],
                         float(sc[m][i])))
         return res

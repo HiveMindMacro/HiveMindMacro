@@ -1,8 +1,8 @@
 {
- "year": 2025,
- "status": "last year's",
- "checked": "2026-12-24",
- "note": "Beesmas 2026 is not in the main game yet and nobody has published its quests or machines. Everything under givers is from past events (each quest has its own year). Use it only when a title or prompt read in game matches it; never go looking for a quest because this file lists it. Objective extras: 'with' = only pollen collected with that tool, mask or bee type counts; 'field_other' = a place that isn't in quests.py FIELDS; 'one_of' = any one of these; 'random' = the game picks one of these for you; 'level'/'rarity'/'round'/'rank' = a minimum, not an amount; 'needs' = other quests here whose machine the quest uses.",
+ "year": 2026,
+ "status": "live; most quests listed are last year's",
+ "checked": "2026-12-25",
+ "note": "Beesmas 2026 soft-launched on 2026-12-25 (until 2027-02-28 for now). Only Bee Bear's first three 2026 quests are known; Everything else under givers is from past events (each quest has its own year). Use it only when a title or prompt read in game matches it; never go looking for a quest because this file lists it. Objective extras: 'with' = only pollen collected with that tool, mask or bee type counts; 'field_other' = a place that isn't in quests.py FIELDS; 'one_of' = any one of these; 'random' = the game picks one of these for you; 'level'/'rarity'/'round'/'rank' = a minimum, not an amount; 'needs' = other quests here whose machine the quest uses.",
  "sources": [
   "research/notes/quests.json (Fandom wiki, read 2026-12-08)",
   "research/notes/beesmas_2026/beesmas_2026_research.md",
@@ -1343,7 +1343,8 @@
       "Turns Wind Shrine into Galentine Shrine"
      ]
     }
-   ]
+   ],
+   "from": "2027-02-01"
   },
   "gummyBear": {
    "name": "Gummy Bear",
@@ -1528,6 +1529,140 @@
    },
    "kind": "event",
    "quests": [
+    {
+     "id": "beesmas:beeBear:2026-1",
+     "n": 1,
+     "name": "Beesmas Begins",
+     "year": 2026,
+     "objs": [
+      {
+       "text": "Make 1,000 Honey.",
+       "type": "honey",
+       "amount": 1000
+      },
+      {
+       "text": "Collect 250 White Pollen.",
+       "type": "pollen",
+       "amount": 250,
+       "colour": "white"
+      },
+      {
+       "text": "Collect 250 Red Pollen.",
+       "type": "pollen",
+       "amount": 250,
+       "colour": "red"
+      },
+      {
+       "text": "Collect 5 Snowflakes.",
+       "type": "token",
+       "amount": 5,
+       "what": "Snowflake"
+      }
+     ],
+     "rewards": {
+      "Honey": 2000,
+      "Ticket": 5,
+      "Whirligig": 1,
+      "Royal Jelly": 1,
+      "Gingerbread Bear": 1
+     },
+     "rewards_other": []
+    },
+    {
+     "id": "beesmas:beeBear:2026-2",
+     "n": 2,
+     "name": "The Basics of Beesmas",
+     "year": 2026,
+     "objs": [
+      {
+       "text": "Collect 5,000 Pollen.",
+       "type": "pollen",
+       "amount": 5000
+      },
+      {
+       "text": "Collect 25 Tokens in the Clover Field.",
+       "type": "token",
+       "amount": 25,
+       "field": "Clover"
+      },
+      {
+       "text": "Collect 25 Tokens in the Mushroom Field.",
+       "type": "token",
+       "amount": 25,
+       "field": "Mushroom"
+      },
+      {
+       "text": "Use 1 Royal Jelly.",
+       "type": "use",
+       "amount": 1,
+       "item": "Royal Jelly"
+      },
+      {
+       "text": "Feed 1 Treat to your bees.",
+       "type": "feed",
+       "amount": 1,
+       "item": "Treat"
+      }
+     ],
+     "rewards": {
+      "Honey": 20000,
+      "Ticket": 1,
+      "Present": 1,
+      "Gingerbread Bear": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:2026-1"
+     ]
+    },
+    {
+     "id": "beesmas:beeBear:2026-3",
+     "n": 3,
+     "name": "Our First Delivery",
+     "year": 2026,
+     "objs": [
+      {
+       "text": "Collect 25,000 Red Pollen.",
+       "type": "pollen",
+       "amount": 25000,
+       "colour": "red"
+      },
+      {
+       "text": "Collect 50 Bloom Petals.",
+       "type": "petal",
+       "amount": 50,
+       "colour": null
+      },
+      {
+       "text": "Collect 50 Snowflakes.",
+       "type": "token",
+       "amount": 50,
+       "what": "Snowflake"
+      },
+      {
+       "text": "Defeat 5 Ladybugs.",
+       "type": "mob",
+       "amount": 5,
+       "what": "ladybug"
+      },
+      {
+       "text": "Give 1 Present.",
+       "type": "other",
+       "amount": 1,
+       "what": "give a Present"
+      }
+     ],
+     "rewards": {
+      "Honey": 100000,
+      "Ticket": 1,
+      "Slot Swapper": 1,
+      "Gingerbread Bear": 1
+     },
+     "rewards_other": [],
+     "needs": [
+      "beesmas:beeBear:2026-2"
+     ]
+    },
     {
      "id": "beesmas:beeBear:1",
      "n": 1,
@@ -4157,5 +4292,6 @@
   "Whether Bubble Bee Man's 2024 list is offered again. None was seen in 2025.",
   "Walking paths to the Honey Wreath, Snowbear Summoner, Robo Party Cake, Gummy Beacon, Bee Bear and the gift boxes: hivemind/tasks.py has none.",
   "How the 2026 quest log writes its objectives once sorting and pinning are in."
- ]
+ ],
+ "ends": "2027-02-28"
 }

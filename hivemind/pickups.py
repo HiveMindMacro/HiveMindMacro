@@ -80,7 +80,8 @@ def match_item(text, known):
 def feed_lines(g):
     """OCR of the message feed's banners, bottom first, or [] when no banner is up (a colour check first, so
     the OCR only runs when there's something to read)."""
-    x0, y0 = int(g.w * 0.62), int(g.h * 0.45)
+    # only the banners' own column (340 px at the right edge): with the Rose Field's brambles beside it, none was read (2026-12-25)
+    x0, y0 = g.w - int(365 * max(1, g.h / 1009)), int(g.h * 0.45)
     img = g.shot(x0, y0, g.w - x0, g.h - y0 - 8)
     blue = (np.abs(img[..., :3].astype(int) - BLUE).sum(-1) < 60)
     if blue.sum() < 2000:

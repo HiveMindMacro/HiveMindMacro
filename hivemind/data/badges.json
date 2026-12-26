@@ -415,7 +415,7 @@
   {
    "key": "sunflower",
    "name": "Sunflower",
-   "menu_order": 8,
+   "menu_order": 9,
    "group": "field",
    "counts": "Pollen collected in the Sunflower field",
    "unit": "Sunflower Field Pollen",
@@ -465,7 +465,7 @@
   {
    "key": "dandelion",
    "name": "Dandelion",
-   "menu_order": 9,
+   "menu_order": 10,
    "group": "field",
    "counts": "Pollen collected in the Dandelion field",
    "unit": "Dandelion Field Pollen",
@@ -515,7 +515,7 @@
   {
    "key": "mushroom",
    "name": "Mushroom",
-   "menu_order": 10,
+   "menu_order": 11,
    "group": "field",
    "counts": "Pollen collected in the Mushroom field",
    "unit": "Mushroom Field Pollen",
@@ -565,7 +565,7 @@
   {
    "key": "blue_flower",
    "name": "Blue Flower",
-   "menu_order": 11,
+   "menu_order": 12,
    "group": "field",
    "counts": "Pollen collected in the Blue Flower field",
    "unit": "Blue Flower Field Pollen",
@@ -615,7 +615,7 @@
   {
    "key": "clover",
    "name": "Clover",
-   "menu_order": 12,
+   "menu_order": 13,
    "group": "field",
    "counts": "Pollen collected in the Clover field",
    "unit": "Clover Field Pollen",
@@ -665,7 +665,7 @@
   {
    "key": "spider",
    "name": "Spider",
-   "menu_order": 13,
+   "menu_order": 14,
    "group": "field",
    "counts": "Pollen collected in the Spider field",
    "unit": "Spider Field Pollen",
@@ -715,7 +715,7 @@
   {
    "key": "strawberry",
    "name": "Strawberry",
-   "menu_order": 14,
+   "menu_order": 15,
    "group": "field",
    "counts": "Pollen collected in the Strawberry field",
    "unit": "Strawberry Field Pollen",
@@ -765,7 +765,7 @@
   {
    "key": "bamboo",
    "name": "Bamboo",
-   "menu_order": 15,
+   "menu_order": 16,
    "group": "field",
    "counts": "Pollen collected in the Bamboo field",
    "unit": "Bamboo Field Pollen",
@@ -815,7 +815,7 @@
   {
    "key": "pineapple",
    "name": "Pineapple",
-   "menu_order": 16,
+   "menu_order": 17,
    "group": "field",
    "counts": "Pollen collected in the Pineapple field",
    "unit": "Pineapple Patch Pollen",
@@ -865,7 +865,7 @@
   {
    "key": "pumpkin",
    "name": "Pumpkin",
-   "menu_order": 17,
+   "menu_order": 18,
    "group": "field",
    "counts": "Pollen collected in the Pumpkin field",
    "unit": "Pumpkin Patch Pollen",
@@ -915,7 +915,7 @@
   {
    "key": "cactus",
    "name": "Cactus",
-   "menu_order": 18,
+   "menu_order": 19,
    "group": "field",
    "counts": "Pollen collected in the Cactus field",
    "unit": "Cactus Field Pollen",
@@ -965,7 +965,7 @@
   {
    "key": "rose",
    "name": "Rose",
-   "menu_order": 19,
+   "menu_order": 20,
    "group": "field",
    "counts": "Pollen collected in the Rose field",
    "unit": "Rose Field Pollen",
@@ -1015,7 +1015,7 @@
   {
    "key": "pine_tree",
    "name": "Pine Tree",
-   "menu_order": 20,
+   "menu_order": 21,
    "group": "field",
    "counts": "Pollen collected in the Pine Tree field",
    "unit": null,
@@ -1063,7 +1063,7 @@
   {
    "key": "stump",
    "name": "Stump",
-   "menu_order": 21,
+   "menu_order": 22,
    "group": "field",
    "counts": "Pollen collected in the Stump field",
    "unit": "Stump Field Pollen",
@@ -1113,7 +1113,7 @@
   {
    "key": "coconut",
    "name": "Coconut",
-   "menu_order": 22,
+   "menu_order": 23,
    "group": "field",
    "counts": "Pollen collected in the Coconut field",
    "unit": "Coconut Field Pollen",
@@ -1169,7 +1169,7 @@
   {
    "key": "pepper",
    "name": "Pepper",
-   "menu_order": 23,
+   "menu_order": 24,
    "group": "field",
    "counts": "Pollen collected in the Pepper field",
    "unit": "Pepper Patch Pollen",
@@ -1219,7 +1219,7 @@
   {
    "key": "hive_hub",
    "name": "Hive Hub",
-   "menu_order": 24,
+   "menu_order": 25,
    "group": "field",
    "counts": "Pollen collected in the Hub Field (in the Hive Hub)",
    "unit": "Hub Field Pollen",
@@ -1270,7 +1270,7 @@
   {
    "key": "mountain_top",
    "name": "Mountain Top",
-   "menu_order": 25,
+   "menu_order": 26,
    "group": "field",
    "counts": "Pollen collected in the Mountain Top field",
    "unit": "Mountain Top Field Pollen",
@@ -1321,21 +1321,25 @@
   {
    "key": "hive_combo",
    "name": "Hive Combo",
-   "menu_order": null,
+   "menu_order": 8,
    "group": "event",
    "counts": "Different Hive Combos discovered",
-   "unit": null,
+   "unit": "Hive Combos Discovered",
    "need": [
-    null,
-    null,
-    null,
+    5,
+    20,
+    50,
     100,
-    null
+    200
    ],
    "need_kind": "total",
-   "need_seen": [],
+   "need_seen": [
+    "Cadet"
+   ],
    "rewards": [
-    null,
+    {
+     "Ticket": 5
+    },
     null,
     null,
     {
@@ -1369,7 +1373,7 @@
     "why": "Needs bees moved into exact shapes in the hive"
    },
    "seasonal": true,
-   "source": "Test server only, Dec 2026, not in the live menu on 2026-12-24: research/notes/beesmas_2026/beesmas_2026_research.md 2.3; bssmeta.org/guides/hive-combos (updated 2026-12-22): a screenshot at Ace (+30%) shows 39 of 100 and 25 Tickets, so Ace needs 39 or fewer"
+   "source": "Name, place, bonuses, 5 combos and 5 Tickets for Cadet: live Badges menu 2026-12-25. Before that: Test server only, Dec 2026, not in the live menu on 2026-12-24: research/notes/beesmas_2026/beesmas_2026_research.md 2.3; bssmeta.org/guides/hive-combos (updated 2026-12-22): a screenshot at Ace (+30%) shows 39 of 100 and 25 Tickets, so Ace needs 39 or fewer"
   }
  ],
  "claim": {
@@ -1417,7 +1421,7 @@
  "unknown": [
   "Whether claiming is a click or automatic; if a click, what a finished but unclaimed row looks like, its text, and whether several finished tiers need one click each",
   "The Cadet row colour, and the unit words for Honey, Goo and Pine Tree (all Grandmaster in our captures)",
-  "Hive Combo: combos needed for Cadet, Hotshot, Ace (39 or fewer) and Grandmaster, and their Tickets; whether it stays after Beesmas",
+  "Hive Combo: the Tickets of every tier but Master, and whether it stays after Beesmas (the combos needed are the wiki's, 2026-12-25)",
   "Amounts not in need_seen (all of Honey, Goo and Pine Tree) come from guide sites, which agree with each other",
   "Battle Points for Werewolf (25 or 50) and King Beetle (150, 200 or 250); none listed for Mondo Chick, Commando Chick, Vicious Bee",
   "Event badges (about 30, no longer obtainable, not in the live menu) are left out"

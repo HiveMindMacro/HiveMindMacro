@@ -8,8 +8,11 @@ import re
 import threading
 import time
 import traceback
+from difflib import get_close_matches
 
-from . import crafting, misc, ocr, optimize, pickups, planters, progress, questbook, quests, scan, shop, tasks, whatnext, win
+import numpy as np
+
+from . import crafting, misc, ocr, optimize, pickups, planters, progress, questbook, quests, scan, shop, tasks, vision as V, whatnext, win
 from .game import Broken, Lost, NoRoblox, ResetFailed, Stop
 
 FILE = None  # a file to use instead of the profile's (tests)
@@ -492,6 +495,10 @@ def _digits(text):
 def badge_count(text, need):
     """N from "N / need" (the slash can be missing), or None. N must be whole groups of three: a lost digit would make it
     a different number, and unknown is better than wrong. What it needs is known already, so that only has to look alike."""
+    m = re.search(r"(?<![\d.,])(\d{1,3}(?:\.\d+)?)\s*([KMBT])\s*/", _digits(text), re.I)  # "297B / 1T Pollen" (2026-12-25)
+    if m:
+        have = round(float(m[1]) * 1000 ** ("KMBT".index(m[2].upper()) + 1))
+        return have if have <= need else None
     for m in re.finditer(r"(?<![\d.,])(?<![\d.,] )(\d{1,3}(?:[., ]\d{3})*|\d+)(?![\d.,])\s*/?\s*(?=(\d[\d., ]*))", _digits(text)):
         have, right = int(re.sub(r"\D", "", m[1])), re.sub(r"\D", "", m[2])
         if have <= need and abs(len(right) - len(str(need))) <= 2 and questbook._ratio(right, str(need)) >= 0.75:
@@ -499,13 +506,36 @@ def badge_count(text, need):
     return None
 
 
+def badge_lines(img):
+    """[(text, y)] of the Badges menu, pieces of one row joined. The tooltip of the badge under the mouse (white on black)
+    is left out, and so is what it cuts off: its total could end up on another badge."""
+    img, dark, out = np.asarray(img), lambda a: a.size and np.median(a.max(-1)) < 60, []
+    for t, (x, y, w, h) in sorted(ocr.read(img, scale=2, paddle=True), key=lambda l: l[1][1]):
+        if dark(img[y:y + h, x:x + w]) or dark(img[y:y + h, x + w + 2:x + w + 8]):
+            continue
+        if out and y - out[-1][0][1] < 8 and x > 80 and out[-1][0][0] > 80:  # "Quest" and "Master" beside it
+            out[-1].append((x, y, t))
+        else:
+            out.append([(x, y, t)])
+    return [(" ".join(t for _, _, t in sorted(row)), row[0][1]) for row in out]
+
+
+def _badge_title(text, below):
+    """"Clover Grandmaster" above "Badge Bonus: ..." (the look since 2026-12-25) as "Clover Badge - grandmaster"."""
+    if re.search(r"\d", text) or not re.match(r"\W*badge\s+bonus", below, re.I):
+        return text  # ("92 / 100 Stickers in Stack" above a title under the tooltip was taken for Sticker Stack)
+    name, _, last = text.rpartition(" ")
+    tier = max(TIERS, key=lambda t: questbook._ratio(t, last.lower()))
+    return f"{name} Badge - {tier}" if name and questbook._ratio(tier, last.lower()) >= 0.75 else f"{text} Badge"
+
+
 def badge_rows(lines):
     """{badge key: {"tier", "have", "need"}} from the Badges menu's lines [(text, y)]. have: None when it wasn't clear."""
     names = {re.sub(r"[^a-z]", "", b["name"].lower()): b for b in progress.BADGES["badges"]}
     out, now, rest = {}, None, {}
-    for text, _ in sorted(lines, key=lambda l: l[1]):
-        text = text.strip()
-        m = _TITLE.match(text)
+    lines = [t.strip() for t, _ in sorted(lines, key=lambda l: l[1])]
+    for text, below in zip(lines, lines[1:] + [""]):
+        m = _TITLE.match(_badge_title(text, below))
         if m:
             t = re.sub(r"[^a-z]", "", m[1].lower())
             hit = names.get(t) or next((b for k, b in names.items() if len(k) > 4 and ocr.similar(k, t, 0.88)), None)
@@ -531,22 +561,39 @@ def badge_rows(lines):
     return out
 
 
+def badge_list(g, ctl):
+    """With the Badges menu open at its top: untick "Grid View" (new 2026-12-25). It shows rings, no names or counts."""
+    x, y = int(15 * g.ui()), g.offset() + int(207 * g.ui())
+    box = g.shot(x - 9, y - 9, 19, 19)[..., :3].astype(int)
+    if (box.max(-1) < 110).sum() > 90 and (box.min(-1) > 200).sum() >= 8:  # the dark box with its white tick
+        ctl.log("Switched your badges back to the list: Hive Mind can't read the Grid View", "info")
+        g.click_at(x, y)
+        ctl.sleep(0.5)
+
+
 def read_badges(g, ctl):
     ctl.status("Reading your badges")
     top, bottom = g.offset() + 140, g.h - 120
-    g.open_menu("Badges")
+    for _ in range(2):
+        g.open_menu("Badges")
+        if g.open_tab() == V.MENU_TABS.index("Badges"):
+            break
+    else:  # never scroll with no menu open: the wheel zooms the camera instead (as in scan.read_list)
+        raise RuntimeError("the Badges menu didn't open")
     got, prev = {}, None
     try:
         scan.to_top(g, ctl, top, bottom)
-        for _ in range(14):
+        badge_list(g, ctl)
+        for _ in range(24):
             img = g.shot(0, top, scan.PANEL_W, bottom - top)
             if prev is not None and abs(img.astype(int) - prev).mean() < 1.5:
                 break
             prev = img.astype(int)
-            for k, v in badge_rows([(t, y) for t, (x, y, w, h) in ocr.read(img, scale=2, paddle=True)]).items():
-                if k not in got or got[k]["have"] is None:
+            for k, v in badge_rows(badge_lines(img)).items():
+                # (the green bar can hide a count's first digit, "29M" for 129M, never add one: the larger of two)
+                if k not in got or got[k]["have"] is None or v["tier"] == got[k]["tier"] and (v["have"] or 0) > got[k]["have"]:
                     got[k] = v
-            scan.scroll(g, -5, top, bottom)
+            scan.scroll(g, -3, top, bottom)  # (the tooltip in the middle hides a badge a page: each has to show twice)
             ctl.sleep(0.4)
     finally:
         g.close_menus()
@@ -613,13 +660,7 @@ def drop_goo(ctl):
 def _turnin(ctl, g, j, dry):
     k = j["do"]["giver"]
     tasks.mark(f"quest_{k}")  # (fetching: not again for half an hour if they have none to give)
-    if k in quests.GIVERS:
-        ok = quests.turn_in(g, ctl, k)
-    else:
-        ok = shop.go(g, ctl, k, "talk") and quests.talk(g, ctl)
-        if ok:
-            ctl.sleep(0.5)
-            quests.talk(g, ctl)  # the first hands it in, the second takes the next one
+    ok = quests.visit(g, ctl, k)
     return bool(ok), "" if ok else f"couldn't find {questbook.giver_name(k)}"
 
 
@@ -909,7 +950,7 @@ def _feed(ctl, g, j, dry):
         g.click_at(feed[1], feed[2])
         ctl.sleep(1)
         _used_yes(j)
-        shop.answer(g, ctl, ("feed", *do["item"].split()))
+        shop.answer(g, ctl, right_question(do["item"], do["expect"], True))
         after = _left(g, do["item"], before, do["n"])
         fed = before - after if before is not None and after is not None else None
         if fed is not None and fed <= 0:
@@ -977,15 +1018,28 @@ def good_bee(card, stop):
         stop.get("rarity") not in order or order.index(r) >= order.index(stop["rarity"]))
 
 
+# The words a question about one item on one bee may have besides their names. Its exact text was never seen, but one word
+# more (breaks, combo, tickets, a number) makes it a question nobody planned for, like the Hive Combo warning (2026-12-25)
+ASKS = ("are you sure want to do use feed hatch place put replace transform turn change into on onto in of with for will be "
+        "the a an this that your it new existing current random gifted bee slot hive here").split()
+
+
 def right_question(item, expect, treat=False):
-    """What a Yes/No box may say when `item` goes on the slot of your `expect` (None: an empty slot): another bee's name,
-    a gifted one, or replacing something in an empty slot is a No."""
+    """What a Yes/No box may say when `item` goes on the slot of your `expect` (None: an empty slot): it names one of them
+    and has no word that isn't in ASKS. Another bee's name, a gifted one, or replacing something in an empty slot is a No."""
+    mine = [w for w in f"{item} {expect or ''}".lower().split() if w not in ASKS]
+    alike = lambda w, words: w in words or len(w) > 4 and any(ocr.similar(w, k, 0.8) for k in words if len(k) > 4)  # (a letter misread)
+
     def ok(q):
+        words = re.findall(r"[^\W_]+", q)
+        if not any(alike(w, mine) for w in words) or not all(alike(w, mine + ASKS) for w in words):
+            return False
         q = q.replace(item.lower(), " ")
-        bees = [w for w in re.findall(r"([\w']+) bee\b", q) if w not in ("this", "your", "the", "a", "that", "new", "existing", "current", "random")]
+        bees = [w for w in re.findall(r"([\w']+) bee\b", q) if w == "gifted" or w not in ASKS]
         if not expect:
             return not bees and "replac" not in q
-        return all(ocr.similar(f"{w} bee", expect, 0.85) for w in bees) and (treat or "gifted" not in q)
+        kind = lambda w: get_close_matches(f"{w.capitalize()} Bee", {expect, *progress.beerules.BEES}, 1, 0.85)  # (Bumble isn't a misread Bubble)
+        return all(kind(w) == [expect] for w in bees) and (treat or "gifted" not in q)
     return ok
 
 
@@ -1019,10 +1073,14 @@ def _one_on_bee(ctl, g, act, slot, item, expect, dry, used=lambda: None, free=Fa
             change(lambda st: st.update(newHive=True, newItems=True))
             raise
         after = _left(g, item, before, 1)
+        if said and None not in (before, after) and after >= before:  # (as if it worked, it'd be done again right away, all night)
+            used()  # (a misread count: it may have been taken)
+            change(lambda st: st.update(newHive=True, newItems=True))
+            return False, f"answered Yes, but you still have all {before:,} {item}"
         if said is False or said is None and (before is None or after is None or after >= before):
             if not expect and said is None:  # an empty slot that takes no egg isn't one: the next cell of that row
                 change(lambda st: st.update(noslot=sorted({*(st.get("noslot") or ()), slot})))
-            return False, "the game didn't take it"
+            return False, "the game didn't take it" if said is None else "the game's question wasn't the one I expected: answered No"
         pickups.record(item, -1, "hive")
         used()
     finally:

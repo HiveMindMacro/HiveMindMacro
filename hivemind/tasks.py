@@ -113,6 +113,8 @@ COLLECT = {
     # Beesmas (seasonal): free machines; the prompt check skips them when they aren't there.
     "stockings": ("Stockings", 3600, ("stocking",),
                   "ramp\nw 47.25 s a\nw 40.5 a\nw 8.5 s\nw 43 a\nw 13 w"),
+    "wreath": ("Honey Wreath", 1800, ("wreath",),
+               "ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 19\nup d\nw 2.5 s a"),
     "feast": ("Beesmas Feast", 5400, ("feast",),
               "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 3.375 a\nw 36 w\n"
               "w 60 d\nw 60 s\nw 9 a\nw 3.5 w d\nw 8.5 w\njump 0.1\nw 5 w\nwait 1"),
@@ -126,7 +128,7 @@ COLLECT = {
     "lidart": ("Lid Art", 28800, ("lid", "art"),
                "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 3.375 a\nw 36 w\nw 54 d\n"
                "w 54 s\nw 58.5 d\nw 3 a\nw 57 w\nw 16 a\nw 3 w\nw 8 a\nw 3.6 d\nw 41 w\njump 0.1\nw 21 w\n"
-               "jump 0.1\nw 3 w\nwait 1"),
+               "jump 0.1\nw 3 w\njump 0.1\nw 3 w\nwait 0.5\nseek 7 s art\nwait 1"),
     "samovar": ("Samovar", 21600, ("samovar",),
                 "ramp\nw 67.5 s a\nrot r 4\nw 45 w\nrot r 2\nw 58.5 w\nw 18 d\ndown w\nwait 0.2\ndown space\n"
                 "wait 0.1\nup space\nwait 0.8\nup w\nrot l 2\nw 63 w\nrot r 2\nw 45 w\nrot l 2\nw 27 w\njump 0.1\n"
@@ -180,13 +182,13 @@ COLLECT_CANNON = {
                 "wait 1.5\nw 4 d w\nw 23 w\nw 9 a\nw 3 w\nw 8 a\nw 2 d\nw 13 w\nrot l 2\nw 1.5 w\njump 0.1\n"
                 "w 8.5 w\nw 3 a\nw 20 w\nwait 0.5",
     "honeystorm": _FIRE + "\ndown a w\nwait 1.18\nglide\nwait 5\nup w a\ntap space\nwait 1.5\nw 10 w a\n"
-                  "w 10 s\nw 7 s d\nw 9 s\nrot r 2\nwait 0.25",
+                  "w 10 s\nw 7 s d\nw 6 s\nrot r 2\nwait 0.25",
     "stockings": _FIRE + "\ndown a w\nwait 1.18\nglide\nwait 4.95\nup w a\ntap space\nwait 1.5",
     "feast": "cannon\nrot l 4\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 0.76\nglide\nwait 2.1\ndown a\n"
              "wait 0.1\ntap space\nup w a\nw 10 a\nw 6 w\nw 2.2 d\nw 2 w\njump 0.1\nw 5 w\nwait 1",
     "lidart": _FIRE + "\ndown a s\nwait 1.4\nglide\nwait 1.1\nup a\nwait 0.65\nup s\ntap space\nrot r 4\n"
               "wait 1.5\nw 4 d w\nw 23 w\nw 9 a\nw 3 w\nw 8 a\nw 3.6 d\nw 41 w\njump 0.1\nw 21 w\njump 0.1\n"
-              "w 3 w\nwait 1",
+              "w 3 w\njump 0.1\nw 3 w\nwait 0.5\nseek 7 s art\nwait 1",  # (up onto its stage, back until its text shows)
     "samovar": "cannon\nrot l 2\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 2\nglide\nwait 2.8\ndown a\n"
                "wait 0.9\nup a\nwait 1\nup w\nwait 0.65\ntap space\nwait 1\nrot l 2\nw 36 w\njump 0.1\nw 3 w\n"
                "w 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w",
@@ -205,6 +207,27 @@ COLLECT_CANNON = {
                 "w 3 w\nwait 1\ndown space d\nwait 0.1\nup space\nwait 0.3\ntap space\nup d\nwait 1\nw 8 w d\nw 1 w\n"
                 "w 6.75 d\nwait 1\nrot r 4\nwait 0.1\nw 9 w\nw 3 w a\nw 5 w d",
 }
+
+
+def _rows(n, long, step):
+    """Natro's pick-up walk: back and forward n times, a step to the left between, one last time back."""
+    return f"w {long} s\nw {step} a\nw {long} w\nw {step} a\n" * n + f"w {long} s"
+
+
+# What Natro does after pressing E: (seconds until the tokens lie there, the walk over them). Without it everything the
+# machine threw out stayed on the ground (2026-12-25).
+LOOT = {
+    "stockings": (0.5, "w 8 w\nw 2.5 s\nw 3 d\ndown space\nwait 0.5\nup space\nw 3 d\nwait 0.3\nw 9 a\ndown space\nwait 0.5\n"
+                       "up space\nw 3 a"),
+    "wreath": (4, "w 1 s\nw 4.5 s a\nw 1 a\n" + "w 6 w\nw 1.25 d\nw 6 s\nw 1.25 d\n" * 3 + "w 6 w"),
+    "feast": (3, "rot l 1\nw 3 w d\nw 1 d\n" + _rows(2, 5, 1.5)),
+    "candles": (4, "w 4 w\nw 6 d\nw 10 a"),
+    "lidart": (5, "w 3 w d\n" + _rows(2, 4.5, 1.25)),
+    "samovar": (5, "w 4 w d\nw 1 d\n" + _rows(3, 6, 1.25)),
+}
+# The Honeystorm (also the snow storm, which falls on the same ground): over the grass with the tool swinging, ~35 s
+# (4.5 tiles less forward than Natro's: his turn at the far end went off the field, down to the hives; 2026-12-25)
+STORM_LOOT = ("w 11 w\n" + "\nw 3 w\n".join(["w 20 a\nw 3 w\nw 20 d"] * 3) + "\n" + "w 20 a\nw 3 s\nw 20 d\nw 3 s\n" * 3).rstrip()
 
 
 def _statue_ring(g):
@@ -287,7 +310,7 @@ COLLECT_KEY = {"clock": "collect.wealthClock", "honeydis": "collect.honeyDispens
                "blueberrydis": "collect.blueberry", "strawberrydis": "collect.strawberry",
                "coconutdis": "collect.coconut", "royaljellydis": "collect.royalJelly", "gluedis": "collect.glue",
                "antpass": "collect.antPass", "robopass": "collect.roboPass", "honeystorm": "collect.honeystorm",
-               "stockings": "collect.beesmas.stockings", "feast": "collect.beesmas.feast",
+               "stockings": "collect.beesmas.stockings", "wreath": "collect.beesmas.wreath", "feast": "collect.beesmas.feast",
                "gingerbread": "collect.beesmas.gingerbread", "candles": "collect.beesmas.candles",
                "lidart": "collect.beesmas.lidArt", "samovar": "collect.beesmas.samovar",
                "snowmachine": "collect.beesmas.snowMachine", "normalmm": "collect.matchNormal",
@@ -370,7 +393,7 @@ def prompt_ok(text, words):
     """Press E only if the prompt names what we came for and costs nothing. Memory Match ("Spend 25,000 Honey to Play
     Memory Match") is paid in honey, and off unless it's switched on."""
     t = (text or "").lower()
-    if words == ("memory match",) and "honey" in t:
+    if "memory match" in words and "honey" in t:
         t = t.replace("spend", "")
     if not t or any(p in t for p in PAID_WORDS):
         return False
@@ -398,11 +421,20 @@ def _search(g, ctl, words):
     (left, back, then right and forward past the start). Never presses anything."""
     for key, n in (("a", 3), ("s", 2), ("d", 6), ("w", 4), ("a", 3)):
         for _ in range(n):
-            g.run_path(f"down {key}\njump 0.1\ngo 1\nup {key}")  # jump each step: machines often sit up a ledge
+            # jump each step: machines often sit up a ledge. Land first: a jump in mid-air opens the glider, and one step
+            # went 3 tiles past the Honeystorm and the Lid Art, seeing their prompts only from above (2026-12-25)
+            g.run_path(f"down {key}\njump 0.1\ngo 1\nup {key}\nwait 0.4")
             text = _look(g, ctl, words, tries=1)
             if text:
                 return text
     return ""
+
+
+# What a Beesmas decoration says until its giver's quest is done (the wiki's texts): (words of it, giver)
+LOCKED = {"wreath": ("uninspired", "Black Bear"), "stockings": ("so barren", "Brown Bear"), "feast": ("empty plate", "Polar Bear"),
+          "gingerbread": ("far from complete", "Mother Bear"), "samovar": ("little rusty", "Dapper Bear"),
+          "snowmachine": ("integral parts", "Bucko Bee"), "candles": ("trouble lighting", "Riley Bee"),
+          "lidart": ("not very impactful", "Onett"), "wintermm": ("membership", "Spirit Bear")}
 
 
 def collect(g, ctl, name):
@@ -412,6 +444,9 @@ def collect(g, ctl, name):
     if (name in COLLECT_CANNON and ctl.cfg("settings.moveMethod", "Cannon") == "Cannon"
             and ctl.cfg("settings.glider", "Glider") != "None"):
         path = COLLECT_CANNON[name]
+    locked, giver = LOCKED.get(name, ("", ""))
+    if locked:
+        words = (*words, locked)
     for attempt in (1, 2):
         ctl.status(f"Collecting {label}" + (" (try 2)" if attempt > 1 else ""))
         g.reset()
@@ -450,6 +485,10 @@ def collect(g, ctl, name):
             # cooldown" and skipped a ready booster for an hour (2026-12-24). Really on cooldown = the banner stays up.
             ctl.sleep(0.6)
             text = _look(g, ctl, words, tries=2) or _search(g, ctl, words)
+        if locked and locked in text.lower():
+            mark(name, time.time() - cooldown + 3 * 3600)
+            ctl.log(f"{label} isn't open yet: finish {giver}'s Beesmas quest first. Checking again in 3 hours", "info")
+            return False
         if text and (not g.e_key() or g.prompt() == "red"):
             # No E key / red banner = on cooldown, even when the time wasn't read (Glue and Royal Jelly
             # 2026-12-07: the time was missed, E was pressed and logged as collected). Look again in an hour.
@@ -468,6 +507,7 @@ def collect(g, ctl, name):
             ctl.log(f"Collected {label}", "ok")
             if name in BOOST_FIELDS:
                 _note_boost(g, ctl, name, before)
+            _pick_up(g, ctl, name)
             return True
         ctl.log(f"{label}: prompt was {text!r}, not collecting", "info")
     # Couldn't get it (route off, or a seasonal machine that isn't there right now): wait 15 min, then
@@ -476,6 +516,30 @@ def collect(g, ctl, name):
     mark(f"{name}_misses", misses)
     mark(name, time.time() - cooldown + min(900 * 2 ** (misses - 1), 6 * 3600))
     return False
+
+
+def _pick_up(g, ctl, name):
+    """Walk over what the machine just threw out."""
+    if name in LOOT:
+        secs, path = LOOT[name]
+        ctl.status(f"Picking up from {COLLECT[name][0]}")
+        ctl.sleep(secs)
+        g.run_path(path, glide=False)
+    elif name == "honeystorm":
+        ctl.status("Picking up the Honeystorm")
+        loot(g, ctl, STORM_LOOT)
+    elif name == "snowmachine":  # its storm falls where the Honeystorm does: go there, call that one too if it's due
+        label, _, words, path = COLLECT["honeystorm"]
+        if ctl.cfg("settings.moveMethod", "Cannon") == "Cannon" and ctl.cfg("settings.glider", "Glider") != "None":
+            path = COLLECT_CANNON["honeystorm"]
+        ctl.status("Picking up the snow storm")
+        g.reset()
+        g.run_path(path)
+        if ctl.cfg(COLLECT_KEY["honeystorm"], True) and prompt_ok(_look(g, ctl, words), words) and g.e_key() and g.prompt() != "red":
+            g.tap("e")
+            mark("honeystorm")
+            ctl.log(f"Collected {label}", "ok")
+        loot(g, ctl, STORM_LOOT)
 
 
 def _match(g, ctl, name):
@@ -1137,6 +1201,8 @@ def run_due(g, ctl):
         vicious_hunt(g, ctl)
     for k in order:
         steps[k]()
+    if ctl.cfg("quests.beesmasGet", False):
+        quests.get_beesmas(g, ctl)
     if ctl.cfg("rbc.auto", False) and due("rbc", float(ctl.cfg("rbc.everyHours", 22) or 22) * 3600):
         from . import rbc
         ok, missing = rbc.ready(g, ctl)

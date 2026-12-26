@@ -104,7 +104,7 @@ def objective(line):
 _VERB = re.compile(r"^\W*(c?ollect|catch|defeat|kill|use|pop|give|find|feed|craft|claim|talk|make|earn|"
                    r"gather|plant|harvest|hatch|open|buy|travel|visit|donate|reach|discover|raise|obtain|"
                    r"purchase|deliver|put|choose|discard|get|equip|grant|spawn|add|print|help|reroll|convert|chase|"
-                   r"summon|admire|pollinate|apply|capture|destroy|gander|drink|"
+                   r"summon|admire|pollinate|apply|capture|destroy|gander|drink|activate|grow|level(?=\s+up)|"
                    r"(?:score|match|share|boost|check|stick|deal|die|dig)(?=\s+(?:\d|an?\b|the\b|any\b|your|in\b|at\b|for\b|to\b|mother\b))|"
                    r"complete(?=\s+\w))\b", re.I)
 
@@ -144,7 +144,8 @@ def _named_giver(line, names):
     for k, name in names.items():
         n = _norm(name)
         if t.startswith(n) or questbook._ratio(t[:len(n)], n) >= 0.85:
-            return k
+            # "Black Bear's Something", a title nobody knows yet: this year's decoration quest, not his own line
+            return questbook.BEESMAS + k if ":" not in line and re.search(r"['\u2019`]s\s", line[:len(name) + 10]) and k in questbook.EVENT else k
     return None
 
 
@@ -198,7 +199,7 @@ def read_log(g, ctl):
     from .scan import scroll as scan_scroll, to_top
     to_top(g, ctl, panel[1], panel[1] + panel[3])  # the log remembers where it was scrolled to
     prev, new_from = None, 0
-    for _ in range(12):
+    for _ in range(25):  # 20 quests filled 12 pages (2026-12-25)
         img = g.shot(*panel)
         if prev is not None:
             dy = _shift(prev, img)
@@ -223,28 +224,33 @@ def _shift(a, b):
     a, b = a[:, ::4].astype(np.int16).mean(-1), b[:, ::4].astype(np.int16).mean(-1)  # every 4th column: as good, 4x faster
     h = a.shape[0]
     best, best_dy = None, 0
-    for dy in range(0, h - 60, 2):
-        d = np.abs(a[dy:] - b[:h - dy]).mean()
+    # Every pixel step, and the share of pixels that differ: the boxes repeat every 50 px, so at 499 px moved the mean
+    # difference liked "didn't move" as much and the rest of the log was never read (new look, 2026-12-25)
+    for dy in range(0, h - 60):
+        d = (np.abs(a[dy:] - b[:h - dy]) > 20).mean()
         if best is None or d < best:
             best, best_dy = d, dy
     return best_dy
 
 
 def _kind(img, y):
-    """"h" if the quest log line at row y sits on a header's light background, "o" on an objective's
-    green/red box (sampled just inside the box's left edge, clear of the text)."""
-    r, gg, b = (int(v) for v in img[min(y, img.shape[0] - 1), 8])
+    """"h" if the quest log line at row y sits on a header (light; green for Beesmas quests), "o" on an objective.
+    Sampled at the panel's very edge: since 2026-12-25 the giver's head covers the header from x 4 to 40."""
+    r, gg, b = (int(v) for v in img[min(y, img.shape[0] - 1), 2])
     if min(r, gg, b) >= 190 and max(r, gg, b) - min(r, gg, b) < 40:
+        return "h"
+    if gg >= 150 and r <= 90 and b <= 120:  # (59, 176, 88)
         return "h"
     return "o"
 
 
-def talk(g, ctl):
+def talk(g, ctl, press=True):
     """At a giver: press E on its "Talk to ..." prompt, then click through the dialogue as fast as the screen can be
     read (owner 2026-12-21: "just spam the next dialog button"): a click right after each read, also while a box is
     still typing (at the spot "Click to continue" showed last). Every click comes after a fresh read, so a yes/no
-    question is always seen first and answered No: nothing gets bought or traded."""
-    pressed = g.e_key() and "talk" in g.prompt_text().lower()
+    question is always seen first and answered No: nothing gets bought or traded, and no Present given. press=False: only click through a
+    dialogue that is open already."""
+    pressed = press and g.e_key() and "talk" in g.prompt_text().lower()
     if pressed:
         g.tap("e")
         ctl.sleep(0.6)
@@ -260,14 +266,26 @@ def talk(g, ctl):
             g.click_at(x0 + x + w // 2, y0 + y + h // 2)
             ctl.sleep(0.4)
             continue
+        # Beesmas 2026: "Give Present to Dapper Bear." / "Talk to Dapper Bear.": nothing goes on until one is clicked
+        chat = next(((x, y, w, h) for t, (x, y, w, h) in lines if re.match(r"\W*talk to \w", t, re.I)), None)
+        if chat is not None:
+            x, y, w, h = chat
+            g.click_at(x0 + x + w // 2, y0 + y + h // 2)
+            miss = 0
+            ctl.sleep(0.4)
+            continue
         if cont is None:
-            if spot and (pressed or said) and lines and miss < 10:
+            if miss > 1 and g.e_key():
+                break  # "Talk to ..." is back: over (a leaderboard behind the giver kept this reading 12 s more, 2026-12-25)
+            if spot and (pressed or said) and miss < (10 if lines else 4):
                 # the next box is still typing its text out ("Click to continue" only shows once it's done): click
                 # on anyway. Giving up there left Polar Bear's last box open, and every reset after it failed
-                # (2026-12-19); 10 reads (~3 s) with no box = the dialogue is over
+                # (2026-12-19); 10 reads (~3 s) with no box = the dialogue is over. No text at all: 4 reads; one was
+                # enough once and Panda Bear's last box stayed open between two boxes (2026-12-25)
                 miss += 1
-                g.click_at(*spot)
-                ctl.sleep(0.05)
+                if lines:
+                    g.click_at(*spot)
+                ctl.sleep(0.05 if lines else 0.15)
                 continue
             break
         miss = 0
@@ -285,7 +303,13 @@ def turn_in(g, ctl, key):
     name = GIVERS[key][0]
     ctl.status(f"Quest · going to {name}")
     g.reset()
-    g.run_path(giver_path(ctl, key))
+    # (Brown Bear: the Wealth Clock's flight. Once landed in the corner a glide on the way to him goes far past, 2026-12-25)
+    from .game import PathFailed
+    try:
+        g.run_path(giver_path(ctl, key), glide=key != "brownBear")
+    except PathFailed as e:  # (as if they weren't there: it stopped the whole round, and the next one began with the same walk)
+        ctl.log(f"{name}: {e}", "warn")
+        return False
     for attempt in range(2):
         if attempt:  # not there: look around nearby for the "Talk to ..." prompt (jumping ledges)
             tasks._search(g, ctl, ("talk",))
@@ -298,6 +322,68 @@ def turn_in(g, ctl, key):
             ctl.sleep(0.4)
     ctl.log(f"Couldn't find {name}'s prompt", "warn")
     return False
+
+
+def visit(g, ctl, key):
+    """Walk to a giver and talk twice (the first hands a quest in, the second takes the next one). True if they were found."""
+    if key in GIVERS:
+        return turn_in(g, ctl, key)
+    from . import shop
+    ctl.status(f"Quest · going to {questbook.giver_name(key)}")
+    if not (shop.go(g, ctl, key, "talk") and talk(g, ctl)):
+        ctl.log(f"Couldn't find {questbook.giver_name(key)}'s prompt", "warn")
+        return False
+    ctl.log(f"Talked to {questbook.giver_name(key)}", "ok")
+    ctl.sleep(0.5)
+    talk(g, ctl)
+    return True
+
+
+# Who is asked for a Beesmas quest. Not Robo Bear (his talk can start a challenge), Gummy Bear (his lair kills you without
+# Gummy gear), Stick Bug and Bubble Bee Man (no route).
+BEESMAS_GIVERS = ("beeBear", "blackBear", "motherBear", "brownBear", "pandaBear", "bucko", "scienceBear", "dapperBear",
+                  "riley", "polarBear", "honeyBee", "onett", "spiritBear")
+
+
+def get_beesmas(g, ctl):
+    """Beesmas: go to every giver for their Beesmas quest (owner, 2026-12-25). Each one is visited until their quest was
+    seen in the log once, at most every 6 hours; Bee Bear again whenever he has none in the log (his line goes on)."""
+    today = time.strftime("%Y-%m-%d")
+    bees = int(ctl.cfg("settings.beeCount", 0) or 0)
+    left = [k for k in BEESMAS_GIVERS if today <= questbook.BEESMAS_ENDS and today >= questbook.EVENT[k].get("from", "")
+            and bees >= questbook.EVENT[k]["gate"]["bees"]
+            and tasks.due(f"beesmas_got_{k}", 200 * 86400) and tasks.due(f"beesmas_{k}", 6 * 3600)]
+    if not left:
+        return
+    if not state(g, ctl):
+        left = left[:1]  # nothing in the log at all: most likely not read, so no tour of everybody for it
+
+    def has(k):
+        q = state(g, ctl)
+        got = questbook.BEESMAS + k in q or (k == "beeBear" and k in q)
+        if got and k != "beeBear":
+            tasks.mark(f"beesmas_got_{k}")
+        return got
+
+    went = []
+    for k in [k for k in left if not has(k)]:  # (one read of the log for all of them)
+        tasks.mark(f"beesmas_{k}")
+        there = False
+        try:
+            there = visit(g, ctl, k)
+            if there:
+                ctl.sleep(0.5)
+                talk(g, ctl)  # one more: their own quest may have come first
+                went.append(k)
+        finally:  # not reached (or stopped on the way): asked again in 2 hours, not in 6
+            if not there:
+                tasks.mark(f"beesmas_{k}", time.time() - 4 * 3600)
+    if went:
+        g._quests = None
+        got = [questbook.giver_name(k) for k in went if has(k)]
+        no = [questbook.giver_name(k) for k in went if not has(k)]
+        ctl.log("Beesmas quests: " + "; ".join(x for x in ("got one from " + ", ".join(got) if got else "",
+                "none seen from " + ", ".join(no) + " (asked again in 6 hours)" if no else "") if x), "ok" if got else "info")
 
 
 def state(g, ctl, max_age=300):
@@ -348,7 +434,7 @@ def show(g, ctl, key):
     top, bottom = panel[1], panel[1] + panel[3]
     to_top(g, ctl, top, bottom)
     prev = None
-    for _ in range(12):
+    for _ in range(25):  # 20 quests filled 12 pages (2026-12-25)
         img = g.shot(*panel)
         for t, (x, y, w, h) in ocr.read(img, scale=1.5, paddle=True):
             if (_title_giver(t, {key: name}) or _named_giver(t, {key: name})) == key:
@@ -417,9 +503,12 @@ def run_due(g, ctl):
     for k in keys:
         objs = q.get(k)
         if objs and all(o["done"] for o in objs) and tasks.due(f"turnin_{k}", 1800):
-            if turn_in(g, ctl, k) is False:
-                tasks.mark(f"turnin_{k}")  # giver not reached: again in half an hour, not every round
+            reached = turn_in(g, ctl, k)
             g._quests = None  # re-read after talking
+            left = state(g, ctl).get(k)
+            if reached is False or left and all(o["done"] for o in left):
+                # not reached, or still there: it asks for an item or sticker and got a No. Again in half an hour, not every round
+                tasks.mark(f"turnin_{k}")
         elif not objs and tasks.due(f"quest_{k}", 1800):
             # no quest from this giver in the log: go and get one (at most every 30 min, in case it has none to give)
             tasks.mark(f"quest_{k}")

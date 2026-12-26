@@ -600,7 +600,7 @@ def amulet_recs(K, acc, hive, alt, cells):
     order = (alt or {}).get("amulets") or K["amulets"].get(hive) or K["amulets"]["Mixed"]
     ideal = optimize.IDEAL.get(hive, optimize.IDEAL["Mixed"])
     info = K.get("amulet_info", {})
-    gifted = len(set(acc.get("gifted") or []))
+    gifted = len(set(acc.get("gifted") or []) | set(acc.get("giftedEver") or []))
     lvl = _avg_level(cells)
     tiers = K.get("amulet_tier_by_level", {}).get(hive, {})
     rank = ("Bronze", "Silver", "Gold", "Diamond", "Supreme")

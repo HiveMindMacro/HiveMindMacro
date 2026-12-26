@@ -76,11 +76,21 @@ def _no_hud(mask):
 def circles_in_view(img):
     """From the air: [(x, y)] of purple circles, through the shower's fog (it turns everything purple, but never this
     blue with this little green)."""
+    # Every second pixel: it's flying on meanwhile, and deciding 0.7 s after the last look was past Mountain Top's wall,
+    # so the glide back ended against it (2026-12-25).
+    img = img[::2, ::2]
+    h, w = img.shape[:2]
     r, g, b = _rgb(img)
-    m = _no_hud((b >= 240) & (b - g >= 125) & (r - g >= 18) & (r > 110) & (r < 185))
+    sky = np.median(img[h // 7:h // 5, w // 3:w * 2 // 3], (0, 1))
+    if sky[0] >= sky[1]:
+        fill, m = 0, _no_hud((b >= 240) & (b - g >= 125) & (r - g >= 18) & (r > 110) & (r < 185))
+    else:  # a Honeystorm took the shower's fog away: over Beesmas snow they are a pale lilac, ~(190, 200, 255), like
+        # its blue sparkles, but those fill 0.38 of their box at most (every one was missed on 2026-12-25)
+        fill, m = 0.42, _no_hud((b >= 250) & (b - g >= 30) & (r - g >= -14) & (r - g <= 40) & (r >= 150))
     if m.mean() > 0.02:
         return []  # a meteor's flash fills the screen
-    return [((x0 + x1) / 2, (y0 + y1) / 2) for n, x0, x1, y0, y1 in _parts(m, 4, 0.6) if n >= 30]
+    return [(x0 + x1, y0 + y1) for n, x0, x1, y0, y1 in _parts(m, 2, 0.6)
+            if n >= 30 and n * 4 / ((x1 - x0) * (y1 - y0)) >= fill]
 
 
 def circles_here(img):
@@ -88,7 +98,8 @@ def circles_here(img):
     from .game import ground
     h, w = img.shape[:2]
     r, g, b = _rgb(img)
-    m = _no_hud((b > 225) & (r > 95) & (r < 185) & (g < 125) & (r - g > 25) & (b - r > 70))
+    m = _no_hud((b > 225) & (r > 95) & (r < 185) & (g < 125) & (r - g > 25) & (b - r > 70)
+                | (b >= 247) & (r >= 140) & (r <= 225) & (r - g >= 25) & (b - g >= 80) & (b - r >= 32))  # over white tiles
     out = []
     for n, x0, x1, y0, y1 in _parts(m, 8, 0.5):
         if n < 25 or n * 64 / ((x1 - x0) * (y1 - y0)) < 0.45:  # a circle fills 0.78 of its box, less with bees in front
@@ -254,9 +265,11 @@ def catch(g, ctl, end):
             circles = circles_here(img)
             if circles:
                 seen_at = now
-            if any(math.hypot(x, y) < 0.6 * r for x, y, r in circles):
+            inside = [c for c in circles if math.hypot(c[0], c[1]) < c[2]]
+            if inside:
                 since, last_in = since or now, now
-                steer()
+                x, y, r = inside[0]
+                steer(*(() if math.hypot(x, y) < 0.6 * r else (x, y)))  # on to its middle
             elif since and now - last_in < 0.4:
                 steer()  # you and your bees can cover it for a look
             else:

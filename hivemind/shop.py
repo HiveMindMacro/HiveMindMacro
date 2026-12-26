@@ -72,14 +72,26 @@ def go(g, ctl, place, word="shop"):
     path += "".join("\n" + leg for leg in p.get("legs", {}).get(word, ()))  # the Star Hall: from its door to each generator
     g.reset()
     head, seek, tail = path.partition("\nseek ")
-    g.run_path(head, glide=True)
-    if seek:  # indoors, looking for the prompt: short steps, no gliding
-        g.run_path(("seek " + tail), glide=False)
+    from .game import PathFailed
+    try:
+        g.run_path(head, glide=True)
+        if seek:  # indoors, looking for the prompt: short steps, no gliding
+            g.run_path(("seek " + tail), glide=False)
+    except PathFailed as e:
+        ctl.log(f"{place}: {e}", "warn")
+        return False
     for _ in range(6):  # the banner slides in: at the Pro Shop's door it was only half there (2026-12-24)
         if g.e_key() and word in g.prompt_text().lower():
             return True
         ctl.sleep(0.25)
     return False
+
+
+def spots(g):
+    """In the open shop: the button's middle (x, y) and the top of the item's panel at the right edge. The panels keep their
+    size in every window, only their place moves (1000x640 to 1920x1080 measured, 2026-12-25; scaled with the window's
+    height, a small window's names came back cut or empty)."""
+    return round(g.w * 0.4846), round(g.h * 0.845 - 26.6), round(g.h * 0.18 + 48)
 
 
 def item(g):
@@ -89,8 +101,8 @@ def item(g):
 
 
 def next_item(g, ctl):
-    k = g.h / 1009
-    g.click_at(g.w // 2 + int(112 * k), int(824 * k), stay=True)
+    x, y, _ = spots(g)
+    g.click_at(x + 142, y - 2, stay=True)
     ctl.sleep(0.7)
 
 
@@ -125,8 +137,7 @@ def button_kind(text):
 
 def _costs(g):
     """The ingredient counts under "Crafting Cost" (their icons aren't read): [150, 50, ...]."""
-    k = g.h / 1009
-    lines = ocr.read(g.shot(g.w - int(464 * k), int(230 * k), int(225 * k), int(300 * k)), scale=2)
+    lines = ocr.read(g.shot(g.w - 464, spots(g)[2], 225, 300), scale=2)
     return [int(n.replace(",", "")) for t, _ in lines for n in re.findall(r"[xX×]\s?([\d,]+)", t) if n.replace(",", "")]
 
 
@@ -146,9 +157,9 @@ def question(g):
     return " ".join(t[0] for t in lines if not says(t[0], "Yes") and not says(t[0], "No")) or "?"
 
 
-def answer(g, ctl, want, never=("ticket", "robux")):
+def answer(g, ctl, want, never=("ticket", "robux", "combo")):
     """Yes to the open question if it names `want` (a word of it, or a function that says so) and nothing in `never`;
-    else No. True/False, None when nothing was asked."""
+    else No ("combo": the game warns before a bee is taken out of a Hive Combo). True/False, None when nothing was asked."""
     q = question(g)
     if not q:
         return None
@@ -158,7 +169,8 @@ def answer(g, ctl, want, never=("ticket", "robux")):
     ctl.log(f"The game asked: {q[:120]!r}: {'Yes' if ok else 'No'}", "info")
     press(g, ctl, "Yes" if ok else "No", (g.w // 2 - 250, g.h // 2 - 130, 500, 260))
     ctl.sleep(0.8)
-    if question(g):  # asked twice, or the click didn't take: not something planned for
+    if q := question(g):  # asked twice, or the click didn't take: not something planned for
+        ctl.log(f"The game asked: {q[:120]!r}: No", "info")
         press(g, ctl, "No", (g.w // 2 - 250, g.h // 2 - 130, 500, 260))
         ctl.sleep(0.5)
         return False
@@ -196,11 +208,11 @@ def titled(text, name):
 def set_amount(g, ctl, name, n):
     """Type how many into the shop's Amount box (the Treat Shop's and the Royal Jelly Shop's). True when the title says
     exactly that many of `name`."""
-    k = g.h / 1009
-    r, gr, b = np.median(g.shot(g.w // 2 + int(62 * k), int(754 * k), int(15 * k), int(16 * k)).reshape(-1, 3), axis=0)
+    x, y, _ = spots(g)
+    r, gr, b = np.median(g.shot(x + 92, y - 72, 15, 16).reshape(-1, 3), axis=0)
     if not (abs(r - 34) < 12 and abs(gr - 87) < 14 and abs(b - 168) < 20):  # no Amount box there: nothing is typed into the game
         return False
-    g.click_at(g.w // 2 + int(17 * k), int(762 * k), stay=True)
+    g.click_at(x + 47, y - 64, stay=True)
     ctl.sleep(0.3)
     g.tap("end")
     g.tap("backspace", 9)
@@ -262,8 +274,7 @@ def _buy(g, ctl, place, name, cost, spare, dry, out, clicking, many=1):
         n2, text, at = item(g)
         kind, price, money = button_kind(text) if titled(n2, name) == many else (None, None, None)
     if kind == "buy" and price is None:  # "Buy for 10,0 Honey" (2026-12-24): the panel on the right says it too
-        k = g.h / 1009
-        panel = " ".join(t for t, _ in ocr.read(g.shot(g.w - int(222 * k), int(280 * k), int(208 * k), int(34 * k))))
+        panel = " ".join(t for t, _ in ocr.read(g.shot(g.w - 222, spots(g)[2] + 50, 208, 34)))
         price, money = button_kind(f"uy for {panel}")[1:]
         ctl.log(f"The button's price reads {text!r}, the panel's {panel!r}", "info")
     out["price"] = price

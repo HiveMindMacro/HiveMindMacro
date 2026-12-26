@@ -200,7 +200,7 @@ def choose_action(cells, items, tickets, settings):
         goal, stage = "Mythic", {**stage, "victims": RANK[:4], "spare_only": True}
     sure = goal != "gifted" and s.get("unique") and total >= 25  # (only what surely gives a gifted one, then rule 7)
     if sure:  # kinds you had before count for the Star Amulet, even if they aren't in the hive now
-        missing = [n for n in NEEDED if n not in in_hive and n not in (menu or ())] if menu is not None else []
+        missing = [n for n in NEEDED if n not in in_hive and n not in (menu or ()) and n not in (s.get("gifted_ever") or ())] if menu is not None else []
     if (goal == "gifted" or sure) and missing and not (k := pick_victim(bees, s)):
         skipped.append("no slot may be replaced")
     elif (goal == "gifted" or sure) and missing:

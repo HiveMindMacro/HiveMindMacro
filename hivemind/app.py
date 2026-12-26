@@ -75,6 +75,10 @@ def migrate_settings(s):
     for slot in ((s.get("gather") or {}).values() if isinstance(s, dict) else ()):
         if isinstance(slot, dict) and slot.get("returnMethod") == "Rejoin":
             slot["returnMethod"] = "Reset"  # the choice is gone: it only ever reset
+    bees = (s.get("collect") or {}).get("beesmas")
+    if isinstance(bees, dict) and bees.get("wreath") is False and not any(
+            isinstance(v, dict) and "smileyOnly" in v for v in (s.get("gather") or {}).values()):
+        del bees["wreath"]  # saved before the Honey Wreath's switch did anything (smileyOnly came with it): on, like the others
     return s
 
 
@@ -173,7 +177,7 @@ class Macro:
             self.app.sync_startup()
 
     def sleep(self, secs):
-        end = time.time() + secs
+        end = time.time() + float(secs)  # (float: with a 32-bit number the sum is rounded to 128 s)
         while True:
             if self.stop_ev.is_set():
                 raise Stop()
@@ -1881,15 +1885,12 @@ class Api:
         from . import beequips as B, optimize, scan
         hive = self.hatcher_hive()
         if hive.get("error"):
-            return {"error": "Read your hive first: it clicks each bee once to see its type, mutation and beequip."}
+            return {"error": "Read your hive first, so Hive Mind knows each bee's type, mutation and beequip."}
         cells = {int(k): v for k, v in hive["cells"].items()}
         acc = read_json(scan.account_file(), None) or {}
         why = "picked by you"
         if colour not in ("Blue", "Red", "White"):
-            found = optimize.hive_type(self._app.macro, acc)
-            colour, why = found["type"], found["why"]
-            if colour not in ("Blue", "Red", "White"):
-                colour, why = B.colour_of(cells), "most of your bees"
+            colour, why = self._hive_colour(cells, acc)
         out = B.page(cells, colour, int(slots), acc.get("beequips", []))
         icons = {}
         for n in [*B.stats(), "Hard Wax", "Caustic Wax", "Swirled Wax"]:
@@ -1897,6 +1898,53 @@ class Api:
             if f.exists():
                 icons[n] = "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
         return {**out, "why": why, "icons": icons, "caseRead": "beequips" in acc, **hive}
+
+    def _hive_colour(self, cells, acc):
+        from . import beequips, optimize
+        found = optimize.hive_type(self._app.macro, acc)
+        return (found["type"], found["why"]) if found["type"] in ("Blue", "Red", "White") else (beequips.colour_of(cells), "most of your bees")
+
+    def best_combos(self):
+        """Hive Combos tab, Best set: the combos that together are worth the most with the bees you have, then the bees worth
+        swapping in for more (a few seconds)."""
+        from . import combos, scan
+        cells = combos.trust({int(k): v for k, v in (read_json(scan.folder() / "hive.json", None) or {}).items()})
+        colour, why = self._hive_colour(cells, read_json(scan.account_file(), None) or {})
+        found = combos.best(cells, combos.column(cells, colour), 3) or {"ids": [], "slots": {}, "swaps": [], "sure": True}
+        for a, b in found["swaps"]:  # the page lists these first: the slots of the advice are those after them
+            cells[a], cells[b] = cells[b], cells[a]
+        return {**found, "advice": combos.advice(cells, colour, found["ids"], seconds=3), "colour": colour, "why": why}
+
+    def hive_comps(self):
+        """Hive Comps tab: Hive Mind's comps and the ones players run, with your own hive to compare. Reads files only."""
+        import base64
+        from . import combos, scan
+        d, hive = combos.comps(), self.hatcher_hive()
+        hive = {"cells": {}, "faces": {}, "time": ""} if hive.get("error") else hive
+        for bee in {b for c in d["ours"] + d["common"] for b in c["bees"]}:
+            f = scan.FACES / f"{bee}.png"
+            if f.exists():
+                hive["faces"].setdefault(f"{bee} Bee", "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode())
+        cells = {int(k): v for k, v in hive["cells"].items()}
+        colour = self._hive_colour(cells, read_json(scan.account_file(), None) or {})[0] if cells else ""
+        L = {c["name"]: c for c in combos.combos()}
+        used = {n for c in d["ours"] + d["common"] for n in c["combos"]}
+        return {"ours": d["ours"], "common": d["common"], "combos": {n: {k: L[n][k] for k in ("id", "bonus", "bees", "mutation")} for n in used},
+                "untested": combos.untested(), "colour": colour, **hive}
+
+    def hive_combos(self):
+        """Hive Combos tab: all 204, which ones your hive has, could have by moving bees, or misses a bee for. Reads files only."""
+        import base64
+        from . import combos, scan
+        hive = self.hatcher_hive()
+        if hive.get("error"):
+            return {"error": "Read your hive first, so Hive Mind knows which bee stands where."}
+        rows = combos.look({int(k): v for k, v in hive["cells"].items()})
+        for bee in {b[0] for c in rows for b in c["bees"]}:
+            f = scan.FACES / f"{bee}.png"
+            if f.exists():
+                hive["faces"].setdefault(f"{bee} Bee", "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode())
+        return {"combos": rows, **hive}
 
     def what_next(self, settings=None):
         """What Next? tab: ranked advice from the snapshot, hive picture and honey (read off the screen if Roblox

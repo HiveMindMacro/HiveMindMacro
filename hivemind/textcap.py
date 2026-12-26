@@ -245,9 +245,10 @@ def shop(g, ctl):
     try:
         if not g.in_shop():
             return
-        k = g.h / 1009
+        from .shop import spots
+        x, y, _ = spots(g)
         for _ in range(8):
-            g.click_at(g.w // 2 + int(112 * k), g.h - int(183 * k), stay=True)  # the right arrow, never Buy/Equip
+            g.click_at(x + 142, y, stay=True)  # the right arrow, never Buy/Equip
             ctl.sleep(1.2)
     finally:
         g.leave_shop()

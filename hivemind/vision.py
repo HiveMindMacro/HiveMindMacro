@@ -288,8 +288,7 @@ def open_menu(strip):
 
 
 def tab_xs(k=1.0):
-    """MENU_TAB_X for a window k times 1009 px tall: the game's buttons scale with the height (943 px over RDP: the
-    Inventory click hit Quests, owner 2026-12-18)."""
+    """MENU_TAB_X for menus k times as big as on this PC (Game.ui)."""
     return [int(round(x * k)) for x in MENU_TAB_X]
 
 
@@ -312,6 +311,16 @@ def menu_vote(strip, row, k=1.0):
     bright = np.array([np.percentile(row[:, max(0, cx - r):cx + r].min(-1), 95) for cx in tab_xs(k)], float)
     lift = bright / max(1.0, float(np.median(bright))) - 1
     return t if d[t] <= 5 or (d[t] <= 20 and lift[t] >= 0.05) else None
+
+
+def combos_window(strip, row, k=1.0):
+    """The Hive Combos window is open: its panel is one solid grey, and the Bees icon is the whitest of the six."""
+    med = np.median(strip.astype(int), 0)
+    if (np.abs(strip - med).max(1) <= 12).mean() < 0.8 or np.abs(med - (139, 142, 144)).max() > 8:
+        return False
+    r = max(8, int(22 * k))
+    white = [np.percentile(row[:, max(0, cx - r):cx + r].min(-1), 95) for cx in tab_xs(k)]
+    return int(np.argmax(white)) == MENU_TABS.index("Bees")
 
 
 def open_menu_tab(row):
@@ -515,6 +524,24 @@ def guild_pad(img):
     if len(ys) < 250 * (h / 1009) ** 2:
         return None
     return float(np.percentile(ys, 98) + y0)
+
+
+def green_door(img):
+    """Dapper Bear's shop door from the plateau in front of it: (pixels right of the middle, row of its bottom edge), both
+    as on a 1009 high window. None when it isn't in view. Good by day and by night (2026-12-25)."""
+    h, w = img.shape[:2]
+    k, y0 = h / 1009, int(h * 0.06)
+    a = img[y0:int(h * 0.61)].astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    m = (g > 70) & (r < 0.62 * g) & (b < 0.72 * g)
+    xs = np.nonzero(m.sum(0) > 60 * k)[0]
+    if not len(xs):
+        return None
+    q = max(np.split(xs, np.nonzero(np.diff(xs) > 14 * k)[0] + 1), key=lambda q: m[:, q].sum())  # bees fly past: small gaps
+    if len(q) < 60 * k:
+        return None
+    ys = np.nonzero(m[:, q[0]:q[-1] + 1].sum(1) > 0.4 * len(q))[0]
+    return ((q[0] + q[-1] - w) / 2 / k, (ys[-1] + y0) / k) if len(ys) else None
 
 
 def boosted_fields(row):

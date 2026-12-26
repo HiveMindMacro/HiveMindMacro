@@ -840,7 +840,7 @@ def hive_jobs(c, target, ssa, egg):
         return [], f"{moved}. Lock your bees again in the Hive tab: I change none until then"
     items = {k: v for k, v in c.items.items() if k not in c.never}
     keep = {k: c.reserve(k, "hive") for k in items}
-    s = {"bee_total": c.bees, "ssa": ssa, "target": target or {}, "gifted_types": c.acc.get("gifted"), "locked": set(locks),
+    s = {"bee_total": c.bees, "ssa": ssa, "target": target or {}, "gifted_types": c.acc.get("gifted"), "gifted_ever": c.acc.get("giftedEver"), "locked": set(locks),
          "free": {int(k) for k, x in c.cells.items() if str(k).isdigit() and freed(c.store, k, x.get("name"))},
          "swap": c.swap and c.on("hive"), "swap_mythics": c.swap and c.on("altMythics"), "allow": allow, "reserve": keep, "tickets": buys, "unique": c.on("starAmulet"), "open_slots": opened[:1], "colour": c.acc.get("_colour") or "Mixed"}
     out, why = [], ""
@@ -1018,7 +1018,7 @@ def gifted_kinds(c):
     lead to. store["gifts"] is the log: {kind: when it was first seen}, 0 = you had it before the log began."""
     menu = c.acc.get("gifted")
     here = {x["name"] for x in c.cells.values() if x.get("gifted_card") is True and x.get("name") in beerules.BEES}
-    known = {n for n in [*(menu or ()), *(c.store.get("gifts") or {})] if n in beerules.BEES} | here
+    known = {n for n in [*(menu or ()), *(c.acc.get("giftedEver") or ()), *(c.store.get("gifts") or {})] if n in beerules.BEES} | here
     first = "gifts" not in c.store
     log = c.store.setdefault("gifts", {})
     if not isinstance(log, dict):

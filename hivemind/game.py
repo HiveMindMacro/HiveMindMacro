@@ -107,6 +107,7 @@ CHASE_CONF = 0.5  # model confidence for a token to chase (0.6 missed too many, 
 # of the frames where it was within 1.5 tiles of the aim (139/146), and often even 2-3 tiles off. It used to step on
 # until within 1 tile, and that fine-tuning ended in "couldn't get closer" (301 times overnight).
 UNDER_R = 1.5
+CAM_LAG = 0.16  # s the game's camera trails you (measured on 11 recorded chases, 2026-12-25)
 STAND_SECS = 1.6  # under a duped token for 1 s activates it (wiki, Digital Bee); 1.6 s = the owner's pick
 # Petal quests (owner, 2026-12-19): walk onto blooms in view, wait for them to pop, then walk a square around the
 # spot where the petals land. Hive Mind's own bloom model (models/blooms_hivemind.onnx, tools/label/train.py blooms;
@@ -1042,6 +1043,7 @@ class Game:
             uy = tries[self._chase_n % len(tries)]
         ax, ay = px + UNDER[0] * tile, py + uy * tile
         held, since = set(), self.clock()
+        track = [(since, x, y)]  # where you were when
         got, target, misses, t0, first, why = 0, None, 0, time.time(), None, "time up"
         x0, y0 = x, y
         # Keep going for the next token in view after each one (owner, 2026-12-11: "it ignores them a bunch": one
@@ -1055,17 +1057,21 @@ class Game:
         def look():
             out = []
             last["img"] = self.shot(0, 0, self.w, self.h)
+            # The picture shows where you were CAM_LAG ago: 2-3 tiles back at full speed. Every token is put where it will
+            # show once the camera has caught up; without that the walk went past it and stood there (2026-12-25).
+            hold(held)
+            ts, xs, ys = zip(*track[-40:])
+            trail = last["trail"] = [(p - float(np.interp(since - CAM_LAG, ts, ps))) * tile for p, ps in ((x, xs), (y, ys))]
             last["boxes"] = det(last["img"], CHASE_CONF)
             last["n"] = sum(n == "Smiley" or n.startswith("Duped") for _, n, _ in last["boxes"])
             for (x1, y1, x2, y2), name, _ in last["boxes"]:
-                sx, sy = (x1 + x2) / 2, y2  # its bottom: you must be lined up with it to be under it (owner)
+                sx, sy = (x1 + x2) / 2 - trail[0], y2 - trail[1]  # its bottom: you must be lined up with it to be under it (owner)
                 tx, ty = x + (sx - ax) / tile, y + (sy - ay) / tile  # rough: perspective shrinks far tiles
                 # anywhere on screen inside the field (owner, 2026-12-10)
                 # the rough field box only without the field model: with it, the spot under each token is checked
                 # on the field picture below (the box threw out tokens still in the field: "2 on screen, 0 in its
                 # field area", 2026-12-11)
-                if (name == "Smiley" or name.startswith("Duped") and not getattr(self, "smiley_only", False)) \
-                        and (fm_on or box[0] <= tx <= box[1] and box[2] <= ty <= box[3]):
+                if (name == "Smiley" or name.startswith("Duped")) and (fm_on or box[0] <= tx <= box[1] and box[2] <= ty <= box[3]):
                     out.append((sx, sy, name))
             return out
 
@@ -1085,13 +1091,29 @@ class Game:
             for k in want - held:
                 win.key_down(k)
             held, since = want, now
+            track.append((now, x, y))
+
+        checked = 0.0
+
+        def outside():
+            """Off the field, seen twice. With its own pictures: the looker rests during a chase, and off_field() then waited
+            0.6 s for a new one at every look, so the walk went 6 tiles past each token before it looked again (130 of 140
+            chases "couldn't get closer", 2026-12-19)."""
+            nonlocal checked
+            fm = self.field_model()
+            if not fm:
+                return self.off_field()
+            if time.time() - checked < 0.3:
+                return False
+            checked = time.time()
+            return self._outside(self._see(fm)) and self._outside(self._see(fm))
 
         dist = lambda p, q: math.hypot(p[0] - q[0], p[1] - q[1])
         best, best_t = None, time.time()  # closest it got, and when: no closer for 1.5 s = can't reach it
         cap = getattr(self, "_capture", None)  # "Capture training frames": chase frames too, for the aim (owner)
         try:
             while time.time() - t_one < 8 and time.time() - t0 < CHASE_ALL:  # chasing can't take the trip over
-                if held and self.off_field():  # its field box is a rough guess: never follow a token off the field
+                if held and outside():  # its field box is a rough guess: never follow a token off the field
                     why = "it was off the field"
                     break
                 pts = look()
@@ -1117,6 +1139,15 @@ class Game:
                     pts = [q for q in pts if not any(time.time() - t < 2 and dist(q, (ax, ay)) < 1.5 * tile
                                                      for t in taken)]
                 if target is None:
+                    # "Just Smileys" decides what to go for, not what to follow: a Smiley seen edge-on is read as another
+                    # duped token every other look, and the chase lost it and swung from side to side (2026-12-25)
+                    if getattr(self, "smiley_only", False):
+                        pts = [q for q in pts if q[2] == "Smiley"]
+                    if not pts and first is None and time.time() - t0 < 0.7:
+                        # The looker saw one a moment ago. Tokens turn: a Smiley edge-on or behind a balloon isn't read as one
+                        # for a bit, and 8 of 10 chases gave up on that one look ("Just Smileys", 2026-12-25)
+                        self.ctl.sleep(0.05)
+                        continue
                     fm = self.field_model()
                     if pts and fm:
                         # where you'd stand to take it (the aim's offset from the feet, undone) must be field or
@@ -1124,7 +1155,7 @@ class Game:
                         # ends the chase with "couldn't get closer"), not outside the field
                         from . import field as fields
                         lab = self._see(fm)
-                        pts = [q for q in pts if fields.at(lab, q[0] - UNDER[0] * tile, q[1] - uy * tile,
+                        pts = [q for q in pts if fields.at(lab, q[0] + last["trail"][0] - UNDER[0] * tile, q[1] + last["trail"][1] - uy * tile,
                                                            self.w, self.h) in (1, 2)]
                         if not pts:
                             why = why if first else "only ones over trees or off the field"
@@ -1137,6 +1168,7 @@ class Game:
                     target = min(pts, key=lambda p: (p[2] != "Smiley", dist(p, (ax, ay))))
                     if first is None:
                         first = target[2], dist(target, (ax, ay)) / tile
+                hold(held)  # (the look took ~0.1 s: up to 2 tiles further)
                 dx, dy = target[0] - ax, target[1] - ay
                 d = math.hypot(dx, dy)
                 if best is None or d < best - tile * 0.5:  # (closest so far: progress)
@@ -1152,6 +1184,11 @@ class Game:
                     cap["q"].append((last["img"], {"target": [round(target[0]), round(target[1])], "kind": target[2],
                                                    "aim": [round(ax), round(ay)], "d_tiles": round(d / tile, 2),
                                                    "boxes": [[round(v) for v in b] + [n] for b, n, _ in last["boxes"]]}))
+                if d < tile * UNDER_R and held:
+                    # Not yet: stop, let the camera catch up and look again, or you stand next to it for 1.6 s
+                    hold(set())
+                    self.ctl.sleep(0.25)
+                    continue
                 if d < tile * UNDER_R:
                     # Under it (seen, or where it was reckoned to be: up close you and your bees cover it): let go,
                     # stand STAND_SECS, count it as collected and go on (owner, 2026-12-10: "wait till it's under then
@@ -1558,6 +1595,31 @@ class Game:
             self.walk(min(abs(off), 4), ["s" if off > 0 else "w"])
             self.ctl.sleep(0.4)
 
+    def face_shop_door(self):
+        """On the plateau of Dapper Bear's shop: to the foot of its stairs. The Beesmas Samovar stands where the route cut
+        across, and the climb up there ends up to 6 tiles apart (2026-12-25). The door tells where we are: 36 px a tile
+        sideways; its bottom edge moves 13 rows a tile back and forth."""
+        for _ in range(10):
+            at = V.green_door(self.shot(0, 0, self.w, self.h))
+            if at is None:  # still on the dark block left of the Samovar
+                self.walk(1.5, ["s"])
+                self.walk(3, ["d"])
+            else:
+                x, row = at
+                if x > 480:  # beside the Samovar: in front of it first
+                    self.walk(min((x - 430) / 36, 4), ["d"])
+                elif row > 400:
+                    self.walk(min((row - 386) / 13.3, 4), ["s"])
+                elif x > 110:  # the stairs' side needs a hop
+                    self.run_path(f"down d\njump 0.1\ngo {min((x - 45) / 41, 4):.1f}\nup d")
+                elif abs(x - 45) > 25:
+                    self.walk(abs(x - 45) / 36, ["d" if x > 45 else "a"])
+                else:
+                    self.ctl.log("Dapper Bear's shop: in front of the stairs", "info")
+                    return
+            self.ctl.sleep(0.8)
+        self.ctl.log("Dapper Bear's shop: couldn't line up with the stairs", "info")
+
     def run_path(self, text, glide=True):
         self.moved = True  # routes also move by held keys and jumps, not only walk legs
         self.at_home = False
@@ -1596,6 +1658,8 @@ class Game:
                         win.key_up("space")
                 elif op == "door":
                     self.face_guild_door()
+                elif op == "shopdoor":
+                    self.face_shop_door()
                 elif op == "seek":  # seek <tiles> <key> <word>: walk until a prompt or banner naming <word> shows
                     for _ in range(int(float(a[0]))):
                         # On cooldown a machine shows a red banner with no E key: that counts as arrived too.
@@ -1851,6 +1915,9 @@ class Game:
         self.at_home = False
         for attempt in range(1, 6):
             self.ctl.status(f"Resetting character ({attempt})")
+            if attempt > 1:  # an open conversation blocks every reset (Polar Bear 2026-12-19, Panda Bear 2026-12-25)
+                from . import quests
+                quests.talk(self, self.ctl, press=False)
             self.respawn()
             # Wait for the respawn by watching the hive prompt instead of a fixed delay: it goes away
             # when the character dies (up to 4s), then comes back on the pad (up to 10s more).
@@ -1946,16 +2013,29 @@ class Game:
 
     def open_tab(self):
         """Index (into V.MENU_TABS) of the game menu that's open now, or None."""
-        oy, k = self.offset(), self.ui()
-        y = oy + int(V.MENU_TAB_Y * k)
-        y0, y1 = (int(v * k) for v in V.MENU_STRIP_Y)
-        strip = self.shot(int(V.MENU_STRIP_X * k), oy + y0, 1, y1 - y0)[:, 0]
-        r = int(22 * k)
-        return V.menu_vote(strip, self.shot(0, y - r, int(360 * k), 2 * r), k)  # panel colour + tab icons combined
+        return self._menu(V.menu_vote)  # panel colour + tab icons combined
 
     def ui(self):
-        """How big the game's buttons are, compared with a 1009 px tall window (they scale with the height)."""
-        return self.h / 1009
+        """How big the game's menus are, compared with this PC's: 1. They keep their size in pixels in every window
+        (measured from 1000x640 to 1920x1080, 2026-12-25; from 12-18 on it reckoned that they grow with the height, and no
+        menu was seen in a window that wasn't 1009 to 1015 px tall, fullscreen for one). On the owner's laptop that
+        reckoning helped, so it's still tried when 1 finds nothing, and _menu remembers which one fits."""
+        return getattr(self, "_ui", 1.0)
+
+    def _menu(self, test):
+        """test(the panel's strip, the row of tab icons, size) at each size the menus may have; the first answer, or None."""
+        oy = self.offset()
+        for k in dict.fromkeys((self.ui(), 1.0, self.h / 1009)):
+            y, r = oy + int(V.MENU_TAB_Y * k), int(22 * k)
+            y0, y1 = int(V.MENU_STRIP_Y[0] * k), min(int(V.MENU_STRIP_Y[1] * k), self.h - oy - 130)  # (the hotbar is over its end)
+            if y1 - y0 < 100:
+                continue
+            x = int((V.MENU_STRIP_X + (k != 1)) * k)  # (two columns wide: resized, its second one is the clean one)
+            got = test(self.shot(x, oy + y0, 1, y1 - y0)[:, 0], self.shot(0, y - r, int(360 * k), 2 * r), k)
+            if got is not None:
+                self._ui = k
+                return got
+        return None
 
     def tab_at(self, i):
         """Client (x, y) of menu tab i."""
@@ -1968,6 +2048,7 @@ class Game:
         want = V.MENU_TABS.index(name)
         from . import stickers
         stickers.close_window(self, self.ctl)  # an open Sticker Book sits over the Inventory
+        self.close_combos()
         tab = self.open_tab()
         if tab == want:
             return
@@ -2002,6 +2083,7 @@ class Game:
         closed = self.close_bee_card()
         from . import stickers
         closed = stickers.close_window(self, self.ctl) or closed
+        closed = self.close_combos() or closed
         for attempt in range(3):
             tab = self.open_tab()
             if tab is None or (keep and tab == V.MENU_TABS.index(keep)):
@@ -2014,6 +2096,16 @@ class Game:
             self.ctl.log(f"Closing the {V.MENU_TABS[tab]} menu" + (f" (try {attempt + 1})" if attempt else ""), "info")
             closed = True
         return closed
+
+    def close_combos(self):
+        """The Hive Combos window (new 2026-12-25, opened from the Bees menu) has a grey panel of its own, so open_tab
+        doesn't know it: left open, it covered the view for whole trips, and opening Bees only closed it."""
+        if not self._menu(lambda strip, row, k: V.combos_window(strip, row, k) or None):
+            return False
+        self.click_at(*self.tab_at(V.MENU_TABS.index("Bees")))
+        self.ctl.log("Closed the Hive Combos window", "info")
+        self.ctl.sleep(0.4)
+        return True
 
     def close_bee_card(self):
         """Clicking a bee in a hive opens its info card (red X, yellow title, stats) over the middle of the
@@ -2446,7 +2538,7 @@ class Game:
         bbox = box or c("bloomBox")
         bchase = bool(c("chaseBlooms")) and bbox and top_down and not turns and shift \
             and self.bloom_detector() is not None
-        # hidden setting (test): only Smileys, letting duped tokens pile up for its +50% each
+        # Just Smileys (Gather, under Pattern): the other duped tokens pile up, and a Smiley collects them all
         self.smiley_only = bool(c("smileyOnly", False))
         fb = ("s", "w") if inv_fb else ("w", "s")
         lr = ("d", "a") if inv_lr else ("a", "d")
@@ -2551,7 +2643,7 @@ class Game:
                                 self._field = (t, lab)
                                 if self._rooms is not None and not getattr(self, "_chasing", False):
                                     self._see_edges(lab, at)
-                        if det and any(n == "Smiley" or n.startswith("Duped") for _, n, _ in det(img, CHASE_CONF)):
+                        if det and any(n == "Smiley" or n.startswith("Duped") and not self.smiley_only for _, n, _ in det(img, CHASE_CONF)):
                             seen[0] = time.time()
                         if bdet:
                             found = bdet(img, PETAL_CONF)

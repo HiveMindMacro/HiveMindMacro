@@ -2041,12 +2041,12 @@
    "order_known": true,
    "kind": "other",
    "prompt": "Talk to Dapper Bear",
-   "route": "ramp\nw 67.5 s a\nrot r 4\nw 45 w\nrot r 2\nw 58.5 w\nw 18 d\ndown w\nwait 0.2\ndown space\nwait 0.1\nup space\nwait 0.8\nup w\nrot l 2\nw 63 w\nrot r 2\nw 45 w\nrot l 2\nw 27 w\njump 0.1\nw 3 w\nw 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w\nseek 6 w talk\nseek 8 a talk\nseek 16 d talk\nseek 8 s talk",
-   "route_cannon": "cannon\nrot l 2\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 2\nglide\nwait 2.8\ndown a\nwait 0.9\nup a\nwait 1\nup w\nwait 0.65\ntap space\nwait 1\nrot l 2\nw 36 w\njump 0.1\nw 3 w\nw 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w\nwait 0.3\nw 3 s hops0\nwait 0.2\nw 3 d hops0\ndown d\njump 0.1\ngo 4\nup d\nwait 0.5\nw 2.2 d hops0\nw 15 w hops0\nw 3.5 d hops0\nw 7 w hops0\nw 4.7 d hops0\nwait 0.2\nseek 14 w talk\nseek 2 a talk\nseek 4 d talk",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 45 w\nrot r 2\nw 58.5 w\nw 18 d\ndown w\nwait 0.2\ndown space\nwait 0.1\nup space\nwait 0.8\nup w\nrot l 2\nw 63 w\nrot r 2\nw 45 w\nrot l 2\nw 27 w\njump 0.1\nw 3 w\nw 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w\nwait 0.8\nshopdoor\nw 15 w hops0\nwait 0.4\nw 3.5 d hops0\nwait 0.4\nw 7 w hops0\nwait 0.4\nw 4.7 d hops0\nwait 0.4\nseek 14 w talk\nseek 2 a talk\nseek 4 d talk",
+   "route_cannon": "cannon\nrot l 2\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 2\nglide\nwait 2.8\ndown a\nwait 0.9\nup a\nwait 1\nup w\nwait 0.65\ntap space\nwait 1\nrot l 2\nw 36 w\njump 0.1\nw 3 w\nw 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w\nwait 0.8\nshopdoor\nw 15 w hops0\nwait 0.4\nw 3.5 d hops0\nwait 0.4\nw 7 w hops0\nwait 0.4\nw 4.7 d hops0\nwait 0.4\nseek 14 w talk\nseek 2 a talk\nseek 4 d talk",
    "based_on": "Dapper's Samovar route (Beesmas); new: only the seeks",
-   "confidence": "guess",
-   "notes": "Wants a Propeller Hat and Hiking Boots (or better) before giving quests. Prompt read in game: Talk to Dapper Bear. The cannon route is the Samovar one, then a hop onto the stairs from the left, through the gate and up the front steps of his platform (its sides are too high). Never push into the corner left of the stairs: he gets stuck there.",
-   "tested": "2026-12-24",
+   "confidence": "likely",
+   "notes": "Wants a Propeller Hat and Hiking Boots (or better) before giving quests. Prompt read in game: Talk to Dapper Bear. The cannon route is the Samovar one; then `shopdoor` walks to the foot of the stairs by the green door on the screen (the Beesmas Samovar stands in the way, and the climb ends up to 6 tiles apart), up through the door and up the front steps of his platform (its sides are too high).",
+   "tested": "2026-12-25",
    "tries": "4 arrivals in a row (cannon), 41-44 s; two older versions missed 2 of 5 (stuck in the corner between the wall and the stairs)"
   },
   "onett": {
@@ -2056,13 +2056,13 @@
    "order_known": true,
    "kind": "other",
    "prompt": "Talk to Onett",
-   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 3.375 a\nw 36 w\nw 54 d\nw 54 s\nw 58.5 d\nw 3 a\nw 57 w\nw 16 a\nw 3 w\nw 8 a\nw 3.6 d\nw 41 w\njump 0.1\nw 21 w\njump 0.1\nw 3 w\nwait 1\nseek 5 s talk\nseek 10 a talk\nseek 14 d talk\nseek 6 w talk",
-   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a s\nwait 1.4\nglide\nwait 1.1\nup a\nwait 0.65\nup s\ntap space\nrot r 4\nwait 1.5\nw 4 d w\nw 23 w\nw 9 a\nw 3 w\nw 8 a\nw 3.6 d\nw 41 w\njump 0.1\nw 21 w\njump 0.1\nw 3 w\nwait 0.3\nseek 11 a talk\nseek 3 d talk\nseek 3 w talk\nseek 6 s talk\nseek 3 a talk",
+   "route": "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 3.375 a\nw 36 w\nw 54 d\nw 54 s\nw 58.5 d\nw 3 a\nw 57 w\nw 16 a\nw 3 w\nw 8 a\nw 3.6 d\nw 41 w\njump 0.1\nw 21 w\njump 0.1\nw 3 w\njump 0.1\nw 3 w\nwait 0.3\nseek 11 a talk\nseek 4 s talk\nseek 8 d talk\nseek 7 w talk\nseek 8 a talk\nseek 5 s talk",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a s\nwait 1.4\nglide\nwait 1.1\nup a\nwait 0.65\nup s\ntap space\nrot r 4\nwait 1.5\nw 4 d w\nw 23 w\nw 9 a\nw 3 w\nw 8 a\nw 3.6 d\nw 41 w\njump 0.1\nw 21 w\njump 0.1\nw 3 w\njump 0.1\nw 3 w\nwait 0.3\nseek 11 a talk\nseek 4 s talk\nseek 8 d talk\nseek 7 w talk\nseek 8 a talk\nseek 5 s talk",
    "based_on": "Onett's Lid Art route (used); new: only the seeks",
    "confidence": "likely",
-   "notes": "Prompt read in game: Talk to Onett. He stands left of the white disc in the middle of the 30 bee hall; his blue ring is 8 tiles left of where the walk ends. The Mondo Chick was in Mountain Top Field during a run and didn't stop it. The walking route still searches 5 back first, which misses the ring.",
-   "tested": "2026-12-24",
-   "tries": "3 arrivals in a row (cannon), 37-39 s; walking route not tried"
+   "notes": "Prompt read in game: Talk to Onett. He stands left of the white stage (Lid Art) in the middle of the 30 bee hall; his blue ring is level with the stage's pad, 8 tiles left. The walk ends on the stage: without the second hop up it stopped 0 to 4 tiles short and missed him twice (2026-12-25). The walking route ends the same way.",
+   "tested": "2026-12-25",
+   "tries": "3 arrivals in a row 2026-12-24, then 1 miss and 1 arrival with the new search 2026-12-25 (cannon), 37-39 s; walking route not tried"
   },
   "gummyBear": {
    "bees": 20,
@@ -2106,16 +2106,17 @@
   },
   "beeBear": {
    "bees": 0,
-   "where": "Beesmas only; the spot changes by year",
+   "where": "Beesmas only: in front of Dandelion Field (2026; the spot changes by year)",
    "items": [],
    "order_known": true,
    "kind": "other",
    "prompt": "Talk to Bee Bear",
-   "route": "ramp\nw 13 a s\nw 10 s\nrot r 3\nseek 8 w talk\nseek 6 a talk\nseek 12 d talk\nseek 8 s talk",
+   "route": "ramp\nw 28 s a\nseek 30 a talk\nseek 30 d talk\nseek 16 s talk\nseek 10 a talk",
    "route_cannon": null,
-   "based_on": "Natro's gtc-honeylb (All-Time Top Honeymakers board); new: only the seeks",
-   "confidence": "guess",
-   "notes": "One source puts Bee Bear by that board, the wiki's latest in front of Dandelion Field next to the Festive Present. Look where it is this year first."
+   "based_on": "The first part of the Dandelion Field route (used); new: the seeks along the field's hive side, then its right end",
+   "confidence": "proven",
+   "notes": "The owner saw Bee Bear by Dandelion Field on 2026-12-25; reached and talked to at the first try the same day. The route searches, the spot changes by year.",
+   "tested": "2026-12-25"
   }
  }
 }

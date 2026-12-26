@@ -1324,6 +1324,7 @@ def _open_inventory(g, ctl):
         return None  # never scroll with no menu open: the wheel zooms the camera
     top, bottom = g.offset() + 140, g.h - 120
     scan.to_top(g, ctl, top, bottom)
+    scan.list_view(g, ctl)
     return top, bottom
 
 
@@ -1630,12 +1631,11 @@ def drive_order(ctl):
 def _shop_item(g, half=110):
     """(the item's name, the button's text, the button's middle) in the open shop. half: how far left and right of the
     middle the button is read (a long price needs more)."""
-    k = g.h / 1009
-    x0, y0, w, h = g.w - int(222 * k), int(236 * k), int(208 * k), int(44 * k)  # the title only: the chat can overlap
-    name = " ".join(t for t, _ in _lines(g.shot(x0, y0, w, h)))
-    bx, by, bw, bh = g.w // 2 - int(half * k), int(795 * k), int(2 * half * k), int(60 * k)
-    button = " ".join(t for t, _ in _lines(g.shot(bx, by, bw, bh)))
-    return name, button, (g.w // 2 - int(30 * k), int(824 * k))
+    from .shop import spots
+    x, y, top = spots(g)
+    name = " ".join(t for t, _ in _lines(g.shot(g.w - 222, top + 6, 208, 44)))  # the title only: the chat can overlap
+    button = " ".join(t for t, _ in _lines(g.shot(x + 30 - half, y - 31, 2 * half, 60)))
+    return name, button, (x, y - 2)
 
 
 def buy_drives(g, ctl, state):

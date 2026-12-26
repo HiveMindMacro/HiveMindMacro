@@ -100,7 +100,30 @@ def _rows(img):
             if y - start >= 55:
                 rows.append((start, y))
             start = None
-    return rows
+    # Snow behind a gap made it as bright as a row, and two items were read as one (Gumdrops got Coconut's count,
+    # 2026-12-25): in a "row" too tall to be one, 8 see-through (never quite flat) lines in a run are a gap too.
+    seen = (med > 100) & (med < 215) & (spread > 3) & (spread < 25) & (sat < 70)
+    out = []
+    for y0, y1 in rows:
+        cut = y0
+        for y in range(y0 + 55, y1 - 54) if y1 - y0 > 150 else ():
+            if y - cut >= 55 and seen[y:y + 8].all():
+                out.append((cut, y))
+                cut = next(k for k in range(y, y1 + 1) if k == y1 or not seen[k])
+        if y1 - cut >= 55:
+            out.append((cut, y1))
+    return out
+
+
+def list_view(g, ctl):
+    """With the Inventory open at its top: untick "Grid View" (new 2026-12-25). It shows no names, and items are found
+    by name."""
+    y = g.offset() + 252
+    box = g.shot(38, y - 9, 19, 19)[..., :3].astype(int)
+    if (box.max(-1) < 90).sum() > 90 and (box.min(-1) > 200).sum() >= 8:  # the dark box with its white tick
+        ctl.log("Switched your inventory back to its list: Hive Mind can't read the Grid View", "info")
+        g.click_at(47, y)
+        ctl.sleep(0.5)
 
 
 # (darkest grey that counts as text, zoom) for the count reader, most reliable first
@@ -138,11 +161,13 @@ def _count(img):
     return votes.most_common(1)[0][0] if votes else None
 
 
-def _page(img, in_use=None, end=False):
+def _page(img, in_use=None, end=False, have=None):
     """[(title, count)] for the rows on one page of a list menu. A permanent event-bee jelly has no number:
     count 1, or 0 when its icon is faded (the bee is in your hive; owner, 2026-12-09), and then its name goes
     into the in_use set if one is given. A row cut off at the panel's edge is skipped, the next page has it whole
-    (its description was read as a title, or its count was missing); at the end of the list the last one counts."""
+    (its description was read as a title, or its count was missing); at the end of the list the last one counts.
+    have: {title: count} from the pages before; those rows are left out (every row shows on 2 or 3 pages, and reading the
+    counts again was most of the 86 s an Inventory took, 2026-12-25)."""
     out = []
     for y0, y1 in _rows(img):
         if y0 < 2 or (y1 > img.shape[0] - 2 and not end):
@@ -152,6 +177,8 @@ def _page(img, in_use=None, end=False):
         if not lines:
             continue
         title = min(lines, key=lambda l: l[1][1])[0].strip()  # topmost line in the row
+        if have and have.get(title) is not None:
+            continue
         if y1 - y0 > 150:  # two rows run together (a bright scene behind the gap): the number is the other one's
             out.append((title, None))
             continue
@@ -204,19 +231,18 @@ def read_shop_equipped(g, ctl, tries=8):
     on the right and the button under it says "Equip" (owned), "Equipped" (in use) or a price. Only the arrows
     either side of that button are clicked to browse; the button itself never is. Returns the equipped item's
     name, or None."""
-    k = g.h / 1009
+    from .shop import spots
+    x, y, top = spots(g)
     seen = []
     for _ in range(tries):
-        name = " ".join(t for t, _ in ocr.read(g.shot(g.w - int(230 * k), int(235 * k), int(225 * k), int(50 * k)),
-                                               scale=2)).strip()
-        button = " ".join(t for t, _ in ocr.read(g.shot(g.w // 2 - int(110 * k), g.h - int(210 * k), int(220 * k),
-                                                         int(50 * k)), scale=2)).strip().lower()
+        name = " ".join(t for t, _ in ocr.read(g.shot(g.w - 230, top + 5, 225, 50), scale=2)).strip()
+        button = " ".join(t for t, _ in ocr.read(g.shot(x - 80, y - 27, 220, 50), scale=2)).strip().lower()
         if name in seen:
             break  # back round to the first item
         seen.append(name)
         if "equipped" in button:
             return name
-        g.click_at(g.w // 2 + int(112 * k), g.h - int(183 * k), stay=True)  # the right arrow (x 1055-1090 at 1920 wide)
+        g.click_at(x + 142, y, stay=True)  # the right arrow (x 1055-1090 at 1920 wide)
         ctl.sleep(0.6)
     return None
 
@@ -250,9 +276,8 @@ def read_sprinkler(g, ctl):
     g.tap("e")
     ctl.sleep(2)
     try:
-        k = g.h / 1009
-        first = " ".join(t for t, _ in ocr.read(g.shot(g.w - int(230 * k), int(235 * k), int(225 * k), int(50 * k)),
-                                                scale=2))
+        from .shop import spots
+        first = " ".join(t for t, _ in ocr.read(g.shot(g.w - 230, spots(g)[2] + 5, 225, 50), scale=2))
         if not sprinkler_kind(first):
             return None, f"the shop there isn't the sprinkler shop ({first[:40]})"
         name = read_shop_equipped(g, ctl)
@@ -291,11 +316,17 @@ def sprinkler_kind(name):
     return next((v for k, v in SPRINKLER_NAMES.items() if k in low), None)
 
 
-def read_bee_faces(g, ctl, pages=40, counts=None):
+def _starred(row):
+    """A star of either kind on a Bees menu row: its middle isn't the row's own colour."""
+    return int(np.abs(np.median(row[17:24, 281:288, :3], (0, 1)) - np.median(row[2:6, 299:304, :3], (0, 1))).max()) > 10
+
+
+def read_bee_faces(g, ctl, pages=40, counts=None, found=None):
     """Bees menu: save each bee type's face (the square icon on its row) to data/bees/faces/<Type>.png and
     read the star by its name (filled = you own the gifted version). Returns {"Basic Bee": True/False, ...}.
     With a `counts` dict, the same pass also fills it like read_list does ({"You Have 50 Bees": None,
-    "Tadpole Bee": 10, ...}), so the snapshot reads the Bees menu once, not twice (owner, 2026-12-08)."""
+    "Tadpole Bee": 10, ...}), so the snapshot reads the Bees menu once, not twice (owner, 2026-12-08).
+    `found` (a set) gets the kinds you have ever had gifted: a black star, or a faint one (owner, 2026-12-25)."""
     oy = g.offset()
     for _ in range(2):
         g.open_menu("Bees")
@@ -314,7 +345,7 @@ def read_bee_faces(g, ctl, pages=40, counts=None):
     try:
         to_top(g, ctl, top, bottom)
         if counts is not None:  # "You Have 50 Bees" sits above the rows
-            for t, _ in ocr.read(g.shot(0, top, PANEL_W, 60), scale=1.5):
+            for t, _ in ocr.read(g.shot(0, top, PANEL_W, 130), scale=1.5):
                 counts[t] = None
         for _ in range(pages):
             img = g.shot(0, top, PANEL_W, bottom - top)
@@ -345,6 +376,8 @@ def read_bee_faces(g, ctl, pages=40, counts=None):
                     Image.fromarray(face[..., :3]).save(file)
                 star = row[8:42, 262:300].astype(int)
                 gifted[name] = int((star.max(-1) < 70).sum()) > 60  # filled star = dark pixels
+                if found is not None and _starred(row):
+                    found.add(name)
                 if counts is not None:
                     counts[name] = _count(row[max(0, y1 - y0 - 45):, 0:96])
                 new += 1
@@ -375,13 +408,15 @@ def read_list(g, ctl, tab, pages=100, in_use=None):
     items, stale = {}, 0
     try:
         to_top(g, ctl, top, bottom)  # menus remember where they were scrolled to
+        if tab == "Inventory":
+            list_view(g, ctl)
         if tab == "Bees":  # "You Have 50 Bees" sits above the rows
-            for t, _ in ocr.read(g.shot(0, top, PANEL_W, 60), scale=1.5):
+            for t, _ in ocr.read(g.shot(0, top, PANEL_W, 130), scale=1.5):
                 items[t] = None
         for _ in range(pages):
             img = g.shot(0, top, PANEL_W, bottom - top)
             new = 0
-            for title, count in _page(img, in_use):
+            for title, count in _page(img, in_use, have=items):
                 if title and title not in items:
                     items[title] = count
                     new += 1
@@ -392,8 +427,8 @@ def read_list(g, ctl, tab, pages=100, in_use=None):
                 # In a small window the panel runs further down than `bottom`, so at the end of the list its last
                 # rows sit below what was read (5 jellies missed at 960x540, 2026-12-08): read down to the edge.
                 # (this page's own last row first: when it ends right at `bottom` the longer picture runs on past it)
-                for title, count in (_page(img, in_use, end=True)
-                                     + _page(g.shot(0, top, PANEL_W, g.h - 10 - top), in_use, end=True)):
+                for title, count in (_page(img, in_use, end=True, have=items)
+                                     + _page(g.shot(0, top, PANEL_W, g.h - 10 - top), in_use, end=True, have=items)):
                     if title and items.get(title) is None:
                         items[title] = count
                 break
@@ -441,6 +476,9 @@ def find_item(g, ctl, name, pages=40, from_bottom=False, exact=False):
     step = 3 if from_bottom else -3
     key = (name, from_bottom)
     for attempt in (0, 1):
+        if attempt == 0:
+            to_top(g, ctl, top, bottom)
+            list_view(g, ctl)
         to_top(g, ctl, top, bottom, down=from_bottom)
         moved = 0
         if attempt == 0 and _found_at.get(key, 0) > 6:
@@ -461,7 +499,8 @@ def find_item(g, ctl, name, pages=40, from_bottom=False, exact=False):
                         continue  # half a row at an edge: scroll it fully into view first
                     lines = ocr.read(img[y0:y1, 96:PANEL_W], scale=1.5)
                     for t, _ in sorted(lines, key=lambda l: l[1][1])[:1] if exact else lines:
-                        if says(t, name) if exact else ocr.similar(t, name, 0.85):
+                        # (0.85 took a Ticket Planter for the Sticker Planter: 0.89 alike, and both are used up)
+                        if says(t, name) if exact else ocr.similar(t, name, 0.9 if name.endswith("Planter") else 0.85):
                             _found_at[key] = moved
                             return top + (y0 + y1) // 2
                 prev = img.astype(np.int16)
@@ -799,29 +838,49 @@ def _speed_buffs(g):
                      + sorted(others))
 
 
-def read_movespeed(g, ctl):
+def gear_speed(acc):
+    """The base move speed your gear adds up to (Gummy Boots 9 + Ant Amulet 3 -> 32), None if no gear was read."""
+    add, mult = 20.0, 1.15 if "Hasty Bee" in (acc.get("gifted") or []) else 1.0
+    for e in acc.get("equipment") or []:
+        for stat, kind, val in e.get("stats", []):
+            if stat.lower() == "player movespeed":
+                add, mult = add + val * (kind == "+"), mult * (val if kind == "x" else 1 + val / 100 if kind == "%" else 1)
+    return round(add * mult, 1) if acc.get("equipment") else None
+
+
+def read_movespeed(g, ctl, gear=None):
     """Your base move speed from the game's Settings menu (Character Stats > "Movespeed"), which includes gear
     and any speed buff that's up. No waiting for buffs to run out (owner, 2026-12-09: too slow): the buffs
     showing are taken back out (Game.unbuffed: 41.6 with Haste x3 -> 32). The read only counts if the same
-    buffs show before and after it (a Haste stack gained mid-read would be wrong). Returns (speed, None) or
-    (None, why)."""
+    buffs show before and after it (a Haste stack gained mid-read would be wrong). gear: see gear_speed.
+    Returns (speed, None) or (None, why)."""
     g.refresh()
     try:
         # Scroll to Movespeed once, then re-read just the number between two buff checks until they agree
         # (re-opening the menu per try took ~6 s and buffs building up in a field kept changing, 2026-12-09)
         if not _goto_movespeed(g, ctl):
             return None, "couldn't find Movespeed in the Settings menu's stats"
-        # A Haste icon in its last ~5 s is shaded too dark to see and gave 35.6 for 32 (2026-12-23), so the same base
-        # has to come out twice, 5.5 s apart: by then the buff is gone and a wrong one has changed.
-        first, end = None, time.time() + 45
+        # The see-through Haste icon can go unseen for a while: shaded in its last seconds (35.6 for 32, 2026-12-23), or
+        # over the honeycomb at the hive (35.2 for 32, one stack, 2026-12-25). So a speed counts at once only when your
+        # gear adds up to it. Otherwise the same base has to hold for 21 s (a Haste stack lasts 20), or come out as two
+        # different numbers of stacks on top of the gear's, one of them small: with two big ones it's the gear that wasn't
+        # read whole (boots' tooltip missing: 30 looks like 20 with 5, and every walk would be timed for 20).
+        first, stacks, end = None, set(), time.time() + 60
         while time.time() < end:
             before = _speed_buffs(g)
             v = _movespeed_on_page(g)
             if v and _speed_buffs(g) == before:
                 base = g.unbuffed(v) if before else v
-                if first is None or abs(base - first[1]) > 0.3:
+                extra = (base / gear - 1) * 10 if gear else 0
+                if 0.5 < extra < 10.5 and abs(extra - round(extra)) < 0.03:
+                    stacks.add(round(extra))
+                if len(stacks) > 1 and min(stacks) <= 2:
+                    ctl.log(f"Movespeed {v} read with a Haste that didn't show: base speed {gear} (your gear)", "info")
+                    return gear, None
+                sure = gear and abs(base - gear) <= 0.3
+                if not sure and (first is None or abs(base - first[1]) > 0.3):
                     first = time.time(), base
-                elif time.time() - first[0] >= 5.5:
+                elif sure or time.time() - first[0] >= 21:
                     if before:
                         ctl.log(f"Movespeed {v} read with {before} up: base speed {base}", "info")
                     return base, None
@@ -834,7 +893,7 @@ def _movespeed_on_page(g):
     """The Movespeed value if its row is on screen in the open Settings menu, else None."""
     top, bottom = g.offset() + 140, g.h - 120
     lines = ocr.read(g.shot(0, top, PANEL_W, bottom - top), scale=1.5)
-    label = next((b for t, b in lines if ocr.similar(t.split(":")[0], "Movespeed", 0.85)), None)
+    label = next((b for t, b in lines if ocr.similar(t.split(":")[0], "Movespeed", 0.85) and "bee" not in t.lower()), None)
     if label:  # its value is on the same row, in the right-hand column
         cy = label[1] + label[3] / 2
         for t, b in lines:
@@ -1151,8 +1210,8 @@ def _scan(g, ctl, only=None):
 def _scan_bees(g, ctl, acc, part, problems):
     # One pass over the Bees menu: types, counts, the header and each type's gifted star (it used to be read
     # twice: once here and again for the gifted check)
-    bees, gifted = {}, {}
-    gifted.update(part("Bees", lambda: read_bee_faces(g, ctl, counts=bees), {}) or {})
+    bees, gifted, found = {}, {}, set()
+    gifted.update(part("Bees", lambda: read_bee_faces(g, ctl, counts=bees, found=found), {}) or {})
     total = next((int(m.group(1)) for k in bees for m in [re.search(r"have\s+(\d+)\s+bee", k, re.I)] if m), None)
     if total is None:
         problems.append("Bees: couldn't read how many bees you have (the Bees menu header wasn't found)")
@@ -1161,6 +1220,7 @@ def _scan_bees(g, ctl, acc, part, problems):
     if acc.get("beesSeen") and not any(map(bee_name, bees)):
         return
     acc["gifted"] = [k for k, v in gifted.items() if v]
+    acc["giftedEver"] = sorted(found | set(acc["gifted"]) | set(acc.get("giftedEver") or ()))  # what the Star Hall counts
     acc["bees"], acc["beesSeen"] = {}, []
     for title, count in bees.items():
         name = bee_name(title)
@@ -1178,7 +1238,7 @@ def _scan_detect(g, ctl, acc, part, run):
         det["sprinklerSlot"] = check_sprinkler_slot(g, ctl)
 
     def detect_speed():
-        det["moveSpeed"], det["moveSpeedWhy"] = read_movespeed(g, ctl)
+        det["moveSpeed"], det["moveSpeedWhy"] = read_movespeed(g, ctl, gear_speed(acc))
 
     def detect_mrt():
         """Monster Respawn Time reduction: Gifted Vicious Bee hive bonus -15%, plus any "Monster Respawn Time"

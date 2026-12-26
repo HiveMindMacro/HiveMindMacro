@@ -15,6 +15,7 @@ from collections import Counter
 from . import discord, gateway
 
 NEW_STYLE, ONLY_YOU = 1 << 15, 64  # message flags: made of components / only the one who clicked sees it
+IDLE = 180  # seconds without a tap until the panel closes by itself (owner, 2026-12-25)
 GREY, BLUE, GREEN, RED = 2, 1, 3, 4
 # Never shown or changed from Discord: secrets, and what the panel itself hangs on
 PC_ONLY = ("discord.botToken", "discord.webhookUrl", "discord.userId", "discord.channelId", "discord.channels.", "link.code",
@@ -286,7 +287,7 @@ class Panel:
         self.msg = None                   # [channel, message] of the panel
         self.at, self.sec = "home", ""    # what it shows now / the section looked at last
         self.note, self.note_until = "", 0
-        self.used = self.sent = 0
+        self.used, self.sent = time.time(), 0
         self.shown = None
         self.soon = False                 # something was just started or stopped: draw home again as soon as it shows
         self.again = None                 # the macro run that has to start again at Resume, for changes saved while paused
@@ -485,7 +486,7 @@ class Panel:
         parts = [text("\n".join(out)), LINE,
                  row(self.button("▶️ Resume", "do", "resume", GREEN) if paused else self.button("⏸️ Pause", "do", "pause", off=again) if alive or again else
                      self.button("▶️ Start", "do", "start", GREEN), self.button("⏹️ Stop", "do", "stop", RED),
-                     self.button("📷 Screenshot", "do", "ss"), self.button("🔄 Refresh", "h")),
+                     self.button("📷 Screenshot", "do", "ss"), self.button("🔄 Refresh", "h"), self.button("✖️ Close", "off")),
                  row(self.button("⚙️ Settings", "s", "", BLUE), self.button("🔍 Find a setting", "f", "", BLUE), self.button("⭐ Presets", "p"),
                      self.button("🧭 Auto Progress", "au"), self.button("🌱 Planters", "pl"))]
         n = len(self.changes())
@@ -506,10 +507,20 @@ class Panel:
                              *(self.button(f"{s['role']} · {s['user'] or 'other account'}", "h", "", who=s["id"]) for s in others[:4])))
         return parts
 
+    def away(self, why):
+        """The closed panel: one line and a button. Nothing is updated any more, unsaved changes wait here. It stays the
+        panel's message, so ?panel still replaces it and closing Hive Mind still changes it."""
+        self.at, n = "closed", len(self.changes())
+        if "changes are gone" not in self.note:  # (the profile was changed: that one has to be said)
+            self.note = ""
+        return [text(f"## 💤 Control panel closed\n{why} Hive Mind goes on as it was." + (f" Your {many(n, 'unsaved change')} {'is' if n == 1 else 'are'} kept." if n else "")),
+                row(self.button("🎛️ Open again", "h", "", BLUE))]
+
     def others(self):
         """The linked accounts whose Hive Mind hears this bot's buttons too."""
         me = self.gate.app_id
-        return [s for s in self.app.link.here() if me and str(s.get("panel") or "").split(":")[0] == me and s["id"] != self.id()]
+        return sorted((s for s in self.app.link.here() if me and str(s.get("panel") or "").split(":")[0] == me and s["id"] != self.id()),
+                      key=lambda s: (s["role"], s["id"]))  # (here() has the last one heard first: the buttons kept swapping places)
 
     def section(self, sec=""):
         cat = self.settings()
@@ -537,7 +548,7 @@ class Panel:
                 lines.append(f"-# {esc(s['g'])}")
             g = s["g"]
             lines.append(self.line(s))
-        ticks = len(ons) > 6  # (more buttons than that are a wall on a phone)
+        ticks = len(ons) > 7  # (more buttons than that are a wall on a phone)
         if ticks:
             for word, on in (("✅ **On:** ", True), ("⬜ **Off:** ", False)):
                 them = [("✏️ " if s["k"] in new else "") + esc(s["name"]) for s in ons if bool(self.val(s["k"])) == on]
@@ -553,7 +564,8 @@ class Panel:
         for why, them in idle.items():
             if len(them) == len(here) or len(them) == len(here) - 1 and any(self.cat.get(n.partition("=")[0]) in here for n in them[0]["n"]):
                 cost.append(f"-# 💤 Nothing here is used now: {why}.")
-            elif len(them) > 1 or not any(self.cat.get(n.partition("=")[0]) in here for n in them[0]["n"]):  # (one beside its own switch says it itself)
+            elif len(them) > 1 or not any(self.cat.get(k) in here and self.val(k) in (False, "Off") for k in (n.partition("=")[0] for n in them[0]["n"])):
+                # (one beside its own switch says it itself)
                 cost.append(f"-# 💤 {esc(', '.join(s['name'] for s in them)) if len(them) < 5 else f'{len(them)} settings here'}: not used now, {why}.")
         if lines or cost:
             out.append(text("\n".join(cut(lines + cost, 2600))))
@@ -948,6 +960,7 @@ class Panel:
                 self.act(arg, i)
                 arg = "done"
             with self.lock:
+                left = self.msg if self.msg != where else None
                 self.msg == where or self.remember(where)
                 self.n = (self.n + 1) % 1000
                 self.note = "" if arg != "done" else self.note
@@ -961,6 +974,8 @@ class Panel:
                         "settings": self.section, "edit": self.section, "find": self.section, "review": self.review, "presets": self.presets,
                         "auto": self.auto, "badges": self.badges, "planters": self.planters}.get(self.at, self.home)()
                 self.draw(reply, parts)
+                if left:
+                    self.drop(left)
             if view in ("do", "mo") and (cmd := (data.get("values") or [arg])[0]) in ("ss", "report", "timers", "hive", "link"):
                 head, body, kind, png = self.bot.handle(f"?{cmd}")
                 reply.private(head, body, kind, png)
@@ -995,6 +1010,9 @@ class Panel:
 
     def on_h(self, arg, values, i, said):
         return self.home()
+
+    def on_off(self, arg, values, i, said):
+        return self.away("You closed it.")
 
     def on_s(self, arg, values, i, said):
         return self.section(values[0] if values else arg)
@@ -1371,6 +1389,13 @@ class Panel:
         if self.msg:
             self._bot(f"{self.msg[0]}/messages/{self.msg[1]}", body, "PATCH")
 
+    def drop(self, where):
+        """The panel is another message now: the one before goes, or it would stand there and never change."""
+        try:
+            self._bot(f"{where[0]}/messages/{where[1]}", method="DELETE")
+        except Exception:
+            pass  # gone already
+
     def command(self):
         """?panel. (None as the title: no other answer.)"""
         mine = self.where()
@@ -1409,10 +1434,7 @@ class Panel:
             self.remember([str(chan), str(new["id"])])
             self.shown, self.sent = self.look(), time.time()
             if old and old != self.msg:
-                try:
-                    self._bot(f"{old[0]}/messages/{old[1]}", method="DELETE")
-                except Exception:
-                    pass  # gone already
+                self.drop(old)
 
     def help_row(self):
         """For ?help: a button that opens the panel."""
@@ -1423,22 +1445,32 @@ class Panel:
         return json.dumps([self.home(stamp=False), self.note if time.time() < self.note_until else ""])
 
     def _live(self):
-        """Home shows what's going on now: drawn again when something changed. Every 10 s at most while it's being used, every
-        minute after that. Discord limits how often a message over an hour old can be changed (it doesn't say how often): then
-        every 30 s and every 5 minutes."""
+        """Home shows what's going on now: drawn again when something changed, every 10 s at most. Discord limits how often a
+        message over an hour old can be changed (it doesn't say how often): then every 30 s. IDLE s without a tap closes it."""
         wait = 0
         while True:
             time.sleep(2)
             now = time.time()
-            if not self.msg or self.at != "home" or not self.gate.online or self.closed or 0 < wait - now < 900:
+            if not self.msg or not self.gate.online or self.closed or self.at == "closed" or 0 < wait - now < 900:
+                continue
+            idle = now - self.used > IDLE
+            if self.at != "home" and not idle:
                 continue
             old = now - (int(self.msg[1]) >> 22) / 1000 - 1420070400 > 3600  # (a message's number holds when it was sent)
-            if 0 <= now - self.sent < ((30 if old else 10) if now - self.used < 600 else 300 if old else 60):
+            if not idle and 0 <= now - self.sent < (30 if old else 10):
                 continue
             if not self.lock.acquire(blocking=False):
                 continue
             try:
-                if self.at != "home" or not self.msg or self.closed:
+                if not self.msg or self.closed or self.at == "closed" or idle and now < self.used or not idle and self.at != "home":
+                    continue  # (tapped just now)
+                if idle:
+                    at = self.at
+                    try:
+                        self.patch(self.body(self.away("Nobody tapped anything for 3 minutes.")))
+                    except Exception:
+                        self.at = at  # not closed yet: again in a moment
+                        raise
                     continue
                 look = self.look()
                 if look != self.shown:
@@ -1446,14 +1478,18 @@ class Panel:
                     self.shown, self.sent = look, time.time()
             except urllib.error.HTTPError as e:
                 try:
-                    said = json.loads(e.read())
+                    said = json.loads(e.read()) or {}
                 except Exception:
                     said = {}
                 if e.code in (403, 404):
                     self.remember(None)  # deleted, or another bot's
-                elif said.get("code") == 30046:  # changed too often for its age: a new one
+                elif said.get("code") == 30046:  # changed too often for its age: a new one (when it was closing: just gone)
                     try:
-                        self.open(self.msg[0])
+                        if idle:
+                            self.drop(self.msg)
+                            self.remember(None)
+                        else:
+                            self.open(self.msg[0])
                     except Exception:
                         wait = now + 60
                 else:
@@ -1468,8 +1504,8 @@ class Panel:
         if self.closed:
             return  # it said so already (a restart, then the window closing)
         self.closed = True
-        if not (self.msg and self._token()):
-            return
+        if not self._token():
+            return  # (without a panel too: the linked account has to hear it)
         t = threading.Thread(target=self._bye, args=(why,), daemon=True)
         t.start()
         t.join(4)

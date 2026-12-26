@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from . import ocr, win
 
@@ -339,8 +339,10 @@ def read_bee_card(g, at=None, lines=None):
     # empty in every run, 2026-12-11), so one short "| word |" chunk in between is allowed.
     # The plain "Name Bee (Lvl" first: with the stray-chunk allowance first, a close button read as its own line
     # ate the name ("X | Commander Bee (LVI 20)" -> "X Bee", slot 5 missed in every hive picture, 2026-12-14)
-    m = (re.search(r"([^\s|]*[A-Za-z][^\s|]*)\s*Bee\s*\(\s*L\w{0,2}\s*([0-9IlOo|]{1,3})", text)
-         or re.search(r"(\S+)\s*(?:\|\s*[^|]{1,12}?\s*)?(?:\|\s*)?Bee\s*\(\s*L\w{0,2}\s*([0-9IlOo|]{1,3})", text))
+    # (\w{2} or a space after it: "(LVI" with its number missing was level 1, 2026-12-25)
+    lvl = r"Bee\s*\(\s*L(?:\w{2}|\w?(?=\s))\s*([0-9IlOo|]{1,3})"
+    m = (re.search(r"([^\s|]*[A-Za-z][^\s|]*)\s*" + lvl, text)
+         or re.search(r"(\S+)\s*(?:\|\s*[^|]{1,12}?\s*)?(?:\|\s*)?" + lvl, text))
     if not m or not re.fullmatch(r"\d+", m.group(2).translate(_LEVEL_LOOKALIKE)):
         return None
     from .scan import bee_name
@@ -454,18 +456,178 @@ def read_worn(g, at):
         for read in (lambda: ocr.read(crop, scale=2), lambda: ocr.read(words, scale=2), lambda: ocr.read_other(crop, scale=2),
                      lambda: ocr.read(crop[int(27 * k):], scale=2), lambda: ocr.read_other(words, scale=2)):
             text = " ".join(t for t, _ in read())
-            m = re.search(r"(\d+)\s*(%?)\s*(Convert|Gather|Ability|Move|Attack|Energy|Critical|Instant)", text, re.I)
+            m = _mutation(text)
             if m:
                 break
-        full = {"convert": "Convert Amount", "gather": "Gather Amount", "ability": "Ability Rate", "move": "Movespeed",
-                "critical": "Critical Chance", "instant": "Instant Conversion"}
-        out["mutation"] = (f"+{m.group(1)}{m.group(2)} {full.get(m.group(3).lower(), m.group(3).title())}" if m else None)
+        out["mutation"] = m
     return out
 
 
+def _mutation(text):
+    """"+25% Convert Amount" from a mutation's text, None if it isn't one."""
+    m = re.search(r"(\d+)\s*(%?)\s*(Convert|Gather|Ability|Move|Attack|Energy|Critical|Instant)", text, re.I)
+    full = {"convert": "Convert Amount", "gather": "Gather Amount", "ability": "Ability Rate", "move": "Movespeed",
+            "critical": "Critical Chance", "instant": "Instant Conversion"}
+    return f"+{m.group(1)}{m.group(2)} {full.get(m.group(3).lower(), m.group(3).title())}" if m else None
+
+
+# View Hive (new in the Beesmas 2026 update): on your hive pad, R puts the camera straight in front of the hive, always in
+# the same place and with no bees flying in front. Pointing at a cell (no click) opens a small box beside the hive: a gold
+# star if gifted, the name and level, then a green row for a mutation and a brown one for a beequip. Seen 2026-12-25.
+# A bee in an active Hive Combo gets the combo's own box under that, and all of it then stands beside the middle of the COMBO:
+# far above or below the bee, on either side of the hive (owner, 2026-12-25: 48 of 50 read with two combos).
+_VIEW_X = (785, 873, 962, 1049, 1138)  # the columns' middles at 1920x1009
+
+
+def view_cells(g):
+    """{slot: (x, y)} of the 50 cells in View Hive."""
+    k = g.h / 1009
+    return {c * 10 + r + 1: (int(g.w / 2 + (x - 960) * k), int(g.h / 2 + ((926 if c % 2 else 968) - 82.8 * r - 504.5) * k))
+            for c, x in enumerate(_VIEW_X) for r in range(10)}
+
+
+def in_view(g):
+    """In View Hive: the R banner right of the middle is red ("Exit Hive View"), on the pad it's blue ("View Hive")."""
+    k = g.h / 1009
+    a = np.asarray(g.shot(int(g.w / 2 + 230 * k), int(76 * k), int(164 * k), int(30 * k)))[..., :3].astype(int)
+    return ((a[..., 0] > 150) & (a[..., 1:].max(-1) < 100)).mean() > 0.4
+
+
+def find_tip(img):
+    """(x0, y0, x1, y1) of the box's yellow title bar in this picture, or None: a line of 60 yellow pixels above the name, and
+    how far down its left edge goes."""
+    a, n = np.abs(np.asarray(img)[..., :3].astype(int) - (255, 232, 93)).max(-1) < 8, 60
+    sums = np.cumsum(np.pad(a, ((0, 0), (1, 0))), 1, dtype=np.int32)
+    ys, xs = np.nonzero(sums[:, n:] - sums[:, :-n] == n)
+    for y0 in np.unique(ys):
+        x0, x1 = xs[ys == y0].min(), xs[ys == y0].max() + n
+        edge = a[y0:, x0 + 1:x0 + 5].all(1)
+        high = len(edge) if edge.all() else int(edge.argmin())
+        if 12 < high < (x1 - x0) / 2.5:
+            return int(x0), int(y0), int(x1), int(y0) + high
+    return None
+
+
+def read_tip(img, box):
+    """The bee in this box, the same way read_bee_card and read_worn give it, and "combo": the active Hive Combo it's in, ""
+    for none; None if its name wasn't readable."""
+    x0, y0, x1, y1 = box
+    img = np.asarray(img)[..., :3].astype(np.uint8)
+    readers = (lambda c: ocr.read(c, scale=2.5), lambda c: ocr.read_other(c, scale=2.5), lambda c: ocr.read(c, scale=4))
+    first = lambda crop, use: next((v for r in readers if (v := use([t for t, _ in r(crop)]))), None)
+    title = img[y0:y1, x0:x1]
+    card = first(title, lambda lines: read_bee_card(None, lines=[" ".join(lines)]))
+    if not card:
+        return None
+    from . import beerules, beequips
+    from difflib import get_close_matches
+    star = bool((np.abs(title.astype(int) - (255, 172, 51)).max(-1) < 12).sum() > (y1 - y0) ** 2 * 0.06)
+    card.update(rarity=beerules.rarity(card["name"]) if card["name"] in beerules.BEES else "", gifted=star, gifted_card=star,
+                beequip="", mutation="")
+    high = y1 - y0
+    dark = np.abs(img[y1:, x0 + 1:x0 + 1 + high // 5].astype(int) - (18, 17, 10)).max(-1).min(1) < 20  # the panel's edge (black in a small window); the ground behind can be brown too
+    line = high // 4  # (under the title)
+    dark[:line] = True
+    below = img[y1:, x0:x1][:(len(dark) if dark.all() else int(dark.argmin())) if dark[line:line + 3].all() else 0]  # 0: no rows at all
+    green = np.nonzero((np.abs(below[:, :high * 2].astype(int) - (67, 255, 87)).max(-1) < 12).sum(1) > high * 0.3)[0]
+    green = green[green < high * 2]
+    if len(green):
+        card["mutation"] = first(below[max(0, green[0] - 3):green[-1] + 4, int(high * 1.35):], lambda lines: _mutation(" ".join(lines)))
+    rest = below[green[-1] + 1 if len(green) else 0:][:int(high * 2.2)]
+    brown = np.nonzero((np.abs(rest.astype(int) - (175, 137, 105)).max(-1) < 14).mean(1) > 0.4)[0]
+    if len(brown) and brown[0] < high:
+        names = {re.sub("[^a-z]", "", n.lower()): n for n in beequips.stats()}
+        near = lambda lines: get_close_matches(re.sub("[^a-z]", "", "".join(lines).lower()), names, 1, 0.6)
+        found = first(rest[brown[0]:brown[0] + int(high * 1.15), int(high * 1.35):], near)
+        card["beequip"] = names[found[0]] if found else None
+    # the combo's box starts right under it: its name on a slate bar, as wide as the box
+    under = np.abs(img[y1 + len(below):][:int(high * 1.6)].astype(int) - (52, 62, 72)).max(-1) < 8
+    slate = np.nonzero(under[:, x0:x1].mean(1) > 0.6)[0]
+    card["combo"] = ""
+    top = y1 + len(below) + int(slate[0]) if len(slate) else 0
+    if top and (np.abs(img[top - high // 3:top, x0:x1].astype(int) - (210, 230, 243)).max(-1) < 20).mean(1).max() > 0.6:  # (the box's pale rim)
+        from .combos import combos
+        xs = np.nonzero(under[slate[0]])[0]
+        names = {re.sub("[^a-z]", "", c["name"].lower()): c["name"] for c in combos()}
+        near = lambda lines: get_close_matches(re.sub("[^a-z]", "", "".join(lines).lower()), names, 1, 0.7)
+        found = first(img[top:top + int(high * 0.95), xs[0]:xs[-1] + 1], near)
+        card["combo"] = names[found[0]] if found else None
+    return card
+
+
+def view_hive(g, ctl, want=50):
+    """Every bee by pointing at its cell in View Hive: {slot: bee or {"empty": True}}, or None if the view didn't open.
+    Starts and ends on the hive pad. Only the Digital Bee is clicked, for its drives."""
+    k, cells, spots = g.h / 1009, {}, view_cells(g)
+    for _ in range(2):
+        g.tap("r")
+        if any(in_view(g) or ctl.sleep(0.2) for _ in range(10)):
+            break
+    else:
+        return None
+    ctl.sleep(0.8)  # the camera glides there
+
+    last = {"box": None, "img": None}  # the box read last
+
+    def point(slot, wait):
+        x, y = spots[slot]
+        sides = [int(g.w / 2 + (left - 960) * k) for left in ((400, 1190) if slot <= 30 else (1190, 400))]
+        win.mouse_glide(g.x + x, g.y + y)
+        win.mouse_nudge()
+        start, before, late = time.time(), None, None
+        stood = start  # since when the box is where it is
+        while time.time() < start + wait:
+            ctl.sleep(0.05)
+            for left in sides:
+                img = g.shot(left, 0, int(330 * k), g.h)
+                tip = find_tip(img)
+                if tip:
+                    break
+            box = tip and (left, *tip)
+            if box != before:
+                stood = time.time()
+            # A combo's bee: the box comes where it would without one, jumps up up to 0.14 s later, and the combo's own box
+            # shows 0.03-0.15 s after that (measured 2026-12-25). So it's read when it stood still for 0.2 s.
+            elif box and time.time() - stood >= 0.2:
+                own = np.asarray(img)[tip[1]:tip[1] + 4 * (tip[3] - tip[1]), tip[0]:tip[2], :3].astype(int)
+                # The same box in the same place: still the last bee's, or the next bee of the same combo with the same rows
+                same = box == last["box"] and own.shape == last["img"].shape and np.abs(own - last["img"]).max(-1).mean() < 6
+                if not same or time.time() - start > 0.35:
+                    card = read_tip(img, tip)
+                    if card and not (same and not card["combo"]):  # (without a combo every slot has its own place for it)
+                        last.update(box=box, img=own)
+                        rows = (card["mutation"] != "") + (card["beequip"] != "")
+                        if card["combo"] != "" or tip[1] > y - (40 + 19 * rows) * k:
+                            return card
+                        late = {**card, "combo": None}  # it stands higher than that only in a combo, whose box comes a moment later
+            before = box
+        return late
+
+    bees = lambda: sum(1 for c in cells.values() if c.get("name"))
+    for again in (False, True):  # the second time only what gave no box, in case the game hung
+        for slot in [s for s in spots if not again or not cells[s].get("name")]:
+            if again and bees() >= want:
+                break
+            # (every slot, also when `want` bees are read: that count can be from before you got more)
+            ctl.status(f"Reading your hive · {bees()}/{max(want, bees())} bees · slot {slot}")
+            cells[slot] = point(slot, 1.4 if again else 0.6 if bees() >= want else 1) or {"empty": True}
+            if cells[slot].get("name") == "Digital Bee":
+                g.quick_click(*spots[slot])
+                ctl.sleep(0.4)
+                at = _card_x(g) or (ctl.sleep(0.4) or _card_x(g))
+                cells[slot]["drives"] = read_drives(g, at) if at else {}
+                if at:
+                    g.quick_click(at[0] + 22, at[1] + 20)
+        if not bees():
+            break  # the cells aren't where they should be: no use pointing again
+    g.tap("r")
+    any(not in_view(g) or ctl.sleep(0.2) for _ in range(10))
+    return dict(sorted(cells.items()))
+
+
 def hive_picture(g, ctl, bees_total=None):
-    """Reset to your hive, click each cell, read its bee card, close it, and save hive.json + hive.png in your
-    profile folder."""
+    """Reset to your hive, read every bee (View Hive; from the side, card by card, if that doesn't work), and save hive.json
+    + hive.png in your profile folder."""
     from .scan import folder, read_bee_faces
     try:
         gifted_types = json.loads((folder() / "gifted.json").read_text(encoding="utf-8"))
@@ -484,12 +646,42 @@ def hive_picture(g, ctl, bees_total=None):
     except (OSError, ValueError, TypeError):
         want = 0
     want = want or int(ctl.cfg("settings.beeCount", 0) or 0)
-    want = want if 0 < want <= 50 else 50
+    known, want = 0 < want <= 50, want if 0 < want <= 50 else 50
+    t0 = time.time()
+    cells = view_hive(g, ctl, want)
+    count = sum(1 for c in (cells or {}).values() if c.get("name"))
+    if not count or (known and count < want):
+        # What View Hive showed stays: its gold star is surer than the wings on a bee card (owner, 2026-12-25)
+        ctl.log(f"Hive picture: View Hive showed {count} of {want} bees: reading {'the rest ' * bool(count)}from the side", "warn")
+        seen = {s: c for s, c in (cells or {}).items() if c.get("name")}
+        cells = side_hive(g, ctl, want, gifted_types)
+        if not cells and not seen:
+            return {"msg": "Couldn't see your hive from the side (something in the way?). Try again."}
+        # (from the side it can aim a whole column off: 2026-12-25, with combos on the hive)
+        both = [s for s in seen if (cells or {}).get(s, {}).get("name")]
+        if sum(cells[s]["name"] == seen[s]["name"] for s in both) < 0.8 * len(both):
+            ctl.log("Hive picture: the side view didn't match View Hive, so it wasn't used", "warn")
+            cells = {}
+        cells = dict(sorted({**{s: {"empty": True} for s in range(1, 51)}, **(cells or {}), **seen}.items()))
+    out = folder()
+    (out / "hive.json").write_text(json.dumps(cells, indent=1), encoding="utf-8")
+    path = out / "hive.png"
+    render_hive(cells).save(path)
+    gifted = sum(1 for c in cells.values() if c.get("gifted"))
+    bees = sum(1 for c in cells.values() if c.get("name"))
+    secs = int(time.time() - t0)
+    return {"msg": f"Read {bees}/{max(want, bees)} bees ({gifted} gifted) in {secs // 60}m {secs % 60}s. Saved {path}",
+            "path": str(path)}
+
+
+def side_hive(g, ctl, want, gifted_types):
+    """Every bee by clicking its cell from the side and reading its card (how it was done before View Hive): {slot: bee or
+    {"empty": True}}, None if the hive isn't in sight."""
     side = hive_side(g)
     aim = side_view(g, side, -(-want // 5))  # zoomed out to the limit, a few steps to the side: see _SIDE
     if not aim:
-        return {"msg": "Couldn't see your hive from the side (something in the way?). Try again."}
-    cells, t0, near = {}, time.time(), None
+        return None
+    cells, near = {}, None
     seen, last = {}, None  # {a bee's bond number: its slot}, the slot of the card that's open
     # ONE pass over the slots and ONE click per slot, never more (owner, 2026-12-11: going back over them re-clicked
     # the empty top slots and broke). No new bee card after the click = an empty or unbought slot: on to the next.
@@ -600,16 +792,7 @@ def hive_picture(g, ctl, bees_total=None):
         g.quick_click(at[0] + 22, at[1] + 20)
     for slot in range(1, 51):  # slots after the last bee read: unbought (empty)
         cells.setdefault(slot, {"empty": True})
-    cells = dict(sorted(cells.items()))
-    out = folder()
-    (out / "hive.json").write_text(json.dumps(cells, indent=1), encoding="utf-8")
-    path = out / "hive.png"
-    render_hive(cells).save(path)
-    gifted = sum(1 for c in cells.values() if c.get("gifted"))
-    bees = sum(1 for c in cells.values() if c.get("name"))
-    secs = int(time.time() - t0)
-    return {"msg": f"Read {bees}/{want} bees ({gifted} gifted) in {secs // 60}m {secs % 60}s. Saved {path}",
-            "path": str(path)}
+    return dict(sorted(cells.items()))
 
 
 RARITY = {"common": (235, 225, 205), "rare": (205, 212, 222), "epic": (255, 205, 60), "legendary": (90, 220, 255),
@@ -645,8 +828,10 @@ def _drive(d, x, y, R, drive):
 
 def render_hive(cells):
     """The hive as a honeycomb (5 columns x 10, like the game): bee face, a rim in its rarity colour, a level
-    badge and a star for gifted; a title bar with the counts and a Hive Mind watermark. Drawn at 2x and
-    scaled down for smooth edges."""
+    badge and a star for gifted; an outline round each active Hive Combo, named at the side; a title bar with the counts
+    and a Hive Mind watermark. Drawn at 2x and scaled down for smooth edges."""
+    from colorsys import hls_to_rgb
+    from .combos import look
     S = 2
     r = 46 * S  # hex radius
     head, foot = 64 * S, 36 * S
@@ -666,11 +851,13 @@ def render_hive(cells):
     avg = f" · avg Lv {sum(levels) / len(levels):.1f}" if levels else ""
     d.text((w - 16 * S, head / 2), f"{n}/50 bees · {gifted_n} gifted{avg}", fill=(230, 215, 180, 255), font=mid,
            anchor="rm")
-    icons = {}
-    for slot in range(1, 51):
+    icons, stars = {}, []
+
+    def middle(slot):
         c, row = (slot - 1) // 10, (slot - 1) % 10  # row 0 = bottom
-        cx = r + 10 * S + c * 1.5 * r
-        cy = h - foot - r * 0.9 - row * r * 1.732 - (r * 0.866 if c % 2 else 0)
+        return r + 10 * S + c * 1.5 * r, h - foot - r * 0.9 - row * r * 1.732 - (r * 0.866 if c % 2 else 0)
+    for slot in range(1, 51):
+        cx, cy = middle(slot)
         hexp = lambda rr: [(cx + rr * np.cos(np.radians(a)), cy + rr * np.sin(np.radians(a))) for a in range(0, 360, 60)]
         bee = bees[slot - 1]
         if not bee:
@@ -703,7 +890,19 @@ def render_hive(cells):
         d.rounded_rectangle([bx - 21 * S, by - 9 * S, bx + 21 * S, by + 9 * S], 8 * S, fill=(40, 26, 6, 235))
         d.text((bx, by), f"Lv {bee['level']}", fill=(255, 235, 190, 255), font=small, anchor="mm")
         if bee.get("gifted"):
-            _star(d, cx + 26 * S, cy - 28 * S, 10 * S, (255, 255, 255, 255), (130, 90, 0, 255))
+            stars.append((cx + 26 * S, cy - 28 * S))
+    # one colour per combo, the same as in the Hive Combos tab
+    active = [(c["name"], tuple(int(255 * v) for v in hls_to_rgb((i * 137 + 45) % 360 / 360, 0.58, 0.75)), c["slots"])
+              for i, c in enumerate(c for c in look({int(s): b for s, b in cells.items()}) if c["state"] == "active")]
+    for _, col, slots in active:
+        whole = Image.new("L", img.size, 0)
+        for cx, cy in map(middle, slots):
+            ImageDraw.Draw(whole).polygon(hexp(r + S), fill=255)
+        inside = np.asarray(whole.filter(ImageFilter.GaussianBlur(5 * S)))  # how far in: 128 at the edge, 255 in the middle
+        for upto, fill in ((250, (40, 26, 6)), (232, col)):  # a dark line inside the coloured one
+            img.paste(fill + (255,), mask=Image.fromarray(((np.asarray(whole) > 0) & (inside < upto)).astype(np.uint8) * 255))
+    for x, y in stars:
+        _star(d, x, y, 10 * S, (255, 255, 255, 255), (130, 90, 0, 255))
     # side list: each bee type with its face, name, how many (and how many gifted), most first
     from collections import Counter
     counts = Counter(b["name"] for b in bees if b)
@@ -714,11 +913,24 @@ def render_hive(cells):
     drives = next((b["drives"] for b in bees if b and b.get("drives")), None)
     if drives:  # a line of drive counts right under the Digital Bee
         rows.insert(next(i for i, (nm, _) in enumerate(rows) if nm == "Digital Bee") + 1, ("drives", 0))
+    rows += [("Hive Combos", len(active))] * bool(active) + [(c, 0) for c in active]
     row_h = min(34 * S, (h - foot - top - 20 * S) / max(1, len(rows)))
     ic = int(min(26 * S, row_h - 4 * S))
     name_f = _font(int(min(14, row_h / S * 0.45)) * S, True)
     for i, (name, n_) in enumerate(rows):
         y = top + 6 * S + i * row_h + row_h / 2
+        if name == "Hive Combos":
+            d.line([sx + 12 * S, y - row_h / 2, w - 24 * S, y - row_h / 2], fill=(90, 66, 24, 255), width=S)
+            d.text((sx + 12 * S, y), name, fill=(255, 196, 40, 255), font=name_f, anchor="lm")
+            d.text((w - 24 * S, y), str(n_), fill=(255, 196, 40, 255), font=name_f, anchor="rm")
+            continue
+        if isinstance(name, tuple):  # an active combo: its colour and its name, smaller if it's a long one
+            size = int(min(14, row_h / S * 0.45)) * S
+            while size > 8 * S and d.textlength(name[0], font=_font(size, True)) > w - 24 * S - sx - 32 * S:
+                size -= S
+            d.rounded_rectangle([sx + 12 * S, y - 5 * S, sx + 22 * S, y + 5 * S], 3 * S, fill=name[1] + (255,))
+            d.text((sx + 30 * S, y), name[0], fill=name[1] + (255,), font=_font(size, True), anchor="lm")
+            continue
         if name == "drives":
             for j, k in enumerate(DRIVES):
                 x = sx + 24 * S + ic + j * 46 * S
@@ -879,11 +1091,12 @@ def hatch(g, ctl, slot, expect):
             ctl.sleep(0.03)
         win.mouse_button(False)
         ctl.sleep(0.6)
-        from .planters import _click_word
-        if not _click_word(g, ctl, ("yes",), (g.w // 2 - 250, g.h // 2 - 80, 500, 200)):
+        from . import shop
+        if not (said := shop.answer(g, ctl, lambda q: True)):  # (you picked the slot; still No to breaking a Hive Combo)
             g.close_menus()  # don't drag another egg on top of a box that's still open
-            return {"ok": False, "msg": f"The game didn't ask to hatch on slot {slot} (egg {n}); stopped. "
-                                        f"{n - 1} eggs used."}
+            return {"ok": False, "msg": (f"The game didn't ask to hatch on slot {slot} (egg {n}); stopped. " if said is None else
+                                         f"The game asked about something else on slot {slot} (egg {n}; see the log), so I answered No and stopped. ")
+                                        + f"{n - 1} eggs used."}
         from . import pickups
         pickups.record("Basic Egg", -1, "hatcher")
         hatched = _hatched_name(g, ctl)  # also the wait for the hatch to finish
