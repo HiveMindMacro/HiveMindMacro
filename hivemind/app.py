@@ -137,6 +137,8 @@ def _skipped():
         return []
 
 class Macro:
+    _menu_t = 0.0  # when to look for an open Windows menu again
+
     def __init__(self, app):
         self.app = app
         self.thread = None
@@ -210,10 +212,33 @@ class Macro:
                 if was:  # resumed from another window: the keys and the held click would go there
                     self.game.to_front()
                 win.press_again(was)
+            if time.time() >= self._menu_t:
+                # only while the macro or one of the buttons drives the game: the monitor sleeps here too, also with the macro off
+                t = getattr(self, "thread", None)
+                if threading.current_thread() is t if t and t.is_alive() else _GAME_BUSY.locked():
+                    self._menu_t = time.time() + 1
+                    if win.windows_menu():
+                        self.close_windows_menu()
             left = end - time.time()
             if left <= 0:
                 return
             time.sleep(min(left, 0.02))
+
+    def close_windows_menu(self):
+        """The Windows menu opened over the game (owner, 2026-12-27): Roblox in front closes it, else Esc. Held keys are let
+        go first and pressed again in the game."""
+        was = win.release_all()
+        self.game.to_front()
+        if win.windows_menu():
+            win.tap("esc")
+            time.sleep(0.3)
+            self.game.to_front()
+        win.press_again(was)
+        if win.windows_menu():
+            self._menu_t = time.time() + 30
+            self.log("The Windows menu is open over the game and doesn't close", "warn")
+        else:
+            self.log("Closed the Windows menu", "info")
 
     def countdown(self, what, secs=3):
         """A short countdown in the status bar before taking over the keyboard and mouse (owner, 2026-12-08):
@@ -1505,6 +1530,19 @@ class Api:
             win.release_all()
             return {"msg": f"Failed: {e}"}
 
+    @_one_at_a_time("reading your discovered combos")
+    def read_combos(self):
+        """Hive Combos tab > Read discovered: the game's own list (Bees menu > Hive Combos)."""
+        from . import scan
+        m = self._app.macro
+        if m.thread and m.thread.is_alive():
+            return {"msg": "Stop the macro first (it uses the mouse)."}
+        try:
+            return self._on_roblox(lambda g: scan.read_combos(g, m))
+        except Exception as e:
+            win.release_all()
+            return {"msg": f"Failed: {e}"}
+
     def link_code(self, channel):
         """Discord > Main & alt link > Make a code. {code} or {error}."""
         c = str(channel or "").strip()
@@ -2004,7 +2042,10 @@ class Api:
             f = scan.FACES / f"{bee}.png"
             if f.exists():
                 hive["faces"].setdefault(f"{bee} Bee", "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode())
-        return {"combos": rows, "untested": combos.untested(), "sets": sets, **hive}
+        found = (read_json(scan.folder() / "combos.json", None) or {}).get("found")  # None: the game's list was never read
+        if found is not None:  # one that's active now is discovered too
+            found = sorted({*found, *(c["id"] for c in rows if c["state"] == "active")})
+        return {"combos": rows, "untested": combos.untested(), "sets": sets, "found": found, **hive}
 
     def what_next(self, settings=None):
         """What Next? tab: ranked advice from the snapshot, hive picture and honey (read off the screen if Roblox
@@ -2284,6 +2325,26 @@ class App:
             s["gain"] = getattr(self, "_gain", "")
         return s
 
+    def watch_combos(self, g):
+        """A Hive Combo you just discovered is marked in the Hive Combos tab at once (owner, 2026-12-27): from what the game
+        says, and from its own list while you have that open. While the macro runs only the message feed is looked at."""
+        from . import combos, scan
+        if win.user32.GetForegroundWindow() != g.hwnd or _GAME_BUSY.locked():
+            return
+        try:
+            off = self.macro.state not in ("running", "paused")
+            ids = scan.combos_said(g, everywhere=off) | (scan.combos_in_list(g) if off else set())
+            new, found = scan.add_combos(ids) if ids else ([], [])
+        except Exception as e:
+            if not getattr(self, "_combos_failed", False):  # (once, not every second)
+                self._combos_failed = True
+                self.macro.log(f"Couldn't look for new Hive Combos: {e}", "info")
+            return
+        if new:
+            names = [c["name"] for c in combos.combos() if c["id"] in new]
+            self.macro.log(f"New Hive Combo{'s' * (len(new) > 1)} discovered: {', '.join(names)} ({len(found)} of 204)", "ok")
+            self.js("combosFound", found, names)
+
     def monitor(self):
         """Pushes live data to the GUI once a second."""
         tick, awake = 0, None
@@ -2331,6 +2392,7 @@ class App:
                             self._bag_win = win6
                             if tick % 6 == 0:
                                 self.macro.bag_hist.append((time.time(), sorted(win6)[(len(win6) - 1) // 2]))
+                    self.watch_combos(g)
                     if self.macro.state in ("running", "paused") and self.macro.started:
                         lt = time.localtime()
                         if getattr(self, "_report_hour", None) is None:

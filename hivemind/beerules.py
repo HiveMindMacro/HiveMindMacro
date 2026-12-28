@@ -65,7 +65,7 @@ def extra(name, have, s):
 
 def pick_victim(bees, s, rarities=RANK[:4], spare_only=False, reuse=None):
     """The least useful slot that may be replaced, or None. reuse: a type that may go even if it's the last one
-    (Basic Eggs go on the Basic Bee itself). The only one of a kind the hive needs is never picked: that's a step back.
+    (the hatcher's own slot: its Basic Bee is rolled over again). The only one of a kind the hive needs is never picked: that's a step back.
     A bee you let go (free) has no shield, but the plain ones still go first."""
     have = Counter(b["name"] for b in bees.values())
     rarities = (*rarities, "Mythic") if s.get("swap") and s.get("swap_mythics") else rarities
@@ -220,6 +220,10 @@ def choose_action(cells, items, tickets, settings):
                                max=min(n, limit), stop_at=stop)
         if not sure and "Basic Bee" in missing and "basic_egg" in s["allow"] and spare("Basic Egg") >= 10:
             k = pick_victim(bees, s, reuse="Basic Bee")
+            if bees[k]["name"] == "Basic Bee" and not ("royal_jelly" in s["allow"] and spare("Royal Jelly")):
+                return none("a Basic Egg can't go on a Basic Bee: it takes a Royal Jelly first")
+            if bees[k]["name"] == "Basic Bee":
+                return on_slot("roll", k, "a Basic Egg can't go on a Basic Bee, so a Royal Jelly first", item="Royal Jelly", max=1)
             return on_slot("hatch", k, "gifted Basic Bee, 1 in 287 eggs", item="Basic Egg", stop_at={"gifted": ["Basic Bee"]})
         if not sure:
             skipped.append(f"{len(missing)} gifted types missing, not enough jelly ({limit} to start)")

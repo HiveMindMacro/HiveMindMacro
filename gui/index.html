@@ -616,7 +616,14 @@ body.is-mini .mini{display:flex;position:fixed;inset:0;flex-direction:column;gap
 .bqtop .hcell.cbo{border:4px solid var(--cb);box-shadow:0 0 0 1px rgba(0,0,0,.65),inset 0 0 0 1px rgba(0,0,0,.65)}.bqtop .hcell.dim{opacity:.38}.bqtop .hcell.put{border-color:var(--warn)}.bqtop .hcell.done{border-color:var(--good)}
 .cbpic{position:relative;flex:none}.cbpic i{position:absolute;display:grid;place-items:center;border:1.5px solid var(--line2);border-radius:28%;background:var(--input)}
 .cbpic i.g{border-color:var(--warn)}.cbpic img{width:86%;height:86%;object-fit:contain}
-#cbList button{grid-template-columns:58px 1fr auto}#cbList .cbpic{margin:0 auto}
+/* every box the same size: long texts are cut, the whole text is in the panel above and on hover */
+#cbList button{grid-template-columns:58px 1fr auto;height:118px}#cbList button b,#cbList .cbbrk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cbList button>span:nth-child(2){min-width:0}
+/* the combo you're looking at, also when it's a discovered (green) one */
+#cbList button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
+.cbback{position:sticky;bottom:12px;z-index:3;text-align:center;margin-top:10px}.cbback:has([hidden]){display:none}
+#cbList .bon{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#cbList .cbpic{margin:0 auto}
+#cbList .cbgrp{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 0 2px}#cbList .cbgrp:first-child{padding-top:0}#cbList .cbgrp .cbpic{margin:0}#cbList .got{border-color:var(--good);background:color-mix(in srgb,var(--good) 13%,transparent)}#cbList .gotit{display:block;color:var(--good);font-weight:650}
+.cbgrp .cbpic i{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 28%,transparent)}
 .cbneed{display:flex;flex-wrap:wrap;gap:6px}.cbneed span{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border-radius:9px;border:1px solid var(--line2);font-size:12px}
 .cbneed img{width:24px;height:24px;object-fit:contain}.cbneed .miss{border-style:dashed}.cbneed small{color:var(--dim)}
 .invlist{list-style:none;margin-top:6px}
@@ -1632,13 +1639,14 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
     <!-- HIVE COMBOS -->
     <section class="panel" id="p-combos" role="tabpanel" aria-labelledby="t-combos">
       <div class="th"><div><h1>Hive Combos</h1><p id="cbSub">The bonuses for certain bees side by side in your hive</p></div>
-        <div class="acts"><button class="btn sm" id="cbRead" data-i="refresh">Read my hive</button></div></div>
+        <div class="acts"><button class="btn sm" id="cbFound" data-i="refresh" title="Reads the Hive Combos list in the game's Bees menu">Read discovered</button><button class="btn sm" id="cbRead" data-i="refresh">Read my hive</button></div></div>
       <div class="card" id="cbEmpty" hidden><p class="hint" id="cbMsg"></p></div>
       <div id="cbMain" hidden>
         <div class="bqtop">
           <div class="card"><div class="hpick" id="cbGrid"></div><div class="bqleg" id="cbLeg"></div></div>
           <div class="card" id="cbInfo" aria-live="polite"></div>
         </div>
+        <div class="cbback"><button type="button" class="btn sm go" id="cbBack" hidden>Back to the list</button></div>
         <div class="card mt"><div class="invbar"><input class="txt" type="search" id="cbQ" placeholder="Search a combo, bee, bonus or reward" aria-label="Search the combos">
           <span class="seg" role="radiogroup" aria-label="Which combos" id="cbShow"></span>
           <span class="seg" role="radiogroup" aria-label="Good for which hive" id="cbCol"></span></div>
@@ -3764,8 +3772,8 @@ function confirmHatch(slot, b, what) {
   const eggs = $('[data-key="misc.hatcher.maxEggs"]').value;
   const body = el('div', {}, [
     el('p', { textContent: `This will spin slot ${slot} (${what}) for a gifted Basic Bee. Confirm?` }),
-    el('p', { textContent: `Basic Eggs are used on that cell until a gifted Basic Bee hatches, up to ${eggs} eggs. ` +
-      (b.name === 'Basic Bee' ? '' : `Your ${b.gifted ? 'gifted ' : ''}${b.name} will be replaced by a Basic Bee and can't be brought back.`) }),
+    el('p', { textContent: `Basic Eggs are used on that cell until a gifted Basic Bee hatches, up to ${eggs} eggs, and one Royal Jelly after every Basic Bee, because the game takes no Basic Egg on a Basic Bee. Turn Auto-Jelly off in the game first. ` +
+      (b.name === 'Basic Bee' ? '' : `Your ${b.gifted ? 'gifted ' : ''}${b.name} will be replaced and can't be brought back.`) }),
   ]);
   if (b.gifted || b.name !== 'Basic Bee') body.firstChild.style.color = 'var(--bad)';
   $('#mNo').style.display = '';  // the picker hid Cancel
@@ -3985,6 +3993,8 @@ function cbPic(c, size) {
   const x = b => b[2] * size * .86, y = b => b[3] * size * .5, w = Math.max(...c.bees.map(x)) + size, h = Math.max(...c.bees.map(y)) + size;
   return `<span class="cbpic" style="width:${w}px;height:${h}px;display:block">${c.bees.map(b => `<i class="${b[1] ? 'g' : ''}" style="left:${x(b)}px;top:${y(b)}px;width:${size - 2}px;height:${size - 2}px">${cbFace(b[0])}</i>`).join('')}</span>`;
 }
+const cbGot = c => (CB.d.found || []).includes(c.id);  // discovered in the game (its Bees menu > Hive Combos)
+const cbShape = c => c.bees.map(b => b[2] + ',' + b[3]).sort().join(' ');
 async function cbLoad() { cbShow(await call('hive_combos')); }
 function cbShow(r) {
   const ok = !!(r && !r.error); CB.d = ok ? r : null; CB.best = {}; CB.wait++;
@@ -3999,22 +4009,54 @@ function cbShow(r) {
   $('#cbCol').innerHTML = Object.entries(CBC).map(([k, t]) => `<input type="radio" name="cbCol" id="cbc-${k}" value="${k}"${k === CB.col ? ' checked' : ''}><label for="cbc-${k}">${t}</label>`).join('');
   $('#cbBees').innerHTML = [...new Set(r.combos.flatMap(c => c.bees.map(b => b[0])))].sort().map(b => `<button type="button" data-b="${b}" title="${b} Bee" aria-label="${b} Bee">${cbFace(b)}</button>`).join('') + '<button type="button" class="btn sm ghost" data-b="" style="width:auto;padding:0 10px">Clear</button>';
   $('#cbSub').textContent = cbHas() ? `${n('active')} active · ${n('have')} more with the bees you have · hive read ${r.time}` : 'All the combos. Press Read my hive to see which ones you have or can make';
+  if (r.found) $('#cbSub').innerHTML += ` · <span id="cbN">${r.found.length}</span> of ${r.combos.length} discovered`;
   cbDraw();
 }
+// The combo you're looking at stands out in the list; Back to the list is there once you clicked one
+function cbMark() {
+  $$('#cbList [data-c]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.c === CB.id));
+  $('#cbBack').hidden = CB.back == null || !CB.id;
+}
+const CBGOT = '<small class="gotit">✓ Discovered</small>';
+// app.py watch_combos: you just discovered one in the game. Only its own box turns green (and the counts go up): the rest of the
+// page stays as it is (owner, 2026-12-27)
+window.combosFound = (ids, names) => {
+  toast('New Hive Combo' + (names.length > 1 ? 's' : '') + ' discovered: ' + names.join(', '), 'ok');
+  if (!CB.d) return;
+  const on = CB.d.combos.filter(c => c.state === 'active').map(c => c.id);
+  CB.d.found = [...new Set([...ids, ...on])];
+  if (!$('#cbN')) $('#cbSub').innerHTML += ` · <span id="cbN"></span> of ${CB.d.combos.length} discovered`;
+  $('#cbN').textContent = CB.d.found.length;
+  CB.d.found.forEach(id => {
+    const b = $(`#cbList [data-c="${id}"]`); if (!b || b.classList.contains('got')) return;
+    b.classList.add('got'); b.querySelector('.bon').insertAdjacentHTML('afterend', CBGOT);
+    let g = b.parentElement; while (g && !g.classList.contains('cbgrp')) g = g.previousElementSibling;
+    if (g) g.querySelector('.cbgot').textContent = `, ${+(g.querySelector('.cbgot').textContent.match(/\d+/) || [0])[0] + 1} discovered`;
+  });
+};
 function cbDraw() {
   if (CB.show === 'mine' && !CB.best[CB.col]) { cbBest(); return; }
   const q = $('#cbQ').value.trim().toLowerCase(), esc = invEsc, rank = { active: 0, have: 1, short: 2 };
   const L = CB.d.combos.filter(c => cbIs(c, CB.show) && (['best', 'mine'].includes(CB.show) || !CB.col || cbWorth(c, CB.col) >= CBG) && [...CB.bees].every(p => c.bees.some(b => b[0] === p)) && (!q || [c.name, c.bonus, c.reward, c.mutation, ...c.bees.map(b => b[0])].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => CB.show === 'best' ? cbWorth(b, cbTopNow().colour) - cbWorth(a, cbTopNow().colour) : CB.show === 'mine' ? cbSetNow().ids.indexOf(a.id) - cbSetNow().ids.indexOf(b.id) : CB.col ? cbSure(b) - cbSure(a) || cbWorth(b, CB.col) - cbWorth(a, CB.col) : rank[a.state] - rank[b.state] || a.missing.length - b.missing.length || a.breaks.length - b.breaks.length || Object.keys(a.moves).length - Object.keys(b.moves).length || a.name.localeCompare(b.name));
+  // All of them for any hive: grouped by the pattern the bees make, the patterns only one combo has together at the end (owner, 2026-12-27)
+  const same = {}, by = CB.show === 'all' && !CB.col, grp = c => by && same[cbShape(c)] > 1 ? cbShape(c) : '';
+  if (by) {
+    CB.d.combos.forEach(c => same[cbShape(c)] = (same[cbShape(c)] || 0) + 1);
+    L.sort((a, b) => !grp(a) - !grp(b) || a.bees.length - b.bees.length || same[cbShape(b)] - same[cbShape(a)] || grp(a).localeCompare(grp(b)));
+  }
+  const head = (c, i) => { if (!by || i && grp(L[i - 1]) === grp(c)) return ''; const n = L.filter(x => grp(x) === grp(c)).length, got = L.filter(x => grp(x) === grp(c) && cbGot(x)).length, t = `${n} combo${n > 1 ? 's' : ''}<span class="cbgot">${CB.d.found ? `, ${got} discovered` : ''}</span>`;
+    return `<li class="cbgrp">${grp(c) ? cbPic({ bees: c.bees.map(b => ['', 0, b[2], b[3]]) }, 15) + `<b>${c.bees.length} bees in this pattern · ${t}</b>` : `<b>Patterns only one combo has · ${t}</b>`}</li>`; };
   if (['best', 'active'].includes(CB.show)) { if (!L.some(c => c.id === CB.id)) CB.id = null; }  // the whole hive, until one is clicked
   else if (!L.some(c => c.id === CB.id)) CB.id = (L[0] || {}).id || (cbHas() ? null : CB.d.combos[0].id);
   const left = new Set(L.flatMap(c => c.bees.map(b => b[0])));  // a bee none of these has can't be added to the ones you picked
   $$('#cbBees button').forEach(b => { const n = b.dataset.b, on = CB.bees.has(n); if (n) { b.setAttribute('aria-pressed', on); b.disabled = !on && !left.has(n); } else b.hidden = !CB.bees.size; });
   $('#cbNote').textContent = (CB.bees.size ? `Combos with ${[...CB.bees].join(' and ')}. ` : 'Click bees to see only the combos with all of them. ') + (CB.show === 'best' || CB.col && CB.show === 'mine' ? 'Every % is an estimate for a macro.' : CB.col ? `Best first for ${CB.col === 'Mixed' ? 'an early or mixed' : 'a ' + CB.col.toLowerCase()} hive: the ones worth about ${CBG}% honey or more. Every % is an estimate for a macro.` : '');
   const st = c => CB.show === 'best' ? ['', `+${cbWorth(c, cbTopNow().colour).toFixed(1)}%`] : CB.show === 'mine' && CB.col ? ['', `+${cbWorth(c, cbSetNow().column || CB.col).toFixed(1)}%`] : CB.col ? [cbSure(c) && c.state === 'active' ? 'ok' : '', cbSure(c) ? `+${cbWorth(c, CB.col).toFixed(1)}%` : 'Could cost honey'] : CB.show === 'mine' || !cbHas() ? ['', ''] : c.state === 'active' ? ['ok', 'Active'] : c.state === 'have' ? ['have', Object.keys(c.moves).length ? `${Object.keys(c.moves).length} to move` : 'Shares a bee'] : ['', `${c.missing.length} missing`];
-  $('#cbList').innerHTML = L.map(c => `<li><button type="button" data-c="${c.id}">${cbPic(c, Math.min(22, 58 / (Math.max(...c.bees.map(b => b[2])) * .86 + 1)))}<span><b>${esc(c.name)}</b><small>${esc(c.bonus)}</small>${c.state !== 'active' && c.breaks.length && !['best', 'mine'].includes(CB.show) ? `<small class="cbbrk">Would break ${esc(c.breaks.join(', '))}</small>` : ''}</span><span class="st ${st(c)[0]}">${st(c)[1]}</span></button></li>`).join('')
+  $('#cbList').innerHTML = L.map((c, i) => `${head(c, i)}<li><button type="button" data-c="${c.id}" title="${esc(c.name + ': ' + c.bonus + (c.state !== 'active' && c.breaks.length ? '\nWould break ' + c.breaks.join(', ') : ''))}"${cbGot(c) ? ' class="got"' : ''}>${cbPic(c, Math.min(22, 58 / (Math.max(...c.bees.map(b => b[2])) * .86 + 1)))}<span><b>${esc(c.name)}</b><small class="bon">${esc(c.bonus)}</small>${cbGot(c) ? CBGOT : ''}${c.state !== 'active' && c.breaks.length && !['best', 'mine'].includes(CB.show) ? `<small class="cbbrk">Would break ${esc(c.breaks.join(', '))}</small>` : ''}</span><span class="st ${st(c)[0]}">${st(c)[1]}</span></button></li>`).join('')
     || `<li><p class="hint">${CB.col && !['best', 'mine'].includes(CB.show) && !q && !CB.bees.size && CB.d.combos.some(c => cbIs(c, CB.show)) ? `None of these is worth ${CBG}% or more for ${CB.col === 'Mixed' ? 'an early or mixed' : 'a ' + CB.col.toLowerCase()} hive. Pick Any hive to see them all.` : 'None.'}</p></li>`;
   CB.show === 'mine' ? cbSet() : cbPick();
+  cbMark();
 }
 // For my bees: the combos that are worth the most together with your bees, and the bees worth changing for more (app.py
 // best_combos, a few seconds).
@@ -4133,15 +4175,22 @@ function cbPick() {
 }
 $('#cbInfo').addEventListener('click', e => { if (e.target.closest('#cbToComps')) { const T = cbTopNow(); HC.col = T.colour; HC.id = T.comp; $('.nv[data-t=comps]').click(); } });
 window.cbShow = cbShow;  // also lets the GUI preview be filled with test data
-$('#cbQ').addEventListener('input', cbDraw);
-$('#cbShow').addEventListener('change', e => { CB.show = e.target.value; if (['best', 'active'].includes(CB.show)) CB.id = null; cbDraw(); });
-$('#cbCol').addEventListener('change', e => { CB.col = e.target.value; CB.id = null; cbDraw(); });
-$('#cbBees').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; const n = b.dataset.b; if (!n) CB.bees.clear(); else if (!CB.bees.delete(n)) CB.bees.add(n); cbDraw(); });
-$('#cbList').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { CB.id = ['best', 'active'].includes(CB.show) && CB.id === +b.dataset.c ? null : +b.dataset.c; CB.show === 'mine' ? cbSet() : cbPick(); $('#cbInfo').scrollIntoView({ block: 'nearest' }); } });
+$('#cbQ').addEventListener('input', () => { CB.back = null; cbDraw(); });
+$('#cbBack').onclick = () => { const b = $(`#cbList [data-c="${CB.id}"]`); if (b) { $('#main').scrollTop += b.getBoundingClientRect().top - CB.back; b.focus({ preventScroll: true }); } CB.back = null; cbMark(); };
+$('#cbShow').addEventListener('change', e => { CB.back = null; CB.show = e.target.value; if (['best', 'active'].includes(CB.show)) CB.id = null; cbDraw(); });
+$('#cbCol').addEventListener('change', e => { CB.back = null; CB.col = e.target.value; CB.id = null; cbDraw(); });
+$('#cbBees').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; CB.back = null; const n = b.dataset.b; if (!n) CB.bees.clear(); else if (!CB.bees.delete(n)) CB.bees.add(n); cbDraw(); });
+$('#cbList').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { CB.id = ['best', 'active'].includes(CB.show) && CB.id === +b.dataset.c ? null : +b.dataset.c; CB.back = b.getBoundingClientRect().top; CB.show === 'mine' ? cbSet() : cbPick(); cbMark(); $('#cbInfo').scrollIntoView({ block: 'nearest' }); } });
 $('#cbRead').onclick = async () => {
   const r = call('hive_picture'); if (!r) return toast('Needs the Hive Mind backend.', 'ai');
   const b = $('#cbRead'); b.disabled = true; const res = await r; b.disabled = false;
   toast(res && res.msg || 'Failed.', 'info'); CB.show = null; cbLoad();
+};
+
+$('#cbFound').onclick = async () => {
+  const r = call('read_combos'); if (!r) return toast('Needs the Hive Mind backend.', 'ai');
+  const b = $('#cbFound'); b.disabled = true; const res = await r; b.disabled = false;
+  toast(res && res.msg || 'Failed.', 'info'); if (res && res.found) CB.show = 'all'; cbLoad();
 };
 
 /* ---------- Hive Comps tab ---------- */

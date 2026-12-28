@@ -6,6 +6,7 @@ scan, so changes over time can be compared). Planters/quests/crafting use this t
 Read only: it opens menus, scrolls and closes them. It never clicks an item."""
 import json
 from collections import Counter
+from functools import lru_cache
 import re
 import time
 from pathlib import Path
@@ -439,27 +440,68 @@ def read_list(g, ctl, tab, pages=100, in_use=None):
     return items
 
 
-def drag_item(g, ctl, y, tx, ty):
+def drag_item(g, ctl, y, tx, ty, over=None, want=None):
     """Drag the Inventory row at client y onto the game world at (tx, ty) (Natro's MouseClickDrag): how items
-    are used on something (planters on a field, Gumdrops on the Gummy Bear statue)."""
+    are used on something (planters on a field, Gumdrops on the Gummy Bear statue).
+    over: what the game says the item is over (misc.hovered): on a bee the owner's way (2026-12-27), a wiggle on the row, a jump to
+    the slot (gliding there crossed other slots, and a frame skip dropped it on one), a wiggle, let go. Only if the game still says
+    it's over something other than `want` it is carried back to the menu, and False comes back."""
+    def wiggle(x, y, n=6):
+        for i in range(n):
+            win.mouse_move(g.x + x + (4 if i % 2 else -4), g.y + y + (2 if i % 2 else -2))
+            ctl.sleep(0.03)
+        win.mouse_move(g.x + x, g.y + y)
+
     # Held a moment before it moves, moved in small steps, held still over the target before letting go: the
     # quicker version (0.1 s hold, 0.3 s move) often dropped nothing (planters, owner 2026-12-20)
-    win.mouse_glide(g.x + 30, g.y + y)
-    ctl.sleep(0.2)
-    # One click on the icon first, then the drag with the mouse still on it: the press alone was often missed, so
-    # planters weren't picked up (owner, 2026-12-24)
-    win.click()
-    ctl.sleep(0.25)
-    win.mouse_button(True)
-    ctl.sleep(0.25)  # picked up before it moves
-    win.mouse_move(g.x + 36, g.y + y)  # a small first nudge: the game starts the drag on movement
-    ctl.sleep(0.08)
-    for i in range(1, 21):
-        win.mouse_move(g.x + 30 + (tx - 30) * i // 20, g.y + y + (ty - y) * i // 20)
-        ctl.sleep(0.03)
-    ctl.sleep(0.3)
+    for n in range(5):
+        win.mouse_glide(g.x + 30, g.y + y)
+        ctl.sleep(0.2)
+        # One click on the icon first, then the drag with the mouse still on it: the press alone was often missed, so
+        # planters weren't picked up (owner, 2026-12-24)
+        if n % 2 == 0:
+            win.click()
+            ctl.sleep(0.25)
+        win.mouse_button(True)
+        ctl.sleep(0.25)  # picked up before it moves
+        win.mouse_move(g.x + 36, g.y + y)  # a small first nudge: the game starts the drag on movement
+        ctl.sleep(0.08)
+        if not over:
+            break
+        # Every other jelly wasn't picked up and the empty hand went all the way to the slot, 5 s each (owner, 2026-12-27).
+        # The slots turn green 0.3-0.6 s after the press when it is: not green, press again right here
+        end = time.time() + 0.7
+        while (at := over()) is None and time.time() < end:
+            wiggle(36, y, 4)
+        if at is not None:
+            break
+        win.mouse_button(False)
+        ctl.sleep(0.15)
+    else:
+        return False
+    held = True
+    if over:
+        win.mouse_move(g.x + tx, g.y + ty)
+        end, since, at = time.time() + 2, None, None
+        while time.time() < end and not (since and time.time() - since >= 0.4):
+            wiggle(tx, ty, 4)
+            at = over()
+            if at:  # (an egg hides most of the white: a look that sees nothing doesn't start the wait over)
+                since = (since or time.time()) if at == want else None
+        held = not at or at == want  # (none: it can't be seen; it has crossed no other slot)
+        if not held:
+            wiggle(36, y)
+            end = time.time() + 5
+            while time.time() < end and over():
+                wiggle(36, y)
+    else:
+        for i in range(1, 21):
+            win.mouse_move(g.x + 30 + (tx - 30) * i // 20, g.y + y + (ty - y) * i // 20)
+            ctl.sleep(0.03)
+        ctl.sleep(0.3)
     win.mouse_button(False)
     ctl.sleep(0.5)
+    return held
 
 
 _found_at = {}  # (item, from_bottom) -> notches scrolled when it was last found, to jump near it next time
@@ -513,6 +555,183 @@ def find_item(g, ctl, name, pages=40, from_bottom=False, exact=False):
 
 
 FULL_PANEL = 720  # menu panel height (px) at 1920x1009, where every step size here was tuned
+
+
+TILE_X = (14, 86, 156, 226)  # the Hive Combos list: 4 tiles of 66 px next to each other, a row every 70 px
+
+
+def _combo_look(tile):
+    """A tile's colours without its grey, 8x8: the same for a combo in full colour (discovered) and washed out (not yet)."""
+    s = np.array(Image.fromarray(tile.astype(np.uint8)).resize((8, 8), Image.BOX), float)
+    s[:3, 5:] = s[0, 0]  # one you just discovered has a red "!" in this corner
+    return s - s.mean(-1, keepdims=True)
+
+
+def _combo_rows(img):
+    """Where the first row of tiles starts (0-69): the lines between the rows are darker than the tiles."""
+    m = np.mean([img[:, a:a + 7].astype(float).mean((1, 2)) for x in TILE_X for a in (x + 2, x + 58)], 0)
+    return max(range(70), key=lambda p: np.median([m[y + 2:y + 64].mean() - m[y - 3:y - 1].mean()
+                                                   for y in range(p + 70 * (p < 3), len(m) - 65, 70)] or [0]))
+
+
+@lru_cache(None)
+def _combo_tiles():
+    d = np.load(Path(__file__).resolve().parent / "data" / "combo_tiles.npz")  # made by research/ext/combo_tiles.py
+    v = d["look"].astype(float).reshape(len(d["ids"]), -1)
+    n = np.linalg.norm(v, axis=1)
+    return [int(i) for i in d["ids"]], v / n[:, None], n
+
+
+def _combo_grid(img):
+    return [[img[y:y + 66, x:x + 66] for x in TILE_X] for y in range(_combo_rows(img), len(img) - 65, 70)]
+
+
+def combos_loading(img):
+    """Some tiles are still empty: the game loads their pictures when they come into view (0.5-1 s, 2026-12-27)."""
+    return any(_combo_look(t).std((0, 1)).max() < 1 for row in _combo_grid(img) for t in row)
+
+
+def combo_page(img):
+    """One picture of the Hive Combos list: {combo id: (how sure, discovered)} for the tiles that show whole. The list always
+    has the same order, so the tiles' colours say which rows these are; one under a tooltip looks like nothing and is left out."""
+    ids, looks, washed = _combo_tiles()
+    tiles = _combo_grid(img)
+    if not tiles:
+        return {}
+    v = np.array([[_combo_look(t).ravel() for t in row] for row in tiles]).reshape(4 * len(tiles), -1)
+    strong = v @ looks.T
+    like = strong / (np.linalg.norm(v, axis=1, keepdims=True) + 1e-9)
+    at = lambda o: [(i, i + 4 * o) for i in range(len(v)) if 0 <= i + 4 * o < len(ids) and like[i, i + 4 * o] > 0.8]
+    first = sorted(range(1 - len(tiles), len(ids) // 4), key=lambda o: len(at(o)))
+    if len(at(first[-1])) < max(4, 2 * len(at(first[-2]))):
+        return {}
+    # a discovered one's colours are 2.0-2.4 times as strong as washed out (0.8-1.0)
+    return {ids[p]: (float(like[i, p]), bool(strong[i, p] > 1.5 * washed[p])) for i, p in at(first[-1])}
+
+
+def read_combos(g, ctl):
+    """Bees menu > Hive Combos: which of the 204 you have discovered (their tiles are in full colour), saved as combos.json in
+    your profile folder. Only looks: it clicks no tile. {"msg", "found"}"""
+    oy = g.offset()
+    top, bottom = oy + 140, g.h - 120
+    is_open = lambda: g._menu(lambda strip, row, k: V.combos_window(strip, row, k) or None)
+    seen, total = {}, None
+
+    def look():
+        for _ in range(14):
+            img = g.shot(0, top + 30, PANEL_W, bottom - top - 30)  # (a row's top half is hidden above that)
+            if not combos_loading(img):
+                break
+            ctl.sleep(0.15)
+        page = combo_page(img)
+        for i, (sure, found) in page.items():
+            if sure > seen.get(i, (0,))[0]:
+                seen[i] = sure, found
+        return page
+    try:
+        g.open_menu("Bees")
+        if g.open_tab() != V.MENU_TABS.index("Bees"):
+            raise RuntimeError("the Bees menu didn't open")
+        to_top(g, ctl, top, bottom)
+        at = next(((x + w // 2, top + y + h // 2) for t, (x, y, w, h) in ocr.read(g.shot(0, top, PANEL_W, 260), scale=1.5)
+                   if t.strip().lower() == "combos"), None)
+        if not at:
+            raise RuntimeError("no Hive Combos button in the Bees menu")
+        g.click_at(*at, stay=True)
+        for _ in range(20):
+            ctl.sleep(0.1)
+            if is_open():
+                break
+        else:
+            raise RuntimeError("the Hive Combos window didn't open")
+        to_top(g, ctl, top, bottom)
+        text = " ".join(t for t, _ in ocr.read(g.shot(0, top, PANEL_W, min(260, bottom - top)), scale=1.5))
+        m = re.search(r"([\dOoIl|]+)\s*of\s*([\dOoIl|]{3})\s*Hive", text)  # "You've Discovered II of 2O4 Hive Combos"
+        total = tuple(int(re.sub("[Il|]", "1", re.sub("[Oo]", "0", n))) for n in m.groups()) if m else None
+        ids = _combo_tiles()[0]
+        for end, way in ((ids[-1], -2.1), (ids[0], 1.4)):  # down 3 rows at a time; up again, by 2, if a tooltip hid some
+            for _ in range(80):  # 17 pages in a full-size window, more in a small one
+                if end in look():
+                    break
+                scroll(g, way, top, bottom)
+                ctl.sleep(0.4)
+            win.mouse_move(g.x + PANEL_W + 60, g.y + (top + bottom) // 2)  # off the list: no tooltip over its last tiles
+            win.mouse_nudge()
+            ctl.sleep(0.3)
+            look()
+            if len(seen) == len(ids):
+                break
+    finally:
+        g.close_menus()
+    found = sorted(i for i, (_, f) in seen.items() if f)
+    if total and total[1] != len(ids):
+        return {"msg": f"The game has {total[1]} Hive Combos now and Hive Mind knows {len(ids)}, so nothing was marked."}
+    if len(seen) < len(ids) or total and total[0] != len(found):
+        ctl.log(f"Hive Combos: read {len(seen)} of {len(ids)} tiles, {len(found)} discovered, the game says {total and total[0]}", "warn")
+        return {"msg": f"Couldn't read the whole list ({len(seen)} of {len(ids)} combos, {len(found)} discovered"
+                       + (f", the game says {total[0]}" if total else "") + "). Nothing was changed. Try again."}
+    (folder() / "combos.json").write_text(json.dumps({"found": found}), encoding="utf-8")
+    ctl.log(f"Hive Combos: {len(found)} of {len(ids)} discovered", "ok")
+    return {"msg": f"{len(found)} of {len(ids)} Hive Combos discovered.", "found": found}
+
+
+def combo_named(text):
+    """The combo a line like 'Hive Combo discovered: "Evapor-Hate"!' names (its id), None if it's none for sure."""
+    from difflib import SequenceMatcher
+    from .combos import combos
+    plain = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
+    said = re.split(r"discovered", text, flags=re.I)[-1]
+    if len(plain(said)) < 4:
+        return None
+    a, b = sorted(((SequenceMatcher(None, plain(said), plain(c["name"])).ratio(), c["id"]) for c in combos()), reverse=True)[:2]
+    return a[1] if a[0] >= 0.95 or a[0] >= 0.75 and a[0] - b[0] >= 0.1 else None  # (Red Buds, Blue Buds)
+
+
+def combos_said(g, everywhere=True):
+    """The ids of the combos the game says you just discovered (screenshots of 2026-12-27): the yellow line in the message feed at
+    the bottom right and, everywhere=True, the card "Hive Combo Discovered!" in the middle and the message list at the top right."""
+    said, k = [], max(1, g.h / 1009)
+
+    def yellow(x, y, w, h, need, tall, scale):
+        """The text of every yellow line in this part of the screen."""
+        img = g.shot(x, y, w, h)[..., :3].astype(int)
+        rows = np.nonzero(((img[..., 0] > 200) & (img[..., 1] > 150) & (img[..., 0] - img[..., 2] > 110)).sum(1) >= need)[0]
+        for r in np.split(rows, np.nonzero(np.diff(rows) > 2)[0] + 1):
+            if tall[0] <= len(r) <= tall[1]:
+                line = ocr.read(img[max(0, r[0] - 5):r[-1] + 6].astype(np.uint8), scale=scale)
+                text = " ".join(t for t, _ in sorted(line, key=lambda l: l[1][0]))
+                if re.search(r"combo\s*discovered", text, re.I):
+                    said.append(text)
+    x = g.w - int(365 * k)
+    yellow(x, int(g.h * 0.45), g.w - x - 8, int(g.h * 0.55) - 8, 150, (14, 40), 1.5)
+    if everywhere:
+        yellow(g.w - 485, 100, 415, 260, 25, (4, 14), 3)
+        lines = ocr.read(g.shot(g.w // 2 - 420, int(g.h * 0.28), 840, int(g.h * 0.32)), scale=1.5)
+        for t, (x, y, w, h) in lines:
+            if re.search(r"combo\s*discovered", t, re.I):  # the card: its name is the line in quotes under the picture
+                said += [n for n, (nx, ny, nw, nh) in lines if 60 < ny - y < 200 and abs(nx + nw / 2 - x - w / 2) < 60 and re.search(r"[\"'\u201c\u201d]", n)]
+    return {i for i in map(combo_named, said) if i}
+
+
+def combos_in_list(g):
+    """The discovered ones on screen while you have the game's Hive Combos list open."""
+    if not g._menu(lambda strip, row, k: V.combos_window(strip, row, k) or None):
+        return set()
+    top = (g.oy or 21) + 170 - 21
+    return {i for i, (_, found) in combo_page(g.shot(0, top, PANEL_W, g.h - 120 - top)).items() if found}
+
+
+def add_combos(ids):
+    """Newly discovered combos into combos.json: (the new ones, all of them)."""
+    f = folder() / "combos.json"
+    try:
+        had = set(json.loads(f.read_text(encoding="utf-8"))["found"])
+    except (OSError, ValueError, KeyError, TypeError):
+        had = set()
+    new = set(ids) - had
+    if new:
+        f.write_text(json.dumps({"found": sorted(had | new)}), encoding="utf-8")
+    return sorted(new), sorted(had | new)
 
 
 def scroll(g, notches, top, bottom):

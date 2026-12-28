@@ -4,7 +4,9 @@ bug runs, quests and planters. Each has a cooldown kept in settings/timers.json 
 Collectible paths are Natro Macro's (GPL-3.0, see NOTICE.md), in our path language. Natro -> ours:
 nm_Walk(n, K1, K2) = "w n k1 k2"; Walk(n) with keys already down = "go n"; {key down}/{key up} = down/up;
 HyperSleep(ms) = wait; {space 2} = two taps; RotLeft/RotRight n = "rot l/r n"."""
+import itertools
 import json
+import re
 import time
 from pathlib import Path
 
@@ -225,9 +227,11 @@ LOOT = {
     "lidart": (5, "w 3 w d\n" + _rows(2, 4.5, 1.25)),
     "samovar": (5, "w 4 w d\nw 1 d\n" + _rows(3, 6, 1.25)),
 }
-# The Honeystorm (also the snow storm, which falls on the same ground): over the grass with the tool swinging, ~35 s
-# (4.5 tiles less forward than Natro's: his turn at the far end went off the field, down to the hives; 2026-12-25)
-STORM_LOOT = ("w 11 w\n" + "\nw 3 w\n".join(["w 20 a\nw 3 w\nw 20 d"] * 3) + "\n" + "w 20 a\nw 3 s\nw 20 d\nw 3 s\n" * 3).rstrip()
+# The Honeystorm (also the snow storm, which falls on the same ground): from the pad into Clover, then round and round in it
+# with the tool swinging until it's over. Left is a wall, which lines every lap up; past the far end it's down to the hives,
+# so it turns 4.5 tiles before that. The storm lasts 21-23 s (7 recorded ones; 20 on the wiki), then the last coins.
+STORM_IN, STORM_SECS = "w 11 w", 25
+STORM_LAP = "\n".join(f"\nw 3 {k}\n".join([f"w 20 a\nw 3 {k}\nw 20 d"] * 3) for k in "ws")
 
 
 def _statue_ring(g):
@@ -526,7 +530,7 @@ def _pick_up(g, ctl, name):
         g.run_path(path, glide=False)
     elif name == "honeystorm":
         ctl.status("Picking up the Honeystorm")
-        loot(g, ctl, STORM_LOOT)
+        _storm(g, ctl)
     elif name == "snowmachine":  # its storm falls where the Honeystorm does: go there, call that one too if it's due
         label, _, words, path = COLLECT["honeystorm"]
         if ctl.cfg("settings.moveMethod", "Cannon") == "Cannon" and ctl.cfg("settings.glider", "Glider") != "None":
@@ -538,7 +542,16 @@ def _pick_up(g, ctl, name):
             g.tap("e")
             mark("honeystorm")
             ctl.log(f"Collected {label}", "ok")
-        loot(g, ctl, STORM_LOOT)
+        _storm(g, ctl, 35)  # (how long the snow lasts was never seen)
+
+
+def _storm(g, ctl, secs=STORM_SECS):
+    """On the Honeystorm's pad: into Clover, and round it until the storm is over. The next job resets."""
+    loot(g, ctl, STORM_IN)
+    loot(g, ctl, STORM_LAP, secs)
+    if not re.search(r"from\s*honey\s*storm", _feed(g)):
+        g.save_miss("Honeystorm honey")
+        ctl.log("Honeystorm: no honey from it in the message feed", "info")
 
 
 def _match(g, ctl, name):
@@ -669,12 +682,19 @@ def fight(g, ctl, seconds, dodge=None):
     return seen
 
 
-def loot(g, ctl, path):
-    """Walk Natro's loot path over the field with the tool swinging, picking up what the mobs dropped."""
+def loot(g, ctl, path, secs=0):
+    """Walk Natro's loot path over the field with the tool swinging, picking up what the mobs dropped. secs: round and round,
+    for that long."""
     from . import win
+    end = time.time() + secs
     win.mouse_button(True)
     try:
-        g.run_path(path)
+        if not secs:
+            g.run_path(path)
+        for step in itertools.cycle(path.split("\n")):
+            if time.time() >= end:
+                break
+            g.run_path(step, glide=False)  # (a storm's coins on foot: the glider hops over them)
     finally:
         win.mouse_button(False)
 
@@ -728,11 +748,16 @@ BOSSES = {"kingBeetle": 86400, "tunnelBear": 172800, "coconutCrab": 129600}  # r
 BOSS_NAMES = {"kingBeetle": "King Beetle", "tunnelBear": "Tunnel Bear", "coconutCrab": "Coconut Crab"}
 
 
-def _feed_count(g, word):
-    """How often `word` appears in the message feed (bottom right), e.g. "...defeated King Beetle"."""
+def _feed(g):
+    """The message feed (bottom right), in small letters."""
     from . import ocr
     img = g.shot(int(g.w * 0.55), int(g.h * 0.55), int(g.w * 0.45), int(g.h * 0.45))
-    return " ".join(t for t, _ in ocr.read(img, scale=1.5)).lower().count(word)
+    return " ".join(t for t, _ in ocr.read(img, scale=1.5)).lower()
+
+
+def _feed_count(g, word):
+    """How often `word` appears in the message feed, e.g. "...defeated King Beetle"."""
+    return _feed(g).count(word)
 
 
 def _colour_block(img, rgb, tol, size):

@@ -1,7 +1,7 @@
 """Misc tab: a picture of your hive, keep/replace advice for amulets, the gifted Basic Bee hatcher, the Wind
 Shrine donation, and answering the game's amulet keep/replace prompt with "keep old".
 
-Item-using parts (hatcher, Wind Shrine) are built but not tested in game yet (user's call: don't spend items)."""
+Item-using parts (hatcher, Wind Shrine) are only tested by the owner (don't spend their items)."""
 import json
 import re
 import time
@@ -494,9 +494,9 @@ def _view_grid(img):
     cells = np.array([(c - 2, -(n + c % 2 * .5)) for n in range(10) for c in range(5)])
     around = np.array([(c - 2, -(n + .5)) for c in (-1, 5) for n in range(10)] + [(c - 2, 1 - c % 2 * .5) for c in range(5)])
 
-    def rims(P, m, at):  # how much each of these cells looks like one, for every try in P
+    def rims(P, m, at, on=_RIM[::2]):  # how much each of these cells looks like one, for every try in P
         def ring(size):
-            x, y = (np.rint(P[:, i, None, None] + P[:, i + 2, None, None] * (at[None, :, None, i] + size * _RIM[None, None, ::2, i] / d)).astype(int)
+            x, y = (np.rint(P[:, i, None, None] + P[:, i + 2, None, None] * (at[None, :, None, i] + size * on[None, None, :, i] / d)).astype(int)
                     for i, d in ((0, 1.5), (1, 1.732)))
             return (m[y.clip(0, H - 1), x.clip(0, W - 1)] * ((x >= 0) & (x < W) & (y >= 0) & (y < H))).mean(2)
         return ring(.93) - ring(.5)
@@ -525,11 +525,21 @@ def _view_grid(img):
         if len(best) < 4 and all(np.abs(tries[i][:2] - q[:2]).max() > 8 for q in best):
             best.append(tries[i])
     p = max((settle(p, soft, (4, 2)) for p in best), key=lambda t: t[0])[1]
-    for _ in range(9):  # a hive with fewer rows fits a few rows too low just as well: the lowest row must be there
-        if np.median(rims(p[None], soft, cells[:5])[0]) > .3:
-            break
-        p = p - (0, p[3], 0, 0)
+    # A hive with fewer rows fits a few rows too low just as well. The camera always stands in the same place, so it's the row
+    # nearest to where the lowest one belongs. (Never by whether that row shows: with something in front of it the grid went
+    # five rows up, and the upper half of the picture came twice; owner, 2026-12-26)
+    p = p - (0, p[3] * round((p[1] - H / 2) / p[3] - (_VIEW[1] - 504.5) / _VIEW[3]), 0, 0)
     now, p = settle(p, _blur(rim, 1), (2, 1, .5))
+    # With fewer slots the hive stands higher: half a row for 45, and the nearest row was then the one under it, by the taskbar
+    # (owner, 2026-12-27). So rows without cells at the bottom are left out, but only if the hive is higher or also ends lower
+    # at the top: something in front of a full one is neither.
+    # (By the outer half of the cells: a row without any still shares its other edges with the next one. Without: 0.00, the faintest real one 0.12.)
+    under, above = (rims(p[None], soft, cells, _RIM[half])[0].reshape(10, 5).mean(1) > .06 for half in (_RIM[:, 1] > .3, _RIM[:, 1] < -.3))
+    if under.any() and above.any():
+        low, top = int(under.argmax()), int(above[::-1].argmax())
+        off = (p[1] - H / 2) / p[3] - (_VIEW[1] - 504.5) / _VIEW[3]
+        if low and low <= top + 1 and (top or off > .35):
+            p = p - (0, p[3] * low, 0, 0)
     return tuple(p / s) if now > .2 else None
 
 
@@ -539,6 +549,27 @@ def view_cells(g):
     x, y, wide, high = getattr(g, "shot", None) and _view_grid(g.shot(0, 0, g.w, g.h)) or \
         (g.w / 2 + (_VIEW[0] - 960) * k, g.h / 2 + (_VIEW[1] - 504.5) * k, _VIEW[2] * k, _VIEW[3] * k)
     return {c * 10 + r + 1: (round(x + (c - 2) * wide), round(y - (r + c % 2 * .5) * high)) for c in range(5) for r in range(10)}
+
+
+def hovered(g, spots, want=None):
+    """While an item is carried in View Hive: the slot the game has it over, 0 for none, None if nothing is carried. The slots that take the item are green
+    then, and that one is white (seen 2026-12-27). want: the slot it should be over. An egg hides most of its white (0.10-0.21 is
+    left, 0.48 with a jelly), while a flying bee can make another slot look white for a moment: so it's looked at first."""
+    k = (spots[11][0] - spots[1][0]) / 96
+    yy, xx = np.mgrid[-34:35, -44:45]
+    ring = [(np.rint(d[(np.hypot(xx / 1.2, yy) > 26) & (np.hypot(xx / 1.2, yy) < 34)] * k).astype(int)) for d in (xx, yy)]
+    img = np.asarray(g.shot(0, 0, g.w, g.h))[..., :3].astype(int)
+    green, white = {}, {}
+    for s, (x, y) in spots.items():
+        p = img[(y + ring[1]).clip(0, img.shape[0] - 1), (x + ring[0]).clip(0, img.shape[1] - 1)]
+        green[s] = ((p[:, 1] > 170) & (p[:, 0] < 90) & (p[:, 2] < 130)).mean()
+        white[s] = (p.min(1) > 205).mean()
+    if sum(v > 0.2 for v in green.values()) < 3:
+        return None  # nothing is carried
+    if green.get(want, 1) < 0.1 and white[want] > 0.06:
+        return want
+    s = max(white, key=white.get)
+    return s if white[s] > 0.2 and green[s] < 0.1 else 0
 
 
 def in_view(g):
@@ -610,17 +641,24 @@ def read_tip(img, box):
     return card
 
 
+def open_view(g, ctl):
+    """Into View Hive, from the hive pad. False if it didn't open."""
+    for _ in range(2):
+        if in_view(g):
+            return True
+        g.tap("r")
+        if any(in_view(g) or ctl.sleep(0.2) for _ in range(10)):
+            ctl.sleep(0.8)  # the camera glides there
+            return True
+    return False
+
+
 def view_hive(g, ctl, want=50):
     """Every bee by pointing at its cell in View Hive: {slot: bee or {"empty": True}}, or None if the view didn't open.
     Starts and ends on the hive pad. Only the Digital Bee is clicked, for its drives."""
     k, cells = g.h / 1009, {}
-    for _ in range(2):
-        g.tap("r")
-        if any(in_view(g) or ctl.sleep(0.2) for _ in range(10)):
-            break
-    else:
+    if not open_view(g, ctl):
         return None
-    ctl.sleep(0.8)  # the camera glides there
     spots = view_cells(g)
 
     last = {"box": None, "img": None}  # the box read last
@@ -657,12 +695,13 @@ def view_hive(g, ctl, want=50):
                             return card
                         late = {**card, "combo": None}  # it stands higher than that only in a combo, whose box comes a moment later
             before = box
-        return late
+        # Not sure: point again later. It can be the box of the cell above, which the mouse came past (2026-12-26: slot 12's bee in 11)
+        return late if wait > 1 else None
 
     bees = lambda: sum(1 for c in cells.values() if c.get("name"))
     for again in (False, True):  # the second time only what gave no box, in case the game hung
         if again and bees() < want:  # (the first look can have come while the camera still moved)
-            win.mouse_glide(g.x + int(g.w / 2), g.y + g.h - 8)
+            win.mouse_glide(g.x + int(g.w / 2 - 270 * k), g.y + g.h // 2)  # beside the hive (under it is the taskbar)
             ctl.sleep(0.4)
             spots = view_cells(g)
         for slot in [s for s in spots if not again or not cells[s].get("name")]:
@@ -1109,91 +1148,191 @@ def answer_amulet_prompt(g, ctl):
     return True
 
 
-# ------------------------------------------------------------------ gifted Basic Bee hatcher (untested)
-def _hatched_name(g, ctl, secs=2.5):
-    """The bee the game says just hatched, read a few times while the hatch plays (the middle of the screen and
-    the message feed: where the name shows hasn't been seen in game yet, 2026-12-08), or None."""
+# ------------------------------------------------------------------ gifted Basic Bee hatcher
+def read_result(g):
+    """The card that says what a bee turned into: {name, rarity, gifted, x, y} (x, y: its X button), None if it isn't open or its
+    rarity can't be read. name is None when only that can't be read: its font is outlined."""
+    from . import vision as V
     from .scan import bee_name
-    end = time.time() + secs
-    while time.time() < end:
-        for box in ((g.w // 4, g.h // 6, g.w // 2, g.h * 2 // 3), (g.w - 560, g.h - 260, 560, 220)):
-            for t, _ in ocr.read(g.shot(*box), scale=1.5):
-                name = bee_name(t)
-                if name:
-                    ctl.sleep(max(0.0, end - time.time()))  # still let the hatch finish
-                    return name
-        ctl.sleep(0.4)
-    return None
+    from difflib import get_close_matches
+    top = g.offset() + 80
+    hit = V.find(g.shot(g.w // 2 - 300, top, 600, int(g.h * 0.5)), "result_x", 30)
+    if not hit:
+        return None
+    x, y = g.w // 2 - 300 + hit[0] - 2, top + hit[1] - 2
+    title, bar = (np.asarray(g.shot(x, y + a, 309, h))[..., :3].astype(np.uint8) for a, h in ((34, 58), (200, 36)))
+    rarity = name = None
+    gifted = int((np.abs(title.astype(int) - (255, 172, 51)).max(-1) < 12).sum()) > 60  # the stars beside its name
+    for read, scale in ((ocr.read_other, 1.5), (ocr.read, 2.5), (ocr.read_other, 2.5)):
+        rarity = rarity or next((m[0] for t, _ in read(bar, scale=scale) for w in t.title().split()
+                                 if (m := get_close_matches(w, ("Common", "Rare", "Epic", "Legendary", "Mythic", "Event"), 1, 0.6))), None)
+        text = " ".join(t for t, _ in read(title, scale=scale))
+        gifted |= "gifted" in text.lower()
+        m = re.search(r"([^\W\d_]+)\s+Bee", text)
+        name = name or (m and rarity and bee_name(m[0], rarity))
+        if rarity and name:
+            break
+    return rarity and {"name": "Basic Bee" if rarity == "Common" else name, "rarity": rarity, "gifted": gifted, "x": x + 21, "y": y + 17}
 
 
 def hatch(g, ctl, slot, expect):
-    """Use Basic Eggs on one hive slot until a gifted Basic Bee hatches. The slot and the bee in it are picked
-    from your hive picture in the GUI and confirmed there (owner, 2026-12-08). Safety: before the first egg the
-    slot must still hold the bee you picked (`expect`, its name), so an old hive picture can't make it replace a
-    different bee; stops at Max eggs or the first gifted."""
-    from . import scan, vision as V
-    slot = int(slot)
-    max_eggs = int(ctl.cfg("misc.hatcher.maxEggs", 50))
+    """Basic Eggs on one hive slot until a gifted Basic Bee hatches, in View Hive (owner, 2026-12-27: no bees or walls in the
+    way of the drag). The game takes no Basic Egg on a Basic Bee, so a Royal Jelly turns each one into something else first
+    (as Natro's hatcher). The slot and its bee are picked from your hive picture and confirmed there (owner, 2026-12-08)."""
     g.reset()
-    cell = front_cell(g, slot)
+    if not g.at_hive():
+        return {"ok": False, "msg": "Couldn't get to your hive. Nothing was hatched."}
+    g.shift_lock(False)
+    if not open_view(g, ctl):
+        return {"ok": False, "msg": "View Hive (R) didn't open. Nothing was hatched."}
+    r = _hatch(g, ctl, int(slot), expect)
+    ctl.log(f"Hatcher: {r['msg']}", "ok" if r["ok"] else "warn")
+    g.close_menus()
+    for _ in range(2):
+        if not in_view(g):
+            break
+        g.tap("r")
+        any(not in_view(g) or ctl.sleep(0.2) for _ in range(10))
+    return r
+
+
+def _egg_rows(g, ctl):
+    """row(item) -> (count, y) of the Basic Egg or Royal Jelly row in the Inventory, None if you have none. Once the first is found the
+    list is moved in small steps until both are on screen, and then never again (owner, 2026-12-27); with too many items between
+    them it goes back and forth."""
+    from . import rbc, scan, shop
+    top, bottom = g.offset() + 140, g.h - 120
+    pair, at, state = ("Basic Egg", "Royal Jelly"), {}, {"tried": False}
+
+    def seen():
+        at.clear()
+        at.update({i: y for t, _, y in rbc._rows_now(g) for i in pair if shop.says(t, i)})
+        return at
+
+    def step(notches):
+        scan.scroll(g, notches, top, bottom)
+        ctl.sleep(0.3)
+        return seen()
+
+    def there(item):
+        """Its count, if it's still where it was seen (one row read instead of the whole page)."""
+        y = at.get(item)
+        lines = ocr.read(g.shot(96, y - 45, scan.PANEL_W - 96, 90), scale=1.5) if y else ()
+        if not lines or not shop.says(min(lines, key=lambda l: l[1][1])[0], item):
+            return None
+        return scan._count(g.shot(0, y, 96, 45)), y
+
+    def row(item):
+        g.open_menu("Inventory")
+        if hit := there(item):
+            return hit
+        if not seen():
+            if scan.find_item(g, ctl, item, from_bottom=True, exact=True) is None:
+                return None
+            seen()
+        if not state["tried"]:
+            state["tried"] = True
+            while len(at) == 1:  # (the jelly is further down; when the first one goes off the screen they don't fit)
+                here = dict(at)
+                step(-0.5 if "Basic Egg" in here else 0.5)
+                if at == here:
+                    break  # the end of the list
+        for _ in range(15):
+            if item in at:
+                return there(item) or (None, at[item])
+            step(-2 if item == "Royal Jelly" else 2)
+        if scan.find_item(g, ctl, item, from_bottom=True, exact=True) is None:
+            return None
+        seen()
+        return there(item) or (item in at and (None, at[item])) or None
+    return row
+
+
+def _hatch(g, ctl, slot, expect):
+    from . import beerules, pickups, scan, shop
+    max_eggs = int(ctl.cfg("misc.hatcher.maxEggs", 50))
+    spots = view_cells(g)
+    cell = spots.get(slot)
     if cell is None:
         return {"ok": False, "msg": f"There's no hive slot {slot}."}
-    g.click_at(*cell)
-    ctl.sleep(0.6)
-    card = read_bee_card(g)
-    g.close_bee_card()
-    if not card or card["name"] != expect:
-        return {"ok": False, "msg": f"Slot {slot} holds {card['name'] if card else 'nothing I can read'} now, but your "
-                                    f"hive picture says {expect}. Nothing was hatched: make a new hive picture and "
-                                    "pick again."}
-    if card["gifted_card"] is None:
-        return {"ok": False, "msg": f"Couldn't see if the bee in slot {slot} is gifted, so nothing was hatched. Try again."}
-    if card["name"] == "Basic Bee" and card["gifted"]:
-        return {"ok": True, "msg": f"Slot {slot} is already a gifted Basic Bee."}
-    for n in range(1, max_eggs + 1):
-        oy = g.offset()
-        g.open_menu("Inventory")
-        y = scan.find_item(g, ctl, "Basic Egg", from_bottom=True)
-        if y is None:
-            g.close_menus()
-            return {"ok": False, "msg": f"Out of Basic Eggs after {n - 1}."}
-        win.mouse_move(g.x + 30, g.y + y)  # drag the egg onto the cell, as with planters
-        ctl.sleep(0.2)
-        win.mouse_button(True)
-        for i in range(1, 11):
-            win.mouse_move(g.x + 30 + (cell[0] - 30) * i // 10, g.y + y + (cell[1] - y) * i // 10)
-            ctl.sleep(0.03)
-        win.mouse_button(False)
-        ctl.sleep(0.6)
-        from . import shop
-        if not (said := shop.answer(g, ctl, lambda q: True)):  # (you picked the slot; still No to breaking a Hive Combo)
-            g.close_menus()  # don't drag another egg on top of a box that's still open
-            return {"ok": False, "msg": (f"The game didn't ask to hatch on slot {slot} (egg {n}); stopped. " if said is None else
-                                         f"The game asked about something else on slot {slot} (egg {n}; see the log), so I answered No and stopped. ")
-                                        + f"{n - 1} eggs used."}
-        from . import pickups
-        pickups.record("Basic Egg", -1, "hatcher")
-        hatched = _hatched_name(g, ctl)  # also the wait for the hatch to finish
-        g.close_menus()
-        for _ in range(3):  # a bee flying past can block the click
-            g.click_at(*cell)
+    used, left, row = {"Basic Egg": 0, "Royal Jelly": 0}, {}, _egg_rows(g, ctl)
+    end = lambda ok, text: {"ok": ok, "msg": f"{text} Used {used['Basic Egg']} Basic Eggs and {used['Royal Jelly']} Royal Jelly."}
+    box = (g.w // 2 - 250, g.h // 2 - 130, 500, 260)
+
+    def look():
+        """The bee in the slot now, by clicking it. Only at the start and when the game's own card can't be read. None: unreadable."""
+        for _ in range(3):
+            if not open_view(g, ctl):
+                return None
+            g.quick_click(*cell)
             ctl.sleep(0.6)
             card = read_bee_card(g)
             g.close_bee_card()
             if card and card["gifted_card"] is not None:
+                return {**card, "rarity": beerules.rarity(card["name"]) if card["name"] in beerules.BEES else ""}
+        return None
+
+    def result():
+        """What the item gave, from the card the game shows, which is closed again (it covers the middle of the hive)."""
+        got, late = None, time.time() + 4
+        while time.time() < late and not (got and (got["name"] or time.time() > late - 2)):
+            ctl.sleep(0.1)
+            got = read_result(g) or got
+        if got:
+            g.quick_click(got["x"], got["y"])
+        else:
+            g.close_bee_card()
+        # (a gifted or mythic one whose name isn't readable: the bee's own card says it)
+        return got if got and (got["name"] or not (got["gifted"] or got["rarity"] == "Mythic")) else look()
+
+    bee = look()
+    if not bee or bee["name"] != expect:  # an old hive picture: it would replace another bee
+        return {"ok": False, "msg": f"Slot {slot} holds {bee['name'] if bee else 'nothing I can read'} now, but your hive picture says {expect}. "
+                                    "Nothing was hatched: make a new hive picture and pick again."}
+    if bee["name"] == "Basic Bee" and bee["gifted"]:
+        return {"ok": True, "msg": f"Slot {slot} is already a gifted Basic Bee."}
+    try:
+        have = {c["name"] for s, c in json.loads((scan.folder() / "hive.json").read_text(encoding="utf-8")).items() if c.get("gifted") and int(s) != slot}
+    except (OSError, ValueError):
+        have = set()
+    while used["Basic Egg"] < max_eggs:
+        ctl.status(f"Hatching · egg {used['Basic Egg'] + 1} of {max_eggs}")
+        if not open_view(g, ctl):
+            return end(False, "View Hive closed and didn't open again; stopped.")
+        item = "Royal Jelly" if bee["name"] == "Basic Bee" else "Basic Egg"
+        at = row(item)
+        if not at:
+            return end(False, f"No {item} found in your Inventory; stopped.")
+        if at[0] and left.get(item) and at[0] < left[item] - 1:  # one drop used many
+            return end(False, f"{left[item] - at[0]} {item} went at once; stopped. Turn Auto-Jelly off in the game first.")
+        left[item] = at[0]
+        for _ in range(5):  # a drop doesn't always take, as with planters
+            if scan.drag_item(g, ctl, at[1], *cell, over=lambda: hovered(g, spots, slot), want=slot) and \
+                    any(shop.asked(g) or ctl.sleep(0.1) for _ in range(15)):
                 break
-        else:  # it could be the gifted one: another egg would replace it
-            return {"ok": False, "msg": f"Couldn't read slot {slot} after egg {n}; stopped, check your hive."}
-        # A Basic Egg can (rarely) hatch other low bees (owner): keep rolling whatever it gave, as long as the cell
-        # shows the bee the game said hatched; if not, the egg went on another cell. Name not read: only a Basic
-        # Bee in the cell is safe to carry on with.
-        if card["name"] != (hatched or "Basic Bee"):
-            return {"ok": False, "msg": f"Slot {slot} shows {card['name']} after egg {n}, but "
-                                        + (f"the game said {hatched} hatched" if hatched else "the hatch couldn't be read")
-                                        + ": the egg may have gone on another cell. Stopped; check your hive."}
-        if card["name"] == "Basic Bee" and card["gifted"] and ctl.cfg("misc.hatcher.stopGifted", True):
-            return {"ok": True, "msg": f"Gifted Basic Bee after {n} eggs!"}
-    return {"ok": True, "msg": f"Used {max_eggs} eggs, no gifted yet."}
+        else:
+            return end(False, f"The game didn't take the {item} on slot {slot}; stopped.")
+        # "Transform Rad Bee? (Lvl 11)": it names the bee the item is over, so a drop on another slot is answered No
+        lines = shop.texts(g, box)
+        yes = next((t for t in lines if shop.says(t[0], "Yes")), None)
+        asks = " ".join(t[0] for t in lines if t is not yes and not shop.says(t[0], "No"))
+        over = (m := re.search(r"([^\W\d_]+)\s+Bee", asks)) and scan.bee_name(m[0])
+        if not yes or not over or (bee["name"] and over != bee["name"]) or any(w in asks.lower() for w in ("ticket", "robux", "combo", "auto")):
+            ctl.log(f"Hatcher: the game asked {asks[:120]!r} with {bee['name']} in slot {slot}: No", "warn")
+            g.quick_click(*((yes[1] + 198, yes[2]) if yes else (g.w // 2 + 100, g.h // 2 + 49)))
+            return end(False, f"The game asked something unexpected on slot {slot} (see the log), so I answered No and stopped.")
+        g.quick_click(yes[1], yes[2])
+        used[item] += 1
+        pickups.record(item, -1, "hatcher")
+        bee = result()
+        if not bee:  # it could be the gifted one: the next one would replace it
+            return end(False, f"Couldn't read slot {slot} after that; stopped, check your hive.")
+        if bee["name"] == "Basic Bee":
+            if bee["gifted"] and ctl.cfg("misc.hatcher.stopGifted", True):
+                return end(True, "Gifted Basic Bee!")
+        elif bee["rarity"] == "Mythic" or (bee["gifted"] and bee["name"] not in have):
+            return end(True, f"Stopped so you can keep it: {'gifted ' if bee['gifted'] else ''}{bee['name']} in slot {slot}.")
+    return end(True, "No gifted Basic Bee yet.")
 
 
 # ------------------------------------------------------------------ Wind Shrine (untested)

@@ -44,6 +44,11 @@ def find_roblox():
     return found[0] if found else None
 
 
+def windows_menu():
+    """The Windows Start menu or its search is open: keys and clicks go there instead of to Roblox."""
+    return _exe_name(user32.GetForegroundWindow()) in ("startmenuexperiencehost.exe", "searchhost.exe", "searchapp.exe")
+
+
 def client_rect(hwnd):
     """(x, y, width, height) of the window's client area in screen pixels."""
     r, p = W.RECT(), W.POINT(0, 0)

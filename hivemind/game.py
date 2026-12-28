@@ -827,12 +827,17 @@ class Game:
     @staticmethod
     def edge_tiles(lab):
         """{key: (tiles, seen)} from your feet to the field's edge that way, in the field model's picture; seen False:
-        no edge in view for at least that far (the screen's end, the hotbar, or a tree in front). {} off the field."""
+        no edge in view for at least that far (the screen's end, the hotbar, or a tree in front). {} off the field.
+        Down, a tree in front doesn't matter (_edge_beside): most of a night's 25 ways out were over the bottom, beside the
+        tree there (2026-12-27). Below 0: past it."""
         ph, pw = lab.shape
         fx, fy = int(PLAYER_SPOT[0] * pw), int(PLAYER_SPOT[1] * ph) + 2
         row, col, low = lab[fy - 1:fy + 2], lab[:, fx - 1:fx + 2].T, int(ph * 0.86)
-        if (lab[fy - 1:fy + 2, fx - 1:fx + 2] != 1).all():
-            return {}
+        feet = lab[fy - 1:fy + 2, fx - 1:fx + 2]
+        y = Game._edge_beside(lab) if (feet == 2).mean() > 0.5 or (col[:, fy:low] == 2).any() else None
+        beside = {"s": (ground(fx, y, pw, ph)[1], True)} if y else {}
+        if (feet != 1).all():
+            return beside if (feet == 2).mean() > 0.5 else {}
         out = {}
         for key, line in (("d", row[:, fx:]), ("a", row[:, fx::-1]), ("s", col[:, fy:low]), ("w", col[:, fy::-1])):
             off, n = (line == 0).all(0), line.shape[1]
@@ -843,7 +848,7 @@ class Game:
             sx, sy = {"d": (fx + i, fy), "a": (fx - i, fy), "s": (fx, fy + i), "w": (fx, fy - i)}[key]
             at = ground(sx, sy, pw, ph)
             out[key] = (abs(at[0] if key in "ad" else at[1]), hit < tree)
-        return out
+        return out if out["s"][1] else {**out, **beside}
 
     def _see_edges(self, lab, at):
         """Remember where the edges are, from a picture taken while you stood at `at` (see _where)."""
@@ -881,7 +886,8 @@ class Game:
         """Off the field? The ground just below the character, in the look-down view (see grass() below). Checked on
         ~7,000 recorded Pine Tree frames, day and night (2026-12-09). lawn: only the yellowish green of lawn grass
         counts, not the bluish green of tree leaves (blue under 0.6 x green; leaves 0.65-0.70). It misses some real
-        exits by Pumpkin and the quest pad, so it's only for finding the field's bottom edge, which is lawn."""
+        exits by Pumpkin and the quest pad, so it's only for finding the field's bottom edge, which is lawn.
+        There snow counts as well: it lies on the lawn during Beesmas (2026-12-27)."""
         def grass():
             # relative colours, so it works at night too (absolute "bright green" missed every exit at night and
             # the edge anchor walked into Cactus, 2026-12-09): no blue petals (Pine Tree's tiles always have them)
@@ -889,10 +895,10 @@ class Game:
             # mostly the gap by the quest pad, which is outside the field too.
             a = self.shot(self.w // 2 - 120, self.h // 2 + 20, 240, 120)[..., :3].astype(np.int16)
             r, g, b = a[..., 0], a[..., 1], a[..., 2]
-            leafless = (b < 0.6 * g) if lawn else True
+            leafless, snow = (b < 0.6 * g, a.min(-1) > 200) if lawn else (True, False)
             # g < 220: green bubbles are far brighter than any grass (they read as "off", 2026-12-10)
             return float(((b > g + 25) & (b > r + 45)).mean()) < 0.02 and \
-                float(((g > r + 25) & (g > b + 25) & (g < 220) & leafless).mean()) > 0.4
+                float(((g > r + 25) & (g > b + 25) & (g < 220) & leafless | snow).mean()) > 0.4
         seen = getattr(self, "_field", None)  # (time, label map) from the field model, kept fresh while gathering
         if not lawn and seen and time.time() - seen[0] >= 0.4:
             # The model is running but its last look is old (the graphics card shared with a second Roblox: 135 ms a
@@ -972,28 +978,28 @@ class Game:
         if not a:
             return False
         self.walk(18, [a["wall"]])  # the wall stops you (travel notices and cuts the leg short)
-        # A loop ends ~`up` tiles above the edge (a trip's first anchor starts higher, at the cannon landing), so
-        # the first stretch is walked without looking: a tree by the wall read as "off the field" and stopped it.
-        blind = 14 if first else max(0, a["up"] - 4)
         fm = self.field_model()
         if fm:
             # With the field model: over to the start column first (away from the tree by the wall), then down
             # only until the bottom edge shows in the picture, and from there straight to the right height. Walking
             # down until off the field went over the edge onto the grass every time (owner, 2026-12-10).
             self.walk(a["in"], [OPPOSITE[a["wall"]]])
-            if self._edge_below(fm) is None:  # (close to the bottom already, the blind stretch would walk out of it)
-                self.walk(blind, [a["edge"]])
-            for _ in range(7):
+            for _ in range(9):  # (it shows from 6 tiles; the field is 27 high)
                 d = self._edge_below(fm)
                 if d is not None:
                     up = a["up"] + 1 - d
                     if abs(up) >= 0.3:
                         self.walk(abs(up), [OPPOSITE[a["edge"]] if up > 0 else a["edge"]])
                     return True
-                self.walk(2, [a["edge"]])
-            self.walk(a["in"], [a["wall"]])  # not seen: back to the wall and the old way below
-        else:
-            self.walk(blind, [a["edge"]])
+                self.walk(4, [a["edge"]])
+            # Not seen at all. (It walked on down along the wall until the lawn showed: with Beesmas snow on it that went
+            # over the ledge into the corner below, all 4 "couldn't get back in" of a night; owner, 2026-12-27)
+            self.walk(a["up"], [OPPOSITE[a["edge"]]])
+            return False
+        # A loop ends ~`up` tiles above the edge (a trip's first anchor starts higher, at the cannon landing), so
+        # the first stretch is walked without looking: a tree by the wall read as "off the field" and stopped it.
+        blind = 14 if first else max(0, a["up"] - 4)
+        self.walk(blind, [a["edge"]])
         # lawn only: walking down along the wall passes behind a tree whose leaves read as "off the field", which
         # put the start too high and sent the route out at the top (2026-12-10)
         if self.walk_until_off(a["edge"], 14, lawn=True) is None:
@@ -1005,7 +1011,7 @@ class Game:
 
     def _edge_below(self, fm):
         """Tiles from your feet down to the field's bottom edge, from the field model's picture of the screen right
-        now, or None if it isn't in view (it shows within ~6 tiles; the hotbar covers the bottom) or a tree hides it.
+        now, or None if it isn't in view (it shows within ~6 tiles; the hotbar covers the bottom). Below 0: you're past it.
         Rows below the feet are a little closer to the camera, so this reads slightly long: it stops short, not over."""
         lab = self._see(fm)
         ph, pw = lab.shape
@@ -1013,10 +1019,32 @@ class Game:
         for y in range(fy, int(ph * 0.86)):
             strip = lab[y, max(0, fx - 2):fx + 3]
             if (strip == 2).mean() > 0.5:
-                return None
-            if (strip == 0).mean() > 0.5:
-                return (y - fy) / (TILE_PX * ph)
+                y = self._edge_beside(lab)
+            elif (strip == 0).mean() > 0.5:
+                y = self._edge_beside(lab) or y if y == fy else y  # (off the field already: how far)
+            else:
+                continue
+            return y and (y - fy) / (TILE_PX * ph)
         return None
+
+    @staticmethod
+    def _edge_beside(lab):
+        """The row of the field's bottom edge, or None, for when it can't be told right below your feet: the tree by the wall
+        hides 7 tiles of it, but it's in plain view beside the tree, and it runs level across the screen. (20 misses in a
+        night, 2026-12-27; the same as straight below within half a tile in all 59 pictures that show both.)"""
+        ph, pw = lab.shape
+        tile, low = TILE_PX * ph, int(ph * 0.86)
+        lab = lab[:low, :int(pw * 0.86)]  # (the message feed is right of it)
+        on = lab == 1
+        end = low - 1 - on[::-1].argmax(0)  # each column's lowest field pixel
+        c = np.nonzero(on.any(0) & (end < low - 5) & (end > 3))[0]
+        c = c[(lab[end[c] + 1, c] == 0) & (lab[end[c] + 3, c] == 0) & on[end[c] - 3, c]]  # the field ends there, not a tree
+        if len(c) < 1.5 * tile:
+            return None
+        row = np.median(end[c])
+        if (np.abs(end[c] - row) <= 0.4 * tile).mean() < 0.7:
+            return None
+        return float(row + 1)
 
     def walk_until_off(self, key, max_tiles, lawn=False):
         """Hold `key` until off the field (looked at all the way, two looks in a row); returns the tiles walked (time
@@ -2139,7 +2167,7 @@ class Game:
         top = self.offset() + 80
         for _ in range(2):
             img = self.shot(self.w // 2 - 300, top, 600, int(self.h * 0.5))
-            hit = V.find(img, "beecard_x", 30)
+            hit = V.find(img, "beecard_x", 30) or V.find(img, "result_x", 30)  # ("Your Riley Bee transformed into a...": a lower bar)
             if not hit:
                 return _ > 0
             self.click_at(self.w // 2 - 300 + hit[0] + 22, top + hit[1] + 20)
