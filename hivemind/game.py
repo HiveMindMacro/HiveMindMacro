@@ -87,6 +87,15 @@ def ground(sx, sy, w, h):
             a / (py - yh) - a / (sy - yh))
 
 
+def on_screen(right, down, w, h):
+    """ground() the other way: tiles right and down from your feet -> screen point (beyond the view's far end: its horizon)."""
+    yh, f = HORIZON * h, h / 2 / math.tan(math.radians(FOV / 2))
+    a = f / (TILE_SLOPE * math.cos(math.atan((h / 2 - yh) / f)))
+    px, py, cx = PLAYER_SPOT[0] * w, PLAYER_SPOT[1] * h, w / 2
+    sy = yh + a / max(1e-6, a / (py - yh) - down)
+    return cx + TILE_SLOPE * (sy - yh) * (right + (px - cx) / (TILE_SLOPE * (py - yh))), sy
+
+
 def world(right, down, yaw):
     """Tiles right and down on the screen -> studs (x, z) on the map, with the camera `yaw` turns from facing the hives."""
     t = -math.pi / 4 * yaw
@@ -486,7 +495,7 @@ class Game:
             return
         self._bag_t = now
         seen = getattr(self, "_field", None)
-        if seen and now - seen[0] < 0.6 and self._outside(seen[1]):
+        if seen and now - seen[0] < max(0.6, 2 * self._look) and self._outside(seen[1]):
             # Off the field your capacity drops (its bonus is gone), so the bag reads full: "680M/311M" outside was 32%
             # inside, and it went home with that (2026-12-16)
             self._bag_since = None
@@ -601,9 +610,10 @@ class Game:
             use(where, field)
 
     def _buffs(self):
-        """(Haste stacks, Bear Morph name or None), re-read from the buff icons at most 4 times a second."""
+        """(Haste stacks, Bear Morph name or None), re-read from the buff icons at most 4 times a second (while gathering
+        the helper does that, see _read_along: on a slow PC a reading took longer than the steps it's for)."""
         now = time.time()
-        if now - getattr(self, "_buff_t", 0) >= 0.25:
+        if now - getattr(self, "_buff_t", 0) >= (1.5 if self._reading and threading.current_thread() is not self._reading else 0.25):
             self._buff_t = now
             try:
                 row = self.shot(0, self.offset() + V.ICON_ROW, self.w // 2, V.ICON)
@@ -684,7 +694,8 @@ class Game:
         self.at_home = False
         self._count()  # (the keys may be down already: "down d / jump 0.1 / go 1")
         need, done, last = tiles * 4, 0.0, self.clock()
-        watch = may_skip and self.ctl.cfg("settings.skipWhenBlocked", True) and tiles >= 3
+        # (not in a pattern between known edges: no walls there, 1 hit in 1,342 gathers, and each look costs a screenshot)
+        watch = may_skip and self.ctl.cfg("settings.skipWhenBlocked", True) and tiles >= 3 and not (interruptible and self._rooms is not None)
         prev, still, next_look = None, 0.0, last + 0.5
         hop = None  # time the current hop started
         keys = set()  # space presses in flight
@@ -727,7 +738,8 @@ class Game:
                 self._moved(part / 4, v)
                 if done >= need and self._rooms is not None:
                     break  # let go now: the looks below take up to 40 ms, over half a tile at Haste x10
-                self.bag_sample()
+                if not self._reading:
+                    self.bag_sample()
                 # Backpack full while gathering: stop mid-pattern (Natro checks every second). Only while gathering
                 # (_bag_watch set): the flag stays set after it, and checking it then cut every walk home to nothing.
                 if self._bag_watch is not None and self._bag_full:
@@ -824,6 +836,58 @@ class Game:
     # steps are counted in between, and a leg ends while there's still room.
     _pos, _dir, _rooms = (0.0, 0.0, 0.0, 0.0, 0.0), (0.0, 0.0), None
 
+    # Slow PCs (owner's laptop, 2026-12-29). There a look of the field model takes 0.3 s or more, so none was ever "fresh": it
+    # stood still 0.7 s after every leg waiting for one (47% of the gather in research/ext/slow_sim.py), and never saw that
+    # it was out of the field. So an old look counts too, for where you've walked to since.
+    # _look: seconds a look takes. _lag: how much longer than at 60 fps the game takes to show or do something.
+    # _reading: the thread that reads speed and bag meanwhile.
+    _look, _lag, _reading = 0.05, 0.0, None
+
+    def _read_along(self):
+        """While gathering: Haste and the bag are read beside the walking, not in it, and once a minute how fast the game
+        runs. Returns the event that ends it."""
+        done, run = threading.Event(), getattr(self.ctl, "run_ev", None)
+
+        def read():
+            lag_at = 0.0
+            while not done.wait(0.05):
+                if run is None or run.is_set():  # (paused: something else may be on the screen)
+                    try:
+                        self._buffs()
+                        self.bag_sample()
+                        if self._rooms is not None and self._leg_keys and time.time() >= lag_at:
+                            lag = self._game_lag()
+                            lag_at = time.time() + (3 if lag is None else 60)
+                            if lag is not None:
+                                if lag >= 0.05 and self._lag < 0.05:
+                                    self.ctl.log(f"The game runs at about {1 / (lag / 3 + 1 / 60):.0f} fps here (a look at the field "
+                                                 f"takes {self._look:.2f} s): allowing for that", "info")
+                                self._lag = lag
+                    except Exception:
+                        done.wait(0.5)
+        self._reading = threading.Thread(target=read, daemon=True)
+        self._reading.start()
+        return done
+
+    def _game_lag(self):
+        """_lag, from how many different pictures the game shows in up to half a second of one leg; None when that was too
+        short. (0 when nearly every screenshot differs: the game draws faster than this PC takes them.)"""
+        t0, n, new, last = time.time(), 0, 0, None
+        while time.time() - t0 < 0.5:
+            if not self._leg_keys:
+                if time.time() - t0 < 0.25 or n < 6:
+                    return None
+                break
+            img = self.shot(self.w // 2 - 200, self.h // 3, 400, 2)
+            new += last is not None and not np.array_equal(img, last)
+            n, last = n + 1, img
+        fps = new / (time.time() - t0)
+        if new < 2:
+            return None
+        if new >= 0.85 * (n - 1) and fps > 28:
+            return 0.0
+        return min(0.3, max(0.0, 3 * (1 / fps - 1 / 60)))  # (a key and a picture are about 3 frames on their way)
+
     # The map (chain.py): where you stand in the world in studs (x, z), None when it isn't known, and the camera's turns
     # from facing the hives. Every step with a walking key down counts, whoever holds it.
     # walked: tiles since that was last checked against the picture. place: where that was ("field:Spider", "clock").
@@ -903,7 +967,7 @@ class Game:
         """While gathering: which of these keys are about to walk you out of the field."""
         if not self._rooms or not keys:
             return set()
-        gap = EDGE_GAP + self.speed() / 4 * EDGE_LAG
+        gap = EDGE_GAP + self.speed() / 4 * (EDGE_LAG + self._lag * 2 / 3)
         return {k for k in keys if k in DIRS and (r := self.room(k)) is not None and r <= gap}
 
     def _see(self, fm):
@@ -929,17 +993,20 @@ class Game:
             return float(((b > g + 25) & (b > r + 45)).mean()) < 0.02 and \
                 float(((g > r + 25) & (g > b + 25) & (g < 220) & leafless | snow).mean()) > 0.4
         seen = getattr(self, "_field", None)  # (time, label map) from the field model, kept fresh while gathering
+        fresh, limit = max(0.4, 1.5 * self._look), max(0.6, 3 * self._look)
         if not lawn and seen and time.time() - seen[0] >= 0.4:
-            # The model is running but its last look is old (the graphics card shared with a second Roblox: 135 ms a
-            # look, 2026-12-11): wait for a fresh one instead of the colour check, which bubbles and night fool
-            # (the "Left the field" walks). None at all = assume still on the field.
+            # An old look: on the field where you are by now, in that picture? Then there's nothing to wait for.
+            if time.time() - seen[0] < 2.5 and self._outside_now(seen) is False:
+                return False
+            # Otherwise stand and wait for a new one instead of the colour check, which bubbles and night fool (the "Left the
+            # field" walks). None at all = assume still on the field.
             t0 = time.time()
-            while time.time() - t0 < 0.6 and self._field is not None and time.time() - self._field[0] >= 0.4:
+            while time.time() - t0 < limit and self._field is not None and self._field[0] < t0:
                 self.ctl.sleep(0.03)
             seen = self._field
-            if not seen or time.time() - seen[0] >= 0.4:
+            if not seen or seen[0] < t0:
                 return False
-        if not lawn and seen and time.time() - seen[0] < 0.4:
+        if not lawn and seen and time.time() - seen[0] < fresh:
             # The field model (trained on the owner's outlines): mostly "outside" under you = off. A tree in front
             # hides you and is NOT "off" (the colour check read leaves as grass: most of its false exits, 2026-12-10);
             # it also sees exits onto stone (the quest pad), which have no green to catch.
@@ -950,7 +1017,7 @@ class Game:
             if not confirm:
                 return True
             t0 = time.time()  # twice: wait for the next picture
-            while self._field[0] == seen[0] and time.time() - t0 < 0.4:
+            while self._field[0] == seen[0] and time.time() - t0 < fresh:
                 self.ctl.sleep(0.03)
             return fields.share(self._field[1], box, self.w, self.h)[0] > 0.5
         if not grass():
@@ -959,6 +1026,15 @@ class Game:
             return True
         self.ctl.sleep(0.15)  # twice: a green bubble passing under you read as grass once
         return grass()
+
+    def _outside_now(self, seen):
+        """_outside for where you are now, in a look taken a moment ago; None when that's out of its view."""
+        from . import field as fields
+        (x, y), (x0, y0) = self._where(), seen[2]
+        cx, cy = on_screen(x - x0, y - y0 + 0.8, self.w, self.h)  # (0.8 tiles below the feet: the middle of _outside's box)
+        if not (120 < cx < self.w - 120 and 60 < cy < self.h * 0.86):
+            return None
+        return fields.share(seen[1], (cx - 120, cy - 60, cx + 120, cy + 60), self.w, self.h)[0] > 0.5
 
     def _outside(self, lab, limit=0.5):
         """The field model's picture says the ground under you isn't field (a tree in front of you doesn't count)."""
@@ -2593,11 +2669,11 @@ class Game:
         """Sideways re-align from the field model's picture: on your own row (just below the feet), find the field's
         left and right edges and step to `frac` of the way across. Returns the tiles walked (0 if already there), or
         None if it can't tell: no fresh picture, an edge off screen or behind a tree."""
-        t0 = time.time()
-        while time.time() - t0 < 0.6 and not (getattr(self, "_field", None) and time.time() - self._field[0] < 0.3):
+        t0, fresh = time.time(), max(0.3, 2.5 * self._look)
+        while time.time() - t0 < 0.6 and not (getattr(self, "_field", None) and time.time() - self._field[0] < fresh):
             self.ctl.sleep(0.05)  # a fresh picture (the helper makes one every ~0.1 s)
         seen = getattr(self, "_field", None)
-        if not seen or time.time() - seen[0] > 0.3:
+        if not seen or time.time() - seen[0] > fresh:
             return None
         lab = seen[1]
         ph, pw = lab.shape
@@ -2613,6 +2689,8 @@ class Game:
         if l == 0 or r == pw - 1 or row[l - 1] == 2 or row[r + 1] == 2:
             return None
         move = (l + frac * (r - l) - fx) / (TILE_PX * ph)  # label pixels -> tiles (TILE_PX is a share of the height)
+        if time.time() - seen[0] > 0.3:
+            move -= self._where()[0] - seen[2][0]  # walked since that picture
         if abs(move) < 0.7:
             return 0.0
         most = 8.0 if 22 <= (r - l) / (TILE_PX * ph) <= 28 else 4.0  # the whole field seen: trust it (4 fell short each trip)
@@ -2803,12 +2881,13 @@ class Game:
                         time.sleep(0.05)
                         continue
                     try:
-                        t, at = time.time(), self._where(PIC_DELAY)
+                        t, at = time.time(), self._where(PIC_DELAY + self._lag)
                         img = self.shot(0, 0, self.w, self.h) if det or bdet else None  # (these need the full picture)
                         if fm:
                             lab = self._see(fm) if img is None else fm(img)
                             if looking.is_set():  # (a look still going when the gather ended left its picture behind)
-                                self._field = (t, lab)
+                                self._field = (t, lab, at)
+                                self._look += 0.3 * (time.time() - t - self._look)
                                 if self._rooms is not None and not getattr(self, "_chasing", False):
                                     self._see_edges(lab, at)
                         if det and any(n == "Smiley" or n.startswith("Duped") and not self.smiley_only for _, n, _ in det(img, CHASE_CONF)):
@@ -2819,6 +2898,8 @@ class Game:
                                     or sum(n == "petal" for _, n, _ in found) >= 2
                                     or any(n == "petal" and c >= 0.55 for _, n, c in found)):  # one sure petal
                                 seen_b[0] = time.time()
+                        # a weak graphics card draws the game too: let it (nothing to wait for on a fast one)
+                        time.sleep(min(0.4, max(0.0, time.time() - t - 0.15)))
                     except Exception:
                         time.sleep(0.5)
             threading.Thread(target=looker, daemon=True).start()
@@ -2827,6 +2908,7 @@ class Game:
         self._leg_stop = lambda: self._at_edge(self._leg_keys) or (pos is not None and not getattr(self, "_chasing", False) and (
             chase and time.time() - seen[0] < 0.4 and time.time() > quiet
             or bchase and time.time() - seen_b[0] < 0.4 and time.time() > bquiet))
+        reads = self._read_along()
         pos, strayed = None, False  # strayed: it was really off the field, so the next loop re-aligns on its edges
         try:
             if keep:
@@ -2988,6 +3070,8 @@ class Game:
                 nev.set()
             if qev:  # first: a stop ends this block at its first sleep, and the watch then ran on into later gathers
                 qev.set()
+            reads.set()
+            self._reading = None
             self._bag_watch = None  # stop sampling: walks outside gathering never stop for the bag
             self._leg_stop = self._rooms = None
             looking.clear()

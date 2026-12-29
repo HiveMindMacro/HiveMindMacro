@@ -1192,9 +1192,11 @@ def vicious_hunt(g, ctl):
     import threading
     from . import chain, textcap, vicious, win
     mark("vicious")
-    fields, t0 = vicious_fields(ctl), time.time()
+    fields, t0 = chain.round_trip(g, vicious_fields(ctl)), time.time()
     if not fields:
         return False
+    if len(fields) > 1:
+        ctl.log(f"Vicious Bee: looking in {', '.join(fields)}", "info")
     news = {"now": None, "left": False}
     done = threading.Event()
 
@@ -1230,7 +1232,7 @@ def vicious_hunt(g, ctl):
         g.goto_field(field, convert=False)
         g.tilted = 2  # look down at the field, as Zephyr does (the next reset puts it back)
         g.tap("pgup", g.tilted)
-        return vicious.Walker(g, ctl, VICIOUS[field][1:])
+        return vicious.Walker(g, ctl, VICIOUS[field][1:], field)
 
     def arm():
         """For the fight only: they'd cover the field, or fill it with tokens, while looking for the thorn."""

@@ -7,6 +7,7 @@ picture is matched with the field's outline (where()), which puts the count righ
 Anything that doesn't add up (no outline, no prompt, died) means "not known", and the usual reset does the job."""
 import functools
 import heapq
+import itertools
 import json
 import math
 import re
@@ -541,6 +542,31 @@ def nearest(g, jobs, place):
         job = min(jobs, key=far) if on(g) and g.at else jobs[0]
         jobs.remove(job)
         yield job
+
+
+def round_trip(g, fields):
+    """Fields to look over, in the order that gets you to each the soonest (the sum of the times you're there), counting the
+    ways from one straight to the next: at most six, so all orders are tried."""
+    fields = list(fields)
+    if not on(g) or not 1 < len(fields) < 7:
+        return fields
+    v, fly = g.speed(), flies(g)
+
+    def secs(at, place, f):
+        cannon = flies(g) and f in game.TO_FIELD_CANNON
+        usual = RESET + path_secs((game.TO_FIELD_CANNON if cannon else game.TO_FIELD)[f], v, g.route_slot(), g.glides())
+        straight = at and way(at, f"field:{f}", v, place, fly)
+        return min(usual, straight[0] + LOOK + 1) if straight else usual
+    first = {f: secs(g.at, g.place if g.at else None, f) for f in fields}
+    then = {(a, b): secs(tuple(PLACES[f"field:{a}"][:2]), f"field:{a}", b) for a in fields for b in fields if a != b}
+
+    def total(order):
+        t = out = first[order[0]]
+        for a, b in zip(order, order[1:]):
+            t += then[a, b]
+            out += t
+        return out
+    return list(min(itertools.permutations(fields), key=total))
 
 
 FULL = 60  # % of the backpack from which a reset (which converts it) is the better way

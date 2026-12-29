@@ -13,7 +13,7 @@ import numpy as np
 import webview
 from PIL import Image
 
-from . import discord, link, vision as V, win
+from . import discord, link, recover, vision as V, win
 from .game import TO_FIELD, Broken, Game, Lost, NoRoblox, ResetFailed, Stop
 
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))  # bundled files (exe) or repo
@@ -152,6 +152,7 @@ class Macro:
         self.run_ev.set()
         self.state = "idle"
         self.quiet = False
+        self.recovering = None  # started by itself after an error (recover.py): "look" at the connection first, or "rejoin"
         self.beesmas_asked = {}  # {Beesmas machine: when it last stopped a gather}
         self._unfinished = False  # a quiet stop left the session open: start(resume=True) or finish() ends that
         self.paused_total = 0.0  # seconds spent paused so far (Game.clock leaves them out)
@@ -433,6 +434,9 @@ class Macro:
             self._reset_report()
             # "every 45 min" / "every N min" count from Start; the toggle makes the first round empty it at once
             self.last_balloon = 0 if self.cfg("settings.balloonAtStart", False) else self.started
+        rec = getattr(self.app, "recovery", None)
+        if rec:
+            rec.begin(fresh=not resume and not self.recovering)
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
         return True
@@ -604,7 +608,7 @@ class Macro:
                     return
             if again or not reconnect.rejoin(g, self):
                 break
-        raise RuntimeError(f"{what} but couldn't claim a hive")
+        raise NoHive(f"{what} but couldn't claim a hive")
 
     def daily_rejoin(self):
         """Settings > Reconnect > Daily rejoin: is it 24 hours since the last join Hive Mind did, and since Start (you
@@ -1107,10 +1111,14 @@ class Macro:
     def run(self):
         g = self.game
         self.hive_misses = 0
+        again, self.recovering = self.recovering, None
+        going, failed = bool(again), None  # going: an error from here on starts it again (not what Start itself runs into)
         g.at_home, g.at, g.moved = False, None, True  # you may have moved since the last run: the first trip starts with a reset
         try:
             self.app.apply_pin()  # off the game before it's read
             self.countdown("Starting")
+            if again and not self.check_connection() and again == "rejoin":
+                self.rejoin_or_stop("It had stopped with an error.")
             g.refresh()
             g.oy, g._bar_t = None, 0  # measure the Pollen bar again: Stop and Start clears a wrong reading
             g.bar_votes.clear()
@@ -1126,6 +1134,7 @@ class Macro:
                 if g.oy is not None and scan.check_sprinkler_slot(g, self) != 1:
                     self.app.js("toast", self.last_log, "err")
             while True:
+                going = False  # (no slot on, an unknown field: starting again doesn't help)
                 slots = [n for n in (1, 2, 3) if self.cfg(f"gather.slot{n}.enabled")]
                 lk = getattr(self.app, "link", None)
                 helper = bool(lk and lk.role)  # (also an alt: who it follows can be stopped, or not heard yet)
@@ -1138,6 +1147,7 @@ class Macro:
                     if n and field not in TO_FIELD:  # (0: Auto Progress)
                         raise RuntimeError(f"No walk path for {field} yet. Pick one of: {', '.join(TO_FIELD)}")
                     self.app.js("setActiveSlot", n or 1)
+                    going = True
                     self.check_connection()
                     # A disconnect, a Roblox crash or a lost hive pad anywhere in the round (errands, walking, resetting)
                     # used to end the run for the night: only the round's first step and the gather were covered.
@@ -1184,17 +1194,20 @@ class Macro:
                 self.log("Macro stopped" + (f" while: {doing}" if doing else ""), "warn")
                 self.notify("startStop", "Macro stopped", f"It was: {doing}" if doing else "")
         except NoRoblox as e:
+            failed = e
             self.log(str(e), "err")
             self.app.js("setStatus", str(e), "error")
             self.notify("disconnects", "Roblox not found", str(e), "err")
             self.state = "error"
         except Broken as e:
+            failed = e
             self.log(f"Stopped: {e}", "err")
             self.notify("disconnects", "Macro stopped: needs a fix", str(e), "err", shot=True)
             self.app.js("setStatus", "Stopped: needs a fix", "error")
             self.app.js("showError", "Hive Mind stopped", str(e))
             self.state = "error"
         except Exception as e:
+            failed = e
             self.log(f"Error: {e}", "err")
             (SETTINGS / "debug.log").open("a", encoding="utf-8").write(traceback.format_exc())
             self.notify("disconnects", "Macro error", str(e), "err", shot=True)
@@ -1213,6 +1226,15 @@ class Macro:
             if self.state != "error":
                 self.state = "idle"
                 self.app.js("setStatus", "Stopped", "idle")
+            rec = getattr(self.app, "recovery", None)
+            if rec:
+                recover.end()
+                if failed and going and not self.quiet and not self.stop_ev.is_set():
+                    rec.after(failed, rejoin=isinstance(failed, (NoRoblox, Broken, NoHive)))
+
+
+class NoHive(RuntimeError):
+    """In the server, but no hive could be claimed."""
 
 
 _GAME_BUSY = threading.Lock()  # one game-driving button at a time (they all use the mouse and keys)
@@ -1295,7 +1317,9 @@ class Api:
                 if str(c or "").isdigit():
                     tried[f"#{k}"] = self._app.bot.post(c, "Hive Mind test", f"Bot can post in #{k}.", "ok")
         failed = [k for k, ok in tried.items() if not ok]
-        return {"ok": bool(tried) and not failed, "failed": failed}
+        # sending worked on the owner's laptop while no ?command ever arrived (2026-12-29): receiving is tried too
+        why, listens = self._app.bot.check() if s.get("botToken") else (None, None)
+        return {"ok": bool(tried) and not failed, "failed": failed, "commands": why, "listens": listens}
 
     def start_recapture(self, name):
         try:
@@ -2150,6 +2174,7 @@ class Api:
         """Open Update.bat in its own window (it waits for this window to close, updates, starts Hive Mind
         again) and close Hive Mind."""
         self._app.macro.stop()
+        recover.end()
         win.release_all()
         # "cmd /c" inside start: a .bat started directly keeps its window open after it finishes. By its short name (cwd
         # is its folder): a folder with "&" or brackets in its name broke the full path inside cmd
@@ -2162,13 +2187,13 @@ class Api:
 
 
 class App:
-    def restart(self):
+    def restart(self, *args):
         """Start a fresh copy (which loads any code changes) and close this one: the top-bar button and ?restart."""
         self.macro.stop()
+        recover.end()
         win.release_all()
         self.bot.panel.bye("Hive Mind is restarting. This panel comes back by itself in a moment.")
-        subprocess.Popen([sys.executable, str(BASE / "main.py")], cwd=str(BASE),
-                         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+        recover.open_again(*args)
         self.window.destroy()
 
     def __init__(self):
@@ -2182,7 +2207,8 @@ class App:
         self.last_capture = None
         self.last_frame = None  # the game, every 3 s while Roblox is open: for YOLO / Vision (not shown in the GUI)
         self.macro = Macro(self)
-        self.bot = discord.Bot(self)
+        self.recovery = recover.Recovery(self)
+        self.bot = discord.Bot(self, last=recover.read().get("last") if "--recover" in sys.argv else None)  # (a ?stop sent meanwhile)
         self.link = link.Link(self)
         self.hotkeys = win.Hotkeys(log=self.macro.log)  # says so when a key is taken by another program
         self.hotkeys.start()
@@ -2479,6 +2505,12 @@ class App:
             self.js("setStatus", "Ready · press F3 to start", "idle")
             self.js("setFooter", {"profile": self.state.get("profile", "Default")})
             api.run_checklist()
+            if not getattr(self, "_opened", False):  # (once: a page that loads again isn't a new start)
+                self._opened = True
+                if "--recover" in sys.argv:
+                    threading.Thread(target=self.recovery.carry_on, daemon=True).start()
+                elif "--gave-up" in sys.argv:
+                    self.recovery.gave_up()
             why = cant_start()
             if why:
                 self.js("showBlock", *why)
@@ -2500,6 +2532,7 @@ class App:
             time.sleep(0.5)
         webview.start(private_mode=False, storage_path=str(SETTINGS / "webview"), http_port=page_port())
         self.macro.stop()
+        recover.end()
         win.release_all()
         self.bot.panel.bye("Hive Mind is closed. This panel works again once it's opened on the PC.")
 
@@ -2529,5 +2562,6 @@ def close_previous():
 
 def main():
     win.set_app_id("HiveMind.BeeSwarmMacro")  # before any window exists
+    recover.end()  # (an older copy closed by this one didn't crash)
     close_previous()
     App().run()

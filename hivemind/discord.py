@@ -68,6 +68,9 @@ def _is_stop(e):
     return isinstance(e, Stop)
 
 
+INTENT_OFF = ("Message Content Intent is off for your bot, so Discord hides the text of your messages from it. Turn it on: "
+              "discord.com/developers, your application, Bot, Message Content Intent, Save Changes. Commands work right after.")
+
 # ?help, in groups (the page's Bot commands list has the same ones). Short lines: they have to fit a phone.
 HELP = [("🎛️ Control panel", [("?panel", "buttons and menus: settings, start and stop, planters, Auto Progress")]),
         ("▶️ Macro", [("?start", "start it"), ("?pause", "pause, or carry on"), ("?stop", "stop everything at once"),
@@ -94,10 +97,11 @@ def _dur(s):
 class Bot:
     """Polls settings.discord.channelId for messages from settings.discord.userId that start with "?"."""
 
-    def __init__(self, app):
+    def __init__(self, app, last=None):
         self.app = app
-        self.last = None   # newest message id seen; None = skip whatever was sent before we started
+        self.last = last   # newest message id seen; None = skip whatever was sent before we started
         self.state = "off"  # off / online / error (shown in the footer)
+        self.trouble, self.told = None, False  # why ?commands can't arrive, when that's known; said so in the channel
         from .panel import Panel
         self.panel = Panel(self)
         self.panel.start()
@@ -151,16 +155,58 @@ class Bot:
         d = self.app.settings.get("discord", {})
         return d.get("botToken", "").strip(), str(d.get("channelId", "")).strip(), str(d.get("userId", "")).strip()
 
+    def check(self):
+        """Can ?commands arrive? (what's wrong or None, "who in #where" it listens to). Discord sends a bot's messages fine while
+        it gets everyone's without their text, or none at all."""
+        token, chan, user = self._cfg()
+        get = lambda path: _request(f"{API}/{path}", None, headers={"Authorization": f"Bot {token}"}, method="GET")
+        if not (chan.isdigit() and user.isdigit()):
+            return "Fill in your Discord user ID and the command channel ID (numbers): without them it can't take commands.", None
+        step = "token"
+        try:
+            if not int(get("applications/@me").get("flags") or 0) & (1 << 18 | 1 << 19):
+                return INTENT_OFF, None
+            step = "user"
+            who = get(f"users/{user}")
+            if who.get("bot"):
+                return f"Your Discord user ID is the ID of a bot ({who.get('username')}), and only that ID can send commands. " \
+                       "Right-click your own name in Discord, then Copy User ID.", None
+            step = "channel"
+            where = get(f"channels/{chan}")
+            if not get(f"channels/{chan}/messages?limit=1") and where.get("last_message_id"):
+                return f"The bot can't see the messages in #{where.get('name')}: give it Read Message History there " \
+                       "(channel settings, Permissions).", None
+            return None, f"{who.get('username')} in #{where.get('name')}"
+        except urllib.error.HTTPError as e:
+            if e.code == 429 or e.code >= 500:
+                return None, None  # Discord is busy: says nothing about the setup
+            return {"token": "Discord doesn't accept the bot token: reset it on discord.com/developers (Bot) and paste the new one.",
+                    "user": "There's no Discord user with your user ID. Right-click your own name in Discord, then Copy User ID.",
+                    "channel": "The bot can't open the command channel: check the command channel ID, and give the bot View Channel and "
+                               "Read Message History there."}[step], None
+        except Exception:
+            return None, None  # offline
+
+    def _tell(self, why):
+        """Say once why commands don't arrive (or that they do again)."""
+        if why and why != self.trouble:
+            self.app.macro.log(f"Discord commands don't work: {why}", "err")
+        self.trouble = why
+
     def _loop(self):
+        checked = None  # the settings the check was done with
         while True:
             token, chan, user = self._cfg()
+            if token and (token, chan, user) != checked:
+                checked = token, chan, user
+                self._tell(self.check()[0])
             if not (token and chan.isdigit() and user.isdigit()):
                 self.state, self.last = "off", None
                 time.sleep(3)
                 continue
             try:
                 self._poll(token, chan, user)
-                self.state = "online"
+                self.state = "error" if self.trouble else "online"
                 time.sleep(3)
             except urllib.error.HTTPError as e:
                 self.state = "error"
@@ -188,6 +234,15 @@ class Bot:
             pending = getattr(self, "pending", None)
             if (text.isdigit() or re.fullmatch(r"[sS]\d", text)) and pending and time.time() - pending[2] < 300:
                 text = f"?{pending[0]} {text}"
+            if m.get("author", {}).get("id") == user:
+                if text:
+                    self._tell(None)
+                elif m.get("type", 0) in (0, 19) and not any(
+                        m.get(k) for k in ("attachments", "embeds", "sticker_items", "poll", "message_snapshots", "components")):
+                    if not self.told:  # (once: answered where you wrote it)
+                        self.told = True
+                        self.post_async(chan, "I can't read that", INTENT_OFF, "err")
+                    self._tell(INTENT_OFF)
             if m.get("author", {}).get("id") != user or not text.startswith("?"):
                 continue
             self.msg = int(m["id"])

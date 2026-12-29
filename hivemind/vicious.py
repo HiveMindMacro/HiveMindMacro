@@ -5,6 +5,7 @@ thorn in Clover, Spider, Cactus, Rose, Mountain Top or Pepper, grey, or golden f
 instead of 40 damage, 6-15 Stingers instead of 1-4), and comes out when you touch it. A red circle shows where a thorn comes
 up; the thorn is smaller than its circle. First 3 (gifted 4) follow you, then many come up at random places."""
 import math
+import re
 import time
 
 import numpy as np
@@ -186,6 +187,13 @@ def stingers(img, px=None):
     return [s for i, s in enumerate(out) if all(math.dist(s[:2], u[:2]) > 12 for u in out[:i])]
 
 
+def _solid(xs, ys):
+    """Is a part of 8 px blocks (circles()) filled somewhere? Damage numbers are strokes, laser beams are lines."""
+    m = np.zeros((int(np.ptp(ys)) // 8 + 1, int(np.ptp(xs)) // 8 + 1), bool)
+    m[((ys - ys.min()) // 8).astype(int), ((xs - xs.min()) // 8).astype(int)] = True
+    return min(m.shape) >= 3 and m.shape[1] >= 5 and np.lib.stride_tricks.sliding_window_view(m, (3, 5)).mean((2, 3)).max() >= 0.86
+
+
 def circles(img):
     """The red circles thorns come up in, looking down (game.ground's camera): [array of (tiles right, tiles down) from your
     feet, one for each 8 px block of red]. Bees, tokens and you yourself hide parts of them, so it's the red itself that
@@ -193,13 +201,16 @@ def circles(img):
     h, w = img.shape[:2]
     y0, y1, x0, x1 = h // 8, int(h * 0.84), int(w * 0.1), int(w * 0.87)
     r, g, b = (img[y0:y1:4, x0:x1:4, i].astype(np.int16) for i in range(3))  # (every 4th: this look has to be quick)
-    # half see-through at first, then plain red; red petals are at most 127 bright at night
-    m = (r >= 140) & (g <= 0.45 * r) & (b <= 0.45 * r)
+    # half see-through at first, then plain red; red petals are at most 127 bright at night, about 220 by day (2026-12-29:
+    # Pepper's counted as 50 circles once the sun was up, and it fled from them out of the field)
+    day = np.percentile(np.maximum(np.maximum(r, g), b), 90) > 160
+    m = (r >= (225 if day else 140)) & (g <= 0.45 * r) & (b <= 0.45 * r)
     out, bits = [], []
     for xs, ys in _parts(m, 2):
         xs, ys = xs * 4, ys * 4
         p = np.array([ground(x + x0, y + y0, w, h) for x, y in zip(xs, ys)])
-        if len(xs) >= 20 and np.ptp(xs) >= 32 and np.ptp(ys) >= 24:  # (not damage numbers, tokens; a whole one has about 175)
+        # (not damage numbers, tokens; a whole one has about 175)
+        if len(xs) >= 20 and np.ptp(xs) >= 32 and np.ptp(ys) >= 24 and _solid(xs, ys):
             out.append(p)
         elif len(xs) >= 6 and np.hypot(*p.T).max() < 1.6:
             bits.append(p)  # what your own head and arms leave of the one you're in the middle of
@@ -208,8 +219,12 @@ def circles(img):
     return out
 
 
-def bee(img):
-    """Where the Vicious Bee is, by the name over its health bar: (tiles right, tiles down), or None when it's off the screen."""
+OTHERS = re.compile(r"scorp|spid|were|wolf|rhino|beet|lady|mant|cric|mondo|chick")
+
+
+def bee(img, last=None):
+    """Where the Vicious Bee is, by the name over its health bar: (tiles right, tiles down), or None when it's off the screen.
+    last: where it was a moment ago; damage numbers often hide its name, and a bar near there that isn't another's is its."""
     h, w = img.shape[:2]
     y0, n = h // 17, w // 48  # the top rows are the game's own; the bar is at least 120 px of 1920 wide
     a = img[y0::2, :int(w * 0.87):2, :3].astype(np.int16)
@@ -218,6 +233,7 @@ def bee(img):
         hit |= np.abs(a - np.array(c, np.int16)).max(-1) <= 20
     s = np.pad(hit.cumsum(1, dtype=np.int16), ((0, 0), (1, 0)))
     ys, xs = np.nonzero(s[:, n:] - s[:, :-n] >= 0.85 * n)  # its top and bottom rows: the number is only in the middle ones
+    maybe = None
     for _ in range(6):
         if not len(ys):
             break
@@ -225,12 +241,19 @@ def bee(img):
         x = xs[ys == y]
         x = x[x < x[0] + w // 14]
         x0, x1, sy = int(x[0]) * 2, (int(x[-1]) + n) * 2, int(y) * 2 + y0
-        name = img[max(0, sy - (x1 - x0) * 2 // 5):sy + 2, max(0, x0 - 10):x1 + 20]
-        if "icious" in " ".join(t for t, _ in ocr.read(name, scale=1.5)):
-            return ground((x0 + x1) / 2, sy + 3 * TILE_SLOPE * (sy - HORIZON * h), w, h)  # (it hangs about 3 tiles up)
+        at = ground((x0 + x1) / 2, sy + 3 * TILE_SLOPE * (sy - HORIZON * h), w, h)  # (it hangs about 3 tiles up)
+        for up, down in ((0.45, 0), (0.4, 0.25)):  # the name alone reads best, else with the health under it
+            crop = img[max(0, sy - int((x1 - x0) * up)):sy + int((x1 - x0) * down) + 2, max(0, x0 - 30):x1 + 40]
+            text = " ".join(t for t, _ in ocr.read(crop, scale=1.5)).lower()
+            if not at or OTHERS.search(text):
+                break
+            if re.search(r"ious|bee", text):
+                return at
+            if last and not maybe and math.dist(at, last) < 8 and re.search(r"[hi]p|\d{3}", text):
+                maybe = at
         rest = (ys > y + 25) | (xs * 2 < x0 - 10) | (xs * 2 > x1)
         ys, xs = ys[rest], xs[rest]
-    return None
+    return maybe
 
 
 def on_screen(right, down, w, h):
@@ -246,45 +269,70 @@ def on_screen(right, down, w, h):
 
 
 TOUCH = 1.2  # tiles: red this near your feet means you're standing in it (you hide its middle yourself)
+STAYS = 1.6  # s: a thorn is up about 1.2 s after its circle went (2026-12-29)
 NEAR = 5.0  # tiles: further from the Vicious Bee than this and you go after it, so your bees keep hitting it
 WAYS = {(1, 0): ["d"], (-1, 0): ["a"], (0, 1): ["s"], (0, -1): ["w"], (1, 1): ["d", "s"], (1, -1): ["d", "w"],
         (-1, 1): ["a", "s"], (-1, -1): ["a", "w"]}
 
 
-def way_out(red, inside, home=(0.0, 0.0)):
+def way_out(red, inside, home=(0.0, 0.0), old=()):
     """Where to go now: (keys, tiles), or None to stay. Out of the circle you're standing in; without one under you, back
     near `home` (tiles to the Vicious Bee) if that's far, and not through a circle. red: circles(); inside(x, y): may you
-    stand there (the field)."""
-    pts = np.concatenate(red) if red else np.empty((0, 2))
+    stand there (the field); old: the spots of circles that went a moment ago (their thorns are still up)."""
+    pts = np.concatenate([np.empty((0, 2)), *red, *([old] if len(old) else [])])
     far = lambda x, y: float(np.hypot(pts[:, 0] - x, pts[:, 1] - y).min()) if len(pts) else 99.0
     away = lambda x, y: math.hypot(x - home[0], y - home[1])
-    hit = far(0, 0) <= TOUCH
+    hit = any(np.hypot(*p.T).min() <= TOUCH for p in red) or len(old) and np.hypot(*np.asarray(old).T).min() <= 0.6
     if not hit and away(0, 0) <= NEAR:
         return None
     best = None
     for (dx, dy), keys in WAYS.items():
-        for n in (1.5, 2, 2.5, 3, 3.5, 4, 5, 6) if hit else (1.5, 2.5):  # (short: a new circle can come up any time)
-            k = n / math.hypot(dx, dy)
-            x, y = dx * k, dy * k
-            free = far(x, y)
-            if hit:  # out of every circle, inside the field; then the shortest way, a bit rather towards home
-                cost = not inside(x, y), free < TOUCH + 0.2 and -free, n + 0.2 * away(x, y)
-            elif free < TOUCH + 0.2 or far(x / 2, y / 2) < TOUCH or away(x, y) > away(0, 0) - 0.5 or not inside(x, y):
+        k = 0.5 / math.hypot(dx, dy)
+        way = [far(dx * k * i, dy * k * i) for i in range(1, 13 if hit else 6)]  # every half tile of the way
+        for i in (3, 4, 5, 6, 7, 8, 10, 12) if hit else (3, 5):  # (short: a new circle can come up any time)
+            x, y, free = dx * k * i, dy * k * i, way[i - 1]
+            if hit:  # inside the field, out of every circle, not through the next one; then the shortest way, a bit rather homeward
+                cost = not inside(x, y), max(0.0, TOUCH + 0.2 - free), i / 2 + sum(d < TOUCH for d in way[:i]) + 0.2 * away(x, y)
+            elif free < TOUCH + 0.2 or min(way[:i]) < TOUCH or away(x, y) > away(0, 0) - 0.5 or not inside(x, y):
                 continue
             else:
                 cost = away(x, y)
             if best is None or cost < best[0]:
-                best = cost, keys, n
+                best = cost, keys, i / 2
     return best and best[1:]
 
 
 class Walker:
     """You in a field during the hunt: at = tiles (right, down) from where the way there ended, box = the field from there
-    (left, right, top, bottom), for when the field model can't run."""
+    (left, right, top, bottom). name: which field it is; then the map (chain.py) puts `at` right in the fight, as steps
+    are only counted and a circle's way out may end at a wall."""
 
-    def __init__(self, g, ctl, box):
+    def __init__(self, g, ctl, box, name=None):
         self.g, self.ctl, self.box, self.at, self.bad = g, ctl, box, [0.0, 0.0], []
         self.bee, self.seen, self.asked = None, 0.0, 0.0  # where the Vicious Bee was last, when, and the last look for it
+        self.red = {}  # where red was, in half tiles: when last
+        self.name, self.placed = name, 0.0
+        if name:
+            from . import chain
+            (cx, cz, sx, sz), self.start = chain.FIELDS[name], chain.PLACES[f"field:{name}"][:2]
+            c = [chain.seen_at((cx + i * sx / 2, cz + j * sz / 2), self.start, g.yaw) for i in (-1, 1) for j in (-1, 1)]
+            self.field = min(p[0] for p in c), max(p[0] for p in c), min(p[1] for p in c), max(p[1] for p in c)
+
+    def place(self, img):
+        """Put the count right by the field's outline in a picture from above."""
+        from . import chain
+        x, z = game.world(*self.at, self.g.yaw)
+        x, z = self.start[0] + x, self.start[1] + z
+        p, fit = chain.where(img, self.name, (x, z), self.g.yaw)
+        if not p:
+            return
+        new = chain.seen_at((x if p[0] is None else p[0], z if p[1] is None else p[1]), self.start, self.g.yaw)
+        dx, dy = float(new[0] - self.at[0]), float(new[1] - self.at[1])
+        if fit < 0.76 + 0.014 * max(0, math.hypot(dx, dy) - 3):  # (chain.look)
+            return
+        self.at = [self.at[0] + dx, self.at[1] + dy]
+        self.bee = self.bee and (self.bee[0] + dx, self.bee[1] + dy)
+        self.red = {(round(x + 2 * dx), round(y + 2 * dy)): t for (x, y), t in self.red.items()}
 
     def walk(self, n, keys, interruptible=False):
         n = self.g.walk(n, keys, interruptible=interruptible)
@@ -312,30 +360,47 @@ class Walker:
     def aside(self, follow=False):
         """Out of a red circle, before its thorn comes up; with `follow`, otherwise after the Vicious Bee when it's far off.
         True if there was a circle under you."""
-        g, img, lab = self.g, self.look(), []
-        red = circles(img)
+        g, img, lab, now = self.g, self.look(), [], time.time()
+        left, right, top, bottom = self.field if self.name else self.box
+        red = [p for p in circles(img) if left - 3 <= self.at[0] + p[:, 0].mean() <= right + 3 and top - 3 <= self.at[1] + p[:, 1].mean() <= bottom + 3]
+        self.red = {k: t for k, t in self.red.items() if now - t < STAYS}
+        old = np.array(list(self.red), float).reshape(-1, 2) / 2 - self.at
+        for p in red:
+            self.red.update(dict.fromkeys(map(tuple, np.round((p + self.at) * 2).astype(int).tolist()), now))
         hit = any(np.hypot(*p.T).min() <= TOUCH for p in red)
         if not hit and not follow:
             return False
-        if not hit and time.time() - self.asked > 0.3:  # (it takes 60 ms: not with a circle under you)
-            self.asked, b = time.time(), bee(img)
+        if not hit and now - self.asked > 0.3:  # (it takes 60 ms: not with a circle under you)
+            self.asked = now
+            b = bee(img, self.bee and now - self.seen < 3 and (self.bee[0] - self.at[0], self.bee[1] - self.at[1]))
             if b:
-                self.bee, self.seen = (self.at[0] + b[0], self.at[1] + b[1]), self.asked
-        left, right, top, bottom = self.box
-        # off the screen for long (it ends 6 tiles below you): from the field's middle you see the most of it
-        home = self.bee if self.bee and time.time() - self.seen < 4 else ((left + right) / 2, (top + bottom) / 2)
+                self.bee, self.seen = (self.at[0] + b[0], self.at[1] + b[1]), now
+            elif self.bee and now - self.seen > 2 and math.dist(self.at, self.bee) < NEAR:
+                self.bee = None  # not where it was, either
+        if self.name and not hit and now - self.placed > 1.5:
+            self.placed = now
+            self.place(img)
+        # from the field's middle you see the most of it; a bit below the bee, as the screen ends 6 tiles below you
+        home = (self.bee[0], min(self.bee[1] + 2, bottom - 2)) if self.bee else ((left + right) / 2, (top + bottom) / 2)
         fm = g.field_model()
 
+        def outside(x, y):
+            """Tiles over the line a good step inside the field's edge."""
+            x, y = self.at[0] + x, self.at[1] + y
+            return math.hypot(max(left + 1.5 - x, x - right + 1.5, 0), max(top + 1.5 - y, y - bottom + 1.5, 0))
+
         def inside(x, y):
-            if not (left + 1.5 <= self.at[0] + x <= right - 1.5 and top + 1.5 <= self.at[1] + y <= bottom - 1.5):
+            if outside(x, y) > max(0.0, outside(0, 0) - 0.5):  # (out there already: any step back in)
                 return False
-            if not fm:
-                return True
             if not lab:
-                lab.append(fm(img))
+                lab.append(fm(img) if fm else None)
+                if fm and (lab[0] == 1).mean() < 0.05:  # it doesn't know Pepper and Spider: nothing there was "inside"
+                    lab[0] = None
+            if lab[0] is None:
+                return True
             p = on_screen(x, y, g.w, g.h)
             return p is not None and 0 <= p[0] < g.w and 0 <= p[1] < g.h and field.at(lab[0], *p, g.w, g.h) == 1
-        out = way_out(red, inside, (home[0] - self.at[0], home[1] - self.at[1]) if follow else (0.0, 0.0))
+        out = way_out(red, inside, (home[0] - self.at[0], home[1] - self.at[1]) if follow else (0.0, 0.0), old)
         if out:
             self.walk(out[1], out[0])
             self.ctl.sleep(0.15)  # the camera comes after you

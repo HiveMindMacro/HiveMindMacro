@@ -322,7 +322,9 @@ def rejoin(g, ctl, attempts=5, public=False):
                 ctl.log("Roblox opened on its sign-in screen: sign in to Roblox yourself, then try again", "err")
                 return False
             if loaded(g):
-                ctl.sleep(3)  # let the character finish spawning
+                # let the character and the map finish loading: 3 s here, longer on a PC that took long to get this far (the
+                # laptop looked for hives that weren't there yet, 2026-12-29)
+                ctl.sleep(max(3, min(20, (time.time() - t0) / 5)))
                 win.user32.ShowWindow(win.find_roblox(), 3)  # still maximized once loaded (Roblox can resize itself)
                 win.activate(win.find_roblox())
                 tasks.mark("rejoin")  # (Daily rejoin counts from here)
