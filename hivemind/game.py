@@ -87,6 +87,13 @@ def ground(sx, sy, w, h):
             a / (py - yh) - a / (sy - yh))
 
 
+def world(right, down, yaw):
+    """Tiles right and down on the screen -> studs (x, z) on the map, with the camera `yaw` turns from facing the hives."""
+    t = -math.pi / 4 * yaw
+    lx, lz = math.sin(t), math.cos(t)  # where the camera looks
+    return -4 * (right * lz + down * lx), 4 * (right * lx - down * lz)
+
+
 def petal_order(spots, start, n=5):
     """The petal to go for next: first stop of the shortest walk through the nearest n (every order tried, n! is
     120). Greedy nearest-first zig-zagged across a pop's scatter and left the far side for last."""
@@ -253,7 +260,7 @@ _PLANTER_TAIL = {
     "Bamboo": "w 30 w\nw 15 a\nw 3 w\nw 1 d\nw 3 s",
     "Cactus": "w 30 a\nw 5 w\nw 3 d",
     "Clover": "w 1 w\nw 20 w a\nw 3 w\nw 3 a\nw 5 d\nw 10 d w\nw 3 s",
-    "Mountain Top": "",
+    "Mountain Top": "w 0 w\nw 0 d",  # (just the step out)
     "Pine Tree": "w 20 a w\nrot l 2\nw 9 d\nw 9 w\nw 3 a\nw 3 s",
     "Pineapple": "w 19 w a\nw 7 s d",
     "Pumpkin": "w 30 d w\nw 15 d\nw 3 a\nw 3 s",
@@ -581,6 +588,9 @@ class Game:
 
     def tap(self, key, n=1):
         for _ in range(n):
+            if key in (",", "."):
+                self._count()  # (the steps so far went the old way)
+                self.yaw = (self.yaw + (1 if key == "." else -1)) % 8
             win.tap(key)
             self.ctl.sleep(0.05 + self.keydelay())
 
@@ -672,6 +682,7 @@ class Game:
         GLIDE_END tiles still fit, counting hop time GLIDE_X times walking speed; the end of the leg is walked."""
         self.moved = True  # off the hive pad since the last reset (see from_hive)
         self.at_home = False
+        self._count()  # (the keys may be down already: "down d / jump 0.1 / go 1")
         need, done, last = tiles * 4, 0.0, self.clock()
         watch = may_skip and self.ctl.cfg("settings.skipWhenBlocked", True) and tiles >= 3
         prev, still, next_look = None, 0.0, last + 0.5
@@ -813,8 +824,26 @@ class Game:
     # steps are counted in between, and a leg ends while there's still room.
     _pos, _dir, _rooms = (0.0, 0.0, 0.0, 0.0, 0.0), (0.0, 0.0), None
 
+    # The map (chain.py): where you stand in the world in studs (x, z), None when it isn't known, and the camera's turns
+    # from facing the hives. Every step with a walking key down counts, whoever holds it.
+    # walked: tiles since that was last checked against the picture. place: where that was ("field:Spider", "clock").
+    at, yaw, walked, place, links, _counted, _v = None, 0, 0.0, None, (), 0.0, 32.0
+
+    def _count(self, tiles=None):
+        now, last, self._counted = self.clock(), self._counted, self.clock()
+        dirs = [DIRS[k] for k in "wasd" if k in win.held]
+        r, d = sum(p[0] for p in dirs), sum(p[1] for p in dirs)
+        if self.at and (r or d):
+            tiles = (now - last) * self._v / 4 if tiles is None else tiles
+            n = tiles / math.hypot(r, d)
+            x, z = world(r * n, d * n, self.yaw)
+            self.at, self.walked = (self.at[0] + x, self.at[1] + z), self.walked + tiles
+
     def _moved(self, tiles, v):
         """Count a step of the walk going on. _pos: when, tiles right and down since the start, and how fast (tiles/s)."""
+        if v:
+            self._v = v
+            self._count(tiles)
         _, x, y, _, _ = self._pos
         dx, dy = self._dir
         self._pos = (time.time(), x + dx * tiles, y + dy * tiles, dx * v / 4, dy * v / 4)
@@ -1688,6 +1717,8 @@ class Game:
                 op, *a = line.split()
                 if op not in ("tap", "rot", "wait", "down", "up"):
                     debt = 0.0  # walks are measured in distance, not time
+                if op in ("glide", "cannon", "fire") or line == "tap e":  # flights and portals aren't counted
+                    self.at = None  # (chain.arrive says where that ended)
                 if op == "w":  # straight legs glide; diagonal ones slide along walls on purpose, so they walk
                     hops = [int(t[4:]) for t in a[1:] if t.startswith("hops")]
                     keys = [t for t in a[1:] if not t.startswith("hops")]
@@ -1733,9 +1764,15 @@ class Game:
                     self.walk(5, ["w"])
                     self.walk(SLOT_GAP * slot - 4, ["d"], glide=True)
                 elif op == "cannon":
-                    self.walk(5, ["w"])
-                    self.walk(SLOT_GAP * slot - 4, ["d"], glide=True)
-                    self.goto_cannon()
+                    near, self.by_cannon = getattr(self, "by_cannon", False), False
+                    if near:  # on foot to hive 1 (chain.to_cannon), a few tiles off: up to the hive's wall, along it into the
+                        # notch beside the ramp, and out of it. Left first: too far right it went up the ramp (2026-12-28)
+                        for n, k in ((2.8, "wa"), (6, "w"), (10, "d"), (6, "w"), (2, "s")):
+                            self.walk(n, list(k))
+                    else:
+                        self.walk(5, ["w"])
+                        self.walk(SLOT_GAP * slot - 4, ["d"], glide=True)
+                    self.goto_cannon(4 if near else 0)
                 elif op == "tap":
                     t = time.time()
                     self.tap(a[0])
@@ -1745,13 +1782,12 @@ class Game:
                         if self.leave_shop():
                             raise PathFailed("Pressed E next to a shop instead of the portal")
                 elif op == "fire":  # press E only at that cannon ("Spend 25,000 Honey to Play Memory Match" is nearby)
-                    if not self.find_prompt(f"fire_{a[0]}"):
+                    k = "a" if a[0] == "blue" else "d"  # the way onto its platform (the other one leads off it)
+                    if not self.find_prompt(f"fire_{a[0]}", k):
                         # The hop onto its platform didn't take (Stump, 2026-12-23): up against its side, hop again
-                        self.walk(6, ["d"])
-                        self.tap("space")
-                        self.walk(4, ["d"])
-                        self.ctl.sleep(1.1)
-                        if not self.find_prompt(f"fire_{a[0]}"):
+                        # with the key held: let go for the hop it didn't get up there either (2026-12-28)
+                        self.run_path(f"down {k}\ngo 5\njump 0.05\ngo 4\nup {k}\nwait 0.8", glide=False)
+                        if not self.find_prompt(f"fire_{a[0]}", k):
                             raise PathFailed(f"Not at the {a[0]} cannon")
                     self.tap("e")
                 elif op == "wait":
@@ -1778,10 +1814,10 @@ class Game:
         E banner; their lettering scores ~0.4-0.56 against it, Make Honey scores 1.0."""
         return self.prompt_says("makehoney")
 
-    def find_prompt(self, lettering):
+    def find_prompt(self, lettering, first="d"):
         """Look for a prompt with this lettering where we stand, then in short steps right (up to 4.5
-        tiles) and back left past the start (up to 4.5 tiles the other way). Never presses E."""
-        for key, steps in ((None, 1), ("d", 3), ("a", 6)):
+        tiles) and back left past the start (up to 4.5 tiles the other way). Never presses E. first="a": left first."""
+        for key, steps in ((None, 1), (first, 3), ("a" if first == "d" else "d", 6)):
             for _ in range(steps):
                 if key:
                     self.walk(1.5, [key])
@@ -1808,7 +1844,7 @@ class Game:
         return score >= 0.8 or (score < 0.6 and self._relearn_lettering(lettering, crop, score))
 
     # What OCR must read in a prompt before its lettering template may be re-learned from the screen.
-    LETTERING_WORDS = {"makehoney": "Make Honey", "fire_yellow": "Yellow Cannon"}
+    LETTERING_WORDS = {"makehoney": "Make Honey", "fire_yellow": "Yellow Cannon", "fire_blue": "Blue Cannon"}
 
     def _relearn_lettering(self, lettering, crop, old):
         """The lettering doesn't match its template at all, but if OCR (which doesn't care about the font)
@@ -1964,7 +2000,7 @@ class Game:
         """Respawn on the hive pad and point the camera away from the hive, ready for any walk path. convert=False:
         don't empty the bag first (?players only walks the hive row: it waited for the whole bag, owner 2026-12-21)."""
         self.tilted = 0  # a respawn puts the camera's tilt back to the default
-        self.at_home = False
+        self.at_home = self.by_cannon = False
         for attempt in range(1, 6):
             self.ctl.status(f"Resetting character ({attempt})")
             if attempt > 1:  # an open conversation blocks every reset (Polar Bear 2026-12-19, Panda Bear 2026-12-25)
@@ -1988,6 +2024,7 @@ class Game:
             if seen >= 2:
                 self._after_respawn()
                 self.moved = False
+                self.at, self.yaw = None, 0  # (on the pad every way starts from the hive: the map isn't needed)
                 # Pollen in the bag on the pad (Make Honey / Stop Making Honey showing): convert it before anything
                 # else (owner, 2026-12-10; every step resets through here and most didn't convert after it). Not
                 # the balloon: emptying it took 3 min and the "Balloon" setting decides when (owner).
@@ -2016,7 +2053,7 @@ class Game:
             self.ctl.sleep(0.25 + self.keydelay())
         self._confirm_respawn()
         self.tilted = 0
-        self.moved = True
+        self.moved, self.at = True, None
         if wait:
             self.ctl.sleep(wait)
 
@@ -2221,9 +2258,11 @@ class Game:
         """True when an E-key prompt is showing under the top bar (any banner colour)."""
         return V.find(self.shot(self.w // 2 - 250, self.offset() + 30, 500, 120), "e_button", 2) is not None
 
-    def goto_cannon(self):
+    def goto_cannon(self, up=0):
         """From the bottom of the ramp, hop up and walk right until the red cannon's E prompt shows,
-        then back up if we ran past it (Natro's approach). Up to 3 tries, resetting in between."""
+        then back up if we ran past it (Natro's approach). Up to 3 tries, resetting in between. up: this many
+        tiles further from the back wall than the ramp leaves you."""
+        from . import chain
         self.moved = True
         slot = self.route_slot()
         for attempt in range(3):
@@ -2233,10 +2272,26 @@ class Game:
                 self.ctl.sleep(0.1)
                 win.key_up("space")
                 self.travel(2)
+                if up:  # straight, not slanting into the cannon's barrel (2026-12-28)
+                    win.key_up("d")
+                    self.walk(up, ["w"])
+                    win.key_down("d")
                 self.walk(1.5, ["w"])
-                t0 = time.time()
+                t0 = t1 = time.time()
                 while time.time() - t0 < 10 and not self.at_cannon():
                     self.ctl.sleep(0.05)
+                    if up and time.time() - t1 > 1.5:  # up against the barrel: round behind it (Sunflower, 2026-12-28)
+                        self.walk(2, ["w"])
+                        t1 = time.time()
+                    if up and self.e_key():  # stop first, then read it: ran past it while reading (2026-12-28)
+                        win.key_up("d")
+                        self.ctl.sleep(0.2)
+                        if not self.e_key():
+                            self.walk(1.5, ["a"])
+                        if self.at_cannon():
+                            return True
+                        win.key_down("d")
+                        self.ctl.sleep(0.15)
             finally:
                 win.key_up("d")
             for _ in range(9):  # ran past it? step back left until the prompt is there
@@ -2245,7 +2300,9 @@ class Game:
                     return True
                 self.walk(1.5, ["a"])
             self.ctl.log(f"Didn't reach the cannon (try {attempt + 1}); resetting", "warn")
+            chain.missed(self)  # (came on foot: that way was wrong)
             self.reset()
+            up = 0
             self.walk(5, ["w"])
             self.walk(SLOT_GAP * slot - 4, ["d"])
         raise RuntimeError("Couldn't reach the red cannon after 3 tries")
@@ -2359,7 +2416,7 @@ class Game:
         return secs
 
     # ---------------------------------------------------------- field
-    def goto_field(self, field, pause=0):
+    def goto_field(self, field, pause=0, convert=True):
         """pause: walk there, and wait that many seconds 20 tiles before the end of the way, outside the field."""
         if field not in TO_FIELD:
             raise RuntimeError(f"No route to {field} yet. Routes exist for: {', '.join(TO_FIELD)}")
@@ -2367,7 +2424,10 @@ class Game:
         cannon = (self.ctl.cfg("settings.moveMethod", "Cannon") == "Cannon" and field in TO_FIELD_CANNON
                   and self.ctl.cfg("settings.glider", "Glider") != "None") and not pause
         route = TO_FIELD_CANNON[field] if cannon else TO_FIELD[field]
-        self.from_hive(route)
+        from . import chain
+        if not pause and chain.go(self, f"field:{field}", route):
+            return True
+        self.from_hive(route, convert)
         self.ctl.status(f"{'Cannon' if cannon else 'Walking'} to {field}")
         self.leave_shop()
         self.close_menus()
@@ -2379,8 +2439,20 @@ class Game:
             self.ctl.sleep(pause)
             self.ctl.status(f"Walking to {field}")
         self.run_path(route)
+        chain.arrive(self, f"field:{field}")
 
-    def from_hive(self, route=""):
+    def trip(self, place, route, glide=True):
+        """To a machine or giver: by its usual way from the hive, or straight from where you are if that's quicker (chain.py):
+        then it returns True."""
+        from . import chain
+        chain.reset(self)
+        if chain.go(self, place, route):
+            return True
+        self.from_hive(route)
+        self.run_path(route, glide=glide)
+        chain.arrive(self, place)
+
+    def from_hive(self, route="", convert=True):
         """Field and planter routes start on your hive pad: if the character has walked anywhere since the last
         reset, reset first. The main loop resets, then runs the extras (Glue, planters, ...), each resetting at
         its start, so the last one left you where it ended and the field route ran from there (owner,
@@ -2389,30 +2461,42 @@ class Game:
         2026-12-11: back wall, right, cannon). Walk home leaves you in the row in front of your hive with the
         route camera, and "cannon" walks to the back wall first and finds the cannon by its prompt, so it doesn't
         need the pad. Walking routes still reset: their legs are measured from the pad."""
+        from . import chain
+        self.by_cannon = False
+        if chain.to_cannon(self, route):  # near enough to walk there instead
+            return
+        self.at = None
         if self.at_home and route.startswith("cannon"):
-            self.at_home = False
+            self.at_home, self.yaw = False, 0
             if self.tilted:  # Zephyr's look-down: tilt back what gather() tilted
                 self.tap("pgdn", self.tilted)
                 self.tilted = 0
                 self.ctl.sleep(0.3)
             return
         if getattr(self, "moved", True):
-            self.reset()
+            self.reset(convert=convert)
 
-    def goto_planter(self, field):
+    def goto_planter(self, field, convert=True):
         """Go to Natro's planter spot in a field: by cannon when that's your move method and Natro has a cannon
         version, else walking. Both end by walking into a wall/corner, so planting and harvesting match."""
         cannon = (self.ctl.cfg("settings.moveMethod", "Cannon") == "Cannon" and field in TO_PLANTER_CANNON
                   and self.ctl.cfg("settings.glider", "Glider") != "None")
         route = TO_PLANTER_CANNON[field] if cannon else TO_PLANTER[field]
-        self.from_hive(route)
+        out = self.ctl.cfg("planters.stepOut", 2)
+        from . import chain
+        if field in _PLANTER_TAIL and chain.go(self, f"field:{field}", route, TO_FIELD_CANNON[field]):
+            self.run_path(step_out(_PLANTER_TAIL[field], out), glide=False)  # the corner, from the landing in the field
+            chain.arrive(self, f"planter:{field}")
+            return True
+        self.from_hive(route, convert)
         self.ctl.status(f"{'Cannon' if cannon else 'Walking'} to the planter spot in {field}")
         self.leave_shop()
         self.close_menus()
         self.shift_lock(False)
         # No gliding: planter spots are found by walking into a wall or corner, and a hop clears it (Blue Flower,
         # 2026-12-11: glided into the Blue HQ in the corner, "You must be standing in a field" 4 times)
-        self.run_path(step_out(route, self.ctl.cfg("planters.stepOut", 2)), glide=False)
+        self.run_path(step_out(route, out), glide=False)
+        chain.arrive(self, f"planter:{field}")
 
     def walk_home(self, field, may_reset=True):
         """may_reset=False: never reset on the way (a Robo Bear convert quest: a reset loses the pollen)."""
@@ -2575,7 +2659,30 @@ class Game:
         threading.Thread(target=run, daemon=True).start()
         return done
 
+    def _watch_night(self):
+        """The same for "Hunt at night", every 2 s: gather_interrupt is only asked after a whole pattern loop, 19 s after
+        nightfall (owner, 2026-12-28), and a night is short. Not in gathers that night may not end (Robo Bear, helping)."""
+        from . import tasks
+        ctl, done = self.ctl, threading.Event()
+        stop = getattr(ctl, "gather_interrupt", None)
+        if not stop or stop != getattr(getattr(ctl, "_ctl", ctl), "gather_interrupt", None):
+            return done
+
+        def run():
+            while not done.wait(2):
+                try:
+                    dark = tasks.vicious_due(self, ctl, done.wait)
+                except Exception:
+                    continue
+                if dark and not done.is_set():
+                    self._quest_done = tasks.NIGHT
+                    self._bag_full = self._bag_full or 100
+                    return
+        threading.Thread(target=run, daemon=True).start()
+        return done
+
     def gather(self, slot):
+        from .tasks import NIGHT
         c = lambda k, d=None: self.ctl.cfg(f"gather.slot{slot}.{k}", d)
         field, pat, size = c("field"), c("pattern", "Snake"), c("size", "M")
         width, until, max_min = int(c("width", 3)), int(c("untilBag", 95)), float(c("maxMinutes", 15))
@@ -2641,7 +2748,7 @@ class Game:
         # A quest gather (quests.gather_field): its quest stays in view in the Quests menu, read every 3 s, and the
         # gather ends as soon as the part it's here for says Complete (owner 2026-12-21). Opened before shift-lock
         # and the held click: menus need the mouse.
-        qw, self._quest_done, keep, qev = getattr(self, "quest_watch", None), None, None, None
+        qw, self._quest_done, keep, qev, nev = getattr(self, "quest_watch", None), None, None, None, None
         self.quest_watch = None
         if qw and qw[1] == field:
             from . import quests
@@ -2724,10 +2831,11 @@ class Game:
         try:
             if keep:
                 qev = self._watch_quest(*qw)
+            nev = self._watch_night()
             while True:
                 if self._bag_full:
-                    if top_down and field in EDGE_ANCHOR:
-                        pass  # the way home from here (Pine Tree) works from anywhere in the field
+                    if top_down and field in EDGE_ANCHOR or self._quest_done == NIGHT:
+                        pass  # the way home from here (Pine Tree) works from anywhere in the field; at night it resets
                     elif to_spot and not top_down:  # (looking down it's mid-field: the corner walk went into Pumpkin)
                         self._walk_back([op for op in done if op[0] == "rot"])  # camera only
                         back_to_corner = True
@@ -2876,6 +2984,8 @@ class Game:
                     self.drift_compensate()
                     self.ctl.log("Sprinkler not in sight; lined up on the field's wall again", "info")
         finally:
+            if nev:
+                nev.set()
             if qev:  # first: a stop ends this block at its first sleep, and the watch then ran on into later gathers
                 qev.set()
             self._bag_watch = None  # stop sampling: walks outside gathering never stop for the bag

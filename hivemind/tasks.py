@@ -68,7 +68,8 @@ def _snowmachine(slot):
 
 
 _FIRE = "cannon\ndown e\nwait 0.1\nup e"
-_BLUE_BOOST_END = "jump 0.1\nw 6 w\nw 5 d\nw 9 d s\nw 4 d\nw 2 a\nw 21 s\nw 3.4 w a\nw 16 a"  # inside Blue HQ
+_BLUE_BOOST_END = "jump 0.1\nw 6 w\nw 5 d\nw 9 d s\nw 4 d\nw 2 a\nw 21 s\nw 3.4 w a\nw 16 a\nwait 0.4\nseek 2 s boost\nseek 14 a boost"  # inside Blue HQ;
+# the seeks: 11 of 13 misses ended against the wall of the way down, a step short of its room (pictures 12-25..28)
 _MEGA_END = "w 1 s\nwait 0.2\nw 14 d\ndoor\nw 11 d\nwait 0.2\nrot r 2\nwait 0.2\nw 15 w\nw 1 w d\nw 7 w\nw 4 s\nw 3 a\nwait 1"  # in the badge shop
 _RAMP_JUMP ="ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30"  # up onto the ramp ledge
 
@@ -196,13 +197,13 @@ COLLECT_CANNON = {
                "w 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w",
     "snowmachine": "cannon\nrot l 2\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 1.25\nglide\nwait 2.2\n"
                    "down d\nwait 2.65\ntap space\nup w d\nrot l 4\nwait 1.5",
-    "normalmm": _FIRE + "\nwait 2.5\nw 30 w\nw 2 s\nw 22 a\nw 12 d\nw 3 a\nw 5 w\nrot r 2\nwait 1",
+    "normalmm": _FIRE + "\nwait 2.5\nw 30 w\nw 2 s\nw 22 a hops0\nw 12 d\nw 3 a\nw 5 w\nrot r 2\nwait 1",
     "megamm": _FIRE + "\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\ntap space\nup d\nwait 0.6\n"
               "w 4 w\nw 15 w a\nw 10 a\n" + _MEGA_END,
     "wintermm": _FIRE + "\ndown d s\nwait 1.15\nglide\nwait 4.05\nup s\nwait 1\nup d\nwait 2.2\nrot r 4\nw 14 a\nw 4 w a\n"
                 "jump 0.5\ndown a\ngo 8.5\nup a",
     "blueboost": _FIRE + "\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\nrot l 2\nw 4 s a\n"
-                 "w 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w\n" + _BLUE_BOOST_END,
+                 "w 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w hops1\n" + _BLUE_BOOST_END,  # hops1: a 2nd glider hop inside overshot (2026-12-28)
     "mountainboost": _FIRE + "\nwait 3\nw 40.5 d",
     # Natro's non-walk Red path isn't a cannon: it hops up the ramp ledge and over the wall.
     "redboost": _RAMP_JUMP + "\ndown space\nwait 0.3\nup space\ndown w\ngo 4\nup w\ngo 3\nup d\nrot r 2\njump 0.1\n"
@@ -442,7 +443,8 @@ LOCKED = {"wreath": ("uninspired", "Black Bear"), "stockings": ("so barren", "Br
 
 def collect(g, ctl, name):
     """Reset, walk Natro's path, press E if the prompt is the right free machine. Two tries, as Natro."""
-    from .game import NoRoblox, Stop
+    from . import chain
+    from .game import NoRoblox, ResetFailed, Stop
     label, cooldown, words, path = COLLECT.get(name) or EXTRA[name]
     if (name in COLLECT_CANNON and ctl.cfg("settings.moveMethod", "Cannon") == "Cannon"
             and ctl.cfg("settings.glider", "Glider") != "None"):
@@ -452,12 +454,13 @@ def collect(g, ctl, name):
         words = (*words, locked)
     for attempt in (1, 2):
         ctl.status(f"Collecting {label}" + (" (try 2)" if attempt > 1 else ""))
-        g.reset()
-        if name == "clock" and attempt > 1:
-            path = COLLECT[name][3]  # the walking route
+        if attempt > 1:
+            chain.missed(g)  # (from the hive this time)
+            if name == "clock":
+                path = COLLECT[name][3]  # the walking route
         try:
-            g.run_path(path(g.route_slot()) if callable(path) else path, glide=name != "clock")
-        except (Stop, NoRoblox):
+            g.trip(name, path(g.route_slot()) if callable(path) else path, glide=name != "clock")
+        except (Stop, NoRoblox, ResetFailed):
             raise  # F5 went on to a second try and pressed Esc
         except Exception as e:  # PathFailed (shop etc.): count as a miss
             ctl.log(f"{label}: {e}", "warn")
@@ -536,8 +539,7 @@ def _pick_up(g, ctl, name):
         if ctl.cfg("settings.moveMethod", "Cannon") == "Cannon" and ctl.cfg("settings.glider", "Glider") != "None":
             path = COLLECT_CANNON["honeystorm"]
         ctl.status("Picking up the snow storm")
-        g.reset()
-        g.run_path(path)
+        g.trip("honeystorm", path)
         if ctl.cfg(COLLECT_KEY["honeystorm"], False) and prompt_ok(_look(g, ctl, words), words) and g.e_key() and g.prompt() != "red":
             g.tap("e")
             mark("honeystorm")
@@ -549,7 +551,7 @@ def _storm(g, ctl, secs=STORM_SECS):
     """On the Honeystorm's pad: into Clover, and round it until the storm is over. The next job resets."""
     loot(g, ctl, STORM_IN)
     loot(g, ctl, STORM_LAP, secs)
-    if not re.search(r"from\s*honey\s*storm", _feed(g)):
+    if not re.search(r"from\s*hone\s?y?\s*storm", _feed(g)):
         g.save_miss("Honeystorm honey")
         ctl.log("Honeystorm: no honey from it in the message feed", "info")
 
@@ -570,15 +572,14 @@ def _match(g, ctl, name):
 
 
 def collect_due(g, ctl):
+    from . import chain
     one_at_a_time = ctl.cfg("boost.waitForBoost", False)
     names = list(COLLECT)
     if one_at_a_time:  # the boosters take turns: longest ago first
         names.sort(key=lambda n: last(n) if n in BOOST_FIELDS else 0)
-    for name in names:
-        label, cooldown, _, _ = COLLECT[name]
-        if not ctl.cfg(COLLECT_KEY[name], False):
-            continue
-        if due(name, cooldown):
+    ready = [n for n in names if ctl.cfg(COLLECT_KEY[n], False) and due(n, COLLECT[n][1])]
+    for name in chain.nearest(g, ready, lambda n: "" if one_at_a_time and n in BOOST_FIELDS else n):
+        if due(name, COLLECT[name][1]):
             # the timer, and the icon for a boost it doesn't know of (pressed by hand, or made longer with Glitter)
             if name in BOOST_FIELDS and one_at_a_time and (boost_left() or boosted_now(g)):
                 continue
@@ -616,7 +617,9 @@ def _snake(length, reps, side):
 
 # Natro's bug run, per field: extra steps after arriving, and the loot walk (Natro nm_Move ms -> tiles: x4.5/1000).
 # Pumpkin/Rose dodge in a square while fighting (DODGE); their loot starts from the square's corner.
-BUG_PRE = {"Mushroom": "rot l 2", "Rose": "w 4.5 s\nw 6.75 d\nrot l 4"}
+# Pumpkin: the way there ends at its top wall. The werewolf comes from its cave, between Pumpkin and Cactus (below right from
+# there), and goes back in when you're too far off: Natro's square went the other way (owner, 2026-12-28).
+BUG_PRE = {"Mushroom": "rot l 2", "Pumpkin": "w 6 s\nw 5 d", "Rose": "w 4.5 s\nw 6.75 d\nrot l 4"}
 BUG_LOOT = {
     "Spider": "w 3 d\n" + _snake(9, 3, "a") + "w 6 s",
     "Strawberry": "w 2 s\nw 8 d s\n" + _snake(14, 2, "a") + "w 14 w",
@@ -625,11 +628,12 @@ BUG_LOOT = {
     "Blue Flower": "w 2 s\nw 5 d s\n" + _snake(8, 3, "a"),
     "Bamboo": "w 9 s\nw 1.5 d\n" + _snake(18, 2, "a") + "w 18 w",
     "Pineapple": "w 4.5 s d\n" + _snake(13.5, 5, "a"),
-    "Pumpkin": "w 4.5 w\nw 4.5 a\nw 4 s\nw 6 s a\n" + _snake(14, 4, "d") + "w 14 w",
+    "Pumpkin": "w 8 a\nw 5 s\n" + _snake(11, 3, "d") + "w 11 w",
     "Pine Tree": "w 10 s\nw 1.5 a\n" + _snake(10, 3, "a") + "w 20 w\nw 1.5 d\nw 10 s\n" + "w 1.5 d\nw 10 w\nw 1.5 d\nw 10 s\n" * 3,
     "Rose": "w 4.5 s\nw 4.5 d\nw 2 w\nw 10 w a\n" + "w 16 s\nw 1.5 d\nw 16 w\nw 1.5 d\n" * 4 + "w 16 s\nw 6 w a",
 }
-DODGE = {"Pumpkin": ("w", "a", "s", "d"), "Rose": ("s", "d", "w", "a")}  # 6.75-tile legs (Natro 1500 ms)
+DODGE = {"Pumpkin": (4, "awds"), "Rose": (6.75, "sdwa")}  # tiles a leg (Natro 1500 ms: 6.75), and the legs
+WON = {"Pumpkin": "ewol|defeated w"}  # what the messages say once it's beaten; without them it's only out of sight
 
 
 class Died(Exception):
@@ -654,12 +658,15 @@ def _unwatch(g):
     g.__dict__.pop("bag_sample", None)  # back to the Game's own
 
 
-def fight(g, ctl, seconds, dodge=None):
+def fight(g, ctl, seconds, dodge=None, won=None):
     """Stand and fight whatever is in the field: hold the mouse (tool swings; bees attack on their own)
-    until no mob health bars have shown for 2s, or `seconds` run out. With `dodge`, walk Natro's square
-    (one 6.75-tile leg every ~1.25 s), then finish back at the start. Returns True if any mob was seen."""
+    until no mob health bars have shown for 2s, or `seconds` run out. With `dodge` (tiles, keys), walk Natro's square
+    (one leg every ~1.25 s), then finish back at the start. `won` (a pattern for the messages): over when they say so, a bar
+    that's gone may only be out of sight. Returns True if any mob was seen."""
+    import re
     from . import vision as V, win
     seen, clear_since, t0, legs, next_leg = False, time.time(), time.time(), 0, time.time() + 1.25
+    tiles, keys = dodge or (0, "")
     win.mouse_move(g.x + 350, g.y + g.offset() + 100)
     win.mouse_button(True)
     try:
@@ -669,13 +676,16 @@ def fight(g, ctl, seconds, dodge=None):
             if V.health_bars(g.shot(0, 0, g.w, g.h)):
                 seen, clear_since = True, time.time()
                 g.hotbar("Attacking")
-            elif time.time() - clear_since > (2 if seen else 4):
+            elif seen and won:
+                if time.time() - clear_since > 0.6 and re.search(won, _feed(g)):
+                    break
+            elif time.time() - clear_since > (2 if seen else 6 if won else 4):
                 break
             if dodge and seen and time.time() >= next_leg:
-                g.walk(6.75, [dodge[legs % 4]])
+                g.walk(tiles, [keys[legs % 4]])
                 legs, next_leg = legs + 1, time.time() + 1.25
         while dodge and legs % 4:  # finish the square: back where the fight started
-            g.walk(6.75, [dodge[legs % 4]])
+            g.walk(tiles, [keys[legs % 4]])
             legs += 1
     finally:
         win.mouse_button(False)
@@ -701,6 +711,7 @@ def loot(g, ctl, path, secs=0):
 
 def bug_run(g, ctl, mobs=None):
     """Kill every due mob ticked on the Kill tab, or only `mobs` (a quest's, whatever the Kill tab says)."""
+    from . import chain
     mobs = [m for m in (mobs or BUGS) if (mobs or ctl.cfg(f"kill.bugs.{m}", False)) and mob_due(m, ctl)]
     if not mobs:
         return
@@ -710,21 +721,24 @@ def bug_run(g, ctl, mobs=None):
             if f not in fields:
                 fields.append(f)
     lost = set()
-    for f in fields:
+    for f in chain.nearest(g, fields, "field:{}".format):
         here = [m for m in mobs if f in BUGS[m][1]]
         secs = max(BUGS[m][2] for m in here)
         # Died there: leave the tokens and go again. From the second time on wait near the field first, until the bees are all
         # back (owner, 2026-12-26)
         for go in range(4):
             ctl.status(f"Bug run · {f}" + (f" (try {go + 1})" if go else ""))
-            g.reset()
+            chain.reset(g)
             g.goto_field(f, pause=5 if go > 1 else 0)
             _watch_death(g)
             try:
                 if f in BUG_PRE:
                     g.run_path(BUG_PRE[f])
+                if f in WON:  # look down, as Natro does: its bar was off the screen, taken for beaten, and the loot walk began
+                    g.tilted = 2  # (the next reset puts it back)
+                    g.tap("pgup", g.tilted)
                 base = _feed_count(g, "died")
-                seen = fight(g, ctl, secs, DODGE.get(f))
+                seen = fight(g, ctl, secs, DODGE.get(f), WON.get(f))
                 if _feed_count(g, "died") > base:  # (it takes seconds to be back on the pad)
                     raise Died()
                 if seen:
@@ -734,6 +748,7 @@ def bug_run(g, ctl, mobs=None):
                         loot(g, ctl, BUG_LOOT[f])
                 break
             except Died:
+                g.at = None  # (from the hive)
                 ctl.log(f"Died in {f}" + ("; going back" if go < 3 else " 4 times; trying again in 10 minutes"), "warn")
             finally:
                 _unwatch(g)
@@ -823,11 +838,14 @@ _KB_STEPS = [("", "w 4.5 s d\nw 11.25 s\nw 2.25 d"), ("w 9 s", "w 4.5 s d\nw 4.5
 
 @_twice("kingBeetle")
 def king_beetle(g, ctl):
-    from . import misc, vision as V
+    from . import chain, misc, vision as V
     for attempt in (1, 2):
         ctl.status("King Beetle" + (" (try 2)" if attempt > 1 else ""))
-        g.reset()
+        if attempt > 1:
+            g.at = None
+        chain.reset(g)
         g.goto_field("Blue Flower")
+        g.at = None  # (the lair isn't on the map)
         g.run_path("w 22.5 d w\nw 18 w\nrot r 2\nwait 1")
         if ctl.cfg("kill.babyLove.kingBeetle", False):
             g.walk(9, ["s"])
@@ -1012,13 +1030,15 @@ def mondo_due(ctl):
 def mondo_chick(g, ctl):
     """Natro's Mondo ("Kill"): its planter spot in Mountain Top, 14 tiles right, wait for a health bar, stay until it's
     beaten or its time is up, then loot. It loses health by itself, so any hive gets something out of being there."""
-    from . import vision as V, win
+    from . import chain, vision as V, win
     mark("mondo")  # first: a trip that goes wrong isn't tried again until the next hour
     bars = lambda: V.health_bars(g.shot(0, 0, g.w, g.h))
     for go in range(4):
         ctl.status("Mondo Chick")
-        g.reset(convert=not go)
-        g.goto_planter("Mountain Top")
+        if go:
+            g.at = None
+        chain.reset(g, convert=not go)
+        g.goto_planter("Mountain Top", convert=not go)
         # Two turns: the whole field in view. After Natro's one the Mondo stood left of the screen and counted as gone
         # with 10 minutes to go (2026-12-24)
         g.run_path("w 14 d\nrot l 2")
@@ -1058,21 +1078,12 @@ def mondo_chick(g, ctl):
     return True
 
 
-# Rogue Vicious Bee (Natro's nm_ViciousBee): field: (bees for its zone, times over the search lanes, lane length, lane
-# gap, first right, first forward), in tiles from where the way to the field ends
-VICIOUS = {"Pepper": (35, 1, 20, 7, 10, 7), "Mountain Top": (25, 2, 17, 5.5, 8.5, 10.5), "Rose": (15, 2, 13, 6, 6.5, 12),
-           "Cactus": (15, 1, 26, 5.5, 13, 3.7), "Spider": (5, 2, 21, 5.7, 10.5, 9.5), "Clover": (0, 2, 22, 5.7, 11, 10)}
-
-
-def lawn_green(img):
-    """How bright the lawn on screen is (its median green: about 140 by day, 64 at night), or None with too little lawn in
-    sight. Checked on 2,500 saved Pine Tree frames: nights came out as solid 2.5 minute stretches about every 20 minutes.
-    Tree leaves are more bluish (blue 0.6 of the green, lawn 0.25): in daylight they'd pass for a dark lawn."""
-    import numpy as np
-    a = img[img.shape[0] // 8::4, ::4, :3].astype(int)
-    r, gr, b = a[..., 0], a[..., 1], a[..., 2]
-    lawn = (gr > 1.25 * r) & (b < 0.5 * gr) & (gr > 30)
-    return float(np.median(gr[lawn])) if lawn.sum() > 400 else None
+# Rogue Vicious Bee: field: (bees for its zone, then the field's left, right, top and bottom edge in tiles from where the
+# way there ends: measured 2026-12-28, landings differ by up to 3). In Natro's order, but Pepper last: it's the only one
+# without a cannon (35 s on foot)
+VICIOUS = {"Mountain Top": (25, -13.4, 12.6, -6.9, 14.4), "Rose": (15, -11.4, 8.1, -14.4, 13.6),
+           "Cactus": (15, -13.4, 15.6, -9.9, 8.6), "Spider": (5, -14.4, 10.6, 0.6, 21.6),
+           "Clover": (0, -11.4, 14.6, -15.4, 11.1), "Pepper": (35, -13.9, 11.1, -7.4, 10.6)}
 
 
 def vicious_fields(ctl):
@@ -1080,17 +1091,23 @@ def vicious_fields(ctl):
     return [f for f, v in VICIOUS.items() if ctl.cfg(f"kill.vicious.fields.{f.replace(' ', '')}", True) and bees >= v[0]]
 
 
-def vicious_due(g, ctl):
-    """Night, and not hunted yet this night."""
+NIGHT = "it's night: looking for a Vicious Bee"
+
+
+def vicious_due(g, ctl, wait=None):
+    """Night, and not hunted yet this night. wait: sleeps between the looks instead of ctl.sleep (another thread's)."""
     if not (ctl.cfg("kill.enabled", True) and ctl.cfg("kill.vicious.hunt", False) and due("vicious", 600)
             and vicious_fields(ctl)):
         return False
-    for _ in range(4):  # something dark in front can pass for night for a moment
-        v = lawn_green(g.shot(0, 0, g.w, g.h))
-        if v is None or v > 78:  # (Strawberry's lawn is only 94 by day)
+    from .vicious import night
+    looks = 0
+    for _ in range(4):
+        dark = night(g.shot(0, 0, g.w, g.h))
+        if dark is False or not (dark or looks):
             return False
-        ctl.sleep(0.7)
-    return True
+        looks += dark is True
+        (wait or ctl.sleep)(0.7)
+    return looks >= 3
 
 
 def _news_lines(img):
@@ -1150,12 +1167,30 @@ def _chat_vicious(g):
     return None
 
 
+def _feed_vicious(g):
+    """The same from the game's own messages, which need no chat: bottom right, and the panel on the right while it attacks.
+    A gifted one's count too. ("at", field), ("over", "left" or "defeated") or None; the newest one is the lowest."""
+    from difflib import SequenceMatcher
+    for x, y, w, h in ((g.w - 370, g.h - 141, 370, 137), (g.w - 260, g.h // 2 - 60, 260, 161)):
+        text = " ".join(t for t, _ in ocr.read(g.shot(x, y, w, h), scale=2)).lower()
+        found = [(m.start(), "at", m[1]) for m in re.finditer(r"v\w{4,7} bee is at\w+.{0,60}? in the (\w+)", text)]
+        found += [(m.start(), "over", "left" if m[1] == "left" else "defeated")
+                  for m in re.finditer(r"v\w{4,7} bee (left|has been def)|from (?:gifted )?v\w{4,7} bee", text)]
+        if found:
+            _, kind, what = max(found)
+            if kind == "over":
+                return kind, what
+            like, field = max((SequenceMatcher(None, what, f.split()[0].lower()).ratio(), f) for f in VICIOUS)
+            return kind, field if like >= 0.7 else None
+    return None
+
+
 def vicious_hunt(g, ctl):
-    """Walk Natro's search lanes in every ticked field until the chat says where a Vicious Bee attacks (you, or anyone
-    else), then fight it there until the chat says it's over. Its thorn has to be touched, so the lanes cover the field.
-    Returns True if it was beaten."""
+    """Look over every ticked field for the thorn a Vicious Bee hides under and go straight to it, until the game says
+    where one attacks (you, or anyone else); then fight it there, stepping out of the red circles its thorns come up in,
+    until the game says it's over. Returns True if it was beaten."""
     import threading
-    from . import textcap, win
+    from . import chain, textcap, vicious, win
     mark("vicious")
     fields, t0 = vicious_fields(ctl), time.time()
     if not fields:
@@ -1163,45 +1198,65 @@ def vicious_hunt(g, ctl):
     news = {"now": None, "left": False}
     done = threading.Event()
 
+    def tell(now):
+        news["now"], news["left"] = now, now == ("over", "left")
+
     def watch():
-        before = None
-        while not done.wait(0.4):
+        """Only what's new counts: the chat still shows the attack after the messages said it's over."""
+        feed = chat = before = None
+        while not done.wait(1 if there() else 0.3):  # (reading slows down the looks for red circles)
             try:
+                now = _feed_vicious(g)
+                if now and now != feed:
+                    tell(now)
+                feed = now
                 now = _chat_vicious(g) if g.chat_open() else None
             except Exception:
                 continue
             if now and before and now[0] == before[0]:  # twice the same; a line that scrolled away changes nothing
-                if now[1] or not news["now"] or news["now"][0] != now[0]:
-                    news["now"] = now
-                news["left"] = now[0] == "over" and (news["left"] or now[1] == "left")
+                if now != chat and (now[1] or not chat or chat[0] != now[0]):
+                    old, chat = not chat and now[0] == "over", now  # (the first thing it shows: from before)
+                    if old:
+                        pass
+                    elif not news["now"] or news["now"][0] != now[0] or now[1]:
+                        tell(now)
             before = now
 
     there = lambda: bool(news["now"]) and news["now"][0] == "at"
 
     def go(field):
-        g.reset(convert=False)  # night is only 2.5 minutes
+        chain.reset(g, convert=False)  # night is only 2.5 minutes
         ctl.status(f"Vicious Bee: to {field}")
-        g.goto_field(field)
+        g.goto_field(field, convert=False)
+        g.tilted = 2  # look down at the field, as Zephyr does (the next reset puts it back)
+        g.tap("pgup", g.tilted)
+        return vicious.Walker(g, ctl, VICIOUS[field][1:])
+
+    def arm():
+        """For the fight only: they'd cover the field, or fill it with tokens, while looking for the thorn."""
         textcap.chat_on(g, ctl)
         win.mouse_move(g.x + 350, g.y + g.offset() + 100)
         win.mouse_button(True)
 
+    def search(me):
+        """A look over the field from where you land, then one from further down for what was below the screen, and
+        straight to a thorn in sight (owner, 2026-12-28: walking Natro's lanes took 18 s a field)."""
+        # (the picture ends 6 tiles below you, and further to the left than to the right: the message panel's there)
+        for x, y in ((0, 0), ((me.box[0] + me.box[1]) / 2 + 1.4, me.box[3] - 5.6)):
+            me.to(x - me.at[0], y - me.at[1])
+            if me.wake(there):
+                return
+
     threading.Thread(target=watch, daemon=True).start()
-    old, g._leg_stop = getattr(g, "_leg_stop", None), there
+    frames = g._start_capture()  # "Capture training frames"
     try:
         for field in fields:
             if time.time() - t0 > 300:
                 ctl.log("Vicious Bee: 5 minutes are up", "info")
                 break
-            go(field)
+            me = go(field)
             ctl.status(f"Looking for a Vicious Bee in {field}")
-            _, reps, across, down, right, up = VICIOUS[field]
-            for n, k in [(right, "d"), (up, "w")] + [(across, "a"), (down, "s"), (across, "d"), (down, "s")] * reps + [(across, "a")]:
-                if there():
-                    break
-                g.walk(n, [k], interruptible=True)
-            else:
-                ctl.sleep(2)  # touched at the very end: the message takes a moment
+            search(me)
             if there():
                 at = news["now"][1] or field
                 if at not in fields:
@@ -1209,31 +1264,31 @@ def vicious_hunt(g, ctl):
                     return False
                 ctl.log(f"Vicious Bee in {at}", "ok")
                 if at != field:
-                    go(at)
+                    me = go(at)
+                arm()
                 ctl.status(f"Fighting the Vicious Bee in {at}")
-                g._leg_stop, t1 = (lambda: not there()), time.time()
+                t1, looked, aside = time.time(), 0.0, 0
                 while time.time() - t1 < 300 and there():
-                    for k in "wdsa":  # Natro's square, a second at each corner
-                        g.walk(4, [k])
+                    aside += me.aside(follow=True)
+                    ctl.sleep(0.03)
+                    if time.time() - looked > 1.5:
+                        looked = time.time()
                         g.hotbar("Attacking")
-                        ctl.sleep(1)
-                        if not there():
-                            break
-                    if there() and g.on_pad():  # died: back for the rest of it
-                        go(at)
+                        if there() and g.on_pad():  # died: back for the rest of it
+                            me = go(at)
+                            arm()
                 over = not there()
                 ctl.sleep(2)  # a few more looks at what it says
                 won = over and not news["left"]
-                ctl.log("Defeated the Vicious Bee" if won else "The Vicious Bee left" if over
-                        else "Vicious Bee: 5 minutes of fighting are up", "ok" if won else "info")
+                ctl.log(("Defeated the Vicious Bee" if won else "The Vicious Bee left" if over
+                         else "Vicious Bee: 5 minutes of fighting are up") + f" (stepped out of {aside} red circles)", "ok" if won else "info")
                 return won
-            win.mouse_button(False)
         else:
             ctl.log("No Vicious Bee in the ticked fields", "info")
         return False
     finally:  # (the chat is closed by the next reset)
         done.set()
-        g._leg_stop = old
+        frames.clear()
         win.mouse_button(False)
 
 

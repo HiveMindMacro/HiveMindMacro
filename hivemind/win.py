@@ -130,14 +130,21 @@ def _key(name, up):
     _send(INPUT(1, _U(ki=KEYBDINPUT(0, sc, flags, 0, 0))))
 
 
+moving = None  # called right before a walking key goes down or up: the game's map keeps count of your steps (chain.py)
+
+
 def key_down(name):
     with _lock:
+        if moving and name in "wasd" and name not in held:
+            moving()
         _key(name, False)
         held.add(name)
 
 
 def key_up(name):
     with _lock:
+        if moving and name in "wasd" and name in held:
+            moving()
         _key(name, True)
         held.discard(name)
 

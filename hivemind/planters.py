@@ -787,12 +787,13 @@ def back_in_inventory(g, ctl, ptype):
 def harvest(g, ctl, entry, travel=True, on_harvested=None):
     """Walk to the planter's field and press E on its prompt. If the game asks whether to harvest before
     it's full grown, answer Yes: harvest() is only called once the planter is due by your harvest rule."""
+    from . import chain
+    from .tasks import _look
     if travel:
-        g.reset()
+        chain.reset(g)
         if ctl.cfg("planters.convertFull", False) and (g.backpack() or 0) >= 90 and g.at_hive():
             g.convert()  # make room for the loot first
         g.goto_planter(entry["field"])
-    from .tasks import _look
     # "Harvest the Plastic Planter": it was placed where goto_planter stops, so the prompt is usually up already
     if not (_look(g, ctl, ("harvest",)) or _spiral(g, ctl)):
         if entry["type"] not in USED_UP and back_in_inventory(g, ctl, entry["type"]):
@@ -891,11 +892,11 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
     """Natro's way: stand in the field with the Inventory open, drag the planter onto the middle of the
     screen, then answer the game's "place it here?" with Yes. Placing doesn't use the planter up (reusable
     planters come back to your inventory when harvested)."""
-    from . import scan, vision as V
+    from . import chain, scan, vision as V
     name = item_name(ptype)
     ctl.status(f"Planter · placing {name} in {field}")
     if travel:
-        g.reset()
+        chain.reset(g)
         g.goto_planter(field)
     g.shift_lock(False)
     oy = g.offset()
@@ -954,6 +955,7 @@ def _retry(g, ctl, what, fn, *a):
         r = fn(g, ctl, *a)
         if r or r is None:
             return r
+        g.at = None  # (a trip straight from the last job doesn't try again: from the hive)
         if n < TRIES:
             ctl.log(f"{what} failed; resetting and trying again ({n + 1}/{TRIES})", "warn")
     ctl.log(f"{what} failed {TRIES} times; moving on", "err")
@@ -984,10 +986,12 @@ def needs_work(ctl):
 def run_due(g, ctl):
     if not _on(ctl):
         return
+    from . import chain
     from .game import NoRoblox, Stop
     manual = ctl.cfg("planters.mode") == "Manual" and ctl.cfg("planters.enabled", False)
     now = time.time()
-    for k, e in list(_migrate(load())["planted"].items()):
+    planted = [(k, e) for k, e in _migrate(load())["planted"].items() if now >= e.get("harvest_at", 0)]
+    for k, e in chain.nearest(g, planted, lambda p: f"field:{p[1]['field']}"):
         # still the planter this round started with (the page's Clear can take it off meanwhile)
         same = lambda st, k=k, e=e: st["planted"].get(k, {}).get("type") == e["type"] \
             and st["planted"][k]["field"] == e["field"]
@@ -1010,11 +1014,10 @@ def run_due(g, ctl):
             if not same(_migrate(load())):
                 return None  # cleared on the page: stop looking for it
             return harvest(g, ctl, e, on_harvested=done)
-        if now >= e.get("harvest_at", 0):
-            if _retry(g, ctl, f"Harvesting the {e['type']} planter in {e['field']}", go) is False:
-                # not found 5 times: again in an hour (then 2, 4, 8), not every round (12 min a round lost to the Hydroponic in
-                # Dandelion, 2026-12-19, quests and mobs waited)
-                _change(again)
+        if _retry(g, ctl, f"Harvesting the {e['type']} planter in {e['field']}", go) is False:
+            # not found 5 times: again in an hour (then 2, 4, 8), not every round (12 min a round lost to the Hydroponic in
+            # Dandelion, 2026-12-19, quests and mobs waited)
+            _change(again)
     state = _migrate(load())
     levels = _nectar_read[1]
     free = len(state["planted"]) < _most(ctl)
@@ -1046,6 +1049,7 @@ def _free_slots(ctl, state):
 def _place_plans(g, ctl, state, manual, levels):
     """Place what the plan says; returns how many failed (each one then sits on the skip list for an hour). `state` is
     kept up to date with every change saved."""
+    from . import chain
     failed = 0
 
     def change(fn):
@@ -1054,7 +1058,7 @@ def _place_plans(g, ctl, state, manual, levels):
             state.clear()
             state.update(new)
     plans = plan_manual(ctl, state) if manual else plan_auto(ctl, state, levels)
-    for slot, row, field, nectar in plans:
+    for slot, row, field, nectar in chain.nearest(g, plans, lambda p: f"field:{p[2]}"):
         if row["planter"] in state["skip"]:
             continue
         def placed(slot=slot, row=row, field=field, nectar=nectar):

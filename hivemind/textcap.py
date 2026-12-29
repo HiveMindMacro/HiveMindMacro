@@ -273,7 +273,7 @@ def run(g, ctl):
     # every reset closes the chat (it covers shop and menu text for the macro): here open it again right after
     # (owner's test run, 2026-12-18: the chat showed for a few seconds a loop)
     reset = g.reset
-    g.reset = lambda: (reset(), chat_on(g, ctl))[0]
+    g.reset = lambda **k: (reset(**k), chat_on(g, ctl))[0]
     try:
         _loops(g, ctl, rejoin)
     finally:

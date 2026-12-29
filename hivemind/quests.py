@@ -40,7 +40,7 @@ GIVERS_CANNON = {
     "brownBear": "cannon\ndown e\nwait 0.1\nup e\ndown w a\nwait 1.5\nglide\nwait 8\nup w a\nw 20 d\nw 8 a\n"
                  "w 3 d s\nw 2 s",
     "bucko": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\n"
-             "rot l 2\nw 4 s a\nw 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w" + _BUCKO_END,
+             "rot l 2\nw 4 s a\nw 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w hops1" + _BUCKO_END,
     "honeyBee": "cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 1.15\nglide\nwait 4.05\nup s\nwait 1\nup d\n"
                 "wait 2.2\nrot r 4\nw 14 a\nw 4 w\nw 3 s\nseek 13 d talk"  # Natro: w 11 d (walked past her, 2026-12-08),
 }
@@ -302,11 +302,11 @@ def talk(g, ctl, press=True):
 def turn_in(g, ctl, key):
     name = GIVERS[key][0]
     ctl.status(f"Quest · going to {name}")
-    g.reset()
     # (Brown Bear: the Wealth Clock's flight. Once landed in the corner a glide on the way to him goes far past, 2026-12-25)
+    from . import chain
     from .game import PathFailed
     try:
-        g.run_path(giver_path(ctl, key), glide=key != "brownBear")
+        straight = g.trip(f"giver:{key}", giver_path(ctl, key), glide=key != "brownBear")
     except PathFailed as e:  # (as if they weren't there: it stopped the whole round, and the next one began with the same walk)
         ctl.log(f"{name}: {e}", "warn")
         return False
@@ -320,6 +320,9 @@ def turn_in(g, ctl, key):
                 talk(g, ctl)  # Natro talks twice: the first hands the quest in, the second takes the next one
                 return True
             ctl.sleep(0.4)
+    chain.missed(g)
+    if straight:  # came straight from the last job: once more, from the hive
+        return turn_in(g, ctl, key)
     ctl.log(f"Couldn't find {name}'s prompt", "warn")
     return False
 

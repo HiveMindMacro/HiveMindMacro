@@ -207,6 +207,7 @@ class Macro:
                 gone = time.time() - paused_at
                 end += gone
                 self.paused_total += gone
+                self.game.moved = True  # you may have walked it somewhere
                 if self.stop_ev.is_set():
                     raise Stop()
                 if was:  # resumed from another window: the keys and the held click would go there
@@ -594,7 +595,7 @@ class Macro:
         and that ended the run: 3 walks, then one more rejoin, then it gives up."""
         from . import reconnect
         g = self.game
-        g.at_home = False
+        g.at_home, g.at = False, None
         for again in (False, True):
             for n in range(3):
                 if n:
@@ -938,7 +939,7 @@ class Macro:
         if tasks.mondo_due(self):
             return "Mondo Chick is up"
         if tasks.vicious_due(self.game, self):
-            return "it's night: looking for a Vicious Bee"
+            return tasks.NIGHT
         if self.cfg("collect.enabled", True):
             for name, key in tasks.COLLECT_KEY.items():  # Beesmas machines with "Allow gather interrupt"
                 own = "collect.beesmasInterrupt." + key.rsplit(".", 1)[-1]
@@ -1024,10 +1025,11 @@ class Macro:
     # ---- the loop
     def _round(self, n, field):
         """One gather slot's round: reset, convert, errands, gather, back to the hive."""
-        from . import tasks
+        from . import chain, tasks
         g = self.game
         g.refresh()  # a resized window restarts the bar-height vote
-        if not g.at_home:  # just walked home: a cannon route goes from there (from_hive)
+        # just walked home: a cannon route goes from there (from_hive); or still on the pad since the last reset
+        if not g.at_home and not (chain.on(g) and not g.moved and g.on_pad()):
             g.reset()
         self.convert_or_strike()
         self.maybe_empty_balloon(after_gather=False)
@@ -1084,7 +1086,7 @@ class Macro:
         from . import tasks
         g = self.game
         self.feed(f"Done gathering: {why}", "ok", bar=True)
-        night = why.startswith("it's night")
+        night = why == tasks.NIGHT
         if night:  # straight from the field: it only lasts about 2.5 minutes
             try:
                 tasks.vicious_hunt(g, self)
@@ -1105,7 +1107,7 @@ class Macro:
     def run(self):
         g = self.game
         self.hive_misses = 0
-        g.at_home = False  # you may have moved since the last run: the first trip starts with a reset
+        g.at_home, g.at, g.moved = False, None, True  # you may have moved since the last run: the first trip starts with a reset
         try:
             self.app.apply_pin()  # off the game before it's read
             self.countdown("Starting")
@@ -1162,13 +1164,13 @@ class Macro:
                             self.stay_awake()
                             self.sleep(5)
                     except Lost as e:  # the next round starts with a reset, which also converts
-                        g.at_home = False
+                        g.at_home, g.at, g.moved = False, None, True
                         if not self.check_connection():
                             self.log(f"{e}; resetting and walking back", "warn")
                             self.notify("disconnects", "Lost while gathering", str(e), "warn", shot=True)
                     except (NoRoblox, RuntimeError) as e:
                         win.release_all()
-                        g.at_home = False
+                        g.at_home, g.at, g.moved = False, None, True
                         if self.check_connection():
                             continue
                         if not isinstance(e, ResetFailed):

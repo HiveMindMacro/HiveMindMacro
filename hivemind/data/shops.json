@@ -755,7 +755,7 @@
    "kind": "gear",
    "prompt": "Open Shop",
    "route": "ramp\nw 88.875 s a\nw 27 a\nwait 0.05\nrot l 2\nw 50 w\njump 0.1\nseek 8 w shop\nseek 6 d shop\nseek 10 s shop\nseek 6 a shop",
-   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\nrot l 2\nw 4 s a\nw 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w\njump 0.1\nseek 8 w shop\nseek 6 d shop\nseek 10 s shop\nseek 6 a shop",
+   "route_cannon": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\nrot l 2\nw 4 s a\nw 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w hops1\njump 0.1\nseek 8 w shop\nseek 6 d shop\nseek 10 s shop\nseek 6 a shop",
    "based_on": "Blue Field Booster route (used) up to the hop at the entrance; its next legs (6 w, 5 d, 9 d s) replaced by seeks",
    "confidence": "likely",
    "notes": "Order assumed to mirror Red HQ, never seen. Same prompt rule as Red HQ.",

@@ -70,13 +70,20 @@ def go(g, ctl, place, word="shop"):
     if not path:
         return False
     path += "".join("\n" + leg for leg in p.get("legs", {}).get(word, ()))  # the Star Hall: from its door to each generator
-    g.reset()
     head, seek, tail = path.partition("\nseek ")
+    from . import chain
     from .game import PathFailed
+    chain.reset(g)
+    # (the Star Hall's legs end somewhere else each time: not on the map)
+    spot = "" if p.get("legs") else f"giver:{place}" if place in SHOPS["givers"] else f"shop:{place}"
+    straight = chain.go(g, spot, path)
     try:
-        g.run_path(head, glide=True)
-        if seek:  # indoors, looking for the prompt: short steps, no gliding
-            g.run_path(("seek " + tail), glide=False)
+        if not straight:
+            g.from_hive(path)
+            g.run_path(head, glide=True)
+            if seek:  # indoors, looking for the prompt: short steps, no gliding
+                g.run_path(("seek " + tail), glide=False)
+            chain.arrive(g, spot)
     except PathFailed as e:
         ctl.log(f"{place}: {e}", "warn")
         return False
@@ -84,7 +91,8 @@ def go(g, ctl, place, word="shop"):
         if g.e_key() and word in g.prompt_text().lower():
             return True
         ctl.sleep(0.25)
-    return False
+    chain.missed(g)
+    return straight and go(g, ctl, place, word)  # came straight from the last job: once more, from the hive
 
 
 def spots(g):
