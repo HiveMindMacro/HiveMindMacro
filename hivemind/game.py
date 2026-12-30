@@ -159,9 +159,9 @@ OPPOSITE = {"w": "s", "s": "w", "a": "d", "d": "a"}
 SATURATOR = np.array([1, 216, 255])  # the sprinkler's glowing cyan top (Natro's fdc "saturator" bitmap)
 SLOT_GAP = 9.2  # tiles between neighbouring hive pads. Facing the hives, slot 1 is on the right (by the ramp).
 _RED_SIDE = "ramp\nw 67.5 s a\nrot r 4\nw 31 w\nw 7.8 a\nw 10 s\nw 5 d\nw 1.5 w\nw 60 a"  # shared start
-_COCONUT = ("ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30\nup d\njump 0.3\n"
+_COCONUT = ("ramp\ndown d\nhop\ngo 30\nup d\njump 0.3\n"
             "w 4 d\nw 5 w\nw 3 d\njump 0.3\nw 6 w\nw 2 a w\nw 8 w\ndown w d\ngo 11\ndown space\nup d\n"
-            "wait 0.2\nup space\nwait 1.1\njump 0.2\ngo 18")
+            "wait 0.2\nup space\nwait 1.1\njump 0.2\ngo 4\nagain\ngo 12")
 _YELLOW_CANNON = ("bees<12: w 12 w\nbees<12: w 8 d\nbees<12: rot r 2\nbees<12: down w space\nbees<12: wait 0.2\n"
                   "bees<12: up space w\nbees<12: w 30 w\nbees<12: w 3 s\nbees<12: rot l 2\nbees<12: w 30 w\n"
                   "bees<12: w 4.5 s\nbees<12: w 40.5 d\nbees<12: w 40.5 w\nbees<12: w 34.5 d\nbees<12: w 27 w\n"
@@ -892,6 +892,9 @@ class Game:
     # from facing the hives. Every step with a walking key down counts, whoever holds it.
     # walked: tiles since that was last checked against the picture. place: where that was ("field:Spider", "clock").
     at, yaw, walked, place, links, _counted, _v = None, 0, 0.0, None, (), 0.0, 32.0
+    # Notes for ?map (livemap.py), nothing else reads them. trail: (route, at, yaw, the first one since the reset, its line, when),
+    # plan: chain.py's (links, at, place, when). goal: the place a trip is going to, None when there.
+    trail = plan = goal = None
 
     def _count(self, tiles=None):
         now, last, self._counted = self.clock(), self._counted, self.clock()
@@ -1785,8 +1788,10 @@ class Game:
         # Natro sends taps instantly ({space 2}); ours take ~0.1s each while steering keys stay held, which
         # stretches cannon flights (Pumpkin landed on the ramp). Time spent tapping comes off the next wait.
         debt = 0.0
+        trail = text, self.at, self.yaw, self.trail is None
         try:
-            for line in text.splitlines():
+            for n, line in enumerate(text.splitlines()):
+                self.trail = *trail, n, self.clock()
                 line, run = self._skip(line.strip())
                 if not line or not run:
                     continue
@@ -1815,10 +1820,22 @@ class Game:
                         self.ctl.sleep(float(a[0]) if a else 0.1)
                     finally:
                         win.key_up("space")
+                elif op == "hop":  # onto the red cannon's ramp, after "ramp" and "down d"
+                    self.ramp_hop()
+                elif op == "again":  # after the hop between the blocks behind the 35 bee gate, w held: 3 of 37 stopped at the edge
+                    for _ in range(3):
+                        if not self.blocked(0.2):
+                            break
+                        self.ctl.log("Still below the edge; hopping again", "info")
+                        self.hop()
+                        self.travel(4)
                 elif op == "door":
                     self.face_guild_door()
                 elif op == "shopdoor":
                     self.face_shop_door()
+                elif op == "here":  # here <word>: its prompt shows already, so the steps after this would only lead away from it
+                    if self.e_key() and a[0] in self.prompt_text().lower():
+                        return
                 elif op == "seek":  # seek <tiles> <key> <word>: walk until a prompt or banner naming <word> shows
                     for _ in range(int(float(a[0]))):
                         # On cooldown a machine shows a red banner with no E key: that counts as arrived too.
@@ -1971,8 +1988,10 @@ class Game:
     def at_hive(self):
         # "Make Honey" (blue, checked by its lettering), red = converting (not a shop's red "Leave Shop"),
         # info = the empty-backpack banner you only get on your own hive.
+        # That banner with pollen in the bag isn't one: a neighbour's blue balloon behind the spot looks like it, and a walk home
+        # "found the hive" two hives too early with a full bag; the way to the cannon then began there (5 times, 2026-12-30)
         p = self.prompt()
-        return (p == "blue" and self.make_honey()) or p == "info" or (p == "red" and not self.in_shop())
+        return (p == "blue" and self.make_honey()) or (p == "info" and not self.backpack()) or (p == "red" and not self.in_shop())
 
     def check_layout(self):
         """Stop with an explanation if Roblox switched BSS to its mobile (touch) layout (owner, 2026-12-08)."""
@@ -2013,13 +2032,23 @@ class Game:
         if that's facing away, turn 180° and check again; only then search all 8 directions.
         (The old way searched first and scored yellow, which in a full server of skinned hives picked a
         neighbour's wall 45-90° off.)"""
-        self.ctl.sleep(0.4)  # let the camera settle after the respawn
-        if not self.facing_away():
+        def look():
+            self.ctl.sleep(0.4)  # let the camera settle after the respawn
+            img = self.shot(0, self.offset() + 80, self.w, int(self.h * 0.55) - self.offset() - 80)
+            return self.facing_away(), V.yellow_share(img)
+        # Facing away isn't always dark: from the front of the pad it's the fence and the chest, and the route left backwards
+        # (3 of 24 times, 2026-12-30). But no honeycomb: at most 3% yellow in all 5 pictures of it, facing the hive 9% (hive 1
+        # behind its balloon) to 51%
+        away, yellow = look()
+        if not away and yellow > 0.06:
             return True
         self.tap(",", 4)
-        self.ctl.sleep(0.4)
-        if not self.facing_away():
+        away2, yellow2 = look()
+        if not away2 and (away or yellow2 > yellow):
             self.ctl.log("Camera was facing away from the hive after the reset; turned it round", "info")
+            return True
+        if not away:  # a hive with hardly any yellow
+            self.tap(",", 4)
             return True
         scores = self.face_hive()
         if max(scores) < 0.2:
@@ -2084,6 +2113,8 @@ class Game:
                 if reconnect.disconnected(self):  # after a kick no reset ever works (owner, 2026-12-26): rejoin right away
                     raise NoRoblox("Disconnected")
                 quests.talk(self, self.ctl, press=False)
+                if attempt > 2 and getattr(self, "talk_stuck", False):  # the next resets wouldn't work either
+                    raise ResetFailed("A conversation won't close")
             self.respawn()
             # Wait for the respawn by watching the hive prompt instead of a fixed delay: it goes away
             # when the character dies (up to 4s), then comes back on the pad (up to 10s more).
@@ -2099,7 +2130,7 @@ class Game:
             self.ctl.sleep(0.5)  # let the camera settle before lining it up
             if seen >= 2:
                 self._after_respawn()
-                self.moved = False
+                self.moved, self.trail = False, None
                 self.at, self.yaw = None, 0  # (on the pad every way starts from the hive: the map isn't needed)
                 # Pollen in the bag on the pad (Make Honey / Stop Making Honey showing): convert it before anything
                 # else (owner, 2026-12-10; every step resets through here and most didn't convert after it). Not
@@ -2122,6 +2153,7 @@ class Game:
         self.close_menus()
         self.shift_lock(False)
         self.close_chat()
+        win.let_go()  # with Ctrl still down, Esc opens the Start menu instead
         for k in ("esc", "r", "enter"):
             # Enter held 0.15 s: like the chat box, the respawn box sometimes ignores a 0.05 s tap (it sat
             # open for 11 s, 2026-12-07).
@@ -2334,6 +2366,44 @@ class Game:
         """True when an E-key prompt is showing under the top bar (any banner colour)."""
         return V.find(self.shot(self.w // 2 - 250, self.offset() + 30, 500, 120), "e_button", 2) is not None
 
+    def hop(self):
+        """Jump while walking on for 2 tiles. Space stays down for one of them: 0.1 s fell into a hang of the game and there was
+        no jump at all (Spirit Bear, 2026-12-30). Let go long before the landing (0.5 s), so it's one jump."""
+        win.key_down("space")
+        try:
+            self.ctl.sleep(0.1)
+            self.travel(1)
+        finally:
+            win.key_up("space")
+        self.travel(1)
+
+    def blocked(self, still=0.4):
+        """Keys are down but the picture stands still for 0.9 s: pushing against a wall. At the ramp walking or hopping changes
+        50-90% of it in 0.3 s, pushing up to 24% (your bees), 42% while the camera settles. Behind the 35 bee gate walking is
+        32-60% (32 at night), pushing 0-12%, so still=0.2 there (films of 2026-12-30). Not for everywhere: at night behind
+        the palm leaf (Spirit Bear's ledge) walking changes too little as well."""
+        look = lambda: self.shot(0, int(self.h * 0.2), self.w, int(self.h * 0.6))[::8, ::8].mean(-1)
+        a = look()
+        for _ in range(3):
+            self.ctl.sleep(0.3)
+            b = look()
+            if a.shape != b.shape or (np.abs(b - a) > 8).mean() > still:
+                return False
+            a = b
+        return True
+
+    def ramp_hop(self):
+        """From the ramp's foot up onto it, d held. Without the jump it pushes against the ramp's side and every later step is
+        one ledge behind: hop again. (On the ramp: 8.5 tiles further when this ends.)"""
+        for n in range(4):
+            self.hop()
+            if n == 0:
+                self.walk(1.8, ["w"])
+            self.travel(4)  # (without the jump it's still walking up to the ramp until here)
+            if not self.blocked():
+                return
+            self.ctl.log("The hop onto the ramp didn't take; hopping again", "info")
+
     def goto_cannon(self, up=0):
         """From the bottom of the ramp, hop up and walk right until the red cannon's E prompt shows,
         then back up if we ran past it (Natro's approach). Up to 3 tries, resetting in between. up: this many
@@ -2344,20 +2414,28 @@ class Game:
         for attempt in range(3):
             win.key_down("d")
             try:
-                win.key_down("space")
-                self.ctl.sleep(0.1)
-                win.key_up("space")
-                self.travel(2)
+                self.hop()
                 if up:  # straight, not slanting into the cannon's barrel (2026-12-28)
                     win.key_up("d")
                     self.walk(up, ["w"])
                     win.key_down("d")
                 self.walk(1.5, ["w"])
                 t0 = t1 = time.time()
-                while time.time() - t0 < 10 and not self.at_cannon():
+                hops = 0
+                while time.time() - t0 < 14 and not self.at_cannon():
                     self.ctl.sleep(0.05)
                     if up and time.time() - t1 > 1.5:  # up against the barrel: round behind it (Sunflower, 2026-12-28)
                         self.walk(2, ["w"])
+                        t1 = time.time()
+                    elif not up and time.time() - t1 > 80 / self.speed():
+                        # The walk ended short of the ramp (a slow PC), so the hop did too, and it stood pushing against the
+                        # ramp's side for 10 s (all 4 pictures, 2026-12-29; it's 2 s to the cannon at 32): hop again.
+                        # Every second time back first: it may be caught in the gap between two hives
+                        hops += 1
+                        if hops % 2 == 0:
+                            self.walk(2, ["s"])
+                        self.hop()
+                        self.walk(1.5, ["w"])
                         t1 = time.time()
                     if up and self.e_key():  # stop first, then read it: ran past it while reading (2026-12-28)
                         win.key_up("d")
@@ -2376,12 +2454,42 @@ class Game:
                     return True
                 self.walk(1.5, ["a"])
             self.ctl.log(f"Didn't reach the cannon (try {attempt + 1}); resetting", "warn")
+            self.save_miss("cannon")
             chain.missed(self)  # (came on foot: that way was wrong)
-            self.reset()
-            up = 0
+            if not self.missed_walk():
+                self.reset()
+            slot, up = self.route_slot(), 0
             self.walk(5, ["w"])
             self.walk(SLOT_GAP * slot - 4, ["d"])
         raise RuntimeError("Couldn't reach the red cannon after 3 tries")
+
+    def missed_walk(self):
+        """A walk from the hive didn't get there. The second time within 10 minutes: are the hive slot and the move speed
+        right (every such walk is timed with them)? By walking the row of hives and from the game's Settings menu, at most once
+        an hour (owner, 2026-12-29: 5 missed cannons and 2 missed givers in 10 minutes, because the gifted Hasty Bee was gone:
+        28 instead of 32.2, all walks 15% short). True: checked, and back on the pad."""
+        now = time.time()
+        self.misses = [t for t in getattr(self, "misses", []) if now - t < 600] + [now]
+        if len(self.misses) < 2 or now - getattr(self, "slot_checked", 0) < 3600:
+            return False
+        from . import players, scan
+        self.slot_checked, old = now, self.route_slot()
+        self.ctl.log(f"Two walks missed: checking your hive slot ({old}) and move speed", "info")
+        slot, why = players.detect_hive_slot(self, self.ctl)
+        if slot and slot != old:
+            self.ctl.set_setting("settings.hiveSlot", slot)
+            self.ctl.log(f"Hive slot: {old} -> {slot} ({why})", "ok")
+        else:
+            self.ctl.log(f"Hive slot {old} is right" if slot else f"Hive slot not checked: {why}", "info")
+        was = float(self.ctl.cfg("settings.moveSpeed", 28))
+        speed, why = scan.read_movespeed(self, self.ctl)
+        if speed and abs(speed - was) > 0.3:
+            self.ctl.set_setting("settings.moveSpeed", speed)
+            self.ctl.log(f"Move speed: {was:g} -> {speed:g}", "ok")
+        else:
+            self.ctl.log(f"Move speed {was:g} is right" if speed else f"Move speed not checked: {why}", "info")
+        self.reset()
+        return True
 
     def at_cannon(self):
         """The red cannon's "Fire the Red Cannon" prompt is up. Any E prompt isn't enough: the Black Bear
@@ -2501,6 +2609,7 @@ class Game:
                   and self.ctl.cfg("settings.glider", "Glider") != "None") and not pause
         route = TO_FIELD_CANNON[field] if cannon else TO_FIELD[field]
         from . import chain
+        self.goal = f"field:{field}"
         if not pause and chain.go(self, f"field:{field}", route):
             return True
         self.from_hive(route, convert)
@@ -2564,6 +2673,7 @@ class Game:
             self.run_path(step_out(_PLANTER_TAIL[field], out), glide=False)  # the corner, from the landing in the field
             chain.arrive(self, f"planter:{field}")
             return True
+        self.goal = f"planter:{field}"
         self.from_hive(route, convert)
         self.ctl.status(f"{'Cannon' if cannon else 'Walking'} to the planter spot in {field}")
         self.leave_shop()

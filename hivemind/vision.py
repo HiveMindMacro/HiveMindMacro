@@ -210,6 +210,12 @@ def is_info_banner(img):
     mid = blue[:, w // 2 - 60:w // 2 + 60].mean(1)
     edges = np.maximum(blue[:, :40].mean(1), blue[:, -40:].mean(1))
     rows = (mid >= 0.6) & (edges <= 0.1)
+    if w == 500:  # "R View Hive" beside it: only on your own hive. That button is blue at the edge too, and with cyan honeycomb
+        # behind the other end the banner was missed 22 of 31 times: 10 s and one more reset each (2026-12-30)
+        key = img[:, 441:474]
+        light = ((key.min(-1) >= 195) & (key.max(-1) - key.min(-1) <= 25)).mean(1) >= 0.5
+        hive = (mid >= 0.6) & light & (blue[:, 480:].mean(1) >= 0.5)
+        rows = rows | hive if hive.sum() >= 15 else rows
     if rows.sum() < 15:
         return False
     white_text = (img[rows].min(-1) >= 235).sum()

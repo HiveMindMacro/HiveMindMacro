@@ -10,7 +10,7 @@ import time
 
 import numpy as np
 
-from . import ocr, tasks, win
+from . import fastflags, ocr, tasks, win
 from .game import SLOT_GAP, Stop
 
 PLACE_ID = 1537690962  # Bee Swarm Simulator
@@ -294,6 +294,7 @@ def rejoin(g, ctl, attempts=5, public=False):
         ctl.log(f"Reconnecting to a {kind} server (try {attempt})", "warn")
         close_roblox(ctl, ask=not disconnected(g))
         old = win.find_roblox()  # None, unless it couldn't be closed
+        fastflags.again(ctl)
         if kind == "public":
             if not browser_play(ctl, url):
                 ctl.log("Didn't find the Play button on the game's page", "warn")

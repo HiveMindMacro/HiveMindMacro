@@ -15,12 +15,10 @@ DIR = Path(__file__).resolve().parent.parent / "models"
 # reading model cut to English letters by tools/trim_ocr.py: no Chinese/accented look-alikes ("bée", "求")
 DET, REC = DIR / "PP-OCRv6_det_small.onnx", DIR / "PP-OCRv6_rec_small_en.onnx"
 # Hive Mind's own reader (tools/label/train_text.py, trained on the owner's checked BSS lines, 2026-12-13): reads
-# the lines Paddle's detector finds, ~2x faster and more accurate on BSS text (Text reading: Hive Mind)
+# the lines Paddle's detector finds, ~2x faster and more accurate on BSS text. 561 checked lines right (tools/ocr_bench,
+# 2026-12-30): 78% at 76 ms, Paddle's reader 76% at 399 ms, with the own line finder (bss_det.onnx, not used any more) 65% at 121 ms
 OWN = DIR / "bss_rec.onnx"
-# and its own line finder (tools/label/train_det.py, taught to draw Paddle's text map): ~3x faster than Paddle's
-# (105 vs 303 ms an area with reading), finds ~80-87% of Paddle's lines (2026-12-14); used with own=True
-OWN_DET = DIR / "bss_det.onnx"
-OWN_ZOOM = 1.0  # most the own finder zooms an area by
+OWN_ZOOM = 1.0  # the most it zooms an area by for finding the lines (1.5: 79% but twice as slow on prompts; the callers' zoom is meant for Windows OCR)
 THRESH, BOX_THRESH, UNCLIP, MIN_SCORE = 0.3, 0.5, 1.6, 0.5  # RapidOCR's defaults
 MAX_SIDE = 960  # Paddle's own limit for finding text; bigger costs ~0.7 s per look on a busy CPU
 THREADS = 2  # CPU threads per model, not spin-waiting: on a CPU busy with Roblox that was the steadiest (2026-12-11)
@@ -43,8 +41,6 @@ def load():
                 _s["chars"] = letters(_s["rec"])
                 if OWN.exists():  # else the Hive Mind choice reads with Paddle's reader
                     _s["own"] = mk(OWN)
-                if OWN_DET.exists():
-                    _s["own_det"] = mk(OWN_DET)
                     _s["own_chars"] = letters(_s["own"])
             except Exception as e:  # no onnxruntime (other Python/CPU) or no model files
                 _s["det"] = None
@@ -126,13 +122,11 @@ def read(img, scale=1.0, words=False, with_conf=False, own=False):
     rec, chars = (_s["own"], _s["own_chars"]) if own and "own" in _s else (_s["rec"], _s["chars"])
     img = np.ascontiguousarray(np.asarray(img)[..., :3]).astype(np.uint8)
     h, w = img.shape[:2]
-    # Hive Mind's own finder learned on screens at their real size: the callers' zoom (meant for Windows OCR) only
-    # slowed it and cost a bee card (cards 51/51 at 134 ms vs 50/51 at 314 ms, 2026-12-14)
-    k = min(min(scale, OWN_ZOOM) if own and "own_det" in _s else scale, MAX_SIDE / max(h, w))
+    k = min(min(scale, OWN_ZOOM) if own else scale, MAX_SIDE / max(h, w))
     H, W = max(32, round(h * k / 32) * 32), max(32, round(w * k / 32) * 32)
     x = np.asarray(Image.fromarray(img).resize((W, H), Image.BILINEAR)) if (H, W) != (h, w) else img
     with _lock:
-        prob = (_s["own_det"] if own and "own_det" in _s else _s["det"]).run(None, {"x": _norm(x)})[0][0, 0]
+        prob = _s["det"].run(None, {"x": _norm(x)})[0][0, 0]
     sx, sy = w / W, h / H
     crops = []
     for bx0, by0, bx1, by1 in _boxes(prob):

@@ -21,7 +21,7 @@ GREY, BLUE, GREEN, RED = 2, 1, 3, 4
 PC_ONLY = ("discord.botToken", "discord.webhookUrl", "discord.userId", "discord.channelId", "discord.channels.", "link.code",
            "link.channel", "settings.privateServer")
 # Nothing the macro does in the game changes with these: no restart for them
-LOOKS = ("settings.theme", "settings.reduceMotion", "settings.window.", "settings.mini.", "settings.startup.", "discord.notify.",
+LOOKS = ("settings.theme", "settings.decor", "settings.reduceMotion", "settings.window.", "settings.mini.", "settings.startup.", "discord.notify.",
          "hotkeys.", "beequips.", "vision.", "progress.tellMe")
 FKEYS = [f"F{i}" for i in range(1, 13)]
 MORE = [("report", "📊 Report", "The last 60 minutes, right now"), ("timers", "⏱ Timers", "What's ready when"),
@@ -55,6 +55,7 @@ SAY = [(re.compile(k), v) for k, v in (
     (r"boost\.windShrineItem", "What to donate"), (r"boost\.windShrineAmount", "How many to donate"), (r"boost\.windShrineHours", "Donate every (hours)"),
     (r"planters\.p(\d)\.enabled", "Use slot {}"), (r"planters\.(?:p\d\.harvest|harvestRule)", "When to harvest"), (r"planters\.harvestHours", "Harvest every (hours)"),
     (r"planters\.min\.(\w+)", "{}, keep above (%)"), (r"quests\.\w+\.enabled", "{s}"), (r"quests\.\w+\.interrupt", "{s}: stop for its mobs"),
+    (r"link\.quests\.(?:\w+\.enabled|beesmas)", "While linked: {l}"),
     (r"progress\.ticket\..*", "Buy {l}"), (r"progress\.petals", "What to do with Spirit Petals"), (r"progress\.starRolls", "Star Amulet, what to roll for"),
     (r"progress\.starMax", "Star Amulet, most rolls a day"), (r"rbc\.everyHours", "Play every (hours)"), (r"rbc\.minBloat", "Bubble Bloat, at least (x)"),
     (r"rbc\.minBlessing", "Balloon blessing, at least (x)"), (r"link\.role", "This account"), (r"link\.itemMinutes", "Use it every (minutes)"),
@@ -1508,6 +1509,9 @@ class Panel:
             return  # (without a panel too: the linked account has to hear it)
         t = threading.Thread(target=self._bye, args=(why,), daemon=True)
         t.start()
+        if getattr(self.bot, "map", None):  # ?map: its message says that it stopped
+            from . import livemap
+            livemap.bye(self.bot)
         t.join(4)
 
     def _bye(self, why):

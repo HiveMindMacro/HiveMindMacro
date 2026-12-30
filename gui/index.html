@@ -8,7 +8,7 @@
 <style>
 /* ===================== THEMES ===================== */
 /* GUI overhaul 2026-12-20 (owner's brief, research/notes): every colour is a token; a theme is one block. To add one:
-   a block here + an entry in THEMES (script) + check contrast. Midnight and Frost are the old themes, kept so a saved
+   a block here + a card in the gallery (class themes, in the settings page) + check contrast. Midnight and Frost are the old themes, kept so a saved
    choice still works. Honey is the default. */
 :root{
   --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-8:32px;--sp-10:40px;--sp-12:48px;
@@ -30,6 +30,10 @@
 [data-theme=contrast]{--bg:#000000;--bg2:#0A0A0A;--surface:#101010;--surface2:#181818;--elev:#202020;--line:#5A5A5A;--line2:#8C8C8C;--text:#FFFFFF;--dim:#DADADA;--faint:#B5B5B5;--acc:#F2C500;--acc2:#FFD84A;--ink:#000000;--good:#7CF29E;--bad:#FF7B7B;--warn:#FFE16B;--ai:#86C8FF;--input:#000000;--hex:rgba(242,197,0,.03);--glow:rgba(242,197,0,.14);--hl:#242424;--soft:rgba(242,197,0,.16);--nav:#000000;--nav2:#1C1C1C;--navtx:#FFFFFF;--navdim:#C8C8C8;--navln:#4A4A4A;color-scheme:dark}
 [data-theme=midnight]{--bg:#0D0F17;--bg2:#11141E;--surface:#151925;--surface2:#1A1F2E;--elev:#212739;--line:#262D41;--line2:#39425E;--text:#E8ECF8;--dim:#A3ACC8;--faint:#8790AE;--acc:#658CEB;--acc2:#82A3F2;--ink:#070B17;--good:#66C79A;--bad:#EE7682;--warn:#E4BC6A;--ai:#8EB3FF;--input:#11141F;--hex:rgba(101,140,235,.05);--glow:rgba(101,140,235,.20);--hl:#1F2537;--soft:rgba(101,140,235,.15);--nav:#090B11;--nav2:#171B29;--navtx:#E2E7F6;--navdim:#858FAD;--navln:rgba(255,255,255,.06);color-scheme:dark}
 [data-theme=frost]{--bg:#ECF2F6;--bg2:#F7FAFC;--surface:#FAFCFD;--surface2:#E7EEF3;--elev:#FFFFFF;--line:#D3DEE6;--line2:#B6C7D3;--text:#1B2A36;--dim:#4D6474;--faint:#66798A;--acc:#2E7F99;--acc2:#65AFC8;--ink:#FFFFFF;--good:#26845A;--bad:#C34A43;--warn:#946A0E;--ai:#2F66C5;--input:#FFFFFF;--hex:rgba(46,127,153,.05);--glow:rgba(101,175,200,.18);--hl:#E3EBF1;--soft:#DBEDF3;--nav:#1D3545;--nav2:#284658;--navtx:#E6EFF5;--navdim:#9BB3C3;--navln:rgba(255,255,255,.08);color-scheme:light}
+/* Christmas: evergreen walls, a cranberry rail, gold fittings, cream text. Beesmas: icing on gingerbread, candy-cane red, honey gold in
+   the rail. Both have decorations (.deco, further down). */
+[data-theme=christmas]{--bg:#0C2018;--bg2:#10281E;--surface:#143024;--surface2:#1A3A2C;--elev:#214635;--line:#27503D;--line2:#3F7058;--text:#FFF6E4;--dim:#C6D3BE;--faint:#A3B8A5;--acc:#F2C057;--acc2:#FFD98C;--ink:#2A1A03;--good:#86DDA0;--bad:#FF8C82;--warn:#FFB566;--ai:#9CCBFF;--input:#0A1B14;--hex:rgba(255,246,228,.025);--glow:rgba(242,192,87,.18);--hl:#1D4031;--soft:rgba(242,192,87,.15);--nav:#4B111B;--nav2:#671B27;--navtx:#FFEFE0;--navdim:#DDA9A3;--navln:rgba(255,239,224,.14);color-scheme:dark}
+[data-theme=beesmas]{--bg:#EBCFA4;--bg2:#FFFAF1;--surface:#FFFCF6;--surface2:#FBEFDB;--elev:#FFFFFF;--line:#EAD3AE;--line2:#CFA873;--text:#3E1F0D;--dim:#633B1E;--faint:#74482A;--acc:#C3272F;--acc2:#D0343B;--ink:#FFFFFF;--good:#1F7346;--bad:#A61B45;--warn:#8A5A00;--ai:#2C6799;--input:#FFFFFF;--hex:rgba(255,252,246,.5);--glow:rgba(255,190,60,.30);--hl:#F9E9CD;--soft:#FCE6B4;--nav:#5A2D13;--nav2:#743D1D;--navtx:#FFF3DF;--navdim:#E3BC92;--navln:rgba(255,243,223,.16);color-scheme:light}
 
 /* ===================== BASE ===================== */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -191,7 +195,6 @@ footer .mockb[hidden]{display:none}
 
 /* ===================== CONTROLS ===================== */
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;padding:2px 0;flex-wrap:wrap}
-.row.sub{padding-left:26px}  /* Loot / Wait for Baby Love under their bug or boss */
 .row+.row{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .row>label,.row>.lbl{color:var(--dim);display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto}
 .row .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--input);border:1px solid var(--line);color:var(--acc);flex:none}
@@ -388,7 +391,7 @@ option{background:var(--elev);color:var(--text)}
 .qg .qn b{font-size:13px}
 .qg .qn small{display:block;color:var(--faint);font-size:11px}
 .qg .qn .tg{margin-left:auto}
-.qa{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;color:var(--ink);flex:none}
+.qa{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;color:#241405;text-shadow:0 0 3px rgba(255,255,255,.7);flex:none}  /* its circle has the same colour in every theme, so its letters too */
 .qgrp{border-top:1px solid var(--line);padding:4px 0}.qgrp:first-child{border-top:0}
 .qgrp>summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 2px;list-style:none;font-size:13px}
 .qgrp>summary::-webkit-details-marker{display:none}
@@ -401,6 +404,7 @@ option{background:var(--elev);color:var(--text)}
 .obj .who{color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 .obj .tx{min-width:0}
 .obj .tx span{display:block;margin-bottom:5px}
+.obj .foryou{display:block;margin:-2px 0 6px;color:var(--dim)}
 .obj .ct{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
 .obj .ok{color:var(--good)}
 .obj.done .tx span{color:var(--faint);text-decoration:line-through}
@@ -431,6 +435,8 @@ option{background:var(--elev);color:var(--text)}
 .chk li{display:flex;gap:10px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);align-items:flex-start}
 .chk li:first-child{border:0}
 .accadv{margin-top:10px}.accadv summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:12px}
+[data-ff][aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.fflist{list-style:none;margin:6px 0 0;padding:0;font:11px/1.7 ui-monospace,Consolas,monospace;color:var(--dim);overflow-wrap:anywhere}
 .accadv .hint{color:var(--faint);font-size:11px;margin:6px 0}
 .accsteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-bottom:8px}
 .accsteps label{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:12px}
@@ -1159,9 +1165,19 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
 .obj.done .bar i{background:var(--good)}
 /* Collect & Combat: tidy, list-like groups */
 #p-collect .card,#p-kill .card{padding:16px 18px}
-#p-collect .row,#p-kill .row{min-height:40px}
-#p-kill .row.sub{min-height:32px;padding-left:40px}
-#p-kill .row.sub label{color:var(--dim);font-size:12px}
+:is(#p-collect,#p-kill) .row:not(.sub){min-height:40px}
+/* A setting that belongs to the one above it (owner, 12/30): indented, with a rail from its parent and an elbow to its label. Gold
+   (the accent) while the parent is on, grey when it's off. Write class="row sub" (SUB does), or only data-needs: refreshDerived adds
+   "sub" when that setting is in the same card, and "sub2" when it's a sub itself. --y: the middle of the label's first line.
+   ponytail: at most two sub2 rows in a row keep the outer rail going; more needs another line below. */
+.sub:is(.row,.fld){--x:13px;--y:19px;--rail:color-mix(in srgb,var(--acc) 80%,var(--surface));position:relative;min-height:36px;padding-left:36px;border-top-color:transparent}
+.sub.pgr{--y:24px}.sub.fld{--y:17px;padding-top:8px}
+.sub>:is(label,.lbl){min-height:26px}.sub.fld>label{min-height:0}
+.sub.sub2{--x:41px;padding-left:64px}
+.sub.dep-off,.cardoff .sub{--rail:var(--faint)}
+.sub:is(.row,.fld)::before{content:"";position:absolute;left:var(--x);top:-1px;width:15px;height:calc(var(--y) + 1px);border:solid var(--rail);border-width:0 0 2px 2px;border-bottom-left-radius:8px;pointer-events:none}
+.sub:not(.sub2):has(+.sub:not(.sub2),+.sub2+.sub:not(.sub2),+.sub2+.sub2+.sub:not(.sub2))::after,.sub2:has(+.sub2)::after{content:"";position:absolute;left:var(--x);top:-1px;bottom:0;width:2px;background:var(--rail);pointer-events:none}
+.sub2:has(+.sub:not(.sub2),+.sub2+.sub:not(.sub2)){background:linear-gradient(var(--rail),var(--rail)) 13px 0/2px 100% no-repeat border-box}
 /* Discord: the setup as a clean form */
 #p-discord .fld{margin-bottom:14px}
 #p-discord .cmds{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
@@ -1177,8 +1193,45 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
 @media (max-width:860px){body:not(.is-mini) .app{--side:58px}.brand>div{display:none}nav{padding:12px 6px}.nv{justify-content:center;padding:0}
   .nv>span,.nv .tag{display:none}.nfoot>div{display:none}.g2,.g3,.g4,.dash-pair,.dash-mid,.wntop,.slots{grid-template-columns:minmax(0,1fr)!important}
   .hotbar{grid-template-columns:repeat(3,minmax(0,1fr))}.pats{grid-template-columns:repeat(2,minmax(0,1fr))}.card:has(>.themes){grid-column:auto}
+  .nsec{font-size:0;padding:8px 0;border-top:1px solid var(--navln);margin:6px 10px 0}.nsec:first-child{border:0}
   footer span:nth-child(n+4):not(.mockb){display:none}.th{flex-wrap:wrap}}
 @media (max-width:600px){body:not(.is-mini) header .pill .task{display:none}.ctl kbd{display:none}main{padding:14px 12px}header{gap:8px;padding:0 10px}}
+
+/* ===================== THEME DECORATIONS (Christmas, Beesmas; Preferences > Appearance switches them off: html.nodeco) =====================
+   One layer behind the whole page, between the header and the footer: cards, text and buttons are always on top of it. Only transform and
+   opacity move, in steps (a new picture 20-30 times a second at most), and nothing moves while another window is in front (body.away),
+   hidden (body.hid) or with animations reduced (html.rm). Without movement it's a still picture. */
+.deco{display:none;position:fixed;inset:64px 0 30px;z-index:0;overflow:hidden;pointer-events:none}
+html:is([data-theme=christmas],[data-theme=beesmas]):not(.nodeco) body:not(.is-mini) .deco{display:block}
+.deco i{position:absolute;inset:0;background-repeat:repeat-x}
+body.away .deco i,body.away .deco i::before{animation-play-state:paused!important}
+@media (max-width:600px){html:is([data-theme=christmas],[data-theme=beesmas]):not(.nodeco) main{padding-top:26px}}
+/* the trees and the gingerbread house stand after the last card (at the bottom of a short page), so no card ever covers half of them */
+html:is([data-theme=christmas],[data-theme=beesmas]):not(.nodeco) main{display:grid;grid-template:1fr auto/minmax(0,1fr);padding-bottom:0}
+html:is([data-theme=christmas],[data-theme=beesmas]):not(.nodeco) main::after{content:"";height:118px;background:var(--scene) right 4px bottom 3px no-repeat;pointer-events:none}
+html[data-theme=christmas]{--scene:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='96'%3E%3Cg fill='%231D4735'%3E%3Cpath d='M66 8l20 28h-9l17 24h-11l19 28H30l19-28H38l17-24h-9z'/%3E%3Cpath d='M150 30l15 21h-7l13 18h-8l14 20h-54l14-20h-8l13-18h-7z' opacity='.85'/%3E%3Cpath d='M196 46l11 15h-5l9 13h-6l11 15h-40l11-15h-6l9-13h-5z' opacity='.7'/%3E%3C/g%3E%3Cpath d='M66 8l9 13q-9 5-18 0zM150 30l7 10q-7 4-14 0zM196 46l5 7q-5 3-10 0z' fill='%23FFF6E4' opacity='.5'/%3E%3Cpath d='M66 0l1.7 4.2 4.5.3-3.5 2.9 1.2 4.4L66 9.4l-3.9 2.4 1.2-4.4-3.5-2.9 4.5-.3z' fill='%23F2C057'/%3E%3C/svg%3E")}
+html[data-theme=beesmas]{--scene:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='112'%3E%3Cg stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M64 104V56L108 20l44 36v48z' fill='%23B4692F' stroke='%23FFFAF1' stroke-width='3'/%3E%3Cpath d='M54 60L108 14l54 46' fill='none' stroke='%23FFFAF1' stroke-width='9'/%3E%3Cpath d='M98 104V82a10 10 0 0 1 20 0v22z' fill='%237A3F18' stroke='%23FFFAF1' stroke-width='2.5'/%3E%3Cpath d='M108 38l8 4.6v9.2l-8 4.6-8-4.6v-9.2z' fill='%23FFC648' stroke='%23FFFAF1' stroke-width='2.5'/%3E%3Cpath d='M76 70h12v12H76zM128 70h12v12h-12z' fill='%23FFE3A0' stroke='%23FFFAF1' stroke-width='2.5'/%3E%3Cg fill='none' stroke='%23FFFAF1' stroke-width='6.5'%3E%3Cpath id='c' d='M30 104V70a8 8 0 0 1 16 0'/%3E%3Cpath d='M190 104V70a8 8 0 0 0-16 0'/%3E%3C/g%3E%3Cg fill='none' stroke='%23C3272F' stroke-width='6.5' stroke-linecap='butt' stroke-dasharray='5 6'%3E%3Cpath d='M30 104V70a8 8 0 0 1 16 0'/%3E%3Cpath d='M190 104V70a8 8 0 0 0-16 0'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23C3272F'%3E%3Ccircle cx='70' cy='47' r='2.6'/%3E%3Ccircle cx='146' cy='47' r='2.6'/%3E%3C/g%3E%3Cg fill='%232E7D4F'%3E%3Ccircle cx='88' cy='32' r='2.6'/%3E%3Ccircle cx='128' cy='32' r='2.6'/%3E%3C/g%3E%3C/svg%3E")}
+/* Christmas: a string of lights (two sets that take turns), two depths of snow, pines in a snowdrift */
+[data-theme=christmas] .deco{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='22'%3E%3Cpath d='M0 1Q40 15 80 1Q120 15 160 1' fill='none' stroke='%23507F66' stroke-width='1.3'/%3E%3Cg fill='%23B08A3E'%3E%3Cpath d='M12.4 4.6h3.2v3h-3.2zM38.4 7.6h3.2v3h-3.2zM64.4 4.6h3.2v3h-3.2zM92.4 4.6h3.2v3h-3.2zM118.4 7.6h3.2v3h-3.2zM144.4 4.6h3.2v3h-3.2z'/%3E%3C/g%3E%3Cg fill='%238E2F30'%3E%3Cellipse cx='14' cy='10.8' rx='2.7' ry='3.9'/%3E%3Cellipse cx='94' cy='10.8' rx='2.7' ry='3.9'/%3E%3C/g%3E%3Cg fill='%238F6C28'%3E%3Cellipse cx='40' cy='13.8' rx='2.7' ry='3.9'/%3E%3Cellipse cx='120' cy='13.8' rx='2.7' ry='3.9'/%3E%3C/g%3E%3Cellipse cx='66' cy='10.8' rx='2.7' ry='3.9' fill='%232F7F50'/%3E%3Cellipse cx='146' cy='10.8' rx='2.7' ry='3.9' fill='%23A79E88'/%3E%3C/svg%3E") 0 0 repeat-x,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='22'%3E%3Cpath d='M0 12Q65 0 130 12T260 12V22H0z' fill='%23E6F3EC' fill-opacity='.3'/%3E%3C/svg%3E") 0 100% repeat-x}
+[data-theme=christmas] .deco i:nth-child(-n+2){bottom:auto;height:24px}
+[data-theme=christmas] .deco i:nth-child(1){animation:twinkle 3s steps(6) infinite alternate;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='24'%3E%3Cg fill-opacity='.22'%3E%3Ccircle cx='14' cy='11' r='8' fill='%23FF5A52'/%3E%3Ccircle cx='66' cy='11' r='8' fill='%236FE08D'/%3E%3Ccircle cx='120' cy='14' r='8' fill='%23FFCF5C'/%3E%3C/g%3E%3Cellipse cx='14' cy='10.8' rx='2.7' ry='3.9' fill='%23FF5A52'/%3E%3Cellipse cx='66' cy='10.8' rx='2.7' ry='3.9' fill='%236FE08D'/%3E%3Cellipse cx='120' cy='13.8' rx='2.7' ry='3.9' fill='%23FFCF5C'/%3E%3C/svg%3E")}
+[data-theme=christmas] .deco i:nth-child(2){animation:twinkle 3s steps(6) -3s infinite alternate;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='24'%3E%3Cg fill-opacity='.22'%3E%3Ccircle cx='40' cy='14' r='8' fill='%23FFCF5C'/%3E%3Ccircle cx='94' cy='11' r='8' fill='%23FF5A52'/%3E%3Ccircle cx='146' cy='11' r='8' fill='%23FFF6E4'/%3E%3C/g%3E%3Cellipse cx='40' cy='13.8' rx='2.7' ry='3.9' fill='%23FFCF5C'/%3E%3Cellipse cx='94' cy='10.8' rx='2.7' ry='3.9' fill='%23FF5A52'/%3E%3Cellipse cx='146' cy='10.8' rx='2.7' ry='3.9' fill='%23FFF6E4'/%3E%3C/svg%3E")}
+[data-theme=christmas] .deco i:nth-child(n+3){top:-300px;background-repeat:repeat;animation:snowfall 18s steps(300) infinite;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300' fill='%23fff' fill-opacity='0.4'%3E%3Ccircle cx='127' cy='284' r='1.0'/%3E%3Ccircle cx='315' cy='248' r='1.2'/%3E%3Ccircle cx='39' cy='12' r='1.3'/%3E%3Ccircle cx='246' cy='138' r='1.1'/%3E%3Ccircle cx='249' cy='209' r='1.2'/%3E%3Ccircle cx='83' cy='124' r='1.2'/%3E%3Ccircle cx='385' cy='13' r='1.2'/%3E%3Ccircle cx='38' cy='87' r='1.2'/%3E%3Ccircle cx='308' cy='27' r='1.0'/%3E%3Ccircle cx='21' cy='143' r='1.1'/%3E%3Ccircle cx='374' cy='204' r='1.2'/%3E%3Ccircle cx='74' cy='193' r='0.9'/%3E%3Ccircle cx='221' cy='265' r='1.2'/%3E%3Ccircle cx='305' cy='124' r='1.3'/%3E%3Ccircle cx='149' cy='89' r='1.2'/%3E%3Ccircle cx='371' cy='114' r='1.2'/%3E%3Ccircle cx='38' cy='252' r='1.2'/%3E%3C/svg%3E")}
+[data-theme=christmas] .deco i:nth-child(4){animation-duration:11s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='690' height='300' fill='%23fff' fill-opacity='0.55'%3E%3Ccircle cx='238' cy='195' r='2.4'/%3E%3Ccircle cx='135' cy='104' r='2.2'/%3E%3Ccircle cx='663' cy='21' r='2.0'/%3E%3Ccircle cx='470' cy='205' r='2.0'/%3E%3Ccircle cx='97' cy='254' r='1.9'/%3E%3Ccircle cx='26' cy='142' r='2.1'/%3E%3Ccircle cx='352' cy='126' r='2.2'/%3E%3Ccircle cx='558' cy='25' r='2.0'/%3E%3Ccircle cx='598' cy='239' r='2.2'/%3E%3Ccircle cx='442' cy='75' r='1.8'/%3E%3Ccircle cx='371' cy='259' r='2.1'/%3E%3C/svg%3E")}
+@keyframes twinkle{from{opacity:1}to{opacity:.1}}
+@keyframes snowfall{to{transform:translateY(300px)}}
+/* Beesmas: icing runs down from the header, a candy cane along the rail, a gingerbread house, and a bee in a Santa hat that flies past */
+[data-theme=beesmas] nav{--acc2:#FFC648;--ai:#BFE0FF}
+html[data-theme=beesmas]:not(.nodeco) nav{background:repeating-linear-gradient(135deg,#C3272F 0 6px,#FFF6EA 6px 12px) 100% 0/4px 100% no-repeat,var(--nav)}
+html[data-theme=beesmas]:not(.nodeco) header{border-bottom-color:var(--bg2)}
+[data-theme=beesmas] .deco{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='22'%3E%3Cg id='a'%3E%3Cpath d='M0 0V8C7 8 7 17 13 17S20 8 27 8C35 8 35 12 42 12S49 7 58 7C67 7 65 20 73 20S80 8 89 8C98 8 99 13 106 13S114 8 122 8C130 8 131 18 138 18S146 8 155 8C164 8 170 8 180 8V0z' fill='%238A4B1E' fill-opacity='.28'/%3E%3Cpath d='M0 0V6C7 6 7 15 13 15S20 6 27 6C35 6 35 10 42 10S49 5 58 5C67 5 65 18 73 18S80 6 89 6C98 6 99 11 106 11S114 6 122 6C130 6 131 16 138 16S146 6 155 6C164 6 170 6 180 6V0z' fill='%23FFFAF1'/%3E%3C/g%3E%3C/svg%3E") 0 0 repeat-x,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='20'%3E%3Cpath d='M0 11Q65 0 130 11T260 11V20H0z' fill='%23FFFAF1'/%3E%3C/svg%3E") 0 100% repeat-x}
+[data-theme=beesmas] .deco i{display:none}
+[data-theme=beesmas] .deco i:first-child{display:block;inset:0 26px auto auto;width:32px;height:26px;animation:beefly 70s steps(1400) -44s infinite}
+[data-theme=beesmas] .deco i:first-child::before{content:"";position:absolute;inset:0;animation:beebob 1.6s steps(8) infinite alternate;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26'%3E%3Cg fill='%23FFFFFF' fill-opacity='.85' stroke='%237A3F18' stroke-width='.9'%3E%3Cellipse cx='12' cy='7.5' rx='3.6' ry='5.6' transform='rotate(-24 12 7.5)'/%3E%3Cellipse cx='17' cy='7' rx='3.2' ry='5.2' transform='rotate(8 17 7)'/%3E%3C/g%3E%3Cellipse cx='14' cy='16' rx='9.5' ry='6.4' fill='%23FFC02E' stroke='%233E1F0D' stroke-width='1.1'/%3E%3Cpath d='M9.4 10.6q-2 5.4 0 10.8M13.8 9.8q-2 6.2 0 12.4' fill='none' stroke='%233E1F0D' stroke-width='2.3'/%3E%3Ccircle cx='23' cy='14.6' r='4.9' fill='%23FFC02E' stroke='%233E1F0D' stroke-width='1.1'/%3E%3Ccircle cx='24.8' cy='14.8' r='1' fill='%233E1F0D'/%3E%3Cpath d='M18.6 11.4Q20 4.4 25.6 4.2q3.2.2 4.4 3.4-2.4-1.2-3.2.4l.6 3.2z' fill='%23C3272F'/%3E%3Cpath d='M18.4 12q4.6-2.4 9.4-1' fill='none' stroke='%23FFFFFF' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='8' r='1.6' fill='%23FFFFFF'/%3E%3C/svg%3E") center/contain no-repeat}
+@keyframes beefly{from{transform:translateX(-100vw)}to{transform:translateX(70px)}}
+@keyframes beebob{from{transform:translateY(-1px)}to{transform:translateY(3px)}}
 
 .plskip{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.plskip .sk-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .plskip .sk-l{display:flex;flex-wrap:wrap;gap:8px}.plskip .sk-i{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--surface2)}
@@ -1192,7 +1245,6 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
 .pgr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 0}
 .pgr>small{grid-column:1;color:var(--dim);font-size:12px;line-height:1.45}
 .pgr.wide>.txt,.pgr.wide>.sel{grid-column:1/-1;margin-top:4px}.pgr.wide .sel select{width:100%;max-width:none;height:32px}.pgr.wide>small{grid-column:1/-1}
-.pgr.in{padding-left:18px}
 #p-progress .row.dim>label{opacity:1}  /* what a switch does has to be readable before you turn it on */
 #p-progress .card.cardoff>:not(.ch){opacity:1}#p-progress .card.cardoff>.pgd{opacity:.5}
 #p-progress .ch h3{min-width:0;white-space:normal;overflow-wrap:anywhere}#p-progress .ch h3 label{cursor:pointer}
@@ -1402,6 +1454,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
   </defs>
 </svg>
 
+<div class="deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="app" id="app">
   <header>
     <div class="brand"><button class="btn ic ghost sm" id="navToggle" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu"></button><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><div><b>Hive Mind</b><small id="ver">v0.1.0</small></div></div>
@@ -1712,7 +1765,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
         <div class="card"><div class="ch" data-i="bug"><h3>Bug run</h3><div class="r"><button class="btn sm" data-kall="kill.bugs." data-v="1">Enable all</button><button class="btn sm ghost" data-kall="kill.bugs." data-v="0">Disable all</button></div></div><div id="kBugs"></div></div>
         <div class="card"><div class="ch" data-i="crown"><h3>Bosses</h3><div class="r"><button class="btn sm" data-kall="kill.bosses." data-v="1">Enable all</button><button class="btn sm ghost" data-kall="kill.bosses." data-v="0">Disable all</button></div></div><div id="kBoss"></div></div>
         <div class="card"><div class="ch" data-i="vicious"><h3>Vicious Bee</h3></div><div id="kVic"></div>
-          <div class="fld" style="margin:10px 0 0"><label>Fields to check</label><div class="chips" id="vicFields"></div></div></div>
+          <div class="fld" data-needs="kill.vicious.hunt" style="margin:0"><label>Fields to check</label><div class="chips" id="vicFields"></div></div></div>
       </div>
     </section>
 
@@ -1838,6 +1891,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
           <div id="lkMain" data-show="link.role=Main"></div>
           <div id="lkAlt" data-show="link.role=Alt"></div>
           <div id="lkBoth"></div>
+          <div id="lkQuests"></div>
           <details class="help"><summary>How it works</summary><span class="hint">Both accounts play in the same private server, each with its own Hive Mind and a bot token (Connection, above). The alt says which field it's going to before it leaves the hive. The main goes there too, puts its sprinkler on the same spot and gathers, so the flowers grow back faster and get pollinated. It walks home to convert, because a reset takes your sprinkler away. Fields without a cannon route still need a reset, so there it places the sprinkler again each trip. When the alt's macro is stopped, or it's busy with something long, the main plays its own macro. Field boosts look personal, so the main leaves the boosters alone and follows your alt to its own boosted field ("Gather in boosted field" on the alt). You press Start on each account yourself, in any order: they find each other within about half a minute, and one stopping doesn't stop the others. To start or stop all of them at once, send ?linkstart or ?linkstop to one of them on Discord (Hive Mind has to be open on each). With several alts, paste the same link code on all of them and turn on "Leading account" on the one everybody should help. Quests only count what each account collects itself, so helping one account is faster than taking turns. With one of the alt's follow switches on, it's the other way round: the alt goes to the main's field (always, or only while it's boosted), or ahead of it in Robo Bear, and the main plays its own macro.</span></details>
         </div>
         <div class="pgnote ok" style="margin:12px 0 0"><span>Auto Progress can do this account's quests, crafts and quest planters by itself, and the main comes along to help.</span><button type="button" class="btn sm" id="lkProg" data-i="steps">Open Auto Progress</button></div></div>
@@ -1850,7 +1904,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
       <div class="card ai-card"><div class="ch" data-i="folder"><h3>Training data</h3></div><div id="vData"></div>
         <p class="hint">Bloom training: Hive Mind gathers about a minute in every field, round after round (new order each round), emptying the bag at the hive when it's over 80%, while every changed screenshot is saved, for a bloom + petal model. Rejoins by itself after a disconnect, so it can run overnight. <b>F5</b> stops it. Saved to settings/captures/&lt;date&gt;/blooms.</p>
         <div class="prow"><button class="btn sm" id="openDs" data-i="folder">Open dataset folder</button><button class="btn sm" id="bloomTrain" data-i="spark">Bloom training</button></div></div>
-      <div class="card ai-card mt"><div class="ch" data-i="list"><h3>Text reading</h3><div class="r">Which reader reads the game's text, and screenshots for training Hive Mind's own</div></div><div id="vText"></div>
+      <div class="card ai-card mt"><div class="ch" data-i="list"><h3>Text reading</h3><div class="r">Hive Mind reads the game's text with its own reader. These take screenshots to train it further</div></div><div id="vText"></div>
         <p class="hint">Record menus: press it, then open menus yourself in Roblox (bee cards, Inventory, Bees, Quests, shops, Settings, tooltips). Only pictures that changed are kept. <b>F5</b> stops it. Saved to settings/captures/&lt;date&gt;/menus.</p>
         <p class="hint">Text training: Hive Mind does it for you, in a loop: chat, People list, a walk along the hives (claim and trade prompts), tooltips of your amulets, gear and buffs, every menu, the Beequip Case and Sticker Book, bee cards, gathering in a random field with the menus open while walking (buffs, nectar, new backgrounds), the sprinkler shop (arrow buttons only). It never buys, uses or changes anything. <b>F5</b> stops it. Saved to settings/captures/&lt;date&gt;/train.</p>
         <div class="prow"><button class="btn sm" id="recMenus" data-i="import">Record menus</button><button class="btn sm" id="textTrain" data-i="spark">Text training</button></div></div>
@@ -1887,11 +1941,15 @@ footer{background:var(--bg2);border-top:1px solid var(--line);font-size:9.5px;le
           <div class="row"><label for="profSel">Active profile</label><span class="sel"><select id="profSel"></select></span></div>
           <div class="prow"><button class="btn sm" data-prof="new" data-i="plus">New</button><button class="btn sm" data-prof="dup" data-i="copy">Duplicate</button><button class="btn sm" data-prof="rename" data-i="edit">Rename</button><button class="btn sm" data-prof="import" data-i="import">Import</button><button class="btn sm" data-prof="export" data-i="export">Export</button></div></div>
         <div class="card"><div class="ch" data-i="palette"><h3>Theme</h3></div>
-          <div class="themes" role="radiogroup" aria-label="Theme"><input type="radio" name="theme" id="th-honey" value="honey" data-key="settings.theme" checked><label for="th-honey"><span class="tpv" data-theme="honey" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="honey">Honey</span></label><input type="radio" name="theme" id="th-paper" value="paper" data-key="settings.theme"><label for="th-paper"><span class="tpv" data-theme="paper" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="paper">Paper Hive</span></label><input type="radio" name="theme" id="th-beeswax" value="beeswax" data-key="settings.theme"><label for="th-beeswax"><span class="tpv" data-theme="beeswax" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="beeswax">Beeswax</span></label><input type="radio" name="theme" id="th-bluehive" value="bluehive" data-key="settings.theme"><label for="th-bluehive"><span class="tpv" data-theme="bluehive" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="bluehive">Blue Hive</span></label><input type="radio" name="theme" id="th-crimson" value="crimson" data-key="settings.theme"><label for="th-crimson"><span class="tpv" data-theme="crimson" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="crimson">Crimson Hive</span></label><input type="radio" name="theme" id="th-bubble" value="bubble" data-key="settings.theme"><label for="th-bubble"><span class="tpv" data-theme="bubble" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="bubble">Bubble</span></label><input type="radio" name="theme" id="th-moonlight" value="moonlight" data-key="settings.theme"><label for="th-moonlight"><span class="tpv" data-theme="moonlight" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="moonlight">Moonlight</span></label><input type="radio" name="theme" id="th-pine" value="pine" data-key="settings.theme"><label for="th-pine"><span class="tpv" data-theme="pine" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="pine">Pine Forest</span></label><input type="radio" name="theme" id="th-contrast" value="contrast" data-key="settings.theme"><label for="th-contrast"><span class="tpv" data-theme="contrast" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="contrast">High Contrast</span></label><input type="radio" name="theme" id="th-midnight" value="midnight" data-key="settings.theme"><label for="th-midnight"><span class="tpv" data-theme="midnight" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="midnight">Midnight</span></label><input type="radio" name="theme" id="th-frost" value="frost" data-key="settings.theme"><label for="th-frost"><span class="tpv" data-theme="frost" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="frost">Frost</span></label></div><div class="row" style="margin-top:10px"><label for="k-settings-reduceMotion">Reduce animations<span class="tip" tabindex="0" role="note" aria-label="Turns off movement: page fades, hover lifts, number count-ups. Status colours stay." data-tip="Turns off movement: page fades, hover lifts, number count-ups. Status colours stay.">?</span></label><input type="checkbox" class="tg" role="switch" id="k-settings-reduceMotion" data-key="settings.reduceMotion"></div></div>
+          <div class="themes" role="radiogroup" aria-label="Theme"><input type="radio" name="theme" id="th-honey" value="honey" data-key="settings.theme" checked><label for="th-honey"><span class="tpv" data-theme="honey" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="honey">Honey</span></label><input type="radio" name="theme" id="th-paper" value="paper" data-key="settings.theme"><label for="th-paper"><span class="tpv" data-theme="paper" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="paper">Paper Hive</span></label><input type="radio" name="theme" id="th-beeswax" value="beeswax" data-key="settings.theme"><label for="th-beeswax"><span class="tpv" data-theme="beeswax" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="beeswax">Beeswax</span></label><input type="radio" name="theme" id="th-bluehive" value="bluehive" data-key="settings.theme"><label for="th-bluehive"><span class="tpv" data-theme="bluehive" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="bluehive">Blue Hive</span></label><input type="radio" name="theme" id="th-crimson" value="crimson" data-key="settings.theme"><label for="th-crimson"><span class="tpv" data-theme="crimson" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="crimson">Crimson Hive</span></label><input type="radio" name="theme" id="th-bubble" value="bubble" data-key="settings.theme"><label for="th-bubble"><span class="tpv" data-theme="bubble" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="bubble">Bubble</span></label><input type="radio" name="theme" id="th-moonlight" value="moonlight" data-key="settings.theme"><label for="th-moonlight"><span class="tpv" data-theme="moonlight" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="moonlight">Moonlight</span></label><input type="radio" name="theme" id="th-pine" value="pine" data-key="settings.theme"><label for="th-pine"><span class="tpv" data-theme="pine" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="pine">Pine Forest</span></label><input type="radio" name="theme" id="th-contrast" value="contrast" data-key="settings.theme"><label for="th-contrast"><span class="tpv" data-theme="contrast" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="contrast">High Contrast</span></label><input type="radio" name="theme" id="th-midnight" value="midnight" data-key="settings.theme"><label for="th-midnight"><span class="tpv" data-theme="midnight" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="midnight">Midnight</span></label><input type="radio" name="theme" id="th-frost" value="frost" data-key="settings.theme"><label for="th-frost"><span class="tpv" data-theme="frost" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="frost">Frost</span></label><input type="radio" name="theme" id="th-christmas" value="christmas" data-key="settings.theme"><label for="th-christmas"><span class="tpv" data-theme="christmas" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="christmas">Christmas</span></label><input type="radio" name="theme" id="th-beesmas" value="beesmas" data-key="settings.theme"><label for="th-beesmas"><span class="tpv" data-theme="beesmas" aria-hidden="true"><span class="tc"><i></i><i></i></span><span class="tb"><b></b><em></em><em></em><em></em></span></span><span class="tnm" data-theme="beesmas">Beesmas</span></label></div><div class="row" data-needs="settings.theme=christmas|beesmas" style="margin-top:10px"><label for="k-settings-decor">Theme decorations<span class="tip" tabindex="0" role="note" aria-label="Christmas has lights and slow snow, Beesmas has icing, a gingerbread house and a bee. They stay behind everything and only move while this window is in front." data-tip="Christmas has lights and slow snow, Beesmas has icing, a gingerbread house and a bee. They stay behind everything and only move while this window is in front.">?</span></label><input type="checkbox" class="tg" role="switch" id="k-settings-decor" data-key="settings.decor" checked></div><div class="row"><label for="k-settings-reduceMotion">Reduce animations<span class="tip" tabindex="0" role="note" aria-label="Turns off movement: page fades, hover lifts, number count-ups. Status colours stay." data-tip="Turns off movement: page fades, hover lifts, number count-ups. Status colours stay.">?</span></label><input type="checkbox" class="tg" role="switch" id="k-settings-reduceMotion" data-key="settings.reduceMotion"></div></div>
         <div class="card"><div class="ch" data-i="refresh"><h3>Windows</h3></div><div id="sWin"></div></div>
         <div class="card"><div class="ch" data-i="pin"><h3>Main window</h3></div><div id="sWindow"></div></div>
         <div class="card"><div class="ch" data-i="mini"><h3>Mini mode</h3></div><div id="sMini"></div>
           <div class="prow"><button class="btn sm" id="miniGo" data-i="mini">Enter mini mode</button></div></div>
+        <div class="card"><div class="ch" data-i="spark"><h3>FastFlags</h3><div class="r" id="ffNow" aria-live="polite">Off</div></div>
+          <p class="hint">Roblox settings that lower the graphics for less lag and more FPS. <b>You need to rejoin for a change to take effect.</b> A Roblox update removes them; Hive Mind puts them back the next time it rejoins.</p>
+          <div class="prow"><button class="btn sm" data-ff="pick">Use recommended (10)</button><button class="btn sm" data-ff="all">Use all (17)</button><button class="btn sm ghost" data-ff="">Disable</button></div>
+          <details class="accadv"><summary>Which flags</summary><p class="hint">Recommended leaves out the ones marked "all only": they do little for FPS, and the gray sky can confuse meteor spotting. Both sets change how the game looks, so if Hive Mind starts missing things, disable them.</p><ul class="fflist" id="ffList"></ul></details></div>
       </div>
     </section>
   </main>
@@ -2107,7 +2165,7 @@ fill('slots', SLOTDEF.map(([f, p, en], i) => { const n = i + 1, k = `gather.slot
       ${R('Keep my field', `<button type="button" class="btn sm" data-opt="${n}" data-keep data-i="spark">Fill in settings</button>`, 'Keeps the field you picked above and fills in the best settings for it, from your harvester, hive type and Player Snapshot.')}
       <small class="optwhy" data-why="${n}"></small>
       ${R('Pattern', SEL(k + '.pattern', patNames, p))}
-      <div data-show="${k}.pattern=Zephyr: Duped">${R('Just Smileys', TG(k + '.smileyOnly', false), 'On: only walks onto duped Smileys, which collect every other duped token. Off: walks onto all duped tokens, a Smiley first.')}</div>
+      <div data-show="${k}.pattern=Zephyr: Duped">${R('Just Smileys', TG(k + '.smileyOnly', false), 'On: only walks onto duped Smileys, which collect every other duped token. Off: walks onto all duped tokens, a Smiley first.').replace('class="row"', 'class="row sub"')}</div>
       ${R('Size', SEG(k + '.size', SIZES, 'M', 'Pattern size'))}
       ${R('Width', NUM(k + '.width', 3, 1, 10), 'How many times the pattern repeats side to side.')}</div>
     <div class="grp"><h5>Limits</h5>
@@ -2119,7 +2177,7 @@ fill('slots', SLOTDEF.map(([f, p, en], i) => { const n = i + 1, k = `gather.slot
       ${R('Invert forward / back', TG(k + '.invertFB', false))}
       ${R('Invert left / right', TG(k + '.invertLR', false))}
       ${R('Sprinkler', SEL(k + '.sprinkler', ['Center','Upper','Lower','Left','Right','Upper Left','Upper Right','Lower Left','Lower Right'], 'Center'), 'Where to stand before placing the sprinkler and starting the pattern (Natro\'s sprinkler location).')}
-      ${R('Sprinkler distance', NUM(k + '.sprinklerDist', 0, 0, 10), 'How far toward that side, 1-10 (10 = all the way). 0 stays where the route lands.')}</div>
+      ${R('Sprinkler distance', NUM(k + '.sprinklerDist', 0, 0, 10), 'How far toward that side, 1-10 (10 = all the way). 0 stays where the route lands.').replace('class="row"', 'class="row sub"')}</div>
     <div class="grp"><h5>Camera &amp; correction</h5>
       ${R('Drift correction', TG(k + '.drift', true), 'Re-centres on your sprinkler after each pattern loop.')}
       ${R('Camera turns', NUM(k + '.cameraTurns', 0, -4, 4), 'Rotates the camera after placing the sprinkler (45° each). Negative turns left.')}
@@ -2163,8 +2221,8 @@ fill('bField', [['blue','Blue Field Booster','gather',0],['red','Red Field Boost
 fill('bExtra', ITEM('boost.windShrine', 'Wind Shrine donation', 'wind', 0) +
   R('Donate', SEL('boost.windShrineItem', ['Treat','Blueberry','Strawberry','Pineapple','Sunflower Seed','Gumdrops','Coconut','Stinger','Micro-Converter','Honeysuckle','Jelly Beans','Glitter','Moon Charm','Red Extract','Blue Extract','Glue','Oil','Enzymes','Tropical Drink'], 'Treat')).replace('class="row"', 'class="row" data-needs="boost.windShrine"') +
   R('Amount', NUM('boost.windShrineAmount', 1, 1, 1000)).replace('class="row"', 'class="row" data-needs="boost.windShrine"') +
-  R('Every (hours)', NUM('boost.windShrineHours', 1, 1, 24), 'The shrine gives one blessing per hour of cooldown.').replace('class="row"', 'class="row" data-needs="boost.windShrine"') + ITEM('boost.glitterField', 'Glitter on boosted field', 'spark', 0) + ITEM('boost.afbDice', 'AFB dice', 'dice', 0) +
-  R('Glitter hotbar slot', SEL('boost.glitterSlot', ['2','3','4','5','6','7'], '7'), 'Uses 1 Glitter when you gather in a field that has a boost, at most every 15 minutes. It really uses your Glitter: keep it in this hotbar slot.').replace('class="row"', 'class="row" data-needs="boost.glitterField"'));
+  R('Every (hours)', NUM('boost.windShrineHours', 1, 1, 24), 'The shrine gives one blessing per hour of cooldown.').replace('class="row"', 'class="row" data-needs="boost.windShrine"') + ITEM('boost.glitterField', 'Glitter on boosted field', 'spark', 0) +
+  R('Glitter hotbar slot', SEL('boost.glitterSlot', ['2','3','4','5','6','7'], '7'), 'Uses 1 Glitter when you gather in a field that has a boost, at most every 15 minutes. It really uses your Glitter: keep it in this hotbar slot.').replace('class="row"', 'class="row" data-needs="boost.glitterField"') + ITEM('boost.afbDice', 'AFB dice', 'dice', 0));
 notBuilt('boost.afbDice');
 
 /* ---------- build: planters ---------- */
@@ -2209,11 +2267,13 @@ plist('prio', ['Mondo','Planters','Bug run','Collect','Quests']);  // (field boo
 
 /* ---------- build: quests ---------- */
 // All off (owner, 2026-12-26)
-const QG = [['polarBear','Polar Bear','#e8f1f6',0],['blackBear','Black Bear','#5a4a3a',0],['brownBear','Brown Bear','#a8743e',0],['bucko','Bucko Bee','#5aa0e8',0],['riley','Riley Bee','#e8605a',0],['honeyBee','Honey Bee','#ffb627',0]];
+const QG = [['polarBear','Polar Bear','#e8f1f6',0],['blackBear','Black Bear','#5a4a3a',0],['brownBear','Brown Bear','#a8743e',0],['bucko','Bucko Bee','#5aa0e8',0],['riley','Riley Bee','#e8605a',0],['honeyBee','Honey Bee','#ffb627',0],
+  ['motherBear','Mother Bear','#c98b5a',0],['pandaBear','Panda Bear','#d9dde2',0],['scienceBear','Science Bear','#7fb4c9',0],['spiritBear','Spirit Bear','#8fe0d0',0],['dapperBear','Dapper Bear','#8a6fc0',0],['onett','Onett','#e0a24a',0]];
 fill('qGivers', QG.map(([k, n, c, on]) => `<div class="card qg"><div class="qn"><span class="qa" style="background:${c}">${n.split(' ').map(w => w[0]).join('')}</span><div><b>${n}</b><small class="qst" data-q="${k}">No active quest</small></div>${TG('quests.' + k + '.enabled', on, 'Enable ' + n)}</div>
-  ${R('Allow gather interrupt', TG('quests.' + k + '.interrupt', true), 'When a mob this quest needs respawns, stop gathering early to go defeat it.')}</div>`).join(''));
+  ${SUB('quests.' + k + '.enabled', 'Allow gather interrupt', TG('quests.' + k + '.interrupt', true), 'When a mob this quest needs respawns, stop gathering early to go defeat it.')}</div>`).join(''));
 fill('qLimit', R('Quest time limit (min)', NUM('quests.maxMinutes', 15, 0, 120, 5), 'After this long on quests, it does one normal trip in your own gather field and refreshes the balloon, then goes back to the quest. 0 = no limit.')
-  + R('Get Beesmas quests', TG('quests.beesmasGet', false), 'During Beesmas: walks to every bear and bee it knows the way to and picks up their Beesmas quest. Each one is asked until their quest is in your log, at most every 6 hours. It never gives items or stickers away. Robo Bear, Gummy Bear and Stick Bug are left to you.'));
+  + R('Do Beesmas quests', TG('quests.beesmasGet', false), 'During Beesmas: picks up the Beesmas quest of every bear and bee it knows the way to, works on them and hands them in. The givers take turns, one trip each. It never gives stickers or presents away. Robo Bear, Gummy Bear and Stick Bug are left to you.')
+  + R('For quests it may use', SEG('quests.may', ['Free things only', 'Also use cheap items', 'Everything it can'], 'Free things only', 'For quests it may use'), 'Free things only: pollen, petals, tokens, bugs and free machines; bosses only when they are on in the Kill tab. Also use cheap items: Treats, Gumdrops and other cheap boosts, and simple Blender crafts. Everything it can: bosses, Ant Passes and the other items a quest asks for too; rare ones only when Rare things in the Auto Progress tab says Just do it. Parts it leaves alone are marked For you below. Tokens, items and machines need a Player Snapshot.'));
 
 /* ---------- build: misc ---------- */
 fill('rbSet', R('Stop after round', NUM('rbc.stopRound', 9, 1, 25), 'It quits the challenge for its rewards after this round. Guides: 9 is quickest for drives, 14 balances drives and passes. Round 10 and up also needs Cogmowers killed, which is harder.') + R('Robo Passes it may use', NUM('rbc.passes', 1, 0, 10), 'For each press of Play now, and for each automatic run. 0 = only carry on a challenge that is already open.'));
@@ -2222,10 +2282,10 @@ $('#rbSet').insertAdjacentHTML('beforeend', R('Save cogs', TG('rbc.saveCogs', tr
   + R('Which drives', SEL('rbc.driveColours', ['White, then Red','White','Red','Blue','Red + White'], 'White, then Red'), 'White, then Red: White until your Digital Bee has 500 (from your last hive picture), then Red. Red + White takes turns.').replace('class="row"', 'class="row" data-needs="rbc.buyDrives"')
   + R('Goo quests', TG('rbc.gooQuests', true), 'Takes Collect Goo quests and uses Gumdrops for them in Pine Tree. They come from your Inventory, about 10 every half minute.')
   + R('Use drives on your Digital Bee', TG('rbc.useDrives', true), 'Makes your Digital Bee stronger for good. The game only allows it during a challenge where the Digital Bee was picked, so it happens at the start of a round. Drives left over stay in your Inventory.'));
-fill('rbAuto', R('Play by itself', TG('rbc.auto', false), 'Between gathering rounds, when the time below has passed. Each run uses Robo Passes.') + R('Every (hours)', NUM('rbc.everyHours', 22, 1, 72), 'Counted from the last automatic run.'));
-$('#rbAuto').insertAdjacentHTML('beforeend', R('Wait for Bubble Bloat', TG('rbc.waitBloat', true), 'Blue hives: the run only starts once your Bubble Bloat is high enough. The macro keeps gathering until then.')
+fill('rbAuto', R('Play by itself', TG('rbc.auto', false), 'Between gathering rounds, when the time below has passed. Each run uses Robo Passes.') + SUB('rbc.auto', 'Every (hours)', NUM('rbc.everyHours', 22, 1, 72), 'Counted from the last automatic run.'));
+$('#rbAuto').insertAdjacentHTML('beforeend', SUB('rbc.auto', 'Wait for Bubble Bloat', TG('rbc.waitBloat', true), 'Blue hives: the run only starts once your Bubble Bloat is high enough. The macro keeps gathering until then.')
   + SUB('rbc.waitBloat', 'At least (x)', NUM('rbc.minBloat', 6, 1, 6, 0.5), 'x6 is the most it can be.')
-  + R('Wait for the balloon blessing', TG('rbc.waitBlessing', true), 'The run only starts once your Balloon Blessing is high enough.')
+  + SUB('rbc.auto', 'Wait for the balloon blessing', TG('rbc.waitBlessing', true), 'The run only starts once your Balloon Blessing is high enough.')
   + SUB('rbc.waitBlessing', 'At least (x)', NUM('rbc.minBlessing', 40, 1, 100)));
 fill('rbItems', R('Use items', TG('rbc.items.enabled', false), 'The main switch. Each item below also has its own.')
   + [['blueExtract','Blue Extract'],['redExtract','Red Extract'],['oil','Oil'],['glue','Glue'],['enzymes','Enzymes'],['tropicalDrink','Tropical Drink'],['stinger','Stinger'],['coconut','Coconut'],['jellyBeans','Jelly Beans'],['microConverter','Micro-Converter'],['purplePotion','Purple Potion'],['superSmoothie','Super Smoothie']]
@@ -2244,10 +2304,13 @@ fill('lkBoth', R('Meteor showers', TG('link.meteors', false), 'Turn this on for 
   R('Do my planters meanwhile', TG('link.planters', true), 'While helping, your own planters are still harvested and replanted between trips (not in Robo Bear). Quests, bugs and collecting wait.') +
   R('Use a hotbar slot while helping', SEL('link.item', ['Off', '2', '3', '4', '5', '6', '7'], 'Off'), 'Presses that hotbar slot while you\'re helping in the field, for example gumdrops or a cloud vial. This uses up your items!') +
   R('Every (min)', NUM('link.itemMinutes', 5, 1, 60), 'How often that slot is pressed.').replace('class="row"', 'class="row" data-needs="link.item=2|3|4|5|6|7"'));
+fill('lkQuests', R('Own quest list while linked', TG('link.quests.on', false), 'While the other account\'s macro runs, this account does the quests ticked here instead of the ones in the Quests tab. The account that helps comes along to the quest\'s field. Not used with Auto Progress on.') +
+  QG.map(([k, n]) => SUB('link.quests.on', n, TG('link.quests.' + k + '.enabled', false, n + ' while linked'))).join('') +
+  SUB('link.quests.on', 'Beesmas quests', TG('link.quests.beesmas', false, 'Beesmas quests while linked')));
 fill('dNotify', [['startStop','Start / stop','button',1],['disconnects','Disconnects','wifi',1],['deaths','Deaths','warn',1],['vicious','Vicious Bee','vicious',1],['planters','Planters','planters',0],['hourly','Hourly report','chart',1],['main','Live feed (#main)','list',1],['pingCritical','Ping on critical events','bell',1],['screenshots','Attach screenshots','vision',1]].map(a => ITEM('discord.notify.' + a[0], a[1], a[2], a[3])).join(''));
 // (the same groups as ?help: HELP in hivemind/discord.py)
 fill('cmds', [['Control panel', ['?panel', 'Buttons and menus for everything: change any setting, save it, restart with it']],
-  ['Macro', ['?start', 'Start the macro'], ['?pause', 'Pause or carry on'], ['?stop', 'Stop everything at once'], ['?status', 'What it is doing now'], ['?ss', 'Screenshot of the game']],
+  ['Macro', ['?start', 'Start the macro'], ['?pause', 'Pause or carry on'], ['?stop', 'Stop everything at once'], ['?status', 'What it is doing now'], ['?map', 'Live map: where it is and where it goes (?map off ends it)'], ['?ss','Screenshot of the game']],
   ['Reports', ['?report', 'The last 60 minutes'], ['?timers', 'What is ready when'], ['?planters', 'Planters out; tries skipped ones again'], ['?hive', 'Your last hive picture']],
   ['Settings', ['?field <name>', "Change gather slot 1's field"], ['?set <key> <value>', 'Change one setting by its key']],
   ['Auto Progress', ['?progress', 'What it is doing and what comes next'], ['?yes 1', 'Say yes to its question 1'], ['?no 1', 'Say no to its question 1']],
@@ -2272,26 +2335,26 @@ fill('pgQSet', PT('progress.quests', 'Do quests', 'Gathers where your quests nee
   PT('progress.mobs', 'Fight mobs', 'Fights the mobs a quest or badge asks for. If you die, you lose the pollen in your bag.', true));
 fill('pgGivers', CHIPS('progress.giver.', [['blackBear','Black Bear',1],['motherBear','Mother Bear',1],['brownBear','Brown Bear',1],['pandaBear','Panda Bear',1],['scienceBear','Science Bear',1],['dapperBear','Dapper Bear',1],['honeyBee','Honey Bee',1],['polarBear','Polar Bear',1],['riley','Riley Bee',1],['bucko','Bucko Bee',1],['spiritBear','Spirit Bear',1],['onett','Onett',1],['roboBear','Robo Bear',0]]));
 fill('pgUseSw', HSW('progress.useItems', false));
-fill('pgUse', [['treats','Treats and berries','Treats, berries, seeds and pineapples'],['boosts','Boosts','Extracts, Oil, Glue, Enzymes, Gumdrops, Jelly Beans, Tropical Drink'],['dice','Dice','Field, Smooth and Loaded Dice'],['eggs','Basic Eggs and Royal Jelly','Only where the quest asks for them'],['stingers','Stingers','You also need these for some gear and the Vicious Bee'],['glitter','Glitter','You also need this for some gear'],['passes','Ant Passes','Plays the Ant Challenge when a quest needs ants. Each try uses up a pass. Robo Passes stay in the Robo Bear tab'],['sprouts','Magic Beans','Each one plants a sprout']].map(([k, n, d]) => PT('progress.use.' + k, n, d, false)).join('') +
+fill('pgUse', [['treats','Treats and berries','Treats, berries, seeds and pineapples'],['boosts','Boosts','Extracts, Oil, Glue, Enzymes, Gumdrops, Jelly Beans, Tropical Drink'],['dice','Dice','Field, Smooth and Loaded Dice'],['eggs','Basic Eggs and Royal Jelly','Only where the quest asks for them'],['stingers','Stingers','You also need these for some gear and the Vicious Bee'],['glitter','Glitter','You also need this for some gear'],['passes','Ant Passes','Plays the Ant Challenge when a quest needs ants. Each try uses up a pass. Robo Passes stay in the Robo Bear tab'],['sprouts','Magic Beans','Each one plants a sprout']].map(([k, n, d]) => PT('progress.use.' + k, n, d, false, '', 'sub')).join('') +
   `<div class="pgaside"><p>It always leaves what you set under ${PGO('pgItems', 'Items to keep')}.</p></div>`);
 fill('pgPlSw', HSW('progress.planters', true));
-fill('pgPl', PT('progress.planterFor.nectar', 'For nectar', 'When a quest asks for nectar', true) + PT('progress.planterFor.harvest', 'For harvesting', 'When a quest asks you to harvest planters', true) +
-  PR('progress.planterSlots', 'How many it may use', 'Out of the 3 you can have planted', SEL('progress.planterSlots', [1, 2, 3], 1)));
+fill('pgPl', PT('progress.planterFor.nectar', 'For nectar', 'When a quest asks for nectar', true, '', 'sub') + PT('progress.planterFor.harvest', 'For harvesting', 'When a quest asks you to harvest planters', true, '', 'sub') +
+  PR('progress.planterSlots', 'How many it may use', 'Out of the 3 you can have planted', SEL('progress.planterSlots', [1, 2, 3], 1), '', 'sub'));
 fill('pgBSw', HSW('progress.badges', true));
 fill('pgHSet', PT('progress.hive', 'Fix my hive', 'Swaps weak or spare bees for ones that fit your hive better. A swapped bee is gone for good. It never touches a bee that is kept safe.', false, 'Replaces bees') +
   PT('progress.gift', 'Gift my bees', 'Tries to make your bees gifted, with only the items you turn on right below.', false, 'Uses items') +
   '<div class="grp pguse"><h5>What it may use on your bees</h5><p class="pglead">For gifting, fixing the hive, the Star Egg and new gifted kinds.</p><p class="pgwarn" id="pgUseNone" hidden>Turn on at least one of these, or it can\'t change any bee.</p><div id="pgHUse"></div></div>' +
   PT('progress.level', 'Level up my bees', 'Feeds plain Treats to your bees until they reach the level below. Higher levels cost far more Treats.', false, 'Uses Treats') +
-  PR('progress.levelTo', 'Level up to', 'Level 1 to 25', NUM('progress.levelTo', 10, 1, 25), '', 'in', 'progress.level'));
+  PR('progress.levelTo', 'Level up to', 'Level 1 to 25', NUM('progress.levelTo', 10, 1, 25), '', '', 'progress.level'));
 fill('pgESw', HSW('progress.starEgg', false));
 fill('pgSSw', HSW('progress.starAmulet', false));
 fill('pgSSet', PR('progress.starRolls', 'What to roll for', 'Rolling again for better stats is only done with a Diamond or Supreme one. It keeps your old amulet unless the new one is better for your hive.', SEL('progress.starRolls', ['Better stats too', 'Only a better kind'], 'Better stats too'), '', 'wide', 'progress.starAmulet') +
-  PR('progress.starMax', 'Most rolls a day', `Each roll costs honey: 25M for Bronze, 10B for Supreme. Big ones follow ${PGO('progress.rare', 'Rare things')}.`, NUM('progress.starMax', 3, 0, 50), '', 'in', 'progress.starAmulet'));
+  PR('progress.starMax', 'Most rolls a day', `Each roll costs honey: 25M for Bronze, 10B for Supreme. Big ones follow ${PGO('progress.rare', 'Rare things')}.`, NUM('progress.starMax', 3, 0, 50), '', '', 'progress.starAmulet'));
 fill('pgPetSet', PR('progress.petals', 'What to do with them', 'A Spirit Petal is very hard to get. A Windy Bee comes from giving one to the Wind Shrine, and that is luck, so only you do that.', SEL('progress.petals', ['Belt, then wand', 'Belt, then save for a Windy Bee', 'Save them for me'], 'Belt, then wand'), '', 'wide'));
 fill('pgHUse', PT('progress.jelly', 'Royal Jelly', 'Turns a bee into a random new one. Never used on a bee that is kept safe.', false) +
-  PR('progress.jellyKeep', 'Royal Jelly to keep', 'It always leaves this many', NUM('progress.jellyKeep', 100, 0, 1000000, 10), '', 'in', 'progress.jelly') +
-  PT('progress.buyJelly', 'Buy more Royal Jelly', 'When your bees, a craft or your next gear need more than you have, it goes to the Royal Jelly Shop. One costs up to 1M honey.', false, 'Spends honey', 'in') +
-  PR('progress.jellyDay', 'Most to buy a day', `100 cost up to 100M honey. It also keeps to your ${PGO('progress.maxSpend', 'honey limits')}.`, NUM('progress.jellyDay', 100, 1, 100000, 10), '', 'in', 'progress.buyJelly') +
+  PR('progress.jellyKeep', 'Royal Jelly to keep', 'It always leaves this many', NUM('progress.jellyKeep', 100, 0, 1000000, 10), '', '', 'progress.jelly') +
+  PT('progress.buyJelly', 'Buy more Royal Jelly', 'When your bees, a craft or your next gear need more than you have, it goes to the Royal Jelly Shop. One costs up to 1M honey.', false, 'Spends honey') +
+  PR('progress.jellyDay', 'Most to buy a day', `100 cost up to 100M honey. It also keeps to your ${PGO('progress.maxSpend', 'honey limits')}.`, NUM('progress.jellyDay', 100, 1, 100000, 10), '', '', 'progress.buyJelly') +
   PT('progress.eggsUse', 'Eggs', `Hatches the eggs in your bag into your hive. The rare ones follow ${PGO('progress.rare', 'Rare things')}.`, false) +
   PT('progress.starTreats', 'Star Treats', `Makes one bee gifted for sure. Very hard to get back, so this follows ${PGO('progress.rare', 'Rare things')} too.`, false));
 fill('pgGSet', PT('progress.gear', 'Buy gear', `Buys your next tool, bag, mask, boots or guard as soon as you can pay for it. Big ones follow ${PGO('progress.rare', 'Rare things')}.`, true, 'Spends honey and items') +
@@ -2302,7 +2365,7 @@ fill('pgAltSet', PR('progress.altHive', 'Which hive an alt builds', 'The guides 
     SEL('progress.altHive', ['Early blue first, then swap', 'Early blue first, swap later', 'Alt hive right away', 'Keep the honey hive'], 'Early blue first, then swap'), '', 'wide') +
   PT('progress.altMythics', 'Alt: roll over other Mythics', 'After the swap, also use Royal Jelly on Mythics its own hive doesn\'t need. Off: every Mythic is kept, and as jelly gives any of the 6, most slots end up with the wrong one.', false));
 fill('pgCSw', HSW('progress.craft', true));
-fill('pgMake', [['basic','Basics','Extracts, Oil, Enzymes, Glue, Gumdrops, Moon Charms, Tropical Drink',1],['glitter','Glitter and Star Jelly','These use up rarer ingredients'],['wax','Wax','Soft, Hard, Swirled and Caustic Wax'],['dice','Dice','Field, Smooth and Loaded Dice'],['potions','Potions','Purple Potion, Super Smoothie, Turpentine']].map(([k, n, d, on]) => PT('progress.make.' + k, n, d, !!on)).join(''));
+fill('pgMake', [['basic','Basics','Extracts, Oil, Enzymes, Glue, Gumdrops, Moon Charms, Tropical Drink',1],['glitter','Glitter and Star Jelly','These use up rarer ingredients'],['wax','Wax','Soft, Hard, Swirled and Caustic Wax'],['dice','Dice','Field, Smooth and Loaded Dice'],['potions','Potions','Purple Potion, Super Smoothie, Turpentine']].map(([k, n, d, on]) => PT('progress.make.' + k, n, d, !!on, '', 'sub')).join(''));
 fill('pgRare', PR('progress.rare', 'When it wants to use something rare', '<b>Ask me first</b>: you get a question under Needs you and it waits for your Yes. <b>Just do it</b>: it never asks. <b>Save it for me</b>: it never uses them. Rare means Star Eggs, Star Treats, Mythic, Diamond and Gold Eggs, passes and big gear.',
   SEL('progress.rare', ['Ask me first', 'Just do it', 'Save it for me'], 'Ask me first'), '', 'wide'));
 fill('pgHoney', [['keepHoney','Always keep this much honey','It never goes below this. ','5B'],['maxSpend','Most it may pay at once','Anything that costs more is left for you. ','500M'],['maxSlot','Most it may pay for a hive slot','','1B']].map(([k, n, d, ph]) => PR('progress.' + k, n, `${d}<span class="pgread" data-pgread="progress.${k}"></span>`, TXT('progress.' + k, 'Like ' + ph), '', 'wide')).join(''));
@@ -2318,19 +2381,18 @@ fill('pgTabs', PGT.map(([k, n]) => `<button type="button" class="pgt" role="tab"
 fill('pgLeg', [['lock', 'lock', 'lk', 'Never change', 'You decide: it leaves these alone.'], ['auto', 'shield', 'sd', 'Automatic', 'Every bee may be swapped for a better one, except gifted, Mythic and event bees: those have a shield. The only bee of a kind your hive needs isn\'t picked.'], ['free', 'refresh', 'fr', 'May be swapped', 'Takes the shield off a gifted, Mythic or event bee. Plain bees still go first. A swapped bee is gone for good.']].map(([v, i, c, n, d], k) => `<label class="rad"><input type="radio" name="pgmode" value="${v}"${k ? '' : ' checked'}><span class="bd ${c}">${ic(i)}</span><div><b>${n}</b><span>${d}</span></div></label>`).join(''));
 
 /* ---------- build: vision ---------- */
-fill('vData', ITEM('vision.capture', 'Capture training frames', 'import', 0) + R('Capture every', SEL('vision.captureEvery', ['1s','2s','5s','10s'], '2s')));
+fill('vData', ITEM('vision.capture', 'Capture training frames', 'import', 0) + SUB('vision.capture', 'Capture every', SEL('vision.captureEvery', ['1s','2s','5s','10s'], '2s')));
 fill('vText', R('Record every', SEL('vision.recordEvery', ['0.5s','1s','2s','5s'], '1s'), 'How often Record menus, Text training and Bloom training take a screenshot.') +
-  R('Text training rejoins', SEL('vision.trainRejoin', ['Off','Same server','New public server'], 'Off'), 'Every 3 loops, close Roblox and join again (loading screens; a public server brings new player names), then claim a hive.') +
-  R('Text reading', SEG('vision.ocr', ['Windows','Optimized','Paddle','Hive Mind','Compare'], 'Hive Mind', 'Text reading engine'), 'Windows: Windows OCR for everything (fastest). Optimized: Windows OCR, plus Paddle where Windows gets it wrong (quest log, player usernames) or can\'t read it (bee cards, honey, planter timers). Paddle: Paddle for everything. Hive Mind: Hive Mind\'s own line finder and reader for everything (about Windows speed, no Paddle), trained on BSS screenshots and checked text; the standard choice. Compare: reads everything with all three, acts on Windows, and saves the crops where they differ to settings/ocr_compare.'));
+  R('Text training rejoins', SEL('vision.trainRejoin', ['Off','Same server','New public server'], 'Off'), 'Every 3 loops, close Roblox and join again (loading screens; a public server brings new player names), then claim a hive.'));
 fill('rcp', [['convert','Make Honey prompt','hive'],['eButton','E button','button'],['fire_yellow','Yellow cannon prompt','target'],['shiftlock','Shift lock icon','button'],['beecard_x','Bee card X','button']].map(([k, n, i]) => `<button type="button" data-rcp="${k}">${ic(i, 's')}${n}</button>`).join(''));
 
 /* ---------- build: settings ---------- */
 fill('sHive', R('Hive slot', SEG('settings.hiveSlot', [6,5,4,3,2,1], 3, 'Hive slot'), 'Stand facing the hives with the fields behind you: slot 6 is on the left, 1 on the right next to the red cannon.') +
   `<div class="hivemap" aria-hidden="true"><span class="hm-l">fields behind you · facing the hives</span><div class="hm-row">${[6,5,4,3,2,1].map(n => `<i data-n="${n}">${n}</i>`).join('')}<b title="Red cannon"></b></div></div>` +R('Bee count', NUM('settings.beeCount', 40, 0, 50), 'Some routes change below 12 bees.') +
   R('Empty balloon', SEL('settings.balloon', ['Never', 'After gathering', 'Every N min', 'Always'], 'After gathering'), 'Stay at the hive until the balloon is converted. "After gathering" also runs at least every 45 minutes.') +
-  R('Balloon every (min)', NUM('settings.balloonMinutes', 30, 5, 240, 5), 'Used by "Every N min".') +
+  SUB('settings.balloon=Every N min', 'Balloon every (min)', NUM('settings.balloonMinutes', 30, 5, 240, 5), 'Used by "Every N min".') +
   R('Empty balloon at start', TG('settings.balloonAtStart', false), 'Empty the balloon right after pressing Start, before the first trip out. Off: wait until after the first gathering.'));
-fill('sMove', R('Move speed', NUM('settings.moveSpeed', 28, 10, 60, 0.1), 'Your base speed without Haste, as shown in the stats menu. Haste stacks are read from your buff icons and always counted.') + R('Lost check (s)', NUM('settings.lostCheckSecs', 60, 0, 600, 10), 'If gathering adds no pollen for this long, reset and walk back to the field. 0 turns it off.') + R('Travel', SEG('settings.moveMethod', ['Walk','Cannon'], 'Cannon', 'Travel method'), 'Cannon is used for the 12 fields it reaches; Sunflower, Dandelion, Mushroom, Coconut and Pepper always walk.') + R('Gliding tool', SEL('settings.glider', ['None', 'Parachute', 'Glider'], 'Glider'), 'Cannon flights glide by double-jumping in the air, which needs a Parachute (Pro Shop) or Glider (Mountain Top Shop). With None, every field walks.') +R('Glide on straights', TG('settings.glideStraights', 1), 'Long straight parts of every route jump and open the Glider (about 1.7x faster than walking). The last few tiles of each straight are walked. Glider only.') + R('Chain events', TG('settings.chainEvents', 1), 'After a planter, bug fight, machine or quest giver, go straight on to the next one when that is quicker than resetting first. Hive Mind keeps track of where you stand on a map of the game; when it is not sure, or your bag is more than 60% full, it resets as before.') +R('Sprinkler', SEL('settings.sprinkler', ['Basic','Silver','Golden','Diamond','Supreme'], 'Diamond')) + R('Key delay (ms)', NUM('settings.keyDelay', 20, 0, 200, 5)));
+fill('sMove', R('Move speed', NUM('settings.moveSpeed', 28, 10, 60, 0.1), 'Your base speed without Haste, as shown in the stats menu. Haste stacks are read from your buff icons and always counted.') + R('Lost check (s)', NUM('settings.lostCheckSecs', 60, 0, 600, 10), 'If gathering adds no pollen for this long, reset and walk back to the field. 0 turns it off.') + R('Travel', SEG('settings.moveMethod', ['Walk','Cannon'], 'Cannon', 'Travel method'), 'Cannon is used for the 12 fields it reaches; Sunflower, Dandelion, Mushroom, Coconut and Pepper always walk.') + R('Gliding tool', SEL('settings.glider', ['None', 'Parachute', 'Glider'], 'Glider'), 'Cannon flights glide by double-jumping in the air, which needs a Parachute (Pro Shop) or Glider (Mountain Top Shop). With None, every field walks.') +SUB('settings.glider=Glider', 'Glide on straights', TG('settings.glideStraights', 1), 'Long straight parts of every route jump and open the Glider (about 1.7x faster than walking). The last few tiles of each straight are walked. Glider only.') + R('Chain events', TG('settings.chainEvents', 1), 'After a planter, bug fight, machine or quest giver, go straight on to the next one when that is quicker than resetting first. Hive Mind keeps track of where you stand on a map of the game; when it is not sure, or your bag is more than 60% full, it resets as before.') +R('Sprinkler', SEL('settings.sprinkler', ['Basic','Silver','Golden','Diamond','Supreme'], 'Diamond')) + R('Key delay (ms)', NUM('settings.keyDelay', 20, 0, 200, 5)));
 fill('sRec', R('Auto reconnect', TG('settings.autoReconnect', true)) + R('Join with', SEG('settings.joinMethod', ['Deeplink','Browser'], 'Deeplink', 'Join method'), 'Deeplink starts Roblox straight into the server (fastest, needs nothing else open). Browser opens the link in your web browser, which then opens Roblox.') + R('Public fallback', TG('settings.publicFallback', true), 'If your private server can\'t be joined 3 times in a row, join a public server instead. The next reconnect tries your private server first again.') + `<div class="fld" style="margin:8px 0"><label for="k-settings-privateServer">Private server link</label><input class="txt" id="k-settings-privateServer" data-key="settings.privateServer" placeholder="https://www.roblox.com/share?code=…" spellcheck="false"></div>` + `<div class="fld" style="margin:8px 0"><button type="button" class="btn" id="newServerBtn">New server</button> <span class="hint">Kicks everyone else, leaves when you're the only one left, and rejoins your link 10 s later: a fresh, less laggy server. Discord: <code>?lag</code></span></div>` + R('Start again after an error', TG('settings.recover', true), 'If the macro stops with an error, or Hive Mind itself crashes, Hive Mind opens again, rejoins Roblox if needed and starts the macro. After 3 times in 10 minutes it stays stopped. F5, Stop and ?stop never count as an error.') + R('Daily rejoin', TG('settings.rejoinDaily', false), 'Leaves and joins again when it has been 24 hours since the last join, between two trips. Roblox gets slower the longer it stays open.'));
 const HARVESTERS = ['Scooper','Rake','Clippers','Magnet','Vacuum','Super-Scooper','Pulsar','Electro-Magnet','Scissors','Honey Dipper','Bubble Wand','Scythe','Sticker-Seeker','Golden Rake','Spark Staff','Porcelain Dipper','Petal Wand','Tide Popper','Dark Scythe','Gummyballer'];
 const HIVETYPES = ['Auto-detect','Blue','Red','White','Mixed','Don\'t know'];
@@ -2341,7 +2403,7 @@ fill('sPlayer', R('Harvester', SEL('settings.harvester', HARVESTERS, 'Porcelain 
   R('Amulet prompts: keep old', TG('settings.amuletKeepOld', true), 'When the game asks whether to keep your old amulet or take the new one, keep the old one automatically. Preferences > Account tools > Keep or replace amulet gives advice first.'));
 fill('sKeys', [['start','Start','F3'],['pause','Pause','F4'],['stop','Stop','F5']].map(([k, n, v]) => `<div class="row"><label for="${kid('hotkeys.' + k)}">${n}</label><button type="button" class="hk" id="${kid('hotkeys.' + k)}" data-key="hotkeys.${k}" value="${v}">${v}</button></div>`).join(''));
 fill('sWin', R('Open when Windows starts', TG('settings.startup.withWindows', false), 'Hive Mind opens when you log in to Windows, so it tracks your pickups (Inventory) even when you play without the macro. Planter timers are kept either way.') +
-  R('Start minimized', TG('settings.startup.minimized', false), 'When it opens with Windows, start minimized to the taskbar instead of on screen.'));
+  SUB('settings.startup.withWindows', 'Start minimized', TG('settings.startup.minimized', false), 'When it opens with Windows, start minimized to the taskbar instead of on screen.'));
 fill('sWindow', R('Always on top', TG('settings.window.onTop', false), 'Keep the Hive Mind window above every other window. If it covers Roblox, it goes behind the game while the macro runs (the macro reads and clicks the screen) and comes back on top when the macro stops.') +
   R('Opacity', RNG('settings.window.opacity', 100, 40, 100, 5), 'How solid the Hive Mind window is. Lower lets you see what is behind it.'));
 fill('sMini', R('Always on top', TG('settings.mini.onTop', true)) + R('Opacity', RNG('settings.mini.opacity', 95, 50, 100, 5)) + R('Show backpack bar', TG('settings.mini.showBag', true)));
@@ -2442,6 +2504,7 @@ function refreshDerived() {
   $$('.rng input').forEach(r => { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); r.nextElementSibling.value = r.value; });
   const th = ($('[name=theme]:checked') || {}).value || 'honey';
   if (document.documentElement.dataset.theme !== th) { document.documentElement.dataset.theme = th; LS.set('hm.theme', th); requestAnimationFrame(drawChart); }
+  document.documentElement.classList.toggle('nodeco', !$('#k-settings-decor').checked);
   const rmEl = $('#k-settings-reduceMotion'), rm = !!(rmEl && rmEl.checked) || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (document.documentElement.classList.contains('rm') !== rm) { document.documentElement.classList.toggle('rm', rm); LS.set('hm.rm', !!(rmEl && rmEl.checked)); }
   $$('.slot').forEach(s => { const n = s.dataset.slot, g = k => $(`[data-key="gather.slot${n}.${k}"]`, s); const sz = $(`[name="gather.slot${n}.size"]:checked`, s);
@@ -2459,8 +2522,9 @@ function refreshDerived() {
   $$('.card').forEach(c => { const m = c.querySelector(':scope > .ch input.tg'); if (m) c.classList.toggle('cardoff', !m.checked); });
   $$('[data-needs]').forEach(el => { const [k, want] = el.dataset.needs.split('=');
     const ctl = $(`[data-key="${k}"]:checked`) || $(`[data-key="${k}"]`); if (!ctl) return;
-    const v = ctl.type === 'checkbox' ? ctl.checked : ctl.value;
-    el.classList.toggle('dep-off', want === undefined ? !v : !want.split('|').includes(String(v))); });
+    const v = ctl.type === 'checkbox' ? ctl.checked : ctl.value, up = ctl.closest('.row'), box = el.closest('.card');
+    if (el.matches('.row,.fld') && box && box.contains(ctl)) { el.classList.add('sub'); el.classList.toggle('sub2', !!up && up.matches('.sub')); }  // its look: .sub in the CSS
+    el.classList.toggle('dep-off', !!up && up.matches('.dep-off') || (want === undefined ? !v : !want.split('|').includes(String(v)))); });
   // Zephyr routes set these themselves (game.gather): grey them out so it's clear they don't apply (owner)
   $$('.slot').forEach(s => { const n = s.dataset.slot, pat = ($(`[data-key="gather.slot${n}.pattern"]`, s) || {}).value || '';
     ['size','width','invertFB','invertLR','sprinkler','sprinklerDist','drift','cameraTurns','topDown','shiftLock'].forEach(k => {
@@ -2858,7 +2922,7 @@ function _setObjectives(list) {
     objs.forEach(o => { const c = Math.max(0, +o.current || 0), r = Math.max(1, +o.required || 1), done = c >= r, key = giver + '|' + o.text;
       const fresh = done && objWasDone && !objWasDone.has(key), row = el('div', { className: 'obj' + (done ? ' done' : '') + (fresh ? ' just' : '') }); if (done) objDoneNow.add(key);
       const bar = el('div', { className: 'bar' }, [el('i', { style: `width:${Math.min(100, c / r * 100)}%` })]);
-      row.append(el('div', { className: 'tx' }, [el('span', { textContent: String(o.text) }), bar]), el('span', { className: 'ct', textContent: `${fmt(c)} / ${fmt(r)}` }));
+      row.append(el('div', { className: 'tx' }, [el('span', { textContent: String(o.text) }), ...(o.you && !done ? [el('small', { className: 'foryou', textContent: 'For you: ' + o.you })] : []), bar]), el('span', { className: 'ct', textContent: `${fmt(c)} / ${fmt(r)}` }));
       row.insertAdjacentHTML('beforeend', done ? `<span class="ok">${ic('ok', 's')}</span>` : '<span></span>'); box.append(row); });
     return box; }));
   objWasDone = objDoneNow;
@@ -3122,7 +3186,7 @@ function syncSlotList() {
   th.querySelector('h1').textContent = 'Preferences'; th.querySelector('p').textContent = 'Your hive, the app and your account. Ctrl+K finds any setting.';
   const C = id => card(id);
   // 6 tabs, related cards side by side (owner: one side item per card was too spread out)
-  const S = [['game', 'Hive & movement', [C('#sHive'), C('#sMove'), C('#sRec')]],
+  const S = [['game', 'Hive & movement', [C('#sHive'), C('#sMove'), C('#sRec'), C('#ffNow')]],
              ['player', 'Player', [C('#sPlayer'), C('#accSum')]],
              ['controls', 'Controls', [C('#prio'), C('#sKeys'), C('#chk')]],
              ['appearance', 'Appearance', [C('.themes'), C('#sWindow'), C('#sMini'), C('#sWin')]],
@@ -3661,6 +3725,8 @@ function pgMock() {  // the demo plan (the page opened without the app)
    INIT
    ========================================================================== */
 document.addEventListener('visibilitychange', () => document.body.classList.toggle('hid', document.hidden));
+const away = () => document.body.classList.toggle('away', !document.hasFocus());  // another window in front (the game): the theme decorations stand still
+['focus', 'blur'].forEach(e => window.addEventListener(e, away)); away();
 // Preview only (a browser, not the app): ?theme=pine&tab=settings&mini=1 to look at any theme/page/mini mode.
 if (!window.pywebview) { const q = new URLSearchParams(location.search);
   if (q.get('theme')) setTimeout(() => { const r = $(`[name=theme][value="${q.get('theme')}"]`); if (r) { r.checked = true; refreshDerived(); } }, 50);
@@ -3811,6 +3877,22 @@ $('#newServerBtn').onclick = async () => {
   b.disabled = false; b.textContent = 'New server';
   if (res && res.msg) toast(res.msg, res.ok ? 'ok' : 'warn');
 };
+// FastFlags: which set is on, and what each one adds
+async function showFlags() {
+  const r = call('fast_flags'); const d = r ? await r : null; if (!d) return;
+  $('#ffNow').textContent = { all: 'All flags on', pick: 'Recommended on' }[d.on] || 'Off';
+  $$('[data-ff]').forEach(b => { const on = b.dataset.ff && b.dataset.ff === d.on; b.setAttribute('aria-pressed', !!on); });
+  $('#ffList').replaceChildren(...Object.entries(d.sets.all).map(([k, v]) => { const li = document.createElement('li'), p = d.sets.pick[k];
+    li.textContent = `${k} = ${p && p !== v ? `${p} (all: ${v})` : v}${p ? '' : ' · all only'}`; return li; }));
+}
+$$('[data-ff]').forEach(b => b.onclick = async () => {
+  if (!api()) return toast('Needs the Hive Mind backend.', 'ai');
+  const w = b.dataset.ff, res = await call('use_fast_flags', w);
+  await showFlags();
+  if (!res || !res.ok) return toast(res && res.msg || 'Could not change the FastFlags.', 'err');
+  window.showError(w ? 'FastFlags are on' : 'FastFlags are off', 'You need to rejoin for this to take effect: close Roblox and join your server again.');
+});
+window.addEventListener('pywebviewready', showFlags);
 $('#mHiveGo').onclick = async () => { const b = $('#mHiveGo'); b.disabled = true; b.textContent = 'Reading hive…'; const r = call('hive_picture'); const res = r ? await r : null; b.disabled = false; b.textContent = 'Make hive picture';
   if (!r) return toast('Needs the Hive Mind backend.', 'ai'); $('#mHiveRes').textContent = res && res.msg || 'Failed.'; showHive(); };
 $('#rbGo').onclick = async () => { const b = $('#rbGo'); b.disabled = true; const t = b.textContent; b.textContent = 'Playing… F5 stops'; const r = call('rbc_play'); const res = r ? await r : null; b.disabled = false; b.textContent = t;

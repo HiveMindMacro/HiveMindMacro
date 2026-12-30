@@ -71,7 +71,7 @@ _FIRE = "cannon\ndown e\nwait 0.1\nup e"
 _BLUE_BOOST_END = "jump 0.1\nw 6 w\nw 5 d\nw 9 d s\nw 4 d\nw 2 a\nw 21 s\nw 3.4 w a\nw 16 a\nwait 0.4\nseek 2 s boost\nseek 14 a boost"  # inside Blue HQ;
 # the seeks: 11 of 13 misses ended against the wall of the way down, a step short of its room (pictures 12-25..28)
 _MEGA_END = "w 1 s\nwait 0.2\nw 14 d\ndoor\nw 11 d\nwait 0.2\nrot r 2\nwait 0.2\nw 15 w\nw 1 w d\nw 7 w\nw 4 s\nw 3 a\nwait 1"  # in the badge shop
-_RAMP_JUMP ="ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30"  # up onto the ramp ledge
+_RAMP_JUMP ="ramp\ndown d\nhop\ngo 30"  # up onto the ramp ledge
 
 # name: (label, cooldown s, words the E prompt should contain, path or path(route_slot))
 COLLECT = {
@@ -117,7 +117,7 @@ COLLECT = {
     "stockings": ("Stockings", 3600, ("stocking",),
                   "ramp\nw 47.25 s a\nw 40.5 a\nw 8.5 s\nw 43 a\nw 13 w"),
     "wreath": ("Honey Wreath", 1800, ("wreath",),
-               "ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 19\nup d\nw 2.5 s a"),
+               "ramp\ndown d\nhop\ngo 12.5\nup d\nw 2.5 s a"),
     "feast": ("Beesmas Feast", 5400, ("feast",),
               "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 3.375 a\nw 36 w\n"
               "w 60 d\nw 60 s\nw 9 a\nw 3.5 w d\nw 8.5 w\njump 0.1\nw 5 w\nwait 1"),
@@ -148,7 +148,7 @@ COLLECT = {
     "extrememm": ("Extreme Memory Match", 28800, ("memory match",),
                   _RAMP_JUMP + "\nup d\ndown space\nwait 0.3\nup space\nw 4 d\nw 5 w\nw 3 d\ndown space\nwait 0.3\n"
                   "up space\nw 6 w\nw 2 a w\nw 8 w\ndown w d\ngo 11\ndown space\nup d\nwait 0.2\nup space\nwait 1.1\n"
-                  "down space\nwait 0.2\nup space\ngo 18\ndown space\nwait 0.2\nup space\ngo 26\nup w\ndown d\n"
+                  "down space\nwait 0.2\nup space\ngo 4\nagain\ngo 12\ndown space\nwait 0.2\nup space\ngo 26\nup w\ndown d\n"
                   "down space\nwait 0.2\nup space\ngo 15\nup d\nw 2 w\nwait 1"),
     "wintermm": ("Winter Memory Match", 14400, ("memory match",),  # Beesmas
                  "ramp\nw 67.5 s a\nrot r 4\nw 31.5 w\nw 9 a\nw 9 s\nw 58.5 a\nw 49.5 w\nw 2.25 s a\nw 36 a\nrot l 2\n"
@@ -1347,7 +1347,7 @@ def run_due(g, ctl):
         vicious_hunt(g, ctl)
     for k in order:
         steps[k]()
-    if ctl.cfg("quests.beesmasGet", False):
+    if quests.beesmas_on(ctl):
         quests.get_beesmas(g, ctl)
     if ctl.cfg("rbc.auto", False) and due("rbc", float(ctl.cfg("rbc.everyHours", 22) or 22) * 3600):
         from . import rbc

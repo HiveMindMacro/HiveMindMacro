@@ -322,14 +322,57 @@ def step(ctl):
     do_job(ctl, g, j)
 
 
+# ------------------------------------------------------------------ the normal macro's quests
+MAY = ("Free things only", "Also use cheap items", "Everything it can")  # Quests tab: what quests may use
+DEAR = {"Cloud Vial", "Micro-Converter", "Tropical Drink"}  # boosts that aren't cheap
+WORK = {"collect", "boss", "craft", "blender", "use", "feed", "ants"}  # (the Quests tab itself gathers, fights bugs and hands in)
+
+
+def quest_work(ctl, log, titles, own=""):
+    """What the normal macro may do for these quests ({giver: objectives}), besides what it always did: the jobs Auto Progress
+    would make of them, best first, with "quests.may" instead of the Progress tab's switches (its never and keep lists count).
+    own: the field it gathers in anyway. Returns (jobs, {giver: [(objective, why it's left to you)]}). Empty without a snapshot."""
+    folder = scan.folder()
+    acc, cells = _read(folder / "account.json", {}), _read(folder / "hive.json", {})
+    if not log or not acc.get("items") or not acc.get("beeTotal"):
+        return [], {}
+    may = ctl.cfg("quests.may", MAY[0])
+    may = MAY.index(may) if may in MAY else 0
+    tab = ctl.cfg("progress", None) or {}
+    p = dict(tab, quests=True, beesmas=True, mobs=True, giver={k: True for k in progress.GIVERS}, planters=bool(ctl.cfg("planters.enabled", False)),
+             honeyField=own or tab.get("honeyField"), useItems=may > 0, craft=may > 0, level=may > 0, rare="Just do it",
+             use={k: True for k in (("treats", "boosts") if may < 2 else progress.ITEMS)},
+             make={"basic": True} if may < 2 else {**(tab.get("make") or {}), "basic": True})
+
+    def make(st):
+        c = progress.Ctx({**ctl.app.settings, "progress": p}, acc, cells, st, None, time.time(), _timers(ctl, st))
+        c.acc = acc
+        c.never |= DEAR if may == 1 else set()
+        qs = [questbook.understand(k, titles.get(k), o) for k, o in log.items()]
+        jobs = [j for j in progress.quest_jobs(c, qs, False) if j["kind"] != "turnin"]
+        for j in jobs:
+            do = j["do"] or {}
+            if do.get("act") == "boss" and may < 2:
+                j["blocked"] = "bosses are fought when they're on in the Kill tab"
+            elif j["rare"] and do.get("act") != "ants" and tab.get("rare") != "Just do it":
+                j["blocked"] = "it uses something rare, so that's yours to do"
+            k, i = j.get("obj") or (None, 0)
+            if j["blocked"] and k:
+                next(q for q in qs if q["giver"] == k)["objs"][i]["blocked"] = j["blocked"]
+        left = {k: [(o["text"], o["blocked"]) for o in q["objs"] if o.get("blocked") and not o["done"]] for k, q in zip(log, qs)}
+        return progress.settle(c, progress.merge(jobs + (progress.blender_done(c) if may else []))), left
+    return change(make)
+
+
 def do_job(ctl, g, j):
     act = j["do"]["act"]
+    who = "Quest" if j.get("real") else "Auto Progress"  # (real: from the Quests tab, which has no practice mode)
     stuck = _unmoved(j)
     if stuck:
         return _done(ctl, j, False, "3 tries and the quest log still says the same", tries=stuck + 1)
-    ctl.log(f"Auto Progress: {j['title']} ({j['why']})", "info")
-    ctl.status(f"Auto Progress · {j['title']}")
-    dry = act in SPENDS and bool(ctl.cfg("progress.dryRun", True))
+    ctl.log(f"{who}: {j['title']} ({j['why']})", "info")
+    ctl.status(f"{who} · {j['title']}")
+    dry = act in SPENDS and bool(ctl.cfg("progress.dryRun", True)) and not j.get("real")
     try:
         ok, why = ACTS[act](ctl, g, j, dry)
     except _PASS_ON:

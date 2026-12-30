@@ -251,6 +251,10 @@ def path_secs(route, v, slot=3, hops=True):
             t += (9.2 * slot + 1) * 4 / v + (3.0 if op == "cannon" else 0)
         elif op in ("wait", "jump"):
             t += float(a[0]) if a else 0.1
+        elif op == "hop":
+            t += 31 / v + 0.4
+        elif op == "again":
+            t += 0.4
         elif op == "rot":
             t += 0.1 * int(a[1])
         elif op == "seek":
@@ -310,7 +314,7 @@ def arrive(g, place):
     """The usual way to `place` just ended there."""
     judge(g, True)
     p = PLACES.get(place)
-    g.walked = 0.0
+    g.walked, g.goal = 0.0, None
     if not p:
         g.at = None
         return
@@ -439,6 +443,7 @@ def leg(g, p, close=0.6, glide=True):
 def go(g, place, route="", turned=None):
     """From where you stand straight to `place`, when that's quicker than a reset and `route` (its usual way from the
     hive). True: you're there, the camera turned as after `turned` (or `route`). False: take the usual way."""
+    g.goal = place
     if not (on(g) and g.at and getattr(g, "moved", True)) or g.at_home:
         return False
     if paused(g) != getattr(g, "known", 0):
@@ -460,7 +465,7 @@ def go(g, place, route="", turned=None):
     if not _set_off(g, straight[1], place):
         return False
     turn(g, path_turns(turned or route) % 8)
-    g.moved, g.at_home, g.place = True, False, place
+    g.moved, g.at_home, g.place, g.goal = True, False, place, None
     return True
 
 
@@ -580,6 +585,7 @@ def _follow(g, plan, goal):
     """Walk the links of a plan, then to the goal's own spot. In a field at the end: checked from above."""
     if g.yaw % 2:  # (half a turn between: a leg could only go slantwise, far beside the way)
         g.tap(".")
+    g.plan = plan, g.at, goal, g.clock()
     for n, (link, back) in enumerate(plan):
         end = _spot(link["a"] if back else link["b"])
         g.links = (*g.links, f"{link['b']}>{link['a']}" if back else f"{link['a']}>{link['b']}")

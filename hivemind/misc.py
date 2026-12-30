@@ -1337,9 +1337,9 @@ def _hatch(g, ctl, slot, expect):
 
 # ------------------------------------------------------------------ Wind Shrine (untested)
 # Natro's gtc-WindShrine: the Coconut route's start, then on to the shrine.
-WIND_SHRINE = ("ramp\ndown space d\nwait 0.1\nup space\ngo 2\ndown w\ngo 1.8\nup w\ngo 30\nup d\njump 0.3\n"
+WIND_SHRINE = ("ramp\ndown d\nhop\ngo 30\nup d\njump 0.3\n"
                "w 4 d\nw 5 w\nw 3 d\njump 0.3\nw 6 w\nw 2 a w\nw 8 w\ndown w d\ngo 11\ndown space\nup d\n"
-               "wait 0.2\nup space\nwait 1.1\njump 0.2\ngo 18\njump 0.2\nwait 0.2\nup w\nw 21 w d\njump 0.3\n"
+               "wait 0.2\nup space\nwait 1.1\njump 0.2\ngo 4\nagain\ngo 12\njump 0.2\nwait 0.2\nup w\nw 21 w d\njump 0.3\n"
                "w 3 w\nw 19.5 d\njump 0.3\nw 3 d\nrot r 2\nwait 0.2\nw 13 w d\nw 10 d\ntap lshift\ndown space\n"
                "wait 2\nup space\ntap lshift\nwait 1\ndown space\nwait 0.12\ndown d\nwait 0.13\nup space\nup d\n"
                "w 13 d\nwait 0.75")

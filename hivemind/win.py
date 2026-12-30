@@ -262,6 +262,20 @@ def release_all():
     return was
 
 
+def let_go():
+    """Key-up for Ctrl, Alt, Shift and the Windows key if Windows thinks they're down. Switching desktops (Ctrl+Win+arrow,
+    Win+Tab) left Ctrl down in a remote desktop session, and the reset's Esc became Ctrl+Esc: the Start menu (12 times in a
+    row on the owner's main, 2026-12-30)."""
+    down = [vk for vk in (0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0x5B, 0x5C) if user32.GetAsyncKeyState(vk) & 0x8000]
+    if set(down) - {0xA0, 0xA1, 0xA2, 0xA3}:  # Alt or Windows let go alone opens a menu: a key that does nothing in between
+        user32.keybd_event(0xE8, 0, 0, 0)
+        user32.keybd_event(0xE8, 0, 2, 0)
+    for vk in down:
+        user32.keybd_event(vk, user32.MapVirtualKeyW(vk, 0), 2 | (vk in (0xA3, 0xA5, 0x5B, 0x5C)), 0)
+    held.discard("lshift")
+    return down
+
+
 def release_every_key():
     """Key-up for every key the macro could have held: used after killing an old instance mid-walk."""
     for name in SC:

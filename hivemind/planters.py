@@ -48,8 +48,9 @@ NECTAR_RGB = {"Comforting": (0x7E, 0x9E, 0xB3), "Motivating": (0x93, 0x7D, 0xB3)
 
 
 def _quest(ctl):
-    """What a quest wants from planters now, {"nectar", "field"}, or None (Auto Progress; autoplay.py)."""
-    return getattr(ctl, "quest_planters", None) if ctl.cfg("progress.on", False) else None
+    """What a quest wants from planters now, {"nectar", "field"}, or None (Auto Progress; "mine": the Quests tab's, quests.run_due)."""
+    q = getattr(ctl, "quest_planters", None)
+    return q if q and (ctl.cfg("progress.on", False) or q.get("mine") and ctl.cfg("planters.enabled", False)) else None
 
 
 def _switched_on(ctl):

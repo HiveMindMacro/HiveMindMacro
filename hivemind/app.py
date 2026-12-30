@@ -230,6 +230,7 @@ class Macro:
         """The Windows menu opened over the game (owner, 2026-12-27): Roblox in front closes it, else Esc. Held keys are let
         go first and pressed again in the game."""
         was = win.release_all()
+        win.let_go()
         self.game.to_front()
         if win.windows_menu():
             win.tap("esc")
@@ -642,10 +643,11 @@ class Macro:
         self.notify("disconnects", "Reconnected", "Back in the server and hive claimed", "ok")
         return True
 
-    def quest_field(self):
+    def quest_field(self, own=""):
         from . import quests
+        self.game.quest_goo = 0
         try:
-            return quests.gather_field(self.game, self) if quests.enabled(self) else None
+            return quests.gather_field(self.game, self, own) if quests.enabled(self) else None
         except (Stop, NoRoblox):
             raise
         except Exception as e:  # quest reading must never stop gathering
@@ -952,9 +954,10 @@ class Macro:
                         and time.time() - self.beesmas_asked.get(name, 0) >= 900):
                     self.beesmas_asked[name] = time.time()
                     return f"{tasks.COLLECT[name][0]} is ready"
-        if self.cfg("progress.on", False):  # Auto Progress picks the mobs itself (and does goo quests)
+        if getattr(self, "goo", None):  # a goo quest
             from . import autoplay
             autoplay.drop_goo(self)
+        if self.cfg("progress.on", False):  # Auto Progress picks the mobs itself
             m = next((m for m in getattr(self, "progress_mobs", ()) if tasks.mob_due(m, self)), None)
             return f"{m.title()} respawned for a quest" if m else None
         cached = getattr(self.game, "_quests", None)  # quest mobs are killed even with the Kill tab off (Natro)
@@ -965,7 +968,7 @@ class Macro:
                 continue
             for o in cached[1].get(k, []):
                 if not o["done"] and "mob" in o and o["mob"] in tasks.BUGS and tasks.mob_due(o["mob"], self):
-                    return f"{o['mob'].title()} respawned for {quests.GIVERS[k][0]}'s quest"
+                    return f"{o['mob'].title()} respawned for {quests.questbook.giver_name(k)}'s quest"
         return None
 
     def run_extras(self, planters_only=False):
@@ -1050,7 +1053,7 @@ class Macro:
                      "quest", "info")
             qf = None
         else:
-            qf = None if bf else self.quest_field()
+            qf = None if bf else self.quest_field(field)
         if bf and bf != field:
             left = tasks.boost_left(bf)
             minutes = max(1, left / 60) if left else None
@@ -1070,12 +1073,15 @@ class Macro:
         # said before leaving, so a linked main gets there about as soon as you do
         self.tell("going", field, {"petals": True} if petals else self.trip_slot(n, field) or self.cfg(f"gather.slot{n}"),
                   (tasks.boost_left(field) or 300) if bf else 0)  # (300: boosted, but not by a booster Hive Mind pressed)
+        if qf == field and getattr(g, "quest_goo", 0):  # (autoplay.drop_goo)
+            self.goo = {"left": g.quest_goo, "t": 0}
         try:
             g.goto_field(field)
             self.log(f"Gathering {field}" + (" for bloom petals" if petals else ""), "info")
             t_gather = g.clock()
             why = self.gather_in(n, field, minutes, petals)
         finally:
+            self.goo = None
             self.tell("home")
         if not minutes:  # a trip cut short by the end of a boost says nothing about your bag
             secs = g.clock() - t_gather
@@ -1127,6 +1133,7 @@ class Macro:
                 self.log("Back after the Discord command", "info")
             else:
                 self.log("Macro started", "ok")
+                self.log(f"Hive slot {self.cfg('settings.hiveSlot', 3)}, move speed {self.cfg('settings.moveSpeed', 28)}", "info")
                 self.notify("startStop", "Macro started")
                 from . import scan
                 g.offset()
@@ -1591,6 +1598,22 @@ class Api:
         except Exception as e:
             win.release_all()
             return {"msg": f"Stopped: {e}" if str(e) else "Stopped."}
+
+    def fast_flags(self):
+        """Settings > FastFlags: which set is on, and what's in each."""
+        from . import fastflags
+        return {"on": fastflags.read()["which"], "sets": fastflags.SETS}
+
+    def use_fast_flags(self, which):
+        """Settings > FastFlags: turn a set on ("all", "pick") or off (""). Roblox reads them when it starts: the page says to
+        rejoin (owner, 2026-12-30: not by itself)."""
+        from . import fastflags
+        try:
+            fastflags.use(which)
+        except (OSError, ValueError) as e:
+            return {"msg": f"Couldn't change the FastFlags: {e}"}
+        self._app.macro.log("FastFlags: " + {"all": "all on", "pick": "recommended on"}.get(which, "off") + ". Rejoin Roblox for this to take effect", "ok")
+        return {"ok": True}
 
     @_one_at_a_time("playing the Robo Bear Challenge")
     def rbc_play(self):
@@ -2200,7 +2223,7 @@ class App:
         SETTINGS.mkdir(parents=True, exist_ok=True)
         self.settings = migrate_settings(read_json(SETTINGS / "settings.json", {}, keep=True))
         from . import ocr
-        ocr.MODE = lambda: self.settings.get("vision", {}).get("ocr", "Hive Mind")
+        ocr.MODE = lambda: "Hive Mind"  # (an older settings file may still name another one)
         ocr.LOG_DIR = SETTINGS / "ocr_compare"
         self.state = read_json(SETTINGS / "state.json", {"profile": "Default"})
         self.window = None

@@ -74,7 +74,8 @@ INTENT_OFF = ("Message Content Intent is off for your bot, so Discord hides the 
 # ?help, in groups (the page's Bot commands list has the same ones). Short lines: they have to fit a phone.
 HELP = [("🎛️ Control panel", [("?panel", "buttons and menus: settings, start and stop, planters, Auto Progress")]),
         ("▶️ Macro", [("?start", "start it"), ("?pause", "pause, or carry on"), ("?stop", "stop everything at once"),
-                      ("?status", "what it's doing now"), ("?ss", "screenshot of the game")]),
+                      ("?status", "what it's doing now"), ("?map", "live map: where it is and where it goes"),
+                      ("?ss", "screenshot of the game")]),
         ("📊 Reports", [("?report", "the last 60 minutes"), ("?timers", "what's ready when"),
                         ("?planters", "planters out; tries skipped ones again"), ("?hive", "your last hive picture")]),
         ("⚙️ Settings", [("?field rose", "change gather slot 1's field"),
@@ -380,6 +381,9 @@ class Bot:
                 return "No hive list yet", "Make one: `?panel`, then More, then Make a hive picture.", "warn", None
             when = time.strftime("%Y-%m-%d %H:%M", time.localtime(path.stat().st_mtime))
             return "Hive list", f"Exported {when}.", "info", path.read_bytes()
+        if cmd == "map":
+            from . import livemap
+            return livemap.command(self, arg)
         if cmd == "report":
             now = time.time()
             span = time.strftime("%H:%M", time.localtime(now - 3600)) + "-" + time.strftime("%H:%M", time.localtime(now))

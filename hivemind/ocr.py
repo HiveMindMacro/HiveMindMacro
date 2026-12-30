@@ -41,15 +41,15 @@ async def _recognize(bmp):
     return await _get_engine().recognize_async(bmp)
 
 
-# Which reader (Vision / AI > Text reading; set by app.py). Paddle (hivemind/paddle.py) falls back to Windows OCR
-# when it can't load (no onnxruntime on that Python).
+# Which reader. The app always uses "Hive Mind" (the best one, see paddle.OWN; the choice left the page on 2026-12-30), the
+# others are for tools and tests. It falls back to Windows OCR when it can't load (no onnxruntime on that Python).
 #   "Windows"   every read with Windows OCR
 #   "Optimized" Windows, plus Paddle where Windows' mistakes reach the result (Paddle is 3-10x slower): the reads
 #               marked paddle=True (quest log, usernames: wrong digits there look valid), and a second read when
 #               Windows' one can't be used (bee card that doesn't parse, honey, planter time: misc/planters/bar_number)
 #   "Paddle"    every read with Paddle
-#   "Hive Mind" every read with Hive Mind's own line finder + reader (models/bss_det.onnx, bss_rec.onnx), no Paddle:
-#               ~Windows speed; an area where it finds no text is read by Windows instead
+#   "Hive Mind" every read with Hive Mind's own reader (models/bss_rec.onnx) on the lines Paddle's finder finds; an area where
+#               it finds no text is read by Windows instead
 #   "Compare"   every read with Windows, Paddle and Hive Mind's reader: acts on Windows, logs all to LOG_DIR
 MODE = lambda: "Windows"
 LOG_DIR = None
@@ -71,7 +71,7 @@ def read(img, scale=2.0, invert=False, words=False, paddle=False):
     if mode in ("Paddle", "Hive Mind", "Compare"):
         from . import paddle
         if paddle.load():
-            if mode == "Hive Mind":  # own line finder + own reader; nothing found -> Windows reads it instead
+            if mode == "Hive Mind":  # nothing found -> Windows reads it instead
                 # nothing found: a cleaned-up single line is read whole (words=True callers need word boxes)
                 return (paddle.read(img, scale, words, own=True) or (not words and paddle.read_whole(img))
                         or _windows(img, scale, words))
@@ -127,6 +127,8 @@ def _log(img, scale, words, win, pad, s_win, s_pad, own=(), s_own=0.0):
 
 
 def _windows(img, scale, words):
+    if scale < 1:  # that's to find the lines quicker with the AI readers; this one reads small text badly
+        scale = 1.2
     if _get_engine() is None:
         from . import paddle
         if paddle.load():

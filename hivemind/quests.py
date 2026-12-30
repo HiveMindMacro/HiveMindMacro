@@ -42,7 +42,8 @@ GIVERS_CANNON = {
     "bucko": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\n"
              "rot l 2\nw 4 s a\nw 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w hops1" + _BUCKO_END,
     "honeyBee": "cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 1.15\nglide\nwait 4.05\nup s\nwait 1\nup d\n"
-                "wait 2.2\nrot r 4\nw 14 a\nw 4 w\nw 3 s\nseek 13 d talk"  # Natro: w 11 d (walked past her, 2026-12-08),
+                "wait 2.2\nrot r 4\nhere talk\nw 14 a\nw 4 w\nw 3 s\nseek 13 d talk"  # Natro: w 11 d (walked past her, 2026-12-08)
+                # (here: it can land right at her, and never saw her prompt again after those steps, 2026-12-30)
 }
 
 
@@ -244,33 +245,59 @@ def _kind(img, y):
     return "o"
 
 
+BULLET = r"(?:\w{1,2}\s|e)?\W*"  # the dot in front of an answer, which the AI readers take for a letter ("e Leave", "eLeave")
+STUCK = 12  # clicks in a row with nothing new said, about 12 seconds
+
+
 def talk(g, ctl, press=True):
     """At a giver: press E on its "Talk to ..." prompt, then click through the dialogue as fast as the screen can be
     read (owner 2026-12-21: "just spam the next dialog button"): a click right after each read, also while a box is
     still typing (at the spot "Click to continue" showed last). Every click comes after a fresh read, so a yes/no
     question is always seen first and answered No: nothing gets bought or traded, and no Present given. press=False: only click through a
-    dialogue that is open already."""
+    dialogue that is open already.
+    STUCK clicks with nothing new said: the conversation goes round in circles or takes no clicks (Bucko Bee's
+    Translator menu, 2026-12-29: over 2 minutes). Then g.talk_stuck, and out of it with a reset (which rejoins if it must)."""
+    g.talk_stuck = False
     pressed = press and g.e_key() and "talk" in g.prompt_text().lower()
     if pressed:
         g.tap("e")
         ctl.sleep(0.6)
-    said, miss, spot = [], 0, None
+    said, miss, spot, heard, old = [], 0, None, [], 0
     for _ in range(120):
         x0, y0 = g.w // 2 - 500, int(g.h * 0.4)
-        lines = ocr.read(g.shot(x0, y0, 1000, g.h - y0 - 40), scale=1.2)
+        # 0.7: these lines are big, found as well in a smaller picture and 1.5x as fast (one read a click; 2026-12-30)
+        lines = ocr.read(g.shot(x0, y0, 1000, g.h - y0 - 40), scale=0.7)
         # The dialogue box (speaker name, text, "Click to continue" in its corner); click on it to go on.
         cont = next(((x, y, w, h) for t, (x, y, w, h) in lines if ocr.similar(t, "Click to continue", 0.75)), None)
         no = next(((x, y, w, h) for t, (x, y, w, h) in lines if t.strip().lower() in ("no", "no!")), None)
+        chat = next(((x, y, w, h) for t, (x, y, w, h) in lines if re.match(BULLET + r"talk to \w", t, re.I)), None)
+        # Bucko and Riley without a Translator: only "Give Translator to ..." and "Leave", and no other click does anything
+        # there, not even on its "Click to continue" (2026-12-29)
+        leave = None if chat else next((b for t, b in lines if re.fullmatch(BULLET + r"leave\W*", t, re.I)), None)
+        if cont or no or chat:
+            new = [t for t, _ in lines if len(t) > 12 and not any(ocr.similar(t, s, 0.75) for s in heard)]
+            heard += new
+            old = 0 if new else old + 1
+            if old >= STUCK:
+                return _stuck(g, ctl, lines, press)
         if no is not None:  # a yes/no question: answer No so nothing is bought or traded
             x, y, w, h = no
             g.click_at(x0 + x + w // 2, y0 + y + h // 2)
             ctl.sleep(0.4)
             continue
         # Beesmas 2026: "Give Present to Dapper Bear." / "Talk to Dapper Bear.": nothing goes on until one is clicked
-        chat = next(((x, y, w, h) for t, (x, y, w, h) in lines if re.match(r"\W*talk to \w", t, re.I)), None)
         if chat is not None:
             x, y, w, h = chat
             g.click_at(x0 + x + w // 2, y0 + y + h // 2)
+            miss = 0
+            ctl.sleep(0.4)
+            continue
+        if leave is not None:
+            if any("translator" in t.lower() for t, _ in lines):
+                ctl.log("They want a Translator first: no quests from them until you have one", "info")
+            x, y, w, h = leave
+            g.click_at(x0 + x + w // 2, y0 + y + h // 2)
+            said.append("(left)")
             miss = 0
             ctl.sleep(0.4)
             continue
@@ -294,9 +321,20 @@ def talk(g, ctl, press=True):
         spot = (x0 + x + w // 2, y0 + y + h // 2)
         g.click_at(*spot)
         ctl.sleep(0.05)
-    if said:
-        ctl.log("Dialogue: " + " / ".join(dict.fromkeys(said))[:300], "info")
+    else:
+        return _stuck(g, ctl, lines, press)
+    if words := [s for s in dict.fromkeys(said) if s != "(left)"]:
+        ctl.log("Dialogue: " + " / ".join(words)[:300], "info")
     return bool(pressed or said)
+
+
+def _stuck(g, ctl, lines, press):
+    ctl.log("Stuck in a conversation, getting out of it. It says: " + " / ".join(t for t, _ in lines)[:300], "warn")
+    g.save_miss("talk")
+    g.talk_stuck = True
+    if press:
+        g.reset(convert=False)
+    return True
 
 
 def turn_in(g, ctl, key):
@@ -324,6 +362,8 @@ def turn_in(g, ctl, key):
     if straight:  # came straight from the last job: once more, from the hive
         return turn_in(g, ctl, key)
     ctl.log(f"Couldn't find {name}'s prompt", "warn")
+    g.save_miss(name)
+    g.missed_walk()
     return False
 
 
@@ -333,8 +373,10 @@ def visit(g, ctl, key):
         return turn_in(g, ctl, key)
     from . import shop
     ctl.status(f"Quest · going to {questbook.giver_name(key)}")
-    if not (shop.go(g, ctl, key, "talk") and talk(g, ctl)):
+    if not ((shop.go(g, ctl, key, "talk") or tasks._search(g, ctl, ("talk",))) and talk(g, ctl)):
         ctl.log(f"Couldn't find {questbook.giver_name(key)}'s prompt", "warn")
+        g.save_miss(questbook.giver_name(key))
+        g.missed_walk()
         return False
     ctl.log(f"Talked to {questbook.giver_name(key)}", "ok")
     ctl.sleep(0.5)
@@ -379,7 +421,7 @@ def get_beesmas(g, ctl):
                 talk(g, ctl)  # one more: their own quest may have come first
                 went.append(k)
         finally:  # not reached (or stopped on the way): asked again in 2 hours, not in 6
-            if not there:
+            if not there and not getattr(g, "talk_stuck", False):
                 tasks.mark(f"beesmas_{k}", time.time() - 4 * 3600)
     if went:
         g._quests = None
@@ -399,13 +441,13 @@ def state(g, ctl, max_age=300):
     g._quests = (time.time(), q)
     app = getattr(ctl, "app", None)
     if app:  # Quests tab: each objective with its progress
-        app.js("setObjectives", for_gui(q))
+        app.js("setObjectives", for_gui(q, getattr(g, "left_for_you", {})))
     return q
 
 
-def for_gui(q):
+def for_gui(q, left={}):
     """The Quests tab's objectives from a parsed quest log (a live read or the Player Snapshot's): giver, the
-    objective's words, and its progress from the "164/292" at the end (done = full)."""
+    objective's words, and its progress from the "164/292" at the end (done = full). left: why a part is yours to do (work)."""
     names = {**{k: n for k, (n, _) in GIVERS.items()}, **OTHER_GIVERS}
     names.update({questbook.BEESMAS + k: n + " (Beesmas)" for k, n in names.items()})
     out = []
@@ -422,8 +464,9 @@ def for_gui(q):
             have = _num(m.group(1)) if m else 0
             if o.get("done") or not need:
                 have = need = said or need or 1
+            you = max(((questbook._ratio(_norm(t), _norm(words)), why) for t, why in left.get(k, ())), default=(0, ""))
             out.append({"giver": names[k], "giverKey": k, "text": words or text, "current": min(have, need),
-                        "required": need})
+                        "required": need, **({"you": you[1]} if you[0] > 0.7 and have < need else {})})
     return out
 
 
@@ -469,21 +512,74 @@ def wants(ctl, o, field):
         "colour" in o and ctl.cfg(f"quests.colourField.{o['colour']}", COLOUR_FIELD[o["colour"]]) == field)
 
 
+# Everybody it knows the way to. Not Robo Bear (his own tab), Gummy Bear (his lair kills you without Gummy gear), Stick Bug,
+# Sun Bear and Bubble Bee Man (no route)
+DOES = (*GIVERS, "motherBear", "pandaBear", "scienceBear", "spiritBear", "dapperBear", "onett")
+
+
+def _list(ctl):
+    """Whose list counts: the one under the link while the other account's macro runs (owner, 2026-12-30), else the Quests tab's."""
+    lk = getattr(getattr(ctl, "app", None), "link", None)
+    return "link.quests" if ctl.cfg("link.quests.on", False) and not ctl.cfg("progress.on", False) and lk and lk.alive() else "quests"
+
+
+def beesmas_on(ctl):
+    """"Do Beesmas quests": gets them (get_beesmas) and works on them."""
+    return bool(ctl.cfg("link.quests.beesmas" if _list(ctl) == "link.quests" else "quests.beesmasGet", False))
+
+
 def enabled(ctl):
-    return [k for k in GIVERS if ctl.cfg(f"quests.{k}.enabled", False)]
+    here = _list(ctl)
+    return [k for k in DOES if ctl.cfg(f"{here}.{k}.enabled", False)] + (
+        ["beeBear", *(questbook.BEESMAS + k for k in BEESMAS_GIVERS)] if beesmas_on(ctl) else [])
 
 
-def gather_field(g, ctl):
-    """The field an unfinished quest wants pollen from, or None. Higher-priority givers first."""
+def work(g, ctl, own=""):
+    """autoplay.quest_work for the enabled givers' unfinished quests. Tells once what each of them leaves to you."""
+    from . import autoplay
+    q = state(g, ctl)
+    log = {k: q[k] for k in enabled(ctl) if q.get(k) and not all(o["done"] for o in q[k])}
+    try:
+        jobs, left = autoplay.quest_work(ctl, log, getattr(g, "_titles", {}), own)
+    except Exception as e:  # the rest of the quests goes on without it
+        ctl.log(f"Quest plan: {type(e).__name__}: {e}", "warn")
+        return []
+    if left != getattr(g, "left_for_you", {}):
+        for k, parts in left.items():
+            if parts and parts != getattr(g, "left_for_you", {}).get(k):
+                ctl.log(f"{questbook.giver_name(k)}'s quest, left for you: " + "; ".join(f"{t} ({why})" for t, why in parts)[:400], "info")
+        g.left_for_you = left
+        if getattr(ctl, "app", None):
+            ctl.app.js("setObjectives", for_gui(q, left))
+    return jobs
+
+
+def gather_field(g, ctl, own=""):
+    """The field an unfinished quest wants pollen from, or None. The givers take turns, trip by trip (the repeating ones always
+    want something: Beesmas quests, last in the list, would never get theirs); a higher priority still goes first. "tokens":
+    a field for a quest's tokens or goo (g.quest_goo: how many Gumdrops that may take). own: your gather field, where the
+    rest comes along by itself."""
+    from .optimize import zone_bees
     rank = {"High": 0, "Normal": 1, "Low": 2}
-    for k in sorted(enabled(ctl), key=lambda k: rank.get(ctl.cfg(f"quests.{k}.priority", "Normal"), 1)):
+    keys, was, bees = [*enabled(ctl), "tokens"], getattr(g, "quest_turn", None), int(ctl.cfg("settings.beeCount", 0) or 0) or 50
+    n = keys.index(was) + 1 if was in keys else 0
+    g.quest_goo = 0
+    for k in sorted(keys[n:] + keys[:n], key=lambda k: rank.get(ctl.cfg(f"quests.{k}.priority", "Normal"), 1)):
+        if k == "tokens":
+            for j in work(g, ctl, own):
+                do = j["do"] or {}
+                if j["state"] != "blocked" and do.get("act") == "gather" and j["kind"] == "quest" and not do.get("petals") \
+                        and ("pollen" not in j["title"] and do["field"] != own or do.get("goo")):
+                    g.quest_turn, g.quest_goo = k, do.get("spare", 0) if do.get("goo") else 0
+                    return do["field"]
+            continue
         for o in state(g, ctl).get(k, []):
             if o["done"]:
                 continue
             f = o.get("field") or ("colour" in o and ctl.cfg(f"quests.colourField.{o['colour']}",
                                                             COLOUR_FIELD[o["colour"]]))
-            if f:
-                g.quest_watch = (k, f)  # gather() shows this quest in the Quests menu and watches it
+            if f and zone_bees(f) <= bees:
+                g.quest_turn, g.quest_watch = k, (k, f)  # gather() shows this quest in the Quests menu and watches it
                 return f
     return None
 
@@ -495,29 +591,39 @@ def wants_petals(g, ctl, field):
 
 
 def run_due(g, ctl):
-    """Turn in finished quests; make the bug run hunt mobs that quests need."""
+    """Turn in finished quests; make the bug run hunt mobs that quests need; one job of another kind (a machine, an item...)."""
     keys = enabled(ctl)
+    ctl.quest_planters = None
     if not keys:
         return
     q = state(g, ctl)
     if not q:
         return  # nothing read at all: likely a bad read, not "no quests anywhere"
-    mobs = []
+    mobs, bees = [], int(ctl.cfg("settings.beeCount", 0) or 0)
     for k in keys:
         objs = q.get(k)
         if objs and all(o["done"] for o in objs) and tasks.due(f"turnin_{k}", 1800):
-            reached = turn_in(g, ctl, k)
+            reached = visit(g, ctl, k.removeprefix(questbook.BEESMAS))
             g._quests = None  # re-read after talking
             left = state(g, ctl).get(k)
             if reached is False or left and all(o["done"] for o in left):
                 # not reached, or still there: it asks for an item or sticker and got a No. Again in half an hour, not every round
                 tasks.mark(f"turnin_{k}")
-        elif not objs and tasks.due(f"quest_{k}", 1800):
+        elif not objs and k in DOES and tasks.due(f"quest_{k}", 1800) and (  # (Beesmas ones: get_beesmas)
+                k in GIVERS or bees >= (questbook.LIB[k]["gate"]["bees"] or 0)):
             # no quest from this giver in the log: go and get one (at most every 30 min, in case it has none to give)
             tasks.mark(f"quest_{k}")
-            turn_in(g, ctl, k)
+            visit(g, ctl, k)
             g._quests = None
+            if k not in GIVERS and state(g, ctl) and k not in state(g, ctl):  # their line may be over: again in 6 hours
+                tasks.mark(f"quest_{k}", time.time() + 6 * 3600 - 1800)
         elif objs:
             mobs += [o["mob"] for o in objs if not o["done"] and "mob" in o and o["mob"] not in mobs]
     if mobs:
         tasks.bug_run(g, ctl, mobs)  # kills the due ones only, even with the Kill tab off (as Natro does)
+    from . import autoplay
+    jobs = [j for j in work(g, ctl) if j["state"] != "blocked"]
+    ctl.quest_planters = next((dict(j["plant"], mine=True) for j in jobs if j.get("plant")), None)
+    j = next((j for j in jobs if (j["do"] or {}).get("act") in autoplay.WORK and j.get("wait", 0) <= 0), None)
+    if j:
+        autoplay.do_job(ctl, g, dict(j, real=True))
