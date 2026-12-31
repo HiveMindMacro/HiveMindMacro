@@ -902,7 +902,7 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
     """Natro's way: stand in the field with the Inventory open, drag the planter onto the middle of the
     screen, then answer the game's "place it here?" with Yes. Placing doesn't use the planter up (reusable
     planters come back to your inventory when harvested)."""
-    from . import chain, scan, vision as V
+    from . import chain, scan, win
     name = item_name(ptype)
     ctl.status(f"Planter · placing {name} in {field}")
     if travel:
@@ -916,18 +916,24 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
         if y is None:
             ctl.log(f"No {name} in your inventory", "warn")
             return None  # trying again won't help
+        # One click on it already makes the game ask, in 0.2 s (24 of 24, 2026-12-30): the drags are for when it didn't.
         # Drop it on the game world. The middle of the screen can be a wall or a cave after walking into a
         # corner, so if the game doesn't ask, try again lower down, near the player's feet.
         # Each spot gets two drags (Natro drags again until the Yes shows) and ~4 s for the Yes to appear.
         spots = ((g.w // 2, g.h // 2), (g.w // 2, int(g.h * 0.7)), (g.w // 2 - 250, int(g.h * 0.75)),
                  (g.w // 2 + 250, int(g.h * 0.75)))
-        for n, (tx, ty) in enumerate(p for p in spots for _ in (0, 1)):
-            if n:
-                ctl.log(f"Dragging {name} out didn't take (drag {n}); again", "info")
-            scan.drag_item(g, ctl, y, tx, ty)
+        for n, spot in enumerate([None] + [p for p in spots for _ in (0, 1)]):
+            if spot:
+                if n < 3:  # (what was on the screen instead of the question)
+                    g.save_miss(f"planter {ptype}")
+                ctl.log(f"The game didn't ask to place {name} (try {n}); dragging it out", "info")
+                scan.drag_item(g, ctl, y, *spot)
+            else:
+                scan.to_row(g, ctl, y)
+                win.click()
             t_yes = time.time()
             for _ in range(20):
-                if time.time() - t_yes > 4:
+                if time.time() - t_yes > (4 if spot else 2):
                     break
                 asks = (g.w // 2 - 250, g.h // 2 - 80, 500, 200)
                 lines = ocr.read(g.shot(*asks), scale=2)
@@ -943,7 +949,8 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
                     ctl.sleep(1)
                     msg = " ".join(t for t, _ in ocr.read(g.shot(g.w // 2, g.h // 2, g.w // 2, g.h // 2), scale=1.5))
                     low = msg.lower()
-                    if "already" in low or "too many" in low or "maximum" in low:
+                    # ("You can only have 3 Planters active at a time" was logged as placed, 2026-12-30)
+                    if any(w in low for w in ("only have", "already", "too many", "maximum")):
                         ctl.log(f"Couldn't place {name}: {msg[:120]}", "warn")
                         if on_refused:
                             on_refused()

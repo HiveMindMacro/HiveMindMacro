@@ -3076,7 +3076,7 @@ class Game:
                             self.ctl.sleep(min(1.0, left))
                             left -= 1.0
                             self.bag_sample()
-                    keys = op[2]
+                    keys = op[2] if op[0] == "walk" else []  # (a wait has none: it crashed here, 2026-12-30)
                     while op[0] == "walk":
                         out = self._at_edge(keys)
                         if out:  # only the key that leads out is let go: a diagonal leg carries on along the edge

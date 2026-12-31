@@ -454,6 +454,16 @@ def read_list(g, ctl, tab, pages=100, in_use=None):
     return items
 
 
+def to_row(g, ctl, y):
+    """The mouse on the icon of the Inventory row at client y. Again when it isn't there after a moment (your own hand moved it:
+    planters took 4-5 drags while someone was at the PC, never in the night, 2026-12-30)."""
+    for _ in range(5):
+        win.mouse_glide(g.x + 30, g.y + y)
+        ctl.sleep(0.2)
+        if win.cursor_at(g.x + 30, g.y + y, 8):
+            break
+
+
 def drag_item(g, ctl, y, tx, ty, over=None, want=None):
     """Drag the Inventory row at client y onto the game world at (tx, ty) (Natro's MouseClickDrag): how items
     are used on something (planters on a field, Gumdrops on the Gummy Bear statue).
@@ -469,8 +479,7 @@ def drag_item(g, ctl, y, tx, ty, over=None, want=None):
     # Held a moment before it moves, moved in small steps, held still over the target before letting go: the
     # quicker version (0.1 s hold, 0.3 s move) often dropped nothing (planters, owner 2026-12-20)
     for n in range(5):
-        win.mouse_glide(g.x + 30, g.y + y)
-        ctl.sleep(0.2)
+        to_row(g, ctl, y)
         # One click on the icon first, then the drag with the mouse still on it: the press alone was often missed, so
         # planters weren't picked up (owner, 2026-12-24)
         if n % 2 == 0:

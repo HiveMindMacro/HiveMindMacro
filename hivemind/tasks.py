@@ -68,8 +68,9 @@ def _snowmachine(slot):
 
 
 _FIRE = "cannon\ndown e\nwait 0.1\nup e"
-_BLUE_BOOST_END = "jump 0.1\nw 6 w\nw 5 d\nw 9 d s\nw 4 d\nw 2 a\nw 21 s\nw 3.4 w a\nw 16 a\nwait 0.4\nseek 2 s boost\nseek 14 a boost"  # inside Blue HQ;
-# the seeks: 11 of 13 misses ended against the wall of the way down, a step short of its room (pictures 12-25..28)
+_BLUE_BOOST_END = "jump 0.1\nw 6 w\nw 5 d\nw 9 d s\nw 4 d\nw 2 a\nw 21 s\nw 3.4 w a\nw 16 a\nwait 0.4\nseek 2 s boost\nseek 14 a boost\nseek 4 s boost\nseek 14 a boost"
+# inside Blue HQ; the seeks: 11 of 13 misses ended against the wall of the way down, a step short of its room (pictures
+# 12-25..28); the second pair: 4 tiles short on purpose missed without it and arrived with it (2026-12-30)
 _MEGA_END = "w 1 s\nwait 0.2\nw 14 d\ndoor\nw 11 d\nwait 0.2\nrot r 2\nwait 0.2\nw 15 w\nw 1 w d\nw 7 w\nw 4 s\nw 3 a\nwait 1"  # in the badge shop
 _RAMP_JUMP ="ramp\ndown d\nhop\ngo 30"  # up onto the ramp ledge
 
@@ -186,7 +187,10 @@ COLLECT_CANNON = {
                 "w 8.5 w\nw 3 a\nw 20 w\nwait 0.5",
     "honeystorm": _FIRE + "\ndown a w\nwait 1.18\nglide\nwait 5\nup w a\ntap space\nwait 1.5\nw 10 w a\n"
                   "w 10 s\nw 7 s d\nw 6 s\nrot r 2\nwait 0.25",
-    "stockings": _FIRE + "\ndown a w\nwait 1.18\nglide\nwait 4.95\nup w a\ntap space\nwait 1.5",
+    # the seeks (nothing walks once the prompt shows): up to the fireplace, back beside the pad, then across it. A freeze in
+    # the flight puts it down short of the pad, beside the fireplace, or up on Brown Bear's platform on the left (2026-12-30)
+    "stockings": _FIRE + "\ndown a w\nwait 1.18\nglide\nwait 4.95\nup w a\ntap space\nwait 1.5\nseek 12 w stocking\n"
+                 "seek 4 s stocking\nseek 4 a stocking\nseek 9 d stocking\nseek 8 w stocking",
     "feast": "cannon\nrot l 4\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 0.76\nglide\nwait 2.1\ndown a\n"
              "wait 0.1\ntap space\nup w a\nw 10 a\nw 6 w\nw 2.2 d\nw 2 w\njump 0.1\nw 5 w\nwait 1",
     "lidart": _FIRE + "\ndown a s\nwait 1.4\nglide\nwait 1.1\nup a\nwait 0.65\nup s\ntap space\nrot r 4\n"
