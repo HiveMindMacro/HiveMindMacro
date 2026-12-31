@@ -16,8 +16,11 @@ DIR = Path(__file__).resolve().parent.parent / "models"
 DET, REC = DIR / "PP-OCRv6_det_small.onnx", DIR / "PP-OCRv6_rec_small_en.onnx"
 # Hive Mind's own reader (tools/label/train_text.py, trained on the owner's checked BSS lines, 2026-12-13): reads
 # the lines Paddle's detector finds, ~2x faster and more accurate on BSS text. 561 checked lines right (tools/ocr_bench,
-# 2026-12-30): 78% at 76 ms, Paddle's reader 76% at 399 ms, with the own line finder (bss_det.onnx, not used any more) 65% at 121 ms
+# 2026-12-30): 78% at 76 ms, Paddle's reader 76% at 399 ms, with the own line finder 65% at 121 ms
 OWN = DIR / "bss_rec.onnx"
+# and its own line finder for areas taller than LINE px (popups, menus): as many lines right as with Paddle's in half the time
+# (tools of 2026-12-30: 93% at 700 ms against 92% at 1591 ms); on a line or two Paddle's is better (98% against 90%)
+OWN_DET, LINE = DIR / "bss_det.onnx", 110
 OWN_ZOOM = 1.0  # the most it zooms an area by for finding the lines (1.5: 79% but twice as slow on prompts; the callers' zoom is meant for Windows OCR)
 THRESH, BOX_THRESH, UNCLIP, MIN_SCORE = 0.3, 0.5, 1.6, 0.5  # RapidOCR's defaults
 MAX_SIDE = 960  # Paddle's own limit for finding text; bigger costs ~0.7 s per look on a busy CPU
@@ -42,6 +45,8 @@ def load():
                 if OWN.exists():  # else the Hive Mind choice reads with Paddle's reader
                     _s["own"] = mk(OWN)
                     _s["own_chars"] = letters(_s["own"])
+                    if OWN_DET.exists():
+                        _s["own_det"] = mk(OWN_DET)
             except Exception as e:  # no onnxruntime (other Python/CPU) or no model files
                 _s["det"] = None
                 _s["why"] = f"{type(e).__name__}: {e}"
@@ -126,7 +131,7 @@ def read(img, scale=1.0, words=False, with_conf=False, own=False):
     H, W = max(32, round(h * k / 32) * 32), max(32, round(w * k / 32) * 32)
     x = np.asarray(Image.fromarray(img).resize((W, H), Image.BILINEAR)) if (H, W) != (h, w) else img
     with _lock:
-        prob = _s["det"].run(None, {"x": _norm(x)})[0][0, 0]
+        prob = _s["own_det" if own and "own_det" in _s and h > LINE else "det"].run(None, {"x": _norm(x)})[0][0, 0]
     sx, sy = w / W, h / H
     crops = []
     for bx0, by0, bx1, by1 in _boxes(prob):

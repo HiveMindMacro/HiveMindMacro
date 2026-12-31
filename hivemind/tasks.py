@@ -194,7 +194,9 @@ COLLECT_CANNON = {
               "w 3 w\njump 0.1\nw 3 w\nwait 0.5\nseek 7 s art\nwait 1",  # (up onto its stage, back until its text shows)
     "samovar": "cannon\nrot l 2\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 2\nglide\nwait 2.8\ndown a\n"
                "wait 0.9\nup a\nwait 1\nup w\nwait 0.65\ntap space\nwait 1\nrot l 2\nw 36 w\njump 0.1\nw 3 w\n"
-               "w 10 w d\nw 8 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w",
+               # s d = right along the wall: a long glide has it up on the dark block already, and the hops after that ended in the
+               # channel left of the platform (9 misses 12-27..30). Off the block again, then left against its side
+               "w 10 w d\nw 4 s d\nw 2 w d\nw 12 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w",
     "snowmachine": "cannon\nrot l 2\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 1.25\nglide\nwait 2.2\n"
                    "down d\nwait 2.65\ntap space\nup w d\nrot l 4\nwait 1.5",
     "normalmm": _FIRE + "\nwait 2.5\nw 30 w\nw 2 s\nw 22 a hops0\nw 12 d\nw 3 a\nw 5 w\nrot r 2\nwait 1",

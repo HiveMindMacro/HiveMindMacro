@@ -116,6 +116,23 @@ def _rows(img):
     return out
 
 
+ROW, PITCH = 81, 90.3  # an Inventory row's height, and from one row to the next (px, the same in every window size)
+
+
+def _items(img):
+    """_rows for the Inventory. Rows still run together are cut apart by their fixed height: the middle of two is the line between
+    them, so dragging the Pesticide Planter took hold of nothing, and then of the Heat-Treated Planter (2026-12-30)."""
+    out = []
+    for y0, y1 in _rows(img):
+        n = max(1, round((y1 - y0 + PITCH - ROW) / PITCH)) if y0 >= 2 else -int(-(y1 - y0) // PITCH)
+        top = y0 if y0 >= 2 else y1 - ROW - (n - 1) * PITCH  # (cut off at the panel's top: counted from its bottom)
+        for a, b in [(y0, y1)] if n == 1 else [(round(top + k * PITCH), round(top + k * PITCH) + ROW) for k in range(n)]:
+            a, b = max(a, y0), min(b, y1) if a + ROW < y1 - 6 else y1
+            if b - a >= 55:
+                out.append((a, b))
+    return out
+
+
 def list_view(g, ctl):
     """With the Inventory open at its top: untick "Grid View" (new 2026-12-25). It shows no names, and items are found
     by name."""
@@ -170,7 +187,7 @@ def _page(img, in_use=None, end=False, have=None):
     have: {title: count} from the pages before; those rows are left out (every row shows on 2 or 3 pages, and reading the
     counts again was most of the 86 s an Inventory took, 2026-12-25)."""
     out = []
-    for y0, y1 in _rows(img):
+    for y0, y1 in _items(img):
         if y0 < 2 or (y1 > img.shape[0] - 2 and not end):
             continue
         row = img[y0:y1, :PANEL_W]
@@ -179,9 +196,6 @@ def _page(img, in_use=None, end=False, have=None):
             continue
         title = min(lines, key=lambda l: l[1][1])[0].strip()  # topmost line in the row
         if have and have.get(title) is not None:
-            continue
-        if y1 - y0 > 150:  # two rows run together (a bright scene behind the gap): the number is the other one's
-            out.append((title, None))
             continue
         count = _count(row[max(0, y1 - y0 - 45):, 0:96])
         if count is None and title.endswith("Bee Jelly"):
@@ -536,7 +550,7 @@ def find_item(g, ctl, name, pages=40, from_bottom=False, exact=False):
                     break
             else:
                 still = 0
-                for y0, y1 in _rows(img):
+                for y0, y1 in _items(img):
                     if y1 - y0 < 60 or y0 < 2 or y1 > img.shape[0] - 2:
                         continue  # half a row at an edge: scroll it fully into view first
                     lines = ocr.read(img[y0:y1, 96:PANEL_W], scale=1.5)

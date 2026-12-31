@@ -88,6 +88,13 @@ def read(img, scale=2.0, invert=False, words=False, paddle=False):
     return _windows(img, scale, words)
 
 
+def button(text):
+    """A button's word, small letters. "Yes" was read "Ves" on every look at a popup that stands still, so planters were dragged
+    out again and again (owner, 2026-12-30)."""
+    t = text.strip(" .!•·").lower()
+    return "yes" if t == "ves" else t
+
+
 def read_other(img, scale=2.0):
     """The same area with a different reader than the Text reading setting uses: Windows for the AI readers, Paddle for
     Windows. For text that's surely there but wasn't understood."""

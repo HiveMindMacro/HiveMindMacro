@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import reconnect, tasks, win
+from . import ocr, reconnect, tasks, win
 
 # The owner's route (shown live, 4 of 4 on 2026-12-14): glide past Rose, hug the yellow badge building's left side
 # until the back wall, back 6.5, then left onto Robo Bear's pad. Glider at 0.66 s: the cannon carries you to the right
@@ -734,7 +734,7 @@ def open_round(g, ctl, may_spend):
             _click(g, ctl, at)
             continue
         if chose and spent:  # "spend a Robo Pass?": yes, it was allowed
-            yes = next((p for t, p in lines if t.strip(" .!•·").lower() in ("yes", "confirm", "ok")), None)
+            yes = next((p for t, p in lines if ocr.button(t) in ("yes", "confirm", "ok")), None)
             if yes:
                 _keep(g, "confirm")
                 _click(g, ctl, yes)
@@ -1293,7 +1293,7 @@ def quit_run(g, ctl):
         x0, y0, w, h = _menu_box(g)
         if claim(g, ctl, 1):
             return True
-        yes = next((b for t, b in _lines(g.shot(x0, y0, w, h)) if t.strip(" .!").lower() in ("yes", "quit", "confirm")), None)
+        yes = next((b for t, b in _lines(g.shot(x0, y0, w, h)) if ocr.button(t) in ("yes", "quit", "confirm")), None)
         if yes:
             _click(g, ctl, (x0 + _mid(yes)[0], y0 + _mid(yes)[1]), 1)
         ctl.sleep(0.5)
@@ -1306,7 +1306,7 @@ def _rows_now(g):
     top = g.offset() + 140
     img = g.shot(0, top, scan.PANEL_W, g.h - 120 - top)
     out = []
-    for y0, y1 in scan._rows(img):
+    for y0, y1 in scan._items(img):
         if y1 - y0 < 60 or y0 < 2 or y1 > img.shape[0] - 2:
             continue  # cut off at an edge
         lines = ocr.read(img[y0:y1, 96:scan.PANEL_W], scale=1.5)

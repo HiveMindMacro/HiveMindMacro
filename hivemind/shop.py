@@ -41,7 +41,7 @@ def texts(g, box):
 
 def says(text, word):
     """Is this text that button? Whole words only: "No" isn't in "Note", and "Make Oil" isn't "Make Glue"."""
-    a, b = (re.sub(r"[^a-z0-9]", "", s.lower()) for s in (text, word))
+    a, b = (re.sub(r"[^a-z0-9]", "", s.lower()) for s in (ocr.button(text), word))
     return a == b or (len(b) > 5 and abs(len(a) - len(b)) <= 1 and ocr.similar(a, b, 0.9))
 
 

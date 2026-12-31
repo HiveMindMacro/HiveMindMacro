@@ -879,14 +879,23 @@ def _spiral(g, ctl, rounds=8):
     return False
 
 
-def _click_word(g, ctl, words, region):
-    """Click the first OCR'd line in region (x, y, w, h) that is one of `words` (e.g. the Yes button)."""
+def _click_word(g, ctl, words, region, lines=None):
+    """Click the first OCR'd line in region (x, y, w, h) that is one of `words` (e.g. the Yes button). lines: it's read already."""
     x0, y0, w, h = region
-    for t, (x, y, bw, bh) in ocr.read(g.shot(x0, y0, w, h), scale=2):
-        if t.strip().lower().rstrip("!.") in words:
+    for t, (x, y, bw, bh) in ocr.read(g.shot(x0, y0, w, h), scale=2) if lines is None else lines:
+        if ocr.button(t) in words:
             g.click_at(x0 + x + bw // 2, y0 + y + bh // 2)
             return True
     return False
+
+
+def _other_asked(lines, ptype):
+    """The game asks to place a planter other than `ptype` (the drag took hold of the row next to it): its type, else None."""
+    letters = lambda s: re.sub(r"[^a-z]", "", s.lower())
+    text = letters("".join(t for t, _ in lines))
+    if "place" not in text or letters(ptype) in text:
+        return None
+    return next((k for k in {r["planter"] for rows in DATA["fields"].values() for r in rows} | set(USED_UP) if letters(k) in text), None)
 
 
 def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=None):
@@ -920,7 +929,15 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
             for _ in range(20):
                 if time.time() - t_yes > 4:
                     break
-                if _click_word(g, ctl, ("yes",), (g.w // 2 - 250, g.h // 2 - 80, 500, 200)):
+                asks = (g.w // 2 - 250, g.h // 2 - 80, 500, 200)
+                lines = ocr.read(g.shot(*asks), scale=2)
+                other = _other_asked(lines, ptype)
+                if other:
+                    ctl.log(f"The game asked to place the {other} planter instead of the {ptype}: answered No", "warn")
+                    _click_word(g, ctl, ("no",), asks, lines)
+                    ctl.sleep(0.5)
+                    return False
+                if _click_word(g, ctl, ("yes",), asks, lines):
                     if on_placed:  # saved at once: F5 in the second below used to lose a planter that was out
                         on_placed()
                     ctl.sleep(1)
