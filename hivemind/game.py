@@ -231,7 +231,7 @@ TO_PLANTER = {
     "Bamboo": "ramp\nw 67.5 s a\nrot r 4\nw 23.5 w\nw 31.5 w d\nw 10 d\nrot r 2\nw 30 w\nw 15 a\nw 3 w\nw 1 d\nw 3 s",
     "Spider": "ramp\nw 67.5 s a\nrot r 4\nw 37.5 w\nw 38 a w\nw 9 s d",
     "Strawberry": "ramp\nw 67.5 s a\nrot r 4\nw 31 w\nw 7 w a\nw 30.25 a\nw 35 w a\nw 3 s d",
-    "Pineapple": "ramp\nw 67.5 s a\nrot r 4\nw 30 w\nw 20 w d\nrot r 2\nw 43.5 w\nw 20.5 d\nw 6 w\nrot l 2\nw 66 w\nw 19 w a\nw 7 s d",
+    "Pineapple": "ramp\nw 67.5 s a\nrot r 4\nw 30 w\nw 20 w d\nrot r 2\nw 43.5 w\nw 20.5 d\nw 6 w\nrot l 2\nw 66 w\nw 19 w a\nw 12 a\nw 7 s d",
     "Stump": "ramp\nw 67.5 s a\nrot r 4\nw 30 w\nw 20 w d\nrot r 2\nw 43.5 w\nw 20.5 d\nw 6 w\nrot l 2\nw 43 w\nw 30 w d\nw 50 d\nw 14 s a\nw 10 a\nrot r 2",
     "Cactus": _RED_SIDE + "\nw 49.5 w\nw 40 d\nw 5 s\nw 3 a",
     "Pine Tree": _RED_SIDE + "\nw 45 w\nw 3 s\nw 3 a\nw 47 a w\nrot l 2\nw 9 d\nw 9 w\nw 3 a\nw 3 s",
@@ -253,7 +253,7 @@ GLIDE_HOME = {
 _FIRE = "cannon\ndown e\nwait 0.1\nup e"
 TO_FIELD_CANNON = {
     "Blue Flower": _FIRE + "\ndown a\nwait 0.675\ntap space\ntap space\nwait 2\nup a\nwait 1.25\ntap space\nrot l 2\nwait 1",
-    "Bamboo": _FIRE + "\ndown a\nwait 1.25\ntap space\ntap space\nwait 1\nup a\nwait 1.2\ntap space\nrot l 2\nwait 2",
+    "Bamboo": _FIRE + "\ndown a\nwait 1.25\ntap space\ntap space\nwait 1\nup a\nwait 1.2\ntap space\nrot l 2\nwait 2\nw 5 d",  # (d: off the snow ledge beside the field, 2 landings of 3 on 2026-12-31)
     "Cactus": "cannon\nrot r 3\ndown e\nwait 0.1\nup e\ndown w\nwait 0.967\ntap space\ntap space\nup w\nwait 2.6\ntap space\nwait 1.5\nrot l 3",
     "Clover": "cannon\nrot l 1\ndown e\nwait 0.1\nup e\ndown w\nwait 1.1\ntap space\ntap space\nup w\nwait 3.767\ntap space\nrot r 1\nwait 1.5",
     "Mountain Top": _FIRE + "\nwait 2.8\nw 6 w\nw 1 d",
@@ -275,12 +275,12 @@ TO_FIELD_CANNON = {
 # a corner, step out), converted to start from that landing spot and camera.
 _PLANTER_TAIL = {
     "Blue Flower": "w 15 w\nw 20 a\nw 20 w\nw 10 s\nw 4 d",  # 4 d: off the yellow side wall
-    "Bamboo": "w 30 w\nw 15 a\nw 3 w\nw 1 d\nw 3 s",
+    "Bamboo": "w 30 w\nw 20 a\nw 3 w\nw 1 d\nw 3 s",
     "Cactus": "w 30 a\nw 5 w\nw 3 d",
     "Clover": "w 1 w\nw 20 w a\nw 3 w\nw 3 a\nw 5 d\nw 10 d w\nw 3 s",
     "Mountain Top": "w 0 w\nw 0 d",  # (just the step out)
     "Pine Tree": "w 20 a w\nrot l 2\nw 9 d\nw 9 w\nw 3 a\nw 3 s",
-    "Pineapple": "w 19 w a\nw 7 s d",
+    "Pineapple": "w 19 w a\nw 12 a\nw 7 s d",  # 12 a: it stopped 7 tiles before the side wall (owner, 2026-12-31)
     "Pumpkin": "w 30 d w\nw 15 d\nw 3 a\nw 3 s",
     "Rose": "rot r 2\nw 10 d\nw 12 d w\nw 7 s a",
     "Spider": "w 30 a w\nw 9 s d",

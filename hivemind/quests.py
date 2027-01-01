@@ -42,7 +42,7 @@ GIVERS_CANNON = {
     "bucko": "cannon\ndown e\nwait 0.1\nup e\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\n"
              "rot l 2\nw 4 s a\nw 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w hops1" + _BUCKO_END,
     "honeyBee": "cannon\ndown e\nwait 0.1\nup e\ndown d s\nwait 1.15\nglide\nwait 4.05\nup s\nwait 1\nup d\n"
-                "wait 2.2\nrot r 4\nhere talk\nw 14 a\nw 4 w\nw 3 s\nseek 13 d talk"  # Natro: w 11 d (walked past her, 2026-12-08)
+                "wait 2.2\nrot r 4\nhere talk\nw 14 a\nw 4 w\nw 7.5 s\nseek 13 d talk"  # Natro: w 3 s, w 11 d (past her behind her pad, 3 of 3 on 2026-12-31)
                 # (here: it can land right at her, and never saw her prompt again after those steps, 2026-12-30)
 }
 

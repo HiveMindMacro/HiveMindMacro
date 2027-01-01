@@ -1000,7 +1000,8 @@ class Macro:
         nothing."""
         g = self.game
         bag = g.backpack()
-        if g.convert():
+        # slid past the pad: back onto it, or it went gathering again with a 94% full bag (3 times in 35 h, 2026-12-31)
+        if g.convert() or bag and g._overshoot() and g.convert():
             self.conversions += 1
             self.hive_misses = 0
             return
@@ -2252,7 +2253,6 @@ class App:
         self.state = read_json(SETTINGS / "state.json", {"profile": "Default"})
         self.window = None
         self.last_capture = None
-        self.last_frame = None  # the game, every 3 s while Roblox is open: for YOLO / Vision (not shown in the GUI)
         self.macro = Macro(self)
         self.recovery = recover.Recovery(self)
         self.bot = discord.Bot(self, last=recover.read().get("last") if "--recover" in sys.argv else None)  # (a ?stop sent meanwhile)
@@ -2495,8 +2495,6 @@ class App:
                             pass
                         if tick % 120 == 0 and self.macro.phases and self.macro.phases[-1][1] == "gather":
                             self.macro.feed("Current Honey/Pollen", bar=True)
-                    if tick % 3 == 0:  # kept for YOLO / Vision; no longer sent to the GUI (owner, 2026-12-09)
-                        self.last_frame = g.shot(0, 0, g.w, g.h)
                     if tick % 15 == 0 and self.macro.state in ("running", "paused"):
                         h1, h2 = g.honey(), g.honey()
                         if h1 and h1 == h2:  # two reads agree: one misread digit can't spike the stats

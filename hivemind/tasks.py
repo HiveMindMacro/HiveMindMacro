@@ -55,7 +55,9 @@ def due(name, cooldown):
 
 # ------------------------------------------------------------------ collectibles
 def _honeydis(slot):
-    return f"w 1 w\nw {9.2 * (7 - slot) + 10:.2f} a\nw 2 s d\nw 2 s"  # Natro: 9.2*(7-HiveSlot)+10
+    # Natro: w 1 w, 9.2*(7-HiveSlot)+10 a, w 2 s d, w 2 s. Away from the hives' wall first: along it you go up the snow steps of the
+    # Beesmas tree and end behind the dispenser (2026-12-31)
+    return f"w 4 s\nw {9.2 * (7 - slot) + 10:.2f} a\nw 1 w\nw 2 d\nwait 0.4\nseek 5 d dispenser"  # (a: until the shop's wall)
 
 
 def _snowmachine(slot):
@@ -166,6 +168,9 @@ COLLECT = {
                       "w 54 d\nw 54 s\nw 58.5 d\nw 15.75 w a\nw 13.5 w\nrot r 4\nw 27 d\nw 18 s\nw 27 d"),
 }
 # Natro's cannon branches (the else{} in its gtc- paths), used when the move method is Cannon and there's a glider.
+# over the wall behind the ramp, to the 35 bee shelf by the Red HQ
+_OVER_WALL = (_RAMP_JUMP + "\ndown space\nwait 0.3\nup space\ndown w\ngo 4\nup w\ngo 3\nup d\nrot r 2\njump 0.1\n"
+              "w 3 w\nwait 1\ndown space d\nwait 0.1\nup space\nwait 0.3\ntap space\nup d\nwait 1\n")
 COLLECT_CANNON = {
     # glide = Natro's {space 2}: two separate taps opened the glider ~0.15 s late and overshot to the map edge.
     # A lone {space} after the flight closes the glider = "tap space". "wait 0.1" after a turn before E: turning
@@ -202,19 +207,19 @@ COLLECT_CANNON = {
                # channel left of the platform (9 misses 12-27..30). Off the block again, then left against its side
                "w 10 w d\nw 4 s d\nw 2 w d\nw 12 w a\njump 0.1\nw 3.5 w a\nrot r 1\nw 3 w\njump 0.1\nw 6 w",
     "snowmachine": "cannon\nrot l 2\nwait 0.1\ndown e\nwait 0.1\nup e\ndown w\nwait 1.25\nglide\nwait 2.2\n"
-                   "down d\nwait 2.65\ntap space\nup w d\nrot l 4\nwait 1.5",
+                   "down d\nwait 2.78\ntap space\nup w d\nrot l 4\nwait 1.5\nw 2 w\nw 1.5 d\nwait 0.3",
     "normalmm": _FIRE + "\nwait 2.5\nw 30 w\nw 2 s\nw 22 a hops0\nw 12 d\nw 3 a\nw 5 w\nrot r 2\nwait 1",
     "megamm": _FIRE + "\ndown d s\nwait 0.925\nglide\nwait 2.85\nup s\nwait 1.45\ntap space\nup d\nwait 0.6\n"
               "w 4 w\nw 15 w a\nw 10 a\n" + _MEGA_END,
     "wintermm": _FIRE + "\ndown d s\nwait 1.15\nglide\nwait 4.05\nup s\nwait 1\nup d\nwait 2.2\nrot r 4\nw 14 a\nw 4 w a\n"
-                "jump 0.5\ndown a\ngo 8.5\nup a",
+                "jump 0.1\nw 3 a\nwait 0.6\njump 0.1\nw 8 a\nw 2 s\nwait 0.5",  # two steps up to it; one hop (Natro) slid off (2026-12-31)
     "blueboost": _FIRE + "\ndown a\nwait 0.7\nglide\nwait 4.45\nup a\ntap space\nwait 1\nrot l 2\nw 4 s a\n"
                  "w 8 w a\nw 6 w\nw 5 s\nw 8 d\nw 30 w hops1\n" + _BLUE_BOOST_END,  # hops1: a 2nd glider hop inside overshot (2026-12-28)
     "mountainboost": _FIRE + "\nwait 3\nw 40.5 d",
     # Natro's non-walk Red path isn't a cannon: it hops up the ramp ledge and over the wall.
-    "redboost": _RAMP_JUMP + "\ndown space\nwait 0.3\nup space\ndown w\ngo 4\nup w\ngo 3\nup d\nrot r 2\njump 0.1\n"
-                "w 3 w\nwait 1\ndown space d\nwait 0.1\nup space\nwait 0.3\ntap space\nup d\nwait 1\nw 8 w d\nw 1 w\n"
+    "redboost": _OVER_WALL + "w 8 w d\nw 1 w\n"
                 "w 6.75 d\nwait 1\nrot r 4\nwait 0.1\nw 9 w\nw 3 w a\nw 5 w d",
+    "strawberrydis": _OVER_WALL + "w 7.5 s d\nwait 0.5",  # Natro with more than 25 bees: 25 s instead of over a minute
 }
 
 
@@ -390,13 +395,23 @@ def pick_boosted(fields, own, hive, bees):
 
 
 def time_left(text):
-    """Seconds from a cooldown like "(53:41)" or "(1:02:03)" in a prompt, else None."""
+    """Seconds from a cooldown like "(53:41)", "(1:02:03)" or, under a minute, "(34s)" in a prompt, else None."""
     import re
-    m = re.search(r"\(?(\d{1,2}):(\d{2})(?::(\d{2}))?\)?", text or "")  # OCR sometimes drops the brackets
+    m = (re.search(r"\((\d{1,2})\D{1,3}(\d{2})(?:\D{1,3}(\d{2}))?\)", text or "")  # "(40.•24)", 2026-12-31
+         or re.search(r"\(?(\d{1,2}):(\d{2})(?::(\d{2}))?\)?", text or ""))  # OCR sometimes drops the brackets
     if not m:
-        return None
+        m = re.search(r"\((\d{1,2})\s*s\)", text or "", re.I)  # with its brackets: there are other numbers on the screen
+        return int(m[1]) if m else None
     a, b, c = m.groups()
     return int(a) * 3600 + int(b) * 60 + int(c) if c else int(a) * 60 + int(b)
+
+
+def _cooldown(g, text):
+    """time_left() of what's on screen now."""
+    left = time_left(text)
+    if text and left is None and not g.e_key():  # Windows leaves out "(21:29:45)" on a second line (2026-12-24)
+        left = time_left(g.banner_text(second=True))
+    return left
 
 
 def prompt_ok(text, words):
@@ -458,7 +473,8 @@ def collect(g, ctl, name):
     from .game import NoRoblox, ResetFailed, Stop
     label, cooldown, words, path = COLLECT.get(name) or EXTRA[name]
     if (name in COLLECT_CANNON and ctl.cfg("settings.moveMethod", "Cannon") == "Cannon"
-            and ctl.cfg("settings.glider", "Glider") != "None"):
+            and ctl.cfg("settings.glider", "Glider") != "None"
+            and (name != "strawberrydis" or int(ctl.cfg("settings.beeCount", 40)) > 25)):
         path = COLLECT_CANNON[name]
     locked, giver = LOCKED.get(name, ("", ""))
     if locked:
@@ -492,18 +508,17 @@ def collect(g, ctl, name):
         if not text:
             g.save_miss(label)  # where the walk ended, before the search steps around
             text = _search(g, ctl, words)
-        left = time_left(text)
-        if text and left is None and not g.e_key():  # Windows leaves out "(21:29:45)" on a second line (2026-12-24)
-            left = time_left(g.banner_text(second=True))
-        if left is not None and any(w in text.lower() for w in words):
-            mark(name, time.time() - cooldown + left + 5)
-            ctl.log(f"{label} is on cooldown for {int(left // 60)}m {int(left % 60)}s", "info")
-            return False
+        left = _cooldown(g, text)
         if text and left is None and not g.e_key():
             # The search hops, so it can see the prompt mid-hop and land just out of its reach: that counted as "on
             # cooldown" and skipped a ready booster for an hour (2026-12-24). Really on cooldown = the banner stays up.
             ctl.sleep(0.6)
             text = _look(g, ctl, words, tries=2) or _search(g, ctl, words)
+            left = _cooldown(g, text)  # (often read only now: "(37:53)" still counted as not read, 2026-12-29)
+        if left is not None and any(w in text.lower() for w in words):
+            mark(name, time.time() - cooldown + left + 5)
+            ctl.log(f"{label} is on cooldown for {int(left // 60)}m {int(left % 60)}s", "info")
+            return False
         if locked and locked in text.lower():
             mark(name, time.time() - cooldown + 3 * 3600)
             ctl.log(f"{label} isn't open yet: finish {giver}'s Beesmas quest first. Checking again in 3 hours", "info")

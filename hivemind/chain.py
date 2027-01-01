@@ -443,6 +443,11 @@ def leg(g, p, close=0.6, glide=True):
             return
 
 
+# A straight way has to save this many seconds. 27 of 99 failed (2026-12-28 to 31), each ~20 s lost and then a reset after all: those
+# that saved less than 10 s lost 211 s together, the others won 786 s. ponytail: one number for all ways; per way from _misses() if needed
+WORTH = 8
+
+
 def go(g, place, route="", turned=None):
     """From where you stand straight to `place`, when that's quicker than a reset and `route` (its usual way from the
     hive). True: you're there, the camera turned as after `turned` (or `route`). False: take the usual way."""
@@ -462,7 +467,7 @@ def go(g, place, route="", turned=None):
     if not straight:
         return False
     secs = straight[0] + (LOOK if place.startswith("field:") and not (straight[1] and straight[1][-1][0].get("fly")) else 0)
-    if secs > usual - 1:
+    if secs > usual - WORTH:
         return False
     note(g, f"to {label(place)}: about {secs:.0f} s instead of {usual:.0f} s by the usual way")
     if not _set_off(g, straight[1], place):
@@ -532,6 +537,7 @@ def _set_off(g, plan, place):
             return False
     except game.PathFailed as e:
         note(g, f"{e}")
+        g.save_miss(f"chain {e}")
         missed(g)
         return False
     except BaseException:

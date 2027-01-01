@@ -17,12 +17,23 @@ USER = ROOT.parent / "settings" / "templates"  # recaptured templates override t
 _tls = threading.local()
 
 
+class _Sct:
+    """A thread's own screen grabber, closed when the thread ends: every gather starts new threads, and each left 8 MB behind
+    (0.3-1 GB a night, 2026-12-31)."""
+    def __init__(self):
+        self.s = (mss.MSS if hasattr(mss, "MSS") else mss.mss)()  # mss 10 renamed mss() to MSS()
+        self.grab = self.s.grab
+
+    def __del__(self):
+        self.s.close()
+
+
 def grab(x, y, w, h, size=None):
     """RGB int16 array of a screen region (int16 so colour differences can go negative). size (w, h): shrunk to that
     by picking pixels, before the slow part (for the field model: 28 ms instead of 60, 2026-12-24)."""
     s = getattr(_tls, "sct", None)
     if s is None:
-        s = _tls.sct = (mss.MSS if hasattr(mss, "MSS") else mss.mss)()  # mss 10 renamed mss() to MSS()
+        s = _tls.sct = _Sct()
     a = np.asarray(s.grab({"left": int(x), "top": int(y), "width": int(w), "height": int(h)}))
     if size:
         a = pick(a, *size)
@@ -381,6 +392,12 @@ def digit_mask(cell):
     return cell[22:38, 24:38].max(2) < 100  # dark in every channel (bright green isn't "dark")
 
 
+@functools.lru_cache(None)
+def _digit(d):
+    p = BUILTIN / f"digit_{d}.png"
+    return np.asarray(Image.open(p)) > 0 if p.exists() else None
+
+
 def read_stack_digit(cell):
     """Last digit of an icon's stack count ('x6' -> 6, 'x10' -> 0), or None if there's no number."""
     m = digit_mask(cell)
@@ -388,10 +405,9 @@ def read_stack_digit(cell):
         return None
     best, score = None, 0.0
     for d in range(10):
-        p = BUILTIN / f"digit_{d}.png"
-        if not p.exists():
+        t = _digit(d)
+        if t is None:
             continue
-        t = np.asarray(Image.open(p)) > 0
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
                 s = np.roll(np.roll(m, dy, 0), dx, 1)
@@ -433,6 +449,11 @@ def _icon_feat(img):
     return g, c / max(1.0, c.sum())
 
 
+@functools.lru_cache(64)
+def _cell_feat(pixels, shape):  # (each icon in the row is compared with every buff that's looked for)
+    return _icon_feat(Image.fromarray(np.frombuffer(pixels, np.uint8).reshape(shape)))
+
+
 def icon_score(cell, name):
     """0..1-ish similarity between an in-game buff icon cell and a wiki buff icon."""
     global _icon_feats
@@ -443,7 +464,7 @@ def icon_score(cell, name):
             _icon_feats[p.stem] = _icon_feat(Image.alpha_composite(Image.new("RGBA", im.size, (0, 0, 0, 255)), im))
     if name not in _icon_feats or cell.std() < 12:
         return 0.0
-    g, c = _icon_feat(Image.fromarray(cell.astype("uint8")))
+    g, c = _cell_feat(cell.astype("uint8").tobytes(), cell.shape)
     ig, ic = _icon_feats[name]
     return float((g * ig).mean()) * 0.6 + (1 - float(np.abs(c - ic).sum()) * 3) * 0.4
 

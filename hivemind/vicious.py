@@ -37,7 +37,8 @@ def night(img):
     """True: night. False: day. None: can't tell from here (indoors, a menu, everything hidden)."""
     h, w = img.shape[:2]
     a = img[h // 8:int(h * 0.84):4, :int(w * 0.86):4, :3].astype(np.int16)
-    share = lambda cols, tol: sum(float((np.abs(a - c).max(-1) <= tol).mean()) for c in cols)
+    near = lambda c, tol: [np.abs(a[..., i] - c[i]) <= tol for i in range(3)]  # (.max(-1) took 8 times as long)
+    share = lambda cols, tol: sum(float((r & g & b).mean()) for r, g, b in (near(c, tol) for c in cols))
     grass, lawn, snow, day = share(NIGHT, 4), share(NIGHT_LAWN, 4), share(NIGHT_SNOW, 4), share(DAY, 7)
     dark = grass + lawn + snow
     if day >= 0.01 and day > dark:
