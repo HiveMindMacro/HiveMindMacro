@@ -426,14 +426,14 @@ def _look(g, ctl, words, tries=3):
     return ""
 
 
-def _search(g, ctl, words):
+def _search(g, ctl, words, legs=(("a", 3), ("s", 2), ("d", 6), ("w", 4), ("a", 3)), hop=True):
     """The path ended near but not at the machine: step around one tile at a time looking for its prompt
     (left, back, then right and forward past the start). Never presses anything."""
-    for key, n in (("a", 3), ("s", 2), ("d", 6), ("w", 4), ("a", 3)):
+    for key, n in legs:
         for _ in range(n):
             # jump each step: machines often sit up a ledge. Land first: a jump in mid-air opens the glider, and one step
             # went 3 tiles past the Honeystorm and the Lid Art, seeing their prompts only from above (2026-12-25)
-            g.run_path(f"down {key}\njump 0.1\ngo 1\nup {key}\nwait 0.4")
+            g.run_path(f"down {key}\njump 0.1\ngo 1\nup {key}\nwait 0.4" if hop else f"w 1 {key}")
             text = _look(g, ctl, words, tries=1)
             if text:
                 return text
@@ -445,6 +445,11 @@ LOCKED = {"wreath": ("uninspired", "Black Bear"), "stockings": ("so barren", "Br
           "gingerbread": ("far from complete", "Mother Bear"), "samovar": ("little rusty", "Dapper Bear"),
           "snowmachine": ("integral parts", "Bucko Bee"), "candles": ("trouble lighting", "Riley Bee"),
           "lidart": ("not very impactful", "Onett"), "wintermm": ("membership", "Spirit Bear")}
+
+
+# Walked there straight from Clover, whose outline is half hidden by leaves and hedge: up to 4 tiles off, most often behind the
+# snowman on the pad's right (both misses of 2026-12-31, 9 s of hopping about). No ledge there, so no hops: 0.6 s a step.
+NEAR = {"honeystorm": (("a", 3), ("s", 3), ("d", 7), ("w", 6), ("a", 4))}
 
 
 def collect(g, ctl, name):
@@ -482,6 +487,8 @@ def collect(g, ctl, name):
             if used is None:
                 continue  # walk there again
         text = _look(g, ctl, words)
+        if not text and name in NEAR:
+            text = _search(g, ctl, words, NEAR[name], hop=False)
         if not text:
             g.save_miss(label)  # where the walk ended, before the search steps around
             text = _search(g, ctl, words)
@@ -625,7 +632,7 @@ def _snake(length, reps, side):
 # Pumpkin/Rose dodge in a square while fighting (DODGE); their loot starts from the square's corner.
 # Pumpkin: the way there ends at its top wall. The werewolf comes from its cave, between Pumpkin and Cactus (below right from
 # there), and goes back in when you're too far off: Natro's square went the other way (owner, 2026-12-28).
-BUG_PRE = {"Mushroom": "rot l 2", "Pumpkin": "w 6 s\nw 5 d", "Rose": "w 4.5 s\nw 6.75 d\nrot l 4"}
+BUG_PRE = {"Mushroom": "rot l 2", "Pumpkin": "w 10 w\nw 6 s\nw 5 d", "Rose": "w 4.5 s\nw 6.75 d\nrot l 4"}
 BUG_LOOT = {
     "Spider": "w 3 d\n" + _snake(9, 3, "a") + "w 6 s",
     "Strawberry": "w 2 s\nw 8 d s\n" + _snake(14, 2, "a") + "w 14 w",

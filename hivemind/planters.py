@@ -754,6 +754,9 @@ def back_in_inventory(g, ctl, ptype):
         box = _open_inventory(g, ctl)
         if not box:
             return None
+        y = scan.search_item(g, ctl, name)
+        if y is not None:  # (looking through the whole list for one that isn't there: 77 s, and then it couldn't tell, 2026-12-31)
+            return y > 0
         try:
             items = list(json.loads(scan.account_file().read_text(encoding="utf-8"))["items"])
         except (OSError, ValueError, KeyError):
@@ -796,7 +799,7 @@ def harvest(g, ctl, entry, travel=True, on_harvested=None):
             g.convert()  # make room for the loot first
         g.goto_planter(entry["field"])
     # "Harvest the Plastic Planter": it was placed where goto_planter stops, so the prompt is usually up already
-    if not (_look(g, ctl, ("harvest",)) or _spiral(g, ctl)):
+    if not _find(g, ctl, entry["field"]):
         if entry["type"] not in USED_UP and back_in_inventory(g, ctl, entry["type"]):
             # Not in the field, but in your Inventory: it was harvested already (and the check after that was wrong)
             ctl.log(f"The {entry['type']} planter is in your Inventory: it was harvested already", "ok")
@@ -860,6 +863,29 @@ def _loot(g, ctl, field):
     g.walk(r, ["a" if rows % 2 == 0 else "d"])
 
 
+def _find(g, ctl, field):
+    """At the planter's prompt? If not: look where in the field this is, walk to the planter's spot and search round it. Not in
+    the field (the flight went wrong): only a short search, then False, and it starts over from the hive. The search
+    alone took over 2 minutes, on a ledge above Spider or beside the cannon (owner, 2026-12-31)."""
+    from . import chain
+    from .tasks import _look
+    if _look(g, ctl, ("harvest",)):
+        return True
+    spot = chain.PLACES.get(f"planter:{field}")
+    if not spot or field not in chain.FIELDS or not g.at or not chain.on(g):
+        return _spiral(g, ctl)
+    ctl.status(f"Planter · looking for it in {field}")
+    yaw = g.yaw
+    seen = chain.look(g, field)
+    chain.turn(g, yaw)
+    ctl.log(f"No planter prompt where the way to {field} ended; " + ("walking to its spot" if seen else f"this doesn't look like {field}"), "info")
+    if seen:
+        chain.leg(g, spot[:2], glide=False)
+        if _look(g, ctl, ("harvest",)):
+            return True
+    return _spiral(g, ctl, 4 if seen else 2)
+
+
 def _spiral(g, ctl, rounds=8):
     """Natro's nm_searchForE: walk a growing square (3, 3, 6, 6, 9, 9 ... tiles, turning 90 degrees after each
     leg) until the planter's prompt shows, then step back if we overran it."""
@@ -912,7 +938,11 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
     oy = g.offset()
     g.open_menu("Inventory")
     try:
-        y = scan.find_item(g, ctl, name, from_bottom=True)
+        # Typed into the search box, Enter places it (owner, 2026-12-31): wherever the mouse is, asked in 0.2-0.4 s (4 of 4)
+        y = scan.search_item(g, ctl, name)
+        first = ["enter", None] if y else [None]
+        if not y:
+            y = scan.find_item(g, ctl, name, from_bottom=True)
         if y is None:
             ctl.log(f"No {name} in your inventory", "warn")
             return None  # trying again won't help
@@ -922,8 +952,11 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
         # Each spot gets two drags (Natro drags again until the Yes shows) and ~4 s for the Yes to appear.
         spots = ((g.w // 2, g.h // 2), (g.w // 2, int(g.h * 0.7)), (g.w // 2 - 250, int(g.h * 0.75)),
                  (g.w // 2 + 250, int(g.h * 0.75)))
-        for n, spot in enumerate([None] + [p for p in spots for _ in (0, 1)]):
-            if spot:
+        for n, spot in enumerate(first + [p for p in spots for _ in (0, 1)]):
+            if spot == "enter":
+                win.tap(spot)
+                spot = None
+            elif spot:
                 if n < 3:  # (what was on the screen instead of the question)
                     g.save_miss(f"planter {ptype}")
                 ctl.log(f"The game didn't ask to place {name} (try {n}); dragging it out", "info")

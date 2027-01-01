@@ -416,7 +416,9 @@ def bear_morph(row):
 
 # Speed buffs recognised from the Bee Swarm wiki's icons (templates/buffs/*.png), with their effect.
 SPEED_BUFFS = {"haste_plus": ("x", 2.0), "super_smoothie": ("x", 1.25), "oil": ("x", 1.2),
-               "gummy_bear_morph": ("+", 24.0), "mechsquito_toxin": ("x", 0.9)}
+               "mechsquito_toxin": ("x", 0.9)}
+# (not the Gummy Bear Morph: its plain icon matched the scenery right after the last buff in 12 of 1,027 looks, +24 speed, so
+# walks ended halfway (2026-12-31). bear_morph finds it by Natro's strip, like the other bears.)
 _ICON_N = 20
 _icon_feats = None
 

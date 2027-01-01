@@ -130,6 +130,9 @@ def _items(img):
             a, b = max(a, y0), min(b, y1) if a + ROW < y1 - 6 else y1
             if b - a >= 55:
                 out.append((a, b))
+    glow = _glowing(img)  # the one that was searched for: at its brightest it's too yellow to be a row
+    if glow and not any(a < sum(glow) / 2 < b for a, b in out):
+        out = sorted(out + [glow])
     return out
 
 
@@ -530,6 +533,63 @@ def drag_item(g, ctl, y, tx, ty, over=None, want=None):
 _found_at = {}  # (item, from_bottom) -> notches scrolled when it was last found, to jump near it next time
 
 
+def _search_box(img):
+    """The middle (y) of the Inventory's search box in a strip from where it can be, or None: one even grey that nothing else
+    there has. It scrolls with the list until it's at the panel's top."""
+    on = np.concatenate([[False], (np.abs(img[..., :3].astype(int) - (141, 140, 146)).max(-1) < 12).mean(1) > 0.2, [False]])
+    ends = np.flatnonzero(on[1:] != on[:-1]).reshape(-1, 2)
+    return next((int(a + b) // 2 for a, b in ends if 16 <= b - a <= 28), None)
+
+
+def _glowing(img):
+    """(top, bottom) of the row with the yellow edge the search puts around an item (it fades in and out), or None."""
+    edge = img[:, :5, :3].astype(int)
+    on = np.concatenate([[False], ((edge[..., 0] - edge[..., 2]).mean(1) > 30) & (edge[..., 0].mean(1) > 200), [False]])
+    ends = np.flatnonzero(on[1:] != on[:-1]).reshape(-1, 2)
+    return next(((int(a), int(b)) for a, b in ends if ROW - 12 <= b - a <= ROW + 12), None)
+
+
+def search_item(g, ctl, name, exact=False):
+    """Type an item's name into the Inventory's search box (new in the game; owner, 2026-12-31): the list jumps to it in half a
+    second and it glows yellow. Returns its row's centre y, 0 when the game says "No items match", or None when it can't tell
+    (no box, something else glows). Enter uses what glows; the box lets go of the keys with the next click."""
+    from .shop import says
+    top, bottom = g.offset() + 140, g.h - 120
+    for _ in (0, 1):
+        at = _search_box(g.shot(160, g.offset() + 145, 104, 125))
+        if at is None:
+            return None
+        at += g.offset() + 145
+        x = g.shot(266, at - 7, 14, 14)[..., :3].min(-1) > 190
+        if x.sum() < 8:
+            break
+        g.click_at(273, at)  # its X: an earlier word is still in it
+        ctl.sleep(0.3)
+    g.click_at(225, at)
+    ctl.sleep(0.2)
+    win.type_text(name)
+    end = time.time() + 2
+    last = None
+    while time.time() < end:
+        ctl.sleep(0.15)
+        img = g.shot(0, top, PANEL_W, bottom - top)
+        row = _glowing(img)
+        if row and last and abs(row[0] - last[0]) + abs(row[1] - last[1]) <= 10:  # (the list stands still)
+            lines = sorted(ocr.read(img[row[0]:row[1], 96:PANEL_W], scale=1.5), key=lambda l: l[1][1])[:1]
+            if any(says(t, name) if exact else ocr.similar(t, name, 0.9 if name.endswith("Planter") else 0.85) for t, _ in lines):
+                return top + sum(row) // 2
+        last = row
+    at = _search_box(g.shot(160, g.offset() + 145, 104, 125))
+    if at is None or last:
+        return None
+    at += g.offset() + 145
+    read = lambda *a: " ".join(t for t, _ in ocr.read(g.shot(*a), scale=2)).lower()
+    word = read(172, at - 12, 94, 25)[2:]  # (a long name's start is out of the box; its first letter there can be cut in two)
+    if "no items match" in read(155, at + 14, 129, 30) and len(word) > 1 and ocr.similar(word, name.lower()[-len(word):], 0.85):
+        return 0  # (the whole name is in the box: no letter got lost)
+    return None
+
+
 def find_item(g, ctl, name, pages=40, from_bottom=False, exact=False):
     """With the Inventory open: scroll from the top (or from the bottom, upwards: planters sit near the end of
     the list) until a row titled like `name` is on screen. Returns that row's centre y (client coords), or None.
@@ -540,6 +600,9 @@ def find_item(g, ctl, name, pages=40, from_bottom=False, exact=False):
     top, bottom = g.offset() + 140, g.h - 120
     step = 3 if from_bottom else -3
     key = (name, from_bottom)
+    y = search_item(g, ctl, name, exact)
+    if y:  # (0, "No items match": the game may write it a bit differently, so the list is looked through)
+        return y
     for attempt in (0, 1):
         if attempt == 0:
             to_top(g, ctl, top, bottom)

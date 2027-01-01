@@ -119,6 +119,9 @@ def seen_at(p, at, yaw):
 
 def flowers(m):
     """[red, blue, white] shares of the flowers in a piece of ground, whatever the light; None when there are too few."""
+    if m.ndim == 3 and min(m.shape[:2]) > 12:  # blue balloons aren't blue flowers: leave out what's blue all over
+        core = _box((m[..., 2] > 1.3 * m[..., 0]) & (m[..., 2] > 1.2 * m[..., 1]), 9) > 0.8 * _box(np.ones(m.shape[:2], bool), 9)
+        m = m[_box(core, 11) == 0]
     p = m.reshape(-1, 3)
     p = p[~np.isnan(p[:, 0])]
     if len(p) < 400:
@@ -599,7 +602,8 @@ def _follow(g, plan, goal):
         else:
             pts = [*link.get("pts", ())]
             for p in [*(pts[::-1] if back else pts), end]:
-                leg(g, p[:2])
+                # On foot up to a spot with a prompt: the glider came down behind the Honeystorm's pad (2026-12-31)
+                leg(g, p[:2], glide=p is not end or n < len(plan) - 1 or goal.startswith("field:"))
                 if p[2:]:  # a corner: lean into its walls (that many tiles too far), and you're exactly there
                     for x, z in ((p[2], 0), (0, p[3])):
                         leg(g, (g.at[0] + x * 4, g.at[1] + z * 4), glide=False)

@@ -348,9 +348,9 @@ FIELD_TILES = {"Sunflower": (20, 33), "Dandelion": (18, 36), "Mushroom": (32, 23
 
 
 # Fields whose route doesn't end in the middle: the legs from there to it, walked before the sprinkler goes down.
-# Pumpkin's cannon flight always ends at its back wall (2026-12-20 and 12-22): the wall cut every walk up short, so
+# Pumpkin's cannon flight ended at its back wall until 2026-12-31 (2026-12-20 and 12-22): the wall cut every walk up short, so
 # each loop slid further down, over the edge and into Cactus. The wall first, so it always starts from the same line.
-TO_MIDDLE = {"Pumpkin": [(["w"], 4), (["s"], 7.5)]}
+TO_MIDDLE = {"Pumpkin": [(["w"], 10), (["s"], 7.5)]}
 
 
 def bloom_slot(field):

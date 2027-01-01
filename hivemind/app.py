@@ -1599,6 +1599,30 @@ class Api:
             win.release_all()
             return {"msg": f"Stopped: {e}" if str(e) else "Stopped."}
 
+    @_one_at_a_time("joining the game")
+    def join_game(self):
+        """Settings > Reconnect > Join: open your private server (a public one without a link) through the deeplink, whatever
+        "Join with" says (owner, 2026-12-31). Not _on_roblox: that needs Roblox open already."""
+        from . import fastflags, reconnect
+        m = self._app.macro
+        if m.thread and m.thread.is_alive():
+            return {"msg": "Stop the macro first."}
+        m.stop_ev.clear()
+        m.run_ev.set()
+        try:
+            server = m.cfg("settings.privateServer", "") or ""
+            kind = "your private server" if reconnect.server_code(server)[0] else "a public server"
+            if win.find_roblox():
+                reconnect.close_roblox(m)
+            fastflags.again(m)
+            m.sleep(0)  # stopped meanwhile: don't open it
+            reconnect.launch(reconnect.deeplink(server))
+            m.log(f"Joining {kind} (Join button)", "ok")
+            return {"msg": f"Joining {kind}…", "ok": True}
+        except Exception as e:
+            win.release_all()
+            return {"msg": f"Couldn't join: {e}" if str(e) else "Stopped."}
+
     def fast_flags(self):
         """Settings > FastFlags: which set is on, and what's in each."""
         from . import fastflags
