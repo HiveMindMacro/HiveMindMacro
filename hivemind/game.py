@@ -31,7 +31,7 @@ from . import win
 # All 2.9 tiles back into the lane first (owner 2026-12-19: 3.2 a bit far; going right flat against the wall snags),
 # then right to the ramp. With only 1 or 1.5 back before going right it stayed stuck in the gap beside an empty hive
 # or on a hive's edge (Pine Tree, Clover, Stump; frames 2026-12-23).
-HOME = "w 2.9 s\nw 35 d"
+HOME = "w 2.9 s\nhere hive\nw 35 d"  # (here: often in front of your own hive already, 2026-12-31)
 HOME_WALL = HOME
 # Fields where the look-down mode re-aligns on the field itself each pattern loop (arrival camera keys): walk into
 # the solid `wall`, then toward the `edge` until grass shows, then `up` tiles back from the edge and `in` tiles away
@@ -247,7 +247,7 @@ TO_PLANTER = {
 # (5 of the 12 misses until 2026-12-31), and the wall stops you.
 GLIDE_HOME = {
     "Pine Tree": TO_HIVE["Pine Tree"].replace("jump 0.2\ngo 108\nup w\n",
-                                              "jump 0.2\nwait 0.3\nup w\ntap space\nwait 5\nw 28 w\n"),
+                                              "jump 0.2\nwait 0.3\nup w\ntap space\nwait 5\nw 28 w\nhives\n"),
 }
 # Cannon flights: fire, then timed steering; "tap space" twice in the air opens the glider/parachute.
 _FIRE = "cannon\ndown e\nwait 0.1\nup e"
@@ -409,6 +409,7 @@ class Game:
         self.bar_votes = Counter()  # bar height readings for this window size; the most common one wins
         self._bag_watch = None  # while gathering: the "until bag %" limit; walks then sample the bag (bag_sample)
         self._bag, self._bag_t, self._bag_full, self._bag_since = [], 0.0, None, None
+        self._swing_t = 0.0  # when the held click was last pressed again (swing)
         self.tilted = 0  # PgUp presses of Zephyr's look-down since the last respawn
         self.at_home = False  # just walked home to the hive: a cannon route can start without a reset
 
@@ -494,6 +495,15 @@ class Game:
 
     def backpack(self):
         return V.pollen_percent(self._pollen_row())
+
+    def swing(self):
+        """Walking with the click held: pressed again every 4 s, so the tool keeps swinging even if the hold got lost. A slow
+        PC can miss the one press a gather starts with, and then walked the whole trip without the tool (owner's laptop and
+        a friend, 2027-01-01). Only called by whoever walks, so a stop or pause can't come in between."""
+        if "mouse" in win.held and time.time() - self._swing_t > 4:
+            self._swing_t = time.time()
+            win.mouse_button(False)
+            win.mouse_button(True)
 
     def bag_sample(self):
         """While gathering: one bag reading a second. Full (limit - 2, as Natro) has to hold for 3 s before
@@ -753,7 +763,8 @@ class Game:
                 self._moved(part / 4, v)
                 if done >= need and self._rooms is not None:
                     break  # let go now: the looks below take up to 40 ms, over half a tile at Haste x10
-                if not self._reading:
+                self.swing()
+                if not self._reading or "bag_sample" in vars(self):  # (a Robo Bear round's own one ends the walk: see _read_along)
                     self.bag_sample()
                 # Backpack full while gathering: stop mid-pattern (Natro checks every second). Only while gathering
                 # (_bag_watch set): the flag stays set after it, and checking it then cut every walk home to nothing.
@@ -869,7 +880,8 @@ class Game:
                 if run is None or run.is_set():  # (paused: something else may be on the screen)
                     try:
                         self._buffs()
-                        self.bag_sample()
+                        if "bag_sample" not in vars(self):  # (rbc's raises to end the gather, which got lost in this thread)
+                            self.bag_sample()
                         if self._rooms is not None and self._leg_keys and time.time() >= lag_at:
                             lag = self._game_lag()
                             lag_at = time.time() + (3 if lag is None else 60)
@@ -1919,8 +1931,13 @@ class Game:
                 elif op == "shopdoor":
                     self.face_shop_door()
                 elif op == "here":  # here <word>: its prompt shows already, so the steps after this would only lead away from it
-                    if self.e_key() and a[0] in self.prompt_text().lower():
+                    if a[0] == "hive":  # (it pops up a moment after you stop; one look was just too early, 2027-01-01)
+                        if any(self.at_hive() or self.ctl.sleep(0.15) for _ in range(6)):
+                            return
+                    elif self.e_key() and a[0] in self.prompt_text().lower():
                         return
+                elif op == "hives":
+                    self.up_to_hives()
                 elif op == "seek":  # seek <tiles> <key> <word>: walk until a prompt or banner naming <word> shows
                     for _ in range(int(float(a[0]))):
                         # On cooldown a machine shows a red banner with no E key: that counts as arrived too.
@@ -1984,9 +2001,19 @@ class Game:
         return V.find(self.shot(5, self.h - 54, 50, 50), "shiftlock", 2) is not None
 
     def shift_lock(self, on):
-        if self.shift_locked() != bool(on):
+        """Shift-lock on or off; True when its icon then shows it. A slow PC can miss the key or show the icon late: pressed
+        again after 1.5 s. 3 times at most: where the icon is never recognised that's the same as pressing once."""
+        on = bool(on)
+        for n in range(4):
+            if self.shift_locked() == on:
+                return True
+            if n == 3:
+                return False
             self.tap("lshift")
-            self.ctl.sleep(0.15)
+            for _ in range(10):
+                self.ctl.sleep(0.15)
+                if self.shift_locked() == on:
+                    return True
 
     # ---------------------------------------------------------- hive
     def make_honey(self):
@@ -2640,6 +2667,24 @@ class Game:
         in that time, E did nothing and the flight's steps were walked on the ground (Spider, 2026-12-31)."""
         return self.e_key() and "cannon" in self.prompt_text().lower() and self.e_key()
 
+    def up_to_hives(self):
+        """After the glide from Pine Tree: really up against the hives? Their honeycomb fills 0.25 of the view and more there by
+        day (0.18 at night), 0.2 at most from 4 tiles off, 0.07 behind something. Some glides come down short, behind the fence,
+        lamp post or folding boards on either side of the gap; the search to the left then went along behind those and got
+        jammed (6 misses 2026-12-28 to 2027-01-01, three of them in the very same spot beside the Beequip Storage). So: a bit
+        further (a glide that only dropped early), then back out and round it on the right, then on the left."""
+        for n, way in enumerate(([(12, "w")], [(6, "s"), (7, "d"), (30, "w")], [(6, "s"), (14, "a"), (30, "w")], [])):
+            self.ctl.sleep(0.3)
+            top = self.offset() + 80
+            if V.yellow_share(self.shot(0, top, self.w, int(self.h * 0.55) - top)) >= (0.12 if n else 0.23):
+                return
+            if n == 1:
+                self.ctl.log("Came down short of the hives; going round what's in the way", "info")
+                self.save_miss("hive_short")
+            for tiles, k in way:  # (the hives stop the last one)
+                self.walk(tiles, [k])
+        raise PathFailed("Stuck short of the hives")
+
     def find_hive_slot(self):
         """Natro's nm_findHiveSlot, run from the red-cannon end of the hive row (where HOME leaves you):
         hold left, checking for a prompt the whole way, but only as far as your slot can be (so a miss
@@ -2654,14 +2699,18 @@ class Game:
                 self.save_miss("hive")
                 # _overshoot ends 4 tiles right of your pad's middle, up to 9 if you were that far out: there the ramp
                 # stops you later (in game 2026-12-24: 4.4 left ended in the gap beside the hive)
-                self.walk(6.5, ["a"])
+                self.walk(*((6.5, ["a"]) if seen else (7, ["d"])))  # (no prompt at all: still where the way left ended)
                 self.walk(12, ["w"])  # your hive stops this early
                 self.walk(2.9, ["s"])
                 self.ctl.sleep(0.3)
                 if self.at_hive():
                     return True
                 self.walk(60, ["d"])  # the wall at the ramp end stops this early
-            if self._sweep_left(self.route_slot() * SLOT_GAP + 4) or self._overshoot():
+            self._prompts = 0
+            if self._sweep_left(self.route_slot() * SLOT_GAP + 4):
+                return True
+            seen = self._prompts  # no hive's prompt the whole way: the wrong lane, 9 looks on the way back find nothing either
+            if (seen or attempt) and self._overshoot():
                 return True
         return False
 
@@ -2678,6 +2727,7 @@ class Game:
                 done += self.speed() * (now - last)
                 last = now
                 if self.e_key():
+                    self._prompts += 1
                     # yours by its lettering, or by how far it is from the end wall (as reconnect._pads counts them):
                     # at Haste x10 the prompt is gone again before it's read
                     mine = self.make_honey() or abs(done / 4 - 4.1 - (self.route_slot() - 1) * SLOT_GAP) < SLOT_GAP / 2
@@ -2829,6 +2879,14 @@ class Game:
         chain.arrive(self, f"planter:{field}")
 
     def walk_home(self, field, may_reset=True):
+        film = self._start_capture("home", 1)  # (the walk too: a miss couldn't be seen afterwards, owner 2026-12-31)
+        try:
+            return self._walk_home(field, may_reset)
+        finally:
+            film.clear()
+            self._capture = None
+
+    def _walk_home(self, field, may_reset=True):
         """may_reset=False: never reset on the way (a Robo Bear convert quest: a reset loses the pollen)."""
         # Zephyr walks home too when "Return" is Walk (owner, 2026-12-10: resetting with a big bag wastes honey).
         # Its look-down tilt doesn't change which way the keys walk, the route starts by walking into the field's
@@ -2880,7 +2938,7 @@ class Game:
         except Exception as e:
             self.ctl.log(f"No picture of the miss: {e}", "info")
 
-    def _start_capture(self):
+    def _start_capture(self, what="gather", every=None):
         """Vision > "Capture training frames": while gathering, save a frame every "Capture every" seconds into
         settings/captures/<date>/ (local, never shared) for labelling and training. A background thread, so the
         pattern never waits for it. Returns the Event that keeps it going (cleared when gathering ends)."""
@@ -2888,7 +2946,7 @@ class Game:
         if not self.ctl.cfg("vision.capture", False):
             return on
         try:
-            every = max(0.5, float(str(self.ctl.cfg("vision.captureEvery", "5s")).rstrip("s")))
+            every = every or max(0.5, float(str(self.ctl.cfg("vision.captureEvery", "5s")).rstrip("s")))
         except ValueError:
             every = 5.0
         folder = Path(__file__).resolve().parent.parent / "settings" / "captures" / time.strftime("%Y-%m-%d")
@@ -2910,7 +2968,7 @@ class Game:
                         pass
                 try:
                     Image.fromarray(self.shot(0, 0, self.w, self.h).astype("uint8")).save(
-                        folder / f"f{time.strftime('%H%M%S')}_{int(time.time() * 10) % 10}_gather.jpg", quality=90)
+                        folder / f"f{time.strftime('%H%M%S')}_{int(time.time() * 10) % 10}_{what}.jpg", quality=90)
                 except Exception:
                     pass
                 end = time.time() + every
@@ -3101,7 +3159,7 @@ class Game:
         # Mouse to where the click is held BEFORE shift-lock: with shift-lock on, moving the mouse turns the camera
         # (2026-12-11: the owner's mouse was elsewhere and the move flicked the view up-left, under the ground).
         win.mouse_move(self.x + 350, self.y + self.offset() + 100)
-        self.shift_lock(shift)
+        locked = self.shift_lock(shift) and shift  # (False too where the icon isn't recognised: no checks below then)
         self.ctl.status(f"Gathering · {field} · {pat} {size}×{width}")
         # what every pattern leg is timed with: too high and the legs fall short of the walls that re-align
         # patterns like Kettle (owner's alt, 2026-12-08)
@@ -3233,6 +3291,7 @@ class Game:
                             self.ctl.sleep(min(1.0, left))
                             left -= 1.0
                             self.bag_sample()
+                            self.swing()
                     keys = op[2] if op[0] == "walk" else []  # (a wait has none: it crashed here, 2026-12-30)
                     while op[0] == "walk":
                         out = self._at_edge(keys)
@@ -3311,6 +3370,9 @@ class Game:
                     last_check = now
                     self.close_menus(keep=keep)
                     self.hotbar("Gathering", field)
+                    if locked and not self.shift_locked():  # without it the mouse can lie on a buff icon, which takes the click
+                        self.ctl.log("Shift-lock had gone off while gathering; turning it on again", "info")
+                        locked = self.shift_lock(True)
                     # Lost check: in a field the pollen fill rises or the pollen number keeps changing.
                     # Neither for `stall` seconds = not gathering, so not in the field.
                     px = self.pollen_px()

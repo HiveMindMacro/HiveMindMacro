@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import ocr, reconnect, tasks, win
+from . import ocr, reconnect, tasks
 
 # The owner's route (shown live, 4 of 4 on 2026-12-14): glide past Rose, hug the yellow badge building's left side
 # until the back wall, back 6.5, then left onto Robo Bear's pad. Glider at 0.66 s: the cannon carries you to the right
@@ -1174,7 +1174,7 @@ def play(g, ctl, quest, state):
             step = next_step(todo, state, ctl, field)
             if step not in (field, "convert"):  # (converting also needs to know how much is in the bag: check)
                 raise _Enough(f"next: {step}")
-        sample, seen = g.bag_sample, {"t": time.time(), "gone": 0, "swing": time.time(), "look": 0.0, "enough": 0,
+        sample, seen = g.bag_sample, {"t": time.time(), "gone": 0, "look": 0.0, "enough": 0,
                                       "bars": [], "died": False, "start": time.time()}
         looks, grown = [], []  # sprinkler sights, and (time, how much of the quest is done)
 
@@ -1211,10 +1211,6 @@ def play(g, ctl, quest, state):
                 if fell_out(looks) and old and grown[-1][1] - old[-1] < 0.012 and next_step(todo, state, ctl, field) != "convert":
                     # (not while collecting to convert: those bars only move at the hive, and going back loses the pollen)
                     raise _Enough(f"fell out of {field}: going back")
-            if "mouse" in win.held and time.time() - seen["swing"] > 4:  # the tool keeps swinging even if a hold got lost
-                seen["swing"] = time.time()
-                win.mouse_button(False)
-                win.mouse_button(True)
             if g.on_pad():
                 seen["died"] = True
                 raise _Enough("back at the hive: going again")
