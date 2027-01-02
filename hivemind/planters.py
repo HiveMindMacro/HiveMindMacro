@@ -743,6 +743,21 @@ def gui_list():
 USED_UP = ("Paper", "Ticket", "Sticker", "Festive")  # these don't come back to the Inventory when harvested
 
 
+def _fed(g, ctl, sign, ptype):
+    """The message feed at the bottom right says "-1 Petal Planter" (planted) or "+1 Petal Planter" (harvested), for about 5 s
+    (owner's idea, 2027-01-01). False proves nothing: the banner can be missed. The thin minus isn't always read."""
+    from . import pickups
+    other = "+" if sign == "-" else "-"
+    for n in range(4):
+        for t in pickups.feed_lines(g):
+            t = t.strip()
+            if t[:1] != other and "(" not in t and "from" not in t.lower() and ocr.similar(t.lstrip("+-~ 1lI"), item_name(ptype), 0.9):
+                return True
+        if n < 3:
+            ctl.sleep(0.25)
+    return False
+
+
 def back_in_inventory(g, ctl, ptype):
     """Is this planter in your Inventory again? While it's out in a field it isn't in the list, so this is the proof of
     a harvest. True / False, or None when it can't tell (the menu didn't open, the planters weren't found)."""
@@ -751,12 +766,13 @@ def back_in_inventory(g, ctl, ptype):
     from .rbc import _open_inventory, _rows_now
     name = item_name(ptype)
     try:
-        box = _open_inventory(g, ctl)
+        box = _open_inventory(g, ctl, top=False)
         if not box:
             return None
         y = scan.search_item(g, ctl, name)
         if y is not None:  # (looking through the whole list for one that isn't there: 77 s, and then it couldn't tell, 2026-12-31)
             return y > 0
+        _open_inventory(g, ctl)
         try:
             items = list(json.loads(scan.account_file().read_text(encoding="utf-8"))["items"])
         except (OSError, ValueError, KeyError):
@@ -820,6 +836,8 @@ def harvest(g, ctl, entry, travel=True, on_harvested=None):
             ctl.log(f"Died before harvesting the {entry['type']} planter in {entry['field']}", "warn")
             _notify(ctl, "deaths", "Died", f"Before harvesting the {entry['type']} planter in {entry['field']}", "warn")
             return False
+        if _fed(g, ctl, "+", entry["type"]):
+            break
         if _look(g, ctl, ("harvest",), tries=2):
             continue  # still there: press again
         # The prompt going away isn't proof: with a Coconut Haste the character slid past the planter, that counted as
@@ -979,8 +997,8 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
                 if _click_word(g, ctl, ("yes",), asks, lines):
                     if on_placed:  # saved at once: F5 in the second below used to lose a planter that was out
                         on_placed()
-                    ctl.sleep(1)
-                    msg = " ".join(t for t, _ in ocr.read(g.shot(g.w // 2, g.h // 2, g.w // 2, g.h // 2), scale=1.5))
+                    fed = _fed(g, ctl, "-", ptype)  # (up to 1 s: the game's "no" shows by then)
+                    msg = "" if fed else " ".join(t for t, _ in ocr.read(g.shot(g.w // 2, g.h // 2, g.w // 2, g.h // 2), scale=1.5))
                     low = msg.lower()
                     # ("You can only have 3 Planters active at a time" was logged as placed, 2026-12-30)
                     if any(w in low for w in ("only have", "already", "too many", "maximum")):
@@ -990,6 +1008,14 @@ def place(g, ctl, slot, ptype, field, travel=True, on_placed=None, on_refused=No
                         return None  # trying again won't help
                     if "standing" in low or "must be" in low:  # "You must be standing in a field": reset, retry
                         ctl.log(f"Couldn't place {name}: {msg[:120]}", "warn")
+                        if on_refused:
+                            on_refused()
+                        return False
+                    # The game's "no" can be missed, and then it counted as planted for 2 hours (Petal in Pineapple, 2027-01-01).
+                    # No "-1 Petal Planter" in the feed: a planter that's out isn't in the Inventory. Twice: that list may be a bit behind
+                    if not fed and ptype not in USED_UP and back_in_inventory(g, ctl, ptype) and (ctl.sleep(1) or back_in_inventory(g, ctl, ptype)):
+                        g.save_miss(f"not planted {field}")
+                        ctl.log(f"{name} is still in your Inventory: not planted", "warn")
                         if on_refused:
                             on_refused()
                         return False

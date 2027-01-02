@@ -708,6 +708,15 @@ def yellow_share(img):
     return float(((r >= 45) & (g >= 0.68 * r) & (g <= 0.95 * r) & (b <= 0.45 * g)).mean())
 
 
+def hive_share(img):
+    """yellow_share that also works in a snow storm's fog (0.01 there, and the walk home took its own hive for the wrong place,
+    2027-01-01). Fog pulls red, green and blue together by the same amount: their differences keep their proportions. Looser than
+    yellow_share, so only for "am I right in front of the hives" (game.up_to_hives)."""
+    r, g, b = (img[..., i].astype(np.int16) for i in range(3))
+    d = r - b
+    return float(((d >= 30) & (g - b >= 0.5 * d) & (g - b <= 0.93 * d)).mean())
+
+
 if __name__ == "__main__":
     # Self-check: template search, pollen fill, prompt colour, hive yellow.
     img = np.zeros((40, 60, 3), np.int16)
@@ -716,6 +725,9 @@ if __name__ == "__main__":
     assert find(img, "e_button", 2) == (5, 10), find(img, "e_button", 2)
     assert yellow_share(np.full((4, 4, 3), (195, 161, 38), np.int16)) == 1.0      # hive wall
     assert yellow_share(np.full((4, 4, 3), (83, 229, 123), np.int16)) == 0.0      # grass
+    fog = np.full((4, 4, 3), (195, 161, 38), np.int16) // 2 + 90  # half fogged in
+    assert hive_share(fog) == 1.0 and yellow_share(fog) == 0.0
+    assert hive_share(np.full((4, 4, 3), (83, 229, 123), np.int16)) == 0.0 and hive_share(np.full((4, 4, 3), 180, np.uint8)) == 0.0
     cream, green, grey = (232, 227, 209), (83, 229, 123), (109, 107, 99)
     row = np.array([cream] * 10 + [green] * 30 + [grey] * 70 + [cream] * 10, np.int16)
     assert pollen_percent(row) == 30, pollen_percent(row)

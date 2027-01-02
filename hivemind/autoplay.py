@@ -899,7 +899,7 @@ def _left(g, item, before, using):
 
 def _find(ctl, g, item):
     from . import rbc
-    if not rbc._open_inventory(g, ctl):
+    if not rbc._open_inventory(g, ctl, top=False):
         raise RuntimeError("the Inventory didn't open")
     y = scan.find_item(g, ctl, item, exact=True)
     r = _row(g, item) if y is not None else None

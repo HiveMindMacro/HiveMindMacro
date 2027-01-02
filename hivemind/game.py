@@ -207,7 +207,9 @@ TO_HIVE = {
     "Stump": "w 40.5 d\nrot r 2\nw 22.5 d\nw 22.5 s\nw 13 d\nw 40.5 w\nw 5.5 s\nw 10 d\n" + _YELLOW_CANNON + "\n" + HOME,
     "Cactus": "w 8 s\nw 10 a s\nw 14.5 s\nw 28 a\nw 36 w\nw 3 d\nw 4 w\nw 4 a\nw 27 w\nw 2.75 w a\nw 90 w\n" + HOME,
     # hops4: uphill to the mountain top a 5th hop landed against the top step (owner 2026-12-11: walk it instead)
-    "Pine Tree": "w 31 w\nw 75 d hops4\nrot l 4\nwait 0.05\nw 20 w\nw 3 w a\nw 18 w\nw 6 w d\nw 10 d\nw 2 a\ndown w\ngo 6\njump 0.2\ngo 108\nup w\n" + HOME_WALL,
+    # 32 w: up to the low wall at the front of Polar Bear's ledge, which stops you. With 18 counted it came up short now and then (3 of
+    # 37, 2027-01-01), went right too early and took off far left of the line, or before the edge
+    "Pine Tree": "w 31 w\nw 75 d hops4\nrot l 4\nwait 0.05\nw 20 w\nw 3 w a\nw 32 w\nw 15 d\nw 2 a\ndown w\ngo 3\njump 0.2\ngo 108\nup w\n" + HOME_WALL,
     "Pumpkin": "w 9 d\nrot l 4\nw 9 s\ndown s a\nwait 2\njump 0.2\nwait 2\nup s a\nw 36 w\nw 4.5 w d\nw 4.5 w a\nw 27 w\nw 3 w a\nw 85.5 w\n" + HOME,
     "Rose": "w 12 w\nw 20 a\nw 8 d\nrot l 2\nw 35 a\nw 41 w\nw 9 a\nw 28 w\nw 8 a\nw 6 w a\nw 6 w\nw 3 s\nw 35 d\nw 1.2 s",
     # after gliding off the mountain (the 100-tile leg) no more glide hops: they bounced off the back wall and
@@ -251,23 +253,36 @@ GLIDE_HOME = {
 }
 # Cannon flights: fire, then timed steering; "tap space" twice in the air opens the glider/parachute.
 _FIRE = "cannon\ndown e\nwait 0.1\nup e"
+# Roblox moves you by at most 1/15 s for each picture it draws: under 15 a second, or with a short freeze, a flight runs slower than
+# the clock (up to 0.55 s in the first 2.1 s; Pineapple came down short, on the ledge at the mountain, 2 of 7, 2027-01-01).
+# So the steering goes by the clock, and waits longer by what such a freeze cost (owner's idea).
+AIR_STEP = 1 / 15
+AIR_USUAL = 0.06  # the routes were tuned on a PC that lost this much of a flight: only what's lost beyond it is added
+
+
+def _glider(t):
+    """Open the glider `t` seconds into a cannon flight. It takes two presses. Right after each other they now and then counted as one
+    on a slow PC, and then it stayed shut (Spider, 2026-12-31): the first comes early. 0.34: the glider opens at the same moment
+    as with two presses in a row after `t`."""
+    return f"wait 0.5\ntap space\nwait {t - 0.34:.3f}\ntap space"
+
+
 TO_FIELD_CANNON = {
-    "Blue Flower": _FIRE + "\ndown a\nwait 0.675\ntap space\ntap space\nwait 2\nup a\nwait 1.25\ntap space\nrot l 2\nwait 1",
-    "Bamboo": _FIRE + "\ndown a\nwait 1.25\ntap space\ntap space\nwait 1\nup a\nwait 1.2\ntap space\nrot l 2\nwait 2\nw 5 d",  # (d: off the snow ledge beside the field, 2 landings of 3 on 2026-12-31)
-    "Cactus": "cannon\nrot r 3\ndown e\nwait 0.1\nup e\ndown w\nwait 0.967\ntap space\ntap space\nup w\nwait 2.6\ntap space\nwait 1.5\nrot l 3",
-    "Clover": "cannon\nrot l 1\ndown e\nwait 0.1\nup e\ndown w\nwait 1.1\ntap space\ntap space\nup w\nwait 3.767\ntap space\nrot r 1\nwait 1.5",
+    "Blue Flower": _FIRE + "\ndown a\n" + _glider(0.675) + "\nwait 1.84\nup a\nwait 1.25\ntap space\nrot l 2\nwait 1",
+    "Bamboo": _FIRE + "\ndown a\n" + _glider(1.25) + "\nwait 0.84\nup a\nwait 1.2\ntap space\nrot l 2\nwait 2\nw 5 d",  # (d: off the snow ledge beside the field, 2 landings of 3 on 2026-12-31)
+    "Cactus": "cannon\nrot r 3\ndown e\nwait 0.1\nup e\ndown w\n" + _glider(0.967) + "\nup w\nwait 2.44\ntap space\nwait 1.5\nrot l 3",
+    "Clover": "cannon\nrot l 1\ndown e\nwait 0.1\nup e\ndown w\n" + _glider(1.1) + "\nup w\nwait 3.607\ntap space\nrot r 1\nwait 1.5",
     "Mountain Top": _FIRE + "\nwait 2.8\nw 6 w\nw 1 d",
-    "Pine Tree": _FIRE + "\ndown d s\nwait 0.925\ntap space\ntap space\nwait 4.5\nup s\nwait 0.5\nup d\ntap space\nrot l 4\nwait 2",
-    "Pineapple": _FIRE + "\ndown a\nwait 1.85\ntap space\ntap space\nwait 2.75\nup a\ndown s\nwait 1.15\nup s\ntap space\nrot r 4\nwait 2",
+    "Pine Tree": _FIRE + "\ndown d s\n" + _glider(0.925) + "\nwait 4.34\nup s\nwait 0.5\nup d\ntap space\nrot l 4\nwait 2",
+    "Pineapple": _FIRE + "\ndown a\n" + _glider(1.85) + "\nwait 2.59\nup a\ndown s\nwait 1.15\nup s\ntap space\nrot r 4\nwait 2",
     # 0.3 (was 0.6): it flew into the wall behind the field, and 2 of 4 times over it, onto the ledge (2026-12-31)
-    "Pumpkin": _FIRE + "\ndown d s\nwait 0.95\ntap space\ntap space\nwait 2.7\nup d\nwait 0.5\nup s\nwait 0.3\ntap space\nrot l 4\nwait 1.5",
+    "Pumpkin": _FIRE + "\ndown d s\n" + _glider(0.95) + "\nwait 2.54\nup d\nwait 0.5\nup s\nwait 0.3\ntap space\nrot l 4\nwait 1.5",
     # (E alone first, then the steering: with both at once it stepped away from the cannon before E counted, 2026-12-31)
-    "Rose": "cannon\nrot r 2\ndown e\nwait 0.1\nup e\ndown w\nwait 0.58\ntap space\ntap space\nup w\nwait 3.05\ntap space\nwait 2",
+    "Rose": "cannon\nrot r 2\ndown e\nwait 0.1\nup e\ndown w\n" + _glider(0.58) + "\nup w\nwait 2.89\ntap space\nwait 2",
     # 0.925 (was 1.075): that came down 18 studs from the back edge, and 0.1 s of lag put it on the ledge behind (2026-12-31)
-    # The first glider press comes early: two in a row sometimes counted as one, and then the closing press opened it (12 of 12 since)
-    "Spider": _FIRE + "\ndown s\nwait 0.5\ntap space\nwait 0.585\ntap space\nup s\nwait 0.3\ntap space\nrot r 4\nwait 2",
-    "Strawberry": _FIRE + "\ndown d s\nwait 0.7\ntap space\ntap space\nwait 1.7\nup d s\ntap space\nrot r 2\nwait 2",
-    "Stump": _FIRE + "\ndown a\nwait 1.85\ntap space\ntap space\nwait 2.75\nup a\nrot l 2\ndown w a\nwait 0.9\nup a\nwait 1.65\nup w\ntap space\nwait 1",
+    "Spider": _FIRE + "\ndown s\n" + _glider(0.925) + "\nup s\nwait 0.3\ntap space\nrot r 4\nwait 2",
+    "Strawberry": _FIRE + "\ndown d s\n" + _glider(0.7) + "\nwait 1.54\nup d s\ntap space\nrot r 2\nwait 2",
+    "Stump": _FIRE + "\ndown a\n" + _glider(1.85) + "\nwait 2.59\nup a\nrot l 2\ndown w a\nwait 0.9\nup a\nwait 1.65\nup w\ntap space\nwait 1",
 }
 # Planter spots by cannon. Natro's own planter flights differ from the field flights we tuned and missed
 # (Blue Flower landed in Bamboo, Bamboo walked into a bamboo stalk). Our field flights land where the walking
@@ -1877,6 +1892,30 @@ class Game:
             self.ctl.sleep(0.8)
         self.ctl.log("Dapper Bear's shop: couldn't line up with the stairs", "info")
 
+    def air_wait(self, secs):
+        """Wait `secs` of a cannon flight by the clock; longer when the game lags (see AIR_STEP)."""
+        t0 = last = self.clock()
+        lost, prev = 0.0, None
+        box = int(self.w * 0.1), int(self.h * 0.4), int(self.w * 0.35), int(self.h * 0.35), (120, 60)  # the ground, left of you
+        while True:
+            now = self.clock()
+            left = secs - (now - t0) + max(0.0, lost + max(0.0, now - last - AIR_STEP) - AIR_USUAL * secs)
+            if left < 0.02 or now - t0 > secs + 1.5:  # (came down already: no new pictures)
+                self.ctl.sleep(max(0.0, min(0.02, left)))
+                return
+            self.ctl.sleep(0.002)  # (every picture is needed: at 20 looks a second it missed some, and flew too far)
+            try:
+                pic = self.shot(*box)
+            except Exception:  # (no picture: by the clock)
+                self.ctl.sleep(max(0.0, secs - (self.clock() - t0)))
+                return
+            if prev is None:
+                prev = pic
+            elif np.abs(pic - prev).mean() > 0.35:
+                now = self.clock()
+                lost += max(0.0, now - last - AIR_STEP)
+                prev, last = pic, now
+
     def run_path(self, text, glide=True):
         self.moved = True  # routes also move by held keys and jumps, not only walk legs
         self.at_home = False
@@ -1886,8 +1925,13 @@ class Game:
         # stretches cannon flights (Pumpkin landed on the ramp). Time spent tapping comes off the next wait.
         debt = 0.0
         trail = text, self.at, self.yaw, self.trail is None
+        # Cannon flights are filmed like the walk home: a missed one couldn't be seen afterwards (Pineapple, owner 2027-01-01)
+        film = self._start_capture("flight", 1) if "cannon" in text.split("\n") and not getattr(self, "_capture", None) else None
         try:
-            for n, line in enumerate(text.splitlines()):
+            lines = text.splitlines()
+            shot = next((n for n, line in enumerate(lines) if line.split()[:1] in (["cannon"], ["fire"])), len(lines))
+            down = max((n for n, line in enumerate(lines) if line == "tap space"), default=0)  # lets go of the glider
+            for n, line in enumerate(lines):
                 self.trail = *trail, n, self.clock()
                 line, run = self._skip(line.strip())
                 if not line or not run:
@@ -1966,6 +2010,14 @@ class Game:
                     else:
                         self.to_ramp(slot, glide=True)
                     self.goto_cannon(4 if near else 0)
+                elif line == "tap space" and shot < n < down:  # opens the glider: a freeze during the press counts as well
+                    win.key_down("space")
+                    try:
+                        self.air_wait(0.08)
+                    finally:
+                        win.key_up("space")
+                    self.air_wait(0.08)
+                    debt += 0.16
                 elif op == "tap":
                     t = time.time()
                     if a[0] == "space":  # (held a bit longer, for a slow PC)
@@ -1988,13 +2040,16 @@ class Game:
                             raise PathFailed(f"Not at the {a[0]} cannon")
                     self.tap("e")
                 elif op == "wait":
-                    self.ctl.sleep(max(0.0, float(a[0]) - debt))
+                    (self.air_wait if shot < n < down else self.ctl.sleep)(max(0.0, float(a[0]) - debt))
                     debt = 0.0
                 else:
                     raise ValueError(f"Unknown path step: {line}")
         finally:
             for k in held:  # never leave a key stuck down if a path ends early or is stopped
                 win.key_up(k)
+            if film:
+                film.clear()
+                self._capture = None
 
     def shift_locked(self):
         """True when the blue shift-lock icon is lit (bottom-left corner)."""
@@ -2668,15 +2723,15 @@ class Game:
         return self.e_key() and "cannon" in self.prompt_text().lower() and self.e_key()
 
     def up_to_hives(self):
-        """After the glide from Pine Tree: really up against the hives? Their honeycomb fills 0.25 of the view and more there by
-        day (0.18 at night), 0.2 at most from 4 tiles off, 0.07 behind something. Some glides come down short, behind the fence,
-        lamp post or folding boards on either side of the gap; the search to the left then went along behind those and got
+        """After the glide from Pine Tree: really up against the hives? Their honeycomb fills 0.4 of the view and more there by
+        day (0.3 at night, 0.38 in a snow storm, 0.17 with a level camera and a big balloon in front), up to 0.32 from 4 tiles
+        off, 0.14 at most behind something (V.hive_share). Some glides come down short, behind the fence, lamp post or folding boards on either side of the gap; the search to the left then went along behind those and got
         jammed (6 misses 2026-12-28 to 2027-01-01, three of them in the very same spot beside the Beequip Storage). So: a bit
         further (a glide that only dropped early), then back out and round it on the right, then on the left."""
         for n, way in enumerate(([(12, "w")], [(6, "s"), (7, "d"), (30, "w")], [(6, "s"), (14, "a"), (30, "w")], [])):
             self.ctl.sleep(0.3)
             top = self.offset() + 80
-            if V.yellow_share(self.shot(0, top, self.w, int(self.h * 0.55) - top)) >= (0.12 if n else 0.23):
+            if V.hive_share(self.shot(0, top, self.w, int(self.h * 0.55) - top)) >= (0.16 if n else 0.36):
                 return
             if n == 1:
                 self.ctl.log("Came down short of the hives; going round what's in the way", "info")

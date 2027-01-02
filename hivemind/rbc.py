@@ -16,11 +16,12 @@ from pathlib import Path
 import numpy as np
 
 from . import ocr, reconnect, tasks
+from .game import _glider
 
 # The owner's route (shown live, 4 of 4 on 2026-12-14): glide past Rose, hug the yellow badge building's left side
 # until the back wall, back 6.5, then left onto Robo Bear's pad. Glider at 0.66 s: the cannon carries you to the right
 # until it opens (0.58 s fell into the gap beside the ledge, 0.9 s hit the front of the building).
-TO_ROBO = ("cannon\nrot r 2\ndown e w\nwait 0.1\nup e\nwait 0.66\ntap space\ntap space\nwait 4.2\ndown d\nwait 1.6\n"
+TO_ROBO = ("cannon\nrot r 2\ndown e w\nwait 0.1\nup e\n" + _glider(0.66) + "\nwait 4.04\ndown d\nwait 1.6\n"
            "up d\nwait 2.6\nup w\nwait 0.2\nw 6.5 s")
 ROUND_SECS = 300
 _STOPS = ("Stop", "NoRoblox", "Abort")  # errors that always go on up: the stop button, Roblox gone
@@ -1312,16 +1313,18 @@ def _rows_now(g):
     return out
 
 
-def _open_inventory(g, ctl):
+def _open_inventory(g, ctl, top=True):
+    """top=False: not scrolled to its top, for the search box (owner, 2027-01-01: "it can just go to the search")."""
     from . import scan, vision as V
     g.focus()
     g.open_menu("Inventory")
     if g.open_tab() != V.MENU_TABS.index("Inventory"):
         return None  # never scroll with no menu open: the wheel zooms the camera
-    top, bottom = g.offset() + 140, g.h - 120
-    scan.to_top(g, ctl, top, bottom)
-    scan.list_view(g, ctl)
-    return top, bottom
+    box = g.offset() + 140, g.h - 120
+    if top:
+        scan.to_top(g, ctl, *box)
+        scan.list_view(g, ctl)
+    return box
 
 
 def cogs_owned(g, ctl):
